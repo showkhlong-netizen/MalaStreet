@@ -69,20 +69,66 @@
                 </div>
             </div>
 
-            <!-- Row 2: External Food Delivery Channels -->
+            <!-- Row 2: Unified Equal-Width Order Channel & External Delivery Row -->
             <div class="pt-2.5 border-t border-slate-100">
                 <div class="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3 flex flex-col gap-2">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[11.5px] font-extrabold text-slate-700 flex items-center gap-1.5">
                             <span>🛵</span>
-                            <span>ระบบ Delivery ภายนอกเข้าจอครัว (AI แกะบิล / Webhook / ตัดสต็อก)</span>
+                            <span>ช่องทางออเดอร์ในครัว & Delivery ภายนอก (คลิกเพื่อกรองหรือนำเข้า)</span>
                         </span>
-                        <span class="text-[10.5px] text-slate-400 font-semibold">คลิกค่ายเพื่อกรองหรือนำเข้า</span>
+                        <span class="text-[10.5px] text-slate-400 font-semibold hidden sm:inline">ขนาดเท่ากันทั้งแถว</span>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <!-- GrabFood -->
-                        <div class="rounded-xl bg-white border border-emerald-200/90 px-2.5 py-2 flex items-center justify-between gap-1.5 shadow-2xs">
-                            <button type="button" onclick="setKitchenChannelTab('grabfood')" class="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group">
+
+                    <div id="kitchen-channel-tabs" class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2">
+                        <!-- 1. ทั้งหมด -->
+                        <button type="button" data-channel-tab="all" onclick="setKitchenChannelTab('all')"
+                                class="kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all bg-[#E50914] text-white shadow-xs cursor-pointer">
+                            <div class="min-w-0">
+                                <div class="text-[11.5px] font-extrabold truncate">ทั้งหมด</div>
+                                <div class="text-[10px] opacity-90">คิว <strong id="tab-count-all">{{ $activeOrders->count() }}</strong></div>
+                            </div>
+                        </button>
+
+                        <!-- 2. สั่งรับหน้าร้าน (ออนไลน์) -->
+                        <button type="button" data-channel-tab="online_pickup" onclick="setKitchenChannelTab('online_pickup')"
+                                class="kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all bg-white text-slate-800 border border-slate-200 hover:bg-emerald-50 cursor-pointer shadow-2xs">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-extrabold truncate">สั่งรับหน้าร้าน (ออนไลน์)</div>
+                                    <div class="text-[10px] text-slate-500">คิว <strong id="tab-count-online_pickup">0</strong></div>
+                                </div>
+                            </div>
+                        </button>
+
+                        <!-- 3. Delivery (จัดส่ง) -->
+                        <button type="button" data-channel-tab="delivery" onclick="setKitchenChannelTab('delivery')"
+                                class="kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all bg-white text-slate-800 border border-slate-200 hover:bg-sky-50 cursor-pointer shadow-2xs">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0"></span>
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-extrabold truncate">Delivery (จัดส่ง)</div>
+                                    <div class="text-[10px] text-slate-500">คิว <strong id="tab-count-delivery">0</strong></div>
+                                </div>
+                            </div>
+                        </button>
+
+                        <!-- 4. หน้าร้าน (POS) -->
+                        <button type="button" data-channel-tab="pos" onclick="setKitchenChannelTab('pos')"
+                                class="kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all bg-white text-slate-800 border border-slate-200 hover:bg-slate-100 cursor-pointer shadow-2xs">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0"></span>
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-extrabold truncate">หน้าร้าน (POS)</div>
+                                    <div class="text-[10px] text-slate-500">คิว <strong id="tab-count-pos">0</strong></div>
+                                </div>
+                            </div>
+                        </button>
+
+                        <!-- 5. GrabFood -->
+                        <div class="w-full h-full min-h-[50px] rounded-xl bg-white border border-emerald-200/90 px-2.5 py-2 flex items-center justify-between gap-1.5 shadow-2xs">
+                            <button type="button" onclick="setKitchenChannelTab('grabfood')" class="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group flex-1">
                                 <span class="w-2.5 h-2.5 rounded-full bg-[#00B14F] shrink-0"></span>
                                 <div class="min-w-0">
                                     <div class="text-[11.5px] font-extrabold text-[#008C3E] group-hover:underline truncate">GrabFood</div>
@@ -93,9 +139,9 @@
                                 class="px-1.5 py-1 rounded-lg bg-emerald-50 hover:bg-[#00B14F] text-[#008C3E] hover:text-white text-[10px] font-bold transition-colors cursor-pointer shrink-0">+ บิล</button>
                         </div>
 
-                        <!-- ShopeeFood -->
-                        <div class="rounded-xl bg-white border border-orange-200/90 px-2.5 py-2 flex items-center justify-between gap-1.5 shadow-2xs">
-                            <button type="button" onclick="setKitchenChannelTab('shopeefood')" class="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group">
+                        <!-- 6. ShopeeFood -->
+                        <div class="w-full h-full min-h-[50px] rounded-xl bg-white border border-orange-200/90 px-2.5 py-2 flex items-center justify-between gap-1.5 shadow-2xs">
+                            <button type="button" onclick="setKitchenChannelTab('shopeefood')" class="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group flex-1">
                                 <span class="w-2.5 h-2.5 rounded-full bg-[#EE4D2D] shrink-0"></span>
                                 <div class="min-w-0">
                                     <div class="text-[11.5px] font-extrabold text-[#C93B1E] group-hover:underline truncate">ShopeeFood</div>
@@ -106,9 +152,9 @@
                                 class="px-1.5 py-1 rounded-lg bg-orange-50 hover:bg-[#EE4D2D] text-[#C93B1E] hover:text-white text-[10px] font-bold transition-colors cursor-pointer shrink-0">+ บิล</button>
                         </div>
 
-                        <!-- LINE MAN -->
-                        <div class="rounded-xl bg-white border border-lime-300/90 px-2.5 py-2 flex items-center justify-between gap-1.5 shadow-2xs">
-                            <button type="button" onclick="setKitchenChannelTab('lineman')" class="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group">
+                        <!-- 7. LINE MAN -->
+                        <div class="w-full h-full min-h-[50px] rounded-xl bg-white border border-lime-300/90 px-2.5 py-2 flex items-center justify-between gap-1.5 shadow-2xs">
+                            <button type="button" onclick="setKitchenChannelTab('lineman')" class="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group flex-1">
                                 <span class="w-2.5 h-2.5 rounded-full bg-[#06C755] shrink-0"></span>
                                 <div class="min-w-0">
                                     <div class="text-[11.5px] font-extrabold text-[#059441] group-hover:underline truncate">LINE MAN</div>
@@ -118,6 +164,20 @@
                             <button type="button" onclick="openExternalDeliveryModal('lineman')" title="รับบิล LINE MAN เข้าครัว"
                                 class="px-1.5 py-1 rounded-lg bg-lime-50 hover:bg-[#06C755] text-[#059441] hover:text-white text-[10px] font-bold transition-colors cursor-pointer shrink-0">+ บิล</button>
                         </div>
+
+                        <!-- 8. ประวัติทำรายการ -->
+                        <button type="button" data-channel-tab="history" onclick="setKitchenChannelTab('history')"
+                                class="kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all bg-white text-slate-800 border border-slate-200 hover:bg-slate-100 cursor-pointer shadow-2xs">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <svg class="w-3.5 h-3.5 stroke-current shrink-0 text-slate-500" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-extrabold truncate">ประวัติทำรายการ</div>
+                                    <div class="text-[10px] text-slate-500">บิล <strong id="tab-count-history">{{ $completedOrders->count() }}</strong></div>
+                                </div>
+                            </div>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -188,41 +248,6 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                     </svg>
                 </div>
-            </div>
-
-            <!-- Top Order Channel Tabs (แยกประเภทออเดอร์: ทั้งหมด / สั่งรับหน้าร้าน / Delivery / หน้าร้าน) -->
-            <div id="kitchen-channel-tabs" class="w-full pt-2.5 mt-0.5 border-t border-slate-100 flex items-center gap-2 overflow-x-auto no-scrollbar">
-                <button type="button" data-channel-tab="all" onclick="setKitchenChannelTab('all')"
-                        class="kitchen-channel-tab shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all bg-[#E50914] text-white shadow-xs cursor-pointer">
-                    <span>ทั้งหมด</span>
-                    <span id="tab-count-all" class="px-1.5 py-0.2 rounded-full text-[11px] bg-white/20 text-white whitespace-nowrap">{{ $activeOrders->count() }}</span>
-                </button>
-                <button type="button" data-channel-tab="online_pickup" onclick="setKitchenChannelTab('online_pickup')"
-                        class="kitchen-channel-tab shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 border border-slate-200/80 cursor-pointer">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                    <span>สั่งรับหน้าร้าน (ออนไลน์)</span>
-                    <span id="tab-count-online_pickup" class="px-1.5 py-0.2 rounded-full text-[11px] bg-white text-slate-700 border border-slate-200 whitespace-nowrap">0</span>
-                </button>
-                <button type="button" data-channel-tab="delivery" onclick="setKitchenChannelTab('delivery')"
-                        class="kitchen-channel-tab shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-slate-100 text-slate-700 hover:bg-sky-50 hover:text-sky-800 border border-slate-200/80 cursor-pointer">
-                    <span class="w-2 h-2 rounded-full bg-sky-500 shrink-0"></span>
-                    <span>Delivery (จัดส่ง)</span>
-                    <span id="tab-count-delivery" class="px-1.5 py-0.2 rounded-full text-[11px] bg-white text-slate-700 border border-slate-200 whitespace-nowrap">0</span>
-                </button>
-                <button type="button" data-channel-tab="pos" onclick="setKitchenChannelTab('pos')"
-                        class="kitchen-channel-tab shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200/80 cursor-pointer">
-                    <span class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
-                    <span>หน้าร้าน (POS)</span>
-                    <span id="tab-count-pos" class="px-1.5 py-0.2 rounded-full text-[11px] bg-white text-slate-700 border border-slate-200 whitespace-nowrap">0</span>
-                </button>
-                <button type="button" data-channel-tab="history" onclick="setKitchenChannelTab('history')"
-                        class="kitchen-channel-tab ml-auto shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200/80 cursor-pointer">
-                    <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span>ประวัติทำรายการ</span>
-                    <span id="tab-count-history" class="px-1.5 py-0.2 rounded-full text-[11px] bg-white text-slate-700 border border-slate-200 whitespace-nowrap">{{ $completedOrders->count() }}</span>
-                </button>
             </div>
         </section>
 
@@ -1094,16 +1119,9 @@
         document.querySelectorAll('.kitchen-channel-tab').forEach((btn) => {
             const tab = btn.dataset.channelTab || 'all';
             const isActive = tab === kitchenChannelTab;
-            const pushRight = tab === 'history' ? 'ml-auto ' : '';
             btn.className = isActive
-                ? `kitchen-channel-tab ${pushRight}shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all bg-[#E50914] text-white shadow-xs cursor-pointer`
-                : `kitchen-channel-tab ${pushRight}shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200/80 cursor-pointer`;
-            const countBadge = btn.querySelector('span[id^="tab-count-"]');
-            if (countBadge) {
-                countBadge.className = isActive
-                    ? 'px-1.5 py-0.2 rounded-full text-[11px] bg-white/20 text-white whitespace-nowrap'
-                    : 'px-1.5 py-0.2 rounded-full text-[11px] bg-white text-slate-700 border border-slate-200 whitespace-nowrap';
-            }
+                ? 'kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all bg-[#E50914] text-white shadow-xs cursor-pointer'
+                : 'kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all bg-white text-slate-800 border border-slate-200 hover:bg-slate-100 cursor-pointer shadow-2xs';
         });
     }
 
