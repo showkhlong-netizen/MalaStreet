@@ -234,6 +234,11 @@ class PriceTrackerCategorySyncTest extends TestCase
         $this->assertStringContainsString('2. วัตถุดิบโฮมเมท', $defaultHtml);
         $this->assertStringContainsString('3. ลูกชิ้น', $defaultHtml);
         $this->assertStringContainsString('4. พาชนะและทั่วไป', $defaultHtml);
+        $this->assertStringContainsString('id="cat-dropdown-wrapper"', $defaultHtml);
+        $this->assertStringContainsString('id="cat-dropdown-new-input"', $defaultHtml);
+        $this->assertStringContainsString('id="cat-delete-confirm-modal"', $defaultHtml);
+        $this->assertStringContainsString('id="vendor-presets-datalist"', $defaultHtml);
+        $this->assertStringNotContainsString('ฟาร์มโคขุนกำแพงแสน', $defaultHtml);
         $this->assertStringContainsString('id="pt-tab-tracker-pane" class=""', $defaultHtml);
         $this->assertStringContainsString('id="pt-tab-ledger-pane" class="hidden', $defaultHtml);
         $this->assertStringContainsString('id="pt-tab-receipts-pane" class="hidden', $defaultHtml);

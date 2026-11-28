@@ -1364,12 +1364,58 @@
                     <select
                         id="edit-mat-category"
                         name="category_slug"
-                        class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-700 focus:outline-none focus:border-[#E50914]"
+                        class="hidden"
                     >
                         @foreach($categories as $cat)
                             <option value="{{ $cat->slug }}">{{ $cat->name }}</option>
                         @endforeach
                     </select>
+
+                    <!-- Interactive Category Dropdown (Type-to-add, [×] Delete with Confirm, [⋮] Edit) -->
+                    <div id="cat-dropdown-wrapper" class="relative">
+                        <button
+                            type="button"
+                            id="cat-dropdown-trigger"
+                            onclick="toggleCustomCategoryDropdown(event)"
+                            class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#E50914] text-sm font-medium text-slate-700 flex items-center justify-between gap-2 focus:outline-none focus:border-[#E50914] transition-colors cursor-pointer"
+                        >
+                            <span id="cat-dropdown-selected-label" class="truncate text-left">
+                                {{ $categories->first()?->name ?? 'เลือกหมวดหมู่' }}
+                            </span>
+                            <svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </button>
+
+                        <div
+                            id="cat-dropdown-panel"
+                            class="hidden absolute left-0 right-0 mt-1.5 z-50 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden min-w-[260px]"
+                        >
+                            <!-- Quick Add New Category Input -->
+                            <div class="p-2 bg-slate-50 border-b border-slate-200/90 flex items-center gap-1.5" onclick="event.stopPropagation()">
+                                <input
+                                    type="text"
+                                    id="cat-dropdown-new-input"
+                                    placeholder="พิมพ์เพิ่มหมวดหมู่ใหม่..."
+                                    onkeydown="if (event.key === 'Enter') { event.preventDefault(); createCategoryFromInlineDropdown(); }"
+                                    class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#E50914]"
+                                >
+                                <button
+                                    type="button"
+                                    id="cat-dropdown-add-btn"
+                                    onclick="createCategoryFromInlineDropdown()"
+                                    class="px-2.5 py-1.5 rounded-lg bg-[#E50914] hover:bg-[#C8102E] text-white text-xs font-bold shrink-0 cursor-pointer transition-colors whitespace-nowrap"
+                                >
+                                    + เพิ่ม
+                                </button>
+                            </div>
+
+                            <!-- Category Options List -->
+                            <div id="cat-dropdown-list" class="max-h-56 overflow-y-auto divide-y divide-slate-100">
+                                <!-- Populated dynamically by renderCustomCategoryDropdownList() -->
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -1445,18 +1491,11 @@
                 </div>
             </div>
 
-            <!-- Datalist for Quick Vendor / Store Presets -->
+            <!-- Datalist for Vendors from Past Scanned Receipts Only -->
             <datalist id="vendor-presets-datalist">
-                <option value="โลตัส เอ็กซ์เพรส">
-                <option value="โลตัส โกเฟรช">
-                <option value="สยามแม็คโคร">
-                <option value="บิ๊กซี ซูเปอร์เซ็นเตอร์">
-                <option value="เบทาโกร ช็อป">
-                <option value="มายด์ฟู้ด">
-                <option value="ฟาร์มโคขุนกำแพงแสน">
-                <option value="ตลาดเยาวราช">
-                <option value="ตลาดสี่มุมเมือง">
-                <option value="ซีพี ออลล์">
+                @foreach(($scannedVendorNames ?? collect()) as $svName)
+                    <option value="{{ $svName }}">
+                @endforeach
             </datalist>
 
             <!-- Unit & Reference Vendor Row -->
@@ -1946,10 +1985,50 @@
     </div>
 </div>
 
+<!-- 9.5. INLINE CATEGORY DELETE CONFIRMATION MODAL -->
+<div
+    id="cat-delete-confirm-modal"
+    class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4"
+    onclick="if(event.target === this) closeCategoryDeleteConfirmModal()"
+>
+    <div class="bg-white rounded-[22px] max-w-sm w-full shadow-2xl border border-slate-100 overflow-hidden p-5 space-y-4">
+        <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-rose-100 text-[#E50914] flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+                <h4 class="text-[15px] font-bold text-slate-900">ยืนยันลบประเภทนี้ใช่หรือไม่?</h4>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                    คุณกำลังจะลบประเภท <strong id="cat-delete-confirm-name" class="text-[#E50914]"></strong> ออกจากระบบ (รายการวัตถุดิบในประเภทนี้จะถูกย้ายไปยังประเภทอื่นอัตโนมัติ)
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+            <button
+                type="button"
+                onclick="closeCategoryDeleteConfirmModal()"
+                class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition-colors"
+            >
+                ยกเลิก
+            </button>
+            <button
+                type="button"
+                id="btn-confirm-delete-category-inline"
+                onclick="confirmInlineCategoryDelete()"
+                class="px-4 py-2 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-xs font-bold shadow-sm cursor-pointer transition-colors"
+            >
+                ยืนยันลบประเภทนี้
+            </button>
+        </div>
+    </div>
+</div>
+
 <!-- 9. POPUP 4: EDIT CATEGORY MODAL (ป๊อปอัปแก้ไขแถบหมวดหมู่: แก้ไขข้อความ รูปภาพ และอนุมัติแสดงผล) -->
 <div
     id="category-edit-modal"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4 overflow-y-auto"
+    class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4 overflow-y-auto"
     onclick="if(event.target === this) closeEditCategoryModal()"
 >
     <div class="bg-white rounded-[24px] max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
@@ -3672,6 +3751,10 @@
             groupSelect.value = (currentMatGroup && currentMatGroup !== 'all') ? currentMatGroup : '';
         }
 
+        renderCustomCategoryDropdownList();
+        syncCustomCategoryDropdownLabel();
+        closeCustomCategoryDropdown();
+
         const modal = document.getElementById('mat-edit-modal');
         if (modal) {
             modal.classList.remove('hidden');
@@ -3758,6 +3841,10 @@
         if (groupSelect) {
             groupSelect.value = data.material_group || '';
         }
+
+        renderCustomCategoryDropdownList();
+        syncCustomCategoryDropdownLabel();
+        closeCustomCategoryDropdown();
 
         // Populate Scan Names & Store/Vendors (ฝั่งซ้าย: ชื่อสำหรับสแกน, ฝั่งขวา: ร้านที่สแกนตรงกัน)
         const scanNamesContainer = document.getElementById('edit-mat-scan-names-container');
@@ -4897,6 +4984,8 @@
                 });
 
                 closeEditCategoryModal();
+                renderCustomCategoryDropdownList();
+                syncCustomCategoryDropdownLabel();
                 showPriceToast(data.message || 'บันทึกการแก้ไขหมวดหมู่สำเร็จแล้ว');
             } else {
                 alert('เกิดข้อผิดพลาด: ' + (data.message || 'ไม่สามารถบันทึกการแก้ไขหมวดหมู่ได้'));
@@ -4941,7 +5030,7 @@
         }
     }
 
-    async function executeDeleteCategory(slug) {
+    async function executeDeleteCategory(slug, skipBrowserConfirm = false) {
         if (!slug || slug === 'all') {
             alert('ไม่สามารถลบหมวดหมู่หลักนี้ได้');
             return;
@@ -4955,8 +5044,10 @@
             if (opt) catName = opt.textContent.trim();
         }
 
-        const confirmMsg = `คุณแน่ใจหรือไม่ว่าต้องการลบหมวดหมู่ "${catName}" ออกจากระบบ?\n(วัตถุดิบและสินค้าในหมวดนี้จะถูกย้ายไปยังหมวดอื่นโดยอัตโนมัติ เพื่อป้องกันข้อมูลสูญหาย)`;
-        if (!confirm(confirmMsg)) return;
+        if (!skipBrowserConfirm) {
+            const confirmMsg = `คุณแน่ใจหรือไม่ว่าต้องการลบหมวดหมู่ "${catName}" ออกจากระบบ?\n(วัตถุดิบและสินค้าในหมวดนี้จะถูกย้ายไปยังหมวดอื่นโดยอัตโนมัติ เพื่อป้องกันข้อมูลสูญหาย)`;
+            if (!confirm(confirmMsg)) return;
+        }
 
         const deleteUrl = `{{ url('/admin/categories') }}/${encodeURIComponent(slug)}/delete`;
 
@@ -5022,6 +5113,12 @@
                 });
 
                 closeEditCategoryModal();
+                const catSelectEl = document.getElementById('edit-mat-category');
+                if (catSelectEl && (!catSelectEl.value || catSelectEl.value === slug) && catSelectEl.options.length > 0) {
+                    catSelectEl.value = fallbackSlug || catSelectEl.options[0].value;
+                }
+                renderCustomCategoryDropdownList();
+                syncCustomCategoryDropdownLabel();
                 showPriceToast(data.message || `ลบหมวดหมู่ "${catName}" เรียบร้อยแล้ว`);
             } else {
                 alert('เกิดข้อผิดพลาด: ' + (data.message || 'ไม่สามารถลบหมวดหมู่ได้'));
@@ -5029,6 +5126,223 @@
         } catch (err) {
             console.error('Delete category error:', err);
             alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
+        }
+    }
+
+    let pendingInlineDeleteCatSlug = null;
+
+    function syncCustomCategoryDropdownLabel() {
+        const selectEl = document.getElementById('edit-mat-category');
+        const labelEl = document.getElementById('cat-dropdown-selected-label');
+        if (!selectEl || !labelEl) return;
+        const opt = selectEl.options[selectEl.selectedIndex];
+        labelEl.textContent = opt ? opt.textContent.trim() : 'เลือกหมวดหมู่';
+    }
+
+    function renderCustomCategoryDropdownList() {
+        const selectEl = document.getElementById('edit-mat-category');
+        const listEl = document.getElementById('cat-dropdown-list');
+        if (!selectEl || !listEl) return;
+
+        const currentVal = selectEl.value;
+        listEl.innerHTML = '';
+
+        Array.from(selectEl.options).forEach(opt => {
+            const slug = opt.value;
+            const name = opt.textContent.trim();
+            const isSelected = slug === currentVal;
+
+            const row = document.createElement('div');
+            row.className = `flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors ${isSelected ? 'bg-rose-50 text-[#E50914] font-bold' : 'bg-white hover:bg-slate-50 text-slate-700 font-medium'}`;
+
+            const selectBtn = document.createElement('button');
+            selectBtn.type = 'button';
+            selectBtn.className = 'flex-1 text-left truncate py-0.5 cursor-pointer';
+            selectBtn.textContent = name;
+            selectBtn.onclick = () => {
+                selectEl.value = slug;
+                syncCustomCategoryDropdownLabel();
+                closeCustomCategoryDropdown();
+            };
+
+            const actionsWrap = document.createElement('div');
+            actionsWrap.className = 'flex items-center gap-1 shrink-0';
+
+            // Left of 3-dot: Delete [×] button
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.title = `ลบประเภท ${name}`;
+            delBtn.className = 'w-6 h-6 rounded-md text-slate-400 hover:text-[#E50914] hover:bg-rose-100/80 flex items-center justify-center transition-colors cursor-pointer';
+            delBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+            delBtn.onclick = (ev) => {
+                ev.stopPropagation();
+                openCategoryDeleteConfirmModal(slug);
+            };
+
+            // Far right: 3-dot [⋮] Edit button
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.title = `แก้ไขประเภท ${name}`;
+            editBtn.className = 'w-6 h-6 rounded-md text-slate-400 hover:text-slate-800 hover:bg-slate-200/70 flex items-center justify-center transition-colors cursor-pointer';
+            editBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
+            editBtn.onclick = (ev) => {
+                ev.stopPropagation();
+                closeCustomCategoryDropdown();
+                openEditCategoryModal(slug);
+            };
+
+            actionsWrap.appendChild(delBtn);
+            actionsWrap.appendChild(editBtn);
+            row.appendChild(selectBtn);
+            row.appendChild(actionsWrap);
+            listEl.appendChild(row);
+        });
+    }
+
+    function toggleCustomCategoryDropdown(event) {
+        if (event) event.stopPropagation();
+        const panel = document.getElementById('cat-dropdown-panel');
+        if (!panel) return;
+        const willOpen = panel.classList.contains('hidden');
+        if (willOpen) {
+            renderCustomCategoryDropdownList();
+            panel.classList.remove('hidden');
+        } else {
+            panel.classList.add('hidden');
+        }
+    }
+
+    function closeCustomCategoryDropdown() {
+        const panel = document.getElementById('cat-dropdown-panel');
+        if (panel) panel.classList.add('hidden');
+    }
+
+    document.addEventListener('click', (event) => {
+        const wrapper = document.getElementById('cat-dropdown-wrapper');
+        if (wrapper && !wrapper.contains(event.target)) {
+            closeCustomCategoryDropdown();
+        }
+    });
+
+    function openCategoryDeleteConfirmModal(slug) {
+        pendingInlineDeleteCatSlug = slug;
+        const catName = (categoriesData[slug] && categoriesData[slug].name)
+            ? categoriesData[slug].name
+            : (document.querySelector(`#edit-mat-category option[value="${slug}"]`)?.textContent?.trim() || slug);
+        const nameEl = document.getElementById('cat-delete-confirm-name');
+        if (nameEl) nameEl.textContent = `"${catName}"`;
+        const modal = document.getElementById('cat-delete-confirm-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+
+    function closeCategoryDeleteConfirmModal() {
+        pendingInlineDeleteCatSlug = null;
+        const modal = document.getElementById('cat-delete-confirm-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    async function confirmInlineCategoryDelete() {
+        const slug = pendingInlineDeleteCatSlug;
+        if (!slug) return;
+        closeCategoryDeleteConfirmModal();
+        await executeDeleteCategory(slug, true);
+    }
+
+    async function createCategoryFromInlineDropdown() {
+        const input = document.getElementById('cat-dropdown-new-input');
+        const addBtn = document.getElementById('cat-dropdown-add-btn');
+        if (!input) return;
+        const name = input.value.trim();
+        if (!name) {
+            input.focus();
+            return;
+        }
+
+        if (addBtn) {
+            addBtn.disabled = true;
+            addBtn.textContent = '...';
+        }
+
+        try {
+            const formData = new FormData();
+            formData.append('name', name);
+            formData.append('is_active', '1');
+
+            const res = await fetch("{{ route('admin.categories.store') }}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: formData
+            });
+            const data = await res.json();
+            if (res.ok && data.success && data.category) {
+                const cat = data.category;
+                categoriesData[cat.slug] = cat;
+
+                const selectEl = document.getElementById('edit-mat-category');
+                if (selectEl) {
+                    const opt = document.createElement('option');
+                    opt.value = cat.slug;
+                    opt.textContent = cat.name;
+                    selectEl.appendChild(opt);
+                    selectEl.value = cat.slug;
+                }
+
+                // Append new pill to #category-pills-bar right before '+ เพิ่มหมวดหมู่'
+                const pillsBar = document.getElementById('category-pills-bar');
+                if (pillsBar) {
+                    const addPillBtn = pillsBar.querySelector('button[onclick="openCreateCategoryModal()"]');
+                    const newPill = document.createElement('button');
+                    newPill.type = 'button';
+                    newPill.setAttribute('data-cat', cat.slug);
+                    newPill.setAttribute('data-active', cat.is_active ? '1' : '0');
+                    newPill.setAttribute('data-cat-name', cat.name);
+                    newPill.setAttribute('onclick', `filterMaterialsByCategory('${cat.slug}')`);
+                    newPill.className = 'cat-pill-btn shrink-0 whitespace-nowrap h-[44px] px-4 rounded-[14px] bg-white hover:bg-rose-50/50 text-[#1F2430] border border-slate-200/90 shadow-2xs flex items-center gap-2.5 transition-all cursor-pointer';
+                    const iconSrc = cat.icon && (cat.icon.startsWith('http') || cat.icon.startsWith('/'))
+                        ? cat.icon
+                        : `/${(cat.icon || 'assets/categories/all.png').replace(/^\/+/, '')}`;
+                    newPill.innerHTML = `<img src="${escapeHtml(iconSrc)}" alt="${escapeHtml(cat.name)}" class="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-100"><span class="text-[13.5px] font-semibold tracking-tight whitespace-nowrap">${escapeHtml(cat.name)}</span>`;
+                    if (addPillBtn) {
+                        pillsBar.insertBefore(newPill, addPillBtn);
+                    } else {
+                        pillsBar.appendChild(newPill);
+                    }
+                }
+
+                broadcastCategorySync({
+                    action: 'category_created',
+                    slug: cat.slug,
+                    name: cat.name,
+                    icon: cat.icon,
+                    is_active: !!cat.is_active
+                });
+
+                input.value = '';
+                renderCustomCategoryDropdownList();
+                syncCustomCategoryDropdownLabel();
+                closeCustomCategoryDropdown();
+                showPriceToast(data.message || `เพิ่มหมวดหมู่ "${cat.name}" เรียบร้อยแล้ว`);
+            } else {
+                alert('เกิดข้อผิดพลาด: ' + (data.message || 'ไม่สามารถเพิ่มหมวดหมู่ได้'));
+            }
+        } catch (err) {
+            console.error('Inline create category error:', err);
+            alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+        } finally {
+            if (addBtn) {
+                addBtn.disabled = false;
+                addBtn.textContent = '+ เพิ่ม';
+            }
         }
     }
 

@@ -10,10 +10,11 @@
         'default_vendor' => $m->default_vendor ?: '',
     ])->values();
 
-    $vendorPresets = collect(['สยามแม็คโคร', 'โลตัส เอ็กซ์เพรส', 'มายด์ฟู้ด', 'เบทาโกร ช็อป', 'ฟาร์มโคขุนกำแพงแสน', 'ตลาดเยาวราช', 'ตลาดสี่มุมเมือง'])
-        ->merge($rawMaterials->pluck('default_vendor')->filter())
-        ->merge($receipts->pluck('vendor_name')->filter())
+    $vendorPresets = $receipts->pluck('vendor_name')
+        ->map(fn ($v) => trim((string) $v))
+        ->filter(fn ($v) => $v !== '' && !in_array($v, ['ไม่ระบุ', '-'], true))
         ->unique()
+        ->sort()
         ->values();
 
     // Map existing receipts for 5*8 slip preview and scanned image viewer

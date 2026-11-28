@@ -1177,7 +1177,16 @@ class ReceiptController extends Controller
                 : 'ติดตามความผันผวนของราคาวัตถุดิบสำคัญได้ ไม่ว่าจะขึ้นหรือลง เช่น เอ็นไก่, เนื้อวัว, ผักสด ฯลฯ เพื่อเลือกซื้อร้านที่ถูกที่สุด',
         ];
 
-        return view('admin.receipts.price_tracker', compact('rawMaterials', 'priceHistories', 'categories', 'heroSettings', 'todayAvailableCount', 'todayBoughtCount', 'recommendedMaterialIds'));
+        $scannedVendorNames = Receipt::whereNotNull('vendor_name')
+            ->pluck('vendor_name')
+            ->merge(PriceHistory::whereNotNull('receipt_id')->whereNotNull('vendor_name')->pluck('vendor_name'))
+            ->map(fn ($v) => trim((string) $v))
+            ->filter(fn ($v) => $v !== '' && !in_array($v, ['ไม่ระบุ', 'ปรับปรุงจากหน้าตรวจจับราคา', '-'], true))
+            ->unique()
+            ->sort()
+            ->values();
+
+        return view('admin.receipts.price_tracker', compact('rawMaterials', 'priceHistories', 'categories', 'heroSettings', 'todayAvailableCount', 'todayBoughtCount', 'recommendedMaterialIds', 'scannedVendorNames'));
     }
 
     /**
