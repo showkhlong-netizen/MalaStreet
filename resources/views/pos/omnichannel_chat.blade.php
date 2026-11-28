@@ -541,7 +541,7 @@
                                     </div>
                                 </div>
 
-                                <!-- Search Product + Quick Add Button -->
+                                <!-- Search Product + 2/3 Column Toggle + Quick Add Button -->
                                 <div class="flex items-center gap-1.5">
                                     <div class="relative flex-1 min-w-0">
                                         <svg class="w-3.5 h-3.5 text-slate-400 stroke-current absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke-width="2" viewBox="0 0 24 24">
@@ -551,19 +551,51 @@
                                         <input type="text" id="ord-prod-search" oninput="filterOrderProductPicker(this.value)" placeholder="ค้นหาสินค้า..."
                                             class="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-[#F0F2F5] focus:bg-white border border-transparent focus:border-[#0A66C2] text-xs text-slate-800 focus:outline-none">
                                     </div>
+
+                                    <!-- 2 / 3 Columns Toggle Pill (Matches Image 4) -->
+                                    <div class="inline-flex items-center bg-slate-100 rounded-full p-0.5 border border-slate-200/90 shrink-0">
+                                        <button type="button" id="btn-ord-cols-2" onclick="setOrderPickerCols(2)" title="แสดง 2 รายการต่อแถว"
+                                            class="px-2 py-1 rounded-full text-[10.5px] font-extrabold flex items-center gap-1 transition-all bg-[#E50914] text-white shadow-2xs cursor-pointer">
+                                            <svg class="w-3 h-3 fill-current" viewBox="0 0 16 16">
+                                                <rect x="2" y="4" width="4.5" height="8" rx="1"/>
+                                                <rect x="9.5" y="4" width="4.5" height="8" rx="1"/>
+                                            </svg>
+                                            <span>2</span>
+                                        </button>
+                                        <button type="button" id="btn-ord-cols-3" onclick="setOrderPickerCols(3)" title="แสดง 3 รายการต่อแถว"
+                                            class="px-2 py-1 rounded-full text-[10.5px] font-extrabold flex items-center gap-1 transition-all text-slate-500 hover:text-slate-800 cursor-pointer">
+                                            <svg class="w-3 h-3 fill-current" viewBox="0 0 18 16">
+                                                <rect x="1.5" y="4" width="3.5" height="8" rx="1"/>
+                                                <rect x="7.2" y="4" width="3.5" height="8" rx="1"/>
+                                                <rect x="12.9" y="4" width="3.5" height="8" rx="1"/>
+                                            </svg>
+                                            <span>3</span>
+                                        </button>
+                                    </div>
+
                                     <button type="button" onclick="document.getElementById('ord-prod-picker')?.classList.toggle('hidden')" title="แสดง/ซ่อนรายการสินค้า"
-                                        class="w-8 h-8 rounded-lg bg-[#0A66C2] hover:bg-[#0052A3] text-white font-bold text-base flex items-center justify-center shrink-0 cursor-pointer transition-colors">
+                                        class="w-7 h-7 rounded-lg bg-[#0A66C2] hover:bg-[#0052A3] text-white font-bold text-sm flex items-center justify-center shrink-0 cursor-pointer transition-colors">
                                         +
                                     </button>
                                 </div>
 
-                                <!-- Compact Quick-Pick Products Grid -->
-                                <div id="ord-prod-picker" class="flex flex-wrap gap-1 max-h-32 overflow-y-auto pt-0.5">
+                                <!-- Product Pills Grid (Matches Image 2 Rounded Image Pills, Products Only) -->
+                                <div id="ord-prod-picker" class="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pt-0.5 pr-0.5">
                                     @foreach(($activeProducts ?? collect()) as $prod)
                                         <button type="button" data-pname="{{ mb_strtolower($prod->name, 'UTF-8') }}"
                                             onclick="addChatOrderItem({{ $prod->id }}, '{{ addslashes($prod->name) }}', {{ (float) $prod->price_per_stick }})"
-                                            class="ord-pick-btn px-2 py-1 rounded-md bg-[#F0F2F5] hover:bg-[#EBF5FF] hover:text-[#0A66C2] text-[10.5px] font-semibold text-slate-700 cursor-pointer transition-colors">
-                                            + {{ $prod->name }} ({{ number_format((float) $prod->price_per_stick, 0) }}฿)
+                                            class="ord-pick-btn w-full min-w-0 px-2 py-1.5 rounded-full bg-white hover:bg-[#EBF5FF] border border-slate-200/90 shadow-2xs flex items-center gap-1.5 text-left cursor-pointer transition-all group">
+                                            @if(!empty($prod->image_url))
+                                                <img src="{{ $prod->image_url }}" alt="{{ $prod->name }}" class="w-6 h-6 rounded-full object-cover bg-slate-100 shrink-0 border border-slate-200/60">
+                                            @else
+                                                <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                                                    <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24">
+                                                        <circle cx="12" cy="12" r="7"/>
+                                                        <path stroke-linecap="round" d="M12 9v6M9 12h6"/>
+                                                    </svg>
+                                                </span>
+                                            @endif
+                                            <span class="text-[11px] font-bold text-slate-900 group-hover:text-[#0A66C2] truncate flex-1">{{ $prod->name }}</span>
                                         </button>
                                     @endforeach
                                 </div>
@@ -921,6 +953,22 @@
                     ? 'py-2.5 text-[12.5px] font-bold text-[#0A66C2] border-b-2 border-[#0A66C2] transition cursor-pointer'
                     : 'py-2.5 text-[12.5px] font-bold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition cursor-pointer';
             }
+        }
+
+        function setOrderPickerCols(cols) {
+            const c = cols === 3 ? 3 : 2;
+            const picker = document.getElementById('ord-prod-picker');
+            if (picker) {
+                picker.className = c === 3
+                    ? 'grid grid-cols-3 gap-1.5 max-h-44 overflow-y-auto pt-0.5 pr-0.5'
+                    : 'grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pt-0.5 pr-0.5';
+            }
+            const b2 = document.getElementById('btn-ord-cols-2');
+            const b3 = document.getElementById('btn-ord-cols-3');
+            const actCls = 'px-2 py-1 rounded-full text-[10.5px] font-extrabold flex items-center gap-1 transition-all bg-[#E50914] text-white shadow-2xs cursor-pointer';
+            const inactCls = 'px-2 py-1 rounded-full text-[10.5px] font-extrabold flex items-center gap-1 transition-all text-slate-500 hover:text-slate-800 cursor-pointer';
+            if (b2) b2.className = c === 2 ? actCls : inactCls;
+            if (b3) b3.className = c === 3 ? actCls : inactCls;
         }
 
         function filterOrderProductPicker(query) {

@@ -266,7 +266,7 @@ class OmnichannelController extends Controller
         $aiAutoReplyEnabled = filter_var(Setting::get('chat_ai_auto_reply_enabled', '1'), FILTER_VALIDATE_BOOLEAN);
         $hasGeminiKey = !empty($this->chatService->resolveGeminiKey());
         $integrationStatus = self::getIntegrationStatusSummary();
-        $activeProducts = Product::where('is_available', true)->orderBy('sort_order')->get(['id', 'name', 'price_per_stick']);
+        $activeProducts = Product::where('is_available', true)->orderBy('sort_order')->get(['id', 'name', 'price_per_stick', 'image_url', 'stock_sticks']);
 
         return view('pos.omnichannel_chat', compact(
             'threads',
