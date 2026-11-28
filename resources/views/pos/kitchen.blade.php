@@ -7,6 +7,22 @@
         <!-- LEFT: KITCHEN DISPLAY (จอคุมเตาย่าง & หม้อซุป) -->
         <div class="flex-1 min-w-0 space-y-6 w-full" id="kitchen-main-orders-area">
         
+        @php
+            $renderPlatformLogo = function (?string $plat, string $boxCls = 'w-5 h-5 rounded-md', string $iconCls = 'w-3.5 h-3.5'): string {
+                $k = strtolower(trim((string) $plat));
+                return match ($k) {
+                    'grabfood' => '<span class="inline-flex items-center justify-center shrink-0 '.$boxCls.' bg-[#00B14F] text-white shadow-2xs" title="GrabFood"><svg class="'.$iconCls.'" viewBox="0 0 24 24" fill="none"><path d="M7 8.5C7 6.015 9.015 4 11.5 4H17v3h-5.5C10.672 7 10 7.672 10 8.5V15.5C10 16.328 10.672 17 11.5 17H14v-3.5h-2.5v-3H17V17c0 1.657-1.343 3-3 3h-2.5C9.015 20 7 17.985 7 15.5v-7z" fill="currentColor"/></svg></span>',
+                    'shopeefood' => '<span class="inline-flex items-center justify-center shrink-0 '.$boxCls.' bg-[#EE4D2D] text-white shadow-2xs" title="ShopeeFood"><svg class="'.$iconCls.'" viewBox="0 0 24 24" fill="none"><path d="M8.5 7V6a3.5 3.5 0 117 0v1h2.25a1 1 0 01.995.9l1 10.5A2 2 0 0117.754 20.5H6.246a2 2 0 01-1.991-2.1l1-10.5a1 1 0 01.995-.9H8.5zm2 0h3V6a1.5 1.5 0 10-3 0v1zm4.1 6.45c0-1.4-1.2-2.05-2.6-2.35-.95-.2-1.4-.45-1.4-.9 0-.45.45-.8 1.2-.8.65 0 1.3.2 1.85.55l.75-1.25c-.65-.45-1.5-.75-2.55-.75-1.65 0-2.8.9-2.8 2.25 0 1.35 1.15 2 2.55 2.3.95.2 1.45.45 1.45.95 0 .5-.5.85-1.35.85-.85 0-1.6-.3-2.25-.75l-.8 1.25c.75.55 1.8.95 3 .95 1.8 0 2.95-.95 2.95-2.35z" fill="currentColor"/></svg></span>',
+                    'lineman' => '<span class="inline-flex items-center justify-center shrink-0 '.$boxCls.' bg-[#06C755] text-white shadow-2xs" title="LINE MAN"><svg class="'.$iconCls.'" viewBox="0 0 24 24" fill="none"><path d="M12 3.5C6.753 3.5 2.5 6.94 2.5 11.18c0 3.795 3.368 6.972 7.915 7.575.308.066.728.203.835.466.096.238.063.611.03.852l-.135.81c-.04.238-.19.932.816.508 1.006-.424 5.429-3.196 7.407-5.473C20.732 14.426 21.5 12.893 21.5 11.18 21.5 6.94 17.247 3.5 12 3.5z" fill="currentColor"/><path d="M7.4 9.5h1.2v3.3h1.8v1H7.4V9.5zm4.1 0h1.15l1.15 2.15 1.15-2.15h1.15v4.3H15v-2.4l-.95 1.75h-.5L12.6 11.4v2.4H11.5V9.5z" fill="#06C755"/></svg></span>',
+                    'line' => '<span class="inline-flex items-center justify-center shrink-0 '.$boxCls.' bg-[#06C755] text-white shadow-2xs" title="LINE OA"><svg class="'.$iconCls.'" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5C6.753 3.5 2.5 6.94 2.5 11.18c0 3.795 3.368 6.972 7.915 7.575.308.066.728.203.835.466.096.238.063.611.03.852l-.135.81c-.04.238-.19.932.816.508 1.006-.424 5.429-3.196 7.407-5.473C20.732 14.426 21.5 12.893 21.5 11.18 21.5 6.94 17.247 3.5 12 3.5z"/></svg></span>',
+                    'facebook' => '<span class="inline-flex items-center justify-center shrink-0 '.$boxCls.' bg-[#1877F2] text-white shadow-2xs" title="Facebook"><svg class="'.$iconCls.'" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-1.56 19.88v-6.96H7.9v-2.9h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.1 0 2.24.2 2.24.2v2.46H15.2c-1.24 0-1.63.77-1.63 1.56v1.89h2.78l-.44 2.9h-2.34v6.96A10 10 0 0012 2z"/></svg></span>',
+                    'instagram' => '<span class="inline-flex items-center justify-center shrink-0 '.$boxCls.' bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white shadow-2xs" title="Instagram"><svg class="'.$iconCls.'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.75"/><circle cx="17.2" cy="6.8" r="0.8" fill="currentColor" stroke="none"/></svg></span>',
+                    'tiktok' => '<span class="inline-flex items-center justify-center shrink-0 '.$boxCls.' bg-[#111827] text-white shadow-2xs" title="TikTok"><svg class="'.$iconCls.'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 4v11.5a3.5 3.5 0 11-3.5-3.5c.35 0 .7.05 1 .15V4h2.5c.7 2.4 2.3 3.9 4.5 4.3V11c-1.8-.1-3.4-.8-4.5-2"/></svg></span>',
+                    default => '<span class="inline-flex items-center justify-center shrink-0 '.$boxCls.' bg-[#E50914] text-white shadow-2xs" title="เว็บร้านค้า"><svg class="'.$iconCls.'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M12 3a14.5 14.5 0 014 9 14.5 14.5 0 01-4 9 14.5 14.5 0 01-4-9 14.5 14.5 0 014-9z"/></svg></span>',
+                };
+            };
+        @endphp
+
         <!-- 1. NEW DETAILED OMNICHANNEL & EXTERNAL DELIVERY HUB BAR (Replaces Old Redundant Top Banner) -->
         <div id="kitchen-external-hub-bar" class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-3.5">
             <!-- Row 1: Hub Header + Primary Action Buttons -->
@@ -117,43 +133,40 @@
                         </button>
 
                         <!-- 5. GrabFood -->
-                        <div class="w-full h-full min-h-[50px] rounded-xl bg-white border border-emerald-200/90 px-2.5 py-2 flex items-center justify-between gap-1.5 shadow-2xs">
-                            <button type="button" onclick="setKitchenChannelTab('grabfood')" class="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group flex-1">
-                                <span class="w-2.5 h-2.5 rounded-full bg-[#00B14F] shrink-0"></span>
+                        <button type="button" data-channel-tab="grabfood" onclick="setKitchenChannelTab('grabfood')"
+                                class="kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all bg-gradient-to-r from-[#00B14F] to-[#007D38] text-white shadow-xs cursor-pointer hover:brightness-105">
+                            <div class="flex items-center gap-2 min-w-0">
+                                {!! $renderPlatformLogo('grabfood', 'w-6 h-6 rounded-lg bg-white/20 border border-white/25', 'w-3.5 h-3.5') !!}
                                 <div class="min-w-0">
-                                    <div class="text-[11.5px] font-extrabold text-[#008C3E] group-hover:underline truncate">GrabFood</div>
-                                    <div class="text-[10px] text-slate-500">คิว <strong id="ext-count-grabfood">{{ $externalDeliveryCounts['grabfood'] ?? 0 }}</strong></div>
+                                    <div class="text-[11.5px] font-extrabold truncate">GrabFood</div>
+                                    <div class="text-[10px] text-white/90">คิว <strong id="ext-count-grabfood">{{ $externalDeliveryCounts['grabfood'] ?? 0 }}</strong></div>
                                 </div>
-                            </button>
-                            <button type="button" onclick="openExternalDeliveryModal('grabfood')" title="รับบิล GrabFood เข้าครัว"
-                                class="px-1.5 py-1 rounded-lg bg-emerald-50 hover:bg-[#00B14F] text-[#008C3E] hover:text-white text-[10px] font-bold transition-colors cursor-pointer shrink-0">+ บิล</button>
-                        </div>
+                            </div>
+                        </button>
 
                         <!-- 6. ShopeeFood -->
-                        <div class="w-full h-full min-h-[50px] rounded-xl bg-white border border-orange-200/90 px-2.5 py-2 flex items-center justify-between gap-1.5 shadow-2xs">
-                            <button type="button" onclick="setKitchenChannelTab('shopeefood')" class="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group flex-1">
-                                <span class="w-2.5 h-2.5 rounded-full bg-[#EE4D2D] shrink-0"></span>
+                        <button type="button" data-channel-tab="shopeefood" onclick="setKitchenChannelTab('shopeefood')"
+                                class="kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all bg-gradient-to-r from-[#EE4D2D] to-[#FF7337] text-white shadow-xs cursor-pointer hover:brightness-105">
+                            <div class="flex items-center gap-2 min-w-0">
+                                {!! $renderPlatformLogo('shopeefood', 'w-6 h-6 rounded-lg bg-white/20 border border-white/25', 'w-3.5 h-3.5') !!}
                                 <div class="min-w-0">
-                                    <div class="text-[11.5px] font-extrabold text-[#C93B1E] group-hover:underline truncate">ShopeeFood</div>
-                                    <div class="text-[10px] text-slate-500">คิว <strong id="ext-count-shopeefood">{{ $externalDeliveryCounts['shopeefood'] ?? 0 }}</strong></div>
+                                    <div class="text-[11.5px] font-extrabold truncate">ShopeeFood</div>
+                                    <div class="text-[10px] text-white/90">คิว <strong id="ext-count-shopeefood">{{ $externalDeliveryCounts['shopeefood'] ?? 0 }}</strong></div>
                                 </div>
-                            </button>
-                            <button type="button" onclick="openExternalDeliveryModal('shopeefood')" title="รับบิล ShopeeFood เข้าครัว"
-                                class="px-1.5 py-1 rounded-lg bg-orange-50 hover:bg-[#EE4D2D] text-[#C93B1E] hover:text-white text-[10px] font-bold transition-colors cursor-pointer shrink-0">+ บิล</button>
-                        </div>
+                            </div>
+                        </button>
 
                         <!-- 7. LINE MAN -->
-                        <div class="w-full h-full min-h-[50px] rounded-xl bg-white border border-lime-300/90 px-2.5 py-2 flex items-center justify-between gap-1.5 shadow-2xs">
-                            <button type="button" onclick="setKitchenChannelTab('lineman')" class="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group flex-1">
-                                <span class="w-2.5 h-2.5 rounded-full bg-[#06C755] shrink-0"></span>
+                        <button type="button" data-channel-tab="lineman" onclick="setKitchenChannelTab('lineman')"
+                                class="kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all bg-gradient-to-r from-[#06C755] to-[#009944] text-white shadow-xs cursor-pointer hover:brightness-105">
+                            <div class="flex items-center gap-2 min-w-0">
+                                {!! $renderPlatformLogo('lineman', 'w-6 h-6 rounded-lg bg-white/20 border border-white/25', 'w-3.5 h-3.5') !!}
                                 <div class="min-w-0">
-                                    <div class="text-[11.5px] font-extrabold text-[#059441] group-hover:underline truncate">LINE MAN</div>
-                                    <div class="text-[10px] text-slate-500">คิว <strong id="ext-count-lineman">{{ $externalDeliveryCounts['lineman'] ?? 0 }}</strong></div>
+                                    <div class="text-[11.5px] font-extrabold truncate">LINE MAN</div>
+                                    <div class="text-[10px] text-white/90">คิว <strong id="ext-count-lineman">{{ $externalDeliveryCounts['lineman'] ?? 0 }}</strong></div>
                                 </div>
-                            </button>
-                            <button type="button" onclick="openExternalDeliveryModal('lineman')" title="รับบิล LINE MAN เข้าครัว"
-                                class="px-1.5 py-1 rounded-lg bg-lime-50 hover:bg-[#06C755] text-[#059441] hover:text-white text-[10px] font-bold transition-colors cursor-pointer shrink-0">+ บิล</button>
-                        </div>
+                            </div>
+                        </button>
 
                         <!-- 8. ประวัติทำรายการ -->
                         <button type="button" data-channel-tab="history" onclick="setKitchenChannelTab('history')"
@@ -331,30 +344,39 @@
                                 @endif
 
                                 <!-- Top Bar Controls -->
-                                <div class="relative z-20 flex items-center justify-between px-4 pt-4">
+                                <div class="relative z-20 flex items-center justify-between gap-1.5 px-3 pt-3.5">
                                     <button type="button"
                                             onclick="openOrderInSideChat('{{ $order->order_no }}')"
                                             aria-label="เปิดแชทกับลูกค้า"
                                             title="เปิดแชทกับลูกค้ารายนี้ในหน้าต่างแชทขวามือสุด"
-                                            class="w-9 h-9 rounded-full bg-white hover:bg-slate-50 text-slate-700 hover:text-[#D90012] shadow-md border border-slate-200/80 flex items-center justify-center transition-all cursor-pointer active:scale-95">
-                                        <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
+                                            class="w-8 h-8 rounded-full bg-white hover:bg-slate-50 text-slate-700 hover:text-[#D90012] shadow-md border border-slate-200/80 flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0">
+                                        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                                         </svg>
                                     </button>
 
-                                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white shadow-md border border-rose-200">
+                                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white shadow-md border border-rose-200 whitespace-nowrap min-w-0">
                                         @if($extPlatformMeta)
-                                            <span class="px-2 py-0.5 rounded-full text-[10.5px] font-black {{ $extPlatformMeta['badge_cls'] }} shrink-0">
-                                                {{ $extPlatformMeta['emoji'] }} {{ $extPlatformMeta['short'] }}{{ $extOrderId ? ' #' . $extOrderId : '' }}
+                                            @php
+                                                $cardPlatCls = match($extPlatform) {
+                                                    'grabfood' => 'bg-gradient-to-r from-[#00B14F] to-[#007D38] text-white',
+                                                    'shopeefood' => 'bg-gradient-to-r from-[#EE4D2D] to-[#FF7337] text-white',
+                                                    'lineman' => 'bg-gradient-to-r from-[#06C755] to-[#009944] text-white',
+                                                    default => $extPlatformMeta['badge_cls'],
+                                                };
+                                            @endphp
+                                            <span class="inline-flex items-center gap-1 pr-2 py-0.5 pl-0.5 rounded-full text-[10.5px] font-black {{ $cardPlatCls }} shadow-2xs shrink-0 whitespace-nowrap">
+                                                {!! $renderPlatformLogo($extPlatform, 'w-4 h-4 rounded-full ring-1 ring-white/40', 'w-2.5 h-2.5') !!}
+                                                <span>{{ $extPlatformMeta['short'] }}{{ $extOrderId ? ' #' . $extOrderId : '' }}</span>
                                             </span>
                                         @endif
                                         @if($queueTimeText)
-                                            <span class="text-[15.5px] sm:text-[16.5px] font-black text-slate-900 tracking-tight leading-none tabular-nums">
+                                            <span class="text-[12.5px] sm:text-[13px] font-black text-slate-900 tracking-tight leading-none tabular-nums whitespace-nowrap shrink-0">
                                                 {{ $queueTimeText }} น.
                                             </span>
-                                            <span class="w-px h-4 bg-slate-300 shrink-0"></span>
+                                            <span class="w-px h-3.5 bg-slate-300 shrink-0"></span>
                                         @endif
-                                        <span class="text-[#D90012] font-black text-[14px] sm:text-[15px] leading-none">
+                                        <span class="text-[#D90012] font-black text-[12.5px] sm:text-[13px] leading-none whitespace-nowrap shrink-0">
                                             คิว {{ $order->queue_number }}
                                         </span>
                                     </div>
@@ -1106,12 +1128,23 @@
     }
 
     function renderKitchenChannelTabsUI() {
+        const brandGradMap = {
+            grabfood: 'bg-gradient-to-r from-[#00B14F] to-[#007D38] text-white',
+            shopeefood: 'bg-gradient-to-r from-[#EE4D2D] to-[#FF7337] text-white',
+            lineman: 'bg-gradient-to-r from-[#06C755] to-[#009944] text-white',
+        };
         document.querySelectorAll('.kitchen-channel-tab').forEach((btn) => {
             const tab = btn.dataset.channelTab || 'all';
             const isActive = tab === kitchenChannelTab;
-            btn.className = isActive
-                ? 'kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all bg-[#E50914] text-white shadow-xs cursor-pointer'
-                : 'kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all bg-white text-slate-800 border border-slate-200 hover:bg-slate-100 cursor-pointer shadow-2xs';
+            const brandGrad = brandGradMap[tab];
+            if (brandGrad) {
+                btn.className = 'kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all cursor-pointer ' +
+                    brandGrad + (isActive ? ' ring-2 ring-slate-900 ring-offset-1 shadow-md' : ' shadow-xs opacity-90 hover:opacity-100');
+            } else {
+                btn.className = isActive
+                    ? 'kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all bg-[#E50914] text-white shadow-xs cursor-pointer'
+                    : 'kitchen-channel-tab w-full h-full min-h-[50px] rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 text-left transition-all bg-white text-slate-800 border border-slate-200 hover:bg-slate-100 cursor-pointer shadow-2xs';
+            }
         });
     }
 
