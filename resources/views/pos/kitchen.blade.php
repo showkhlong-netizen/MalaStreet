@@ -31,36 +31,26 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    <button type="button" onclick="openExternalDeliveryModal('grabfood')"
-                        class="py-2 px-3.5 rounded-2xl bg-[#E50914] hover:bg-[#C8102E] text-white text-xs font-extrabold shadow-sm shadow-[#E50914]/25 inline-flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 whitespace-nowrap">
-                        <span class="text-sm leading-none">+</span>
-                        <span>รับบิล Grab / Shopee / LINE MAN</span>
-                    </button>
+                <div class="flex items-center gap-2 ml-auto shrink-0 self-end lg:self-center">
+                    <div class="flex flex-col gap-1.5 w-[230px] sm:w-[248px]">
+                        <button type="button" onclick="openExternalDeliveryModal('grabfood')"
+                            class="w-full py-1.5 px-3.5 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-xs font-extrabold shadow-sm shadow-[#E50914]/25 inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 whitespace-nowrap">
+                            <span class="text-sm leading-none">+</span>
+                            <span>รับบิล Grab / Shopee / LINE MAN</span>
+                        </button>
 
-                    <a href="{{ route('kitchen.omnichannel_chat') }}" target="_blank"
-                        class="py-2 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-xs inline-flex items-center gap-1.5 transition-all active:scale-95 whitespace-nowrap">
-                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-                        </svg>
-                        <span>หน้าต่างรวมแชททุกแพลตฟอร์ม</span>
-                        @php $omniUnread = (int) ($channelUnreadCounts['all'] ?? ($unreadChatCount ?? 0)); @endphp
-                        @if($omniUnread > 0)
-                            <span class="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">{{ $omniUnread }}</span>
-                        @endif
-                    </a>
-
-                    <button type="button" onclick="openIntegrationHubModal()"
-                        class="py-2 px-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
-                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <span>Webhook & Token</span>
-                    </button>
+                        <button type="button" onclick="openIntegrationHubModal()"
+                            class="w-full py-1.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
+                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span>Webhook & Token</span>
+                        </button>
+                    </div>
 
                     <button type="button" onclick="syncKitchenOrdersSilently(true)" id="manual-refresh-btn"
-                        class="w-9 h-9 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 inline-flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
+                        class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 inline-flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
                         title="รีเฟรชออเดอร์ล่าสุด">
                         <svg id="manual-refresh-icon" class="w-4 h-4 stroke-current transition-transform duration-500 shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />

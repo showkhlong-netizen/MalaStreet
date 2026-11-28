@@ -80,174 +80,134 @@
                 'facebook' => 0,
                 'instagram' => 0,
                 'tiktok' => 0,
+                'grabfood' => 0,
+                'shopeefood' => 0,
+                'lineman' => 0,
                 'delivery' => 0,
             ];
             $chUnread = $channelUnread ?? [];
             $onlineThreadsCount = collect($unifiedList)->where('is_online', true)->count();
             $offlineThreadsCount = max(0, count($unifiedList) - $onlineThreadsCount);
+
+            $channelIconSvg = function (?string $ch, string $cls = 'w-4 h-4'): string {
+                $k = strtolower(trim((string) $ch)) ?: 'web';
+                return match ($k) {
+                    'all' => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>',
+                    'web' => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M12 3a14.5 14.5 0 014 9 14.5 14.5 0 01-4 9 14.5 14.5 0 01-4-9 14.5 14.5 0 014-9z"/></svg>',
+                    'line' => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.5c0 4.142-4.03 7.5-9 7.5a10.4 10.4 0 01-3.385-.556L4 20l1.19-3.168C4.434 15.656 4 14.132 4 12.5 4 8.358 8.03 5 13 5s8 3.358 8 6.5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 11.5h.01M12 11.5h.01M15 11.5h.01"/></svg>',
+                    'facebook' => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 00-9 9c0 2.55 1.06 4.85 2.76 6.49V21l2.7-1.48c1.1.3 2.29.48 3.54.48a9 9 0 100-18z"/><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 13.5l2.7-3.2 2.1 2 2.7-2.8-2.7 3.2-2.1-2-2.7 2.8z"/></svg>',
+                    'instagram' => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.75"/><circle cx="17.2" cy="6.8" r="0.8" fill="currentColor" stroke="none"/></svg>',
+                    'tiktok' => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 4v11.5a3.5 3.5 0 11-3.5-3.5c.35 0 .7.05 1 .15V4h2.5c.7 2.4 2.3 3.9 4.5 4.3V11c-1.8-.1-3.4-.8-4.5-2"/></svg>',
+                    'grabfood', 'shopeefood', 'lineman', 'delivery' => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l1 12H5L6 7z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 7V6a3 3 0 016 0v1"/></svg>',
+                    default => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>',
+                };
+            };
+
+            $channelBrandTile = function (?string $ch, string $boxCls = 'w-[18px] h-[18px] rounded-[5px]', string $iconCls = 'w-3 h-3') use ($channelIconSvg): string {
+                $k = strtolower(trim((string) $ch)) ?: 'web';
+                $bg = match ($k) {
+                    'tiktok' => 'bg-[#111827] text-white',
+                    'instagram' => 'bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white',
+                    'facebook' => 'bg-[#1877F2] text-white',
+                    'line' => 'bg-[#06C755] text-white',
+                    'grabfood' => 'bg-[#00B14F] text-white',
+                    'shopeefood' => 'bg-[#EE4D2D] text-white',
+                    'lineman' => 'bg-[#00B900] text-white',
+                    default => 'bg-[#E50914] text-white',
+                };
+                $svg = $k === 'facebook'
+                    ? '<svg class="'.$iconCls.' fill-current shrink-0" viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-1.56 19.88v-6.96H7.9v-2.9h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.1 0 2.24.2 2.24.2v2.46H15.2c-1.24 0-1.63.77-1.63 1.56v1.89h2.78l-.44 2.9h-2.34v6.96A10 10 0 0012 2z"/></svg>'
+                    : $channelIconSvg($k, $iconCls);
+                return '<span class="inline-flex items-center justify-center shrink-0 '.$boxCls.' '.$bg.' shadow-2xs">'.$svg.'</span>';
+            };
+
+            $platTabs = [
+                ['key' => 'all', 'label' => 'ข้อความทั้งหมด'],
+                ['key' => 'web', 'label' => 'เว็บร้านค้า'],
+                ['key' => 'line', 'label' => 'LINE OA'],
+                ['key' => 'facebook', 'label' => 'Facebook'],
+                ['key' => 'instagram', 'label' => 'Instagram'],
+                ['key' => 'tiktok', 'label' => 'TikTok'],
+                ['key' => 'grabfood', 'label' => 'GrabFood'],
+                ['key' => 'shopeefood', 'label' => 'ShopeeFood'],
+                ['key' => 'lineman', 'label' => 'LINE MAN'],
+            ];
         @endphp
 
-        <!-- VIEW 1: CHAT INBOX LIST (รวมแชททุกแพลตฟอร์ม + สลับดูแยกค่ายได้) -->
+        <!-- VIEW 1: CHAT INBOX LIST (Meta Business Suite Inbox Style + Online/Offline Switch Footer) -->
         <!-- ========================================================================= -->
-        <div id="view-chat-inbox" class="{{ $hasActiveRoom ? 'hidden' : 'flex' }} flex-col flex-1 h-full min-h-0">
+        <div id="view-chat-inbox" class="{{ $hasActiveRoom ? 'hidden' : 'flex' }} flex-col flex-1 h-full min-h-0 bg-white">
 
-            <!-- 1.1 TOP BAR (OMNICHANNEL COMPACT SWITCHER HEADER) -->
-            <header class="bg-white text-slate-900 px-3.5 pt-3 pb-2.5 shadow-2xs border-b border-slate-200 shrink-0">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="relative shrink-0">
-                            <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-rose-600 to-amber-500 flex items-center justify-center text-white font-bold text-sm shadow-xs border border-rose-300/60">
-                                💬
-                            </div>
-                            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white animate-pulse"></span>
-                        </div>
-                        <div class="min-w-0 leading-tight">
-                            <div class="flex items-center gap-1.5">
-                                <h1 class="text-sm font-extrabold text-slate-900 truncate">กล่องข้อความลูกค้า</h1>
-                                <span class="text-[9px] bg-rose-50 text-rose-600 border border-rose-200 font-extrabold px-1.5 py-0.2 rounded-full shrink-0">รวมทุกค่าย</span>
-                            </div>
-                            <p class="text-[10.5px] text-slate-500 truncate mt-0.5">รวมแชทเว็บ, LINE, FB, IG, TikTok & Delivery</p>
-                        </div>
-                    </div>
+            <!-- 1.1 TOP PLATFORM TABS BAR -->
+            <div id="inbox-channel-tabs" class="px-3 py-2 border-b border-slate-200 bg-white flex items-center gap-1 overflow-x-auto hide-scrollbar shrink-0">
+                @foreach($platTabs as $pt)
+                    @php
+                        $cnt = (int) ($chCounts[$pt['key']] ?? 0);
+                        $unreadSw = (int) ($chUnread[$pt['key']] ?? 0);
+                        $isTabActive = $pt['key'] === 'all';
+                    @endphp
+                    <button type="button"
+                            data-inbox-channel="{{ $pt['key'] }}"
+                            onclick="setInboxChannelFilter('{{ $pt['key'] }}')"
+                            class="inbox-channel-pill shrink-0 px-3 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? 'bg-[#EBF5FF] text-[#0A66C2]' : 'text-slate-700 hover:bg-slate-100' }}">
+                        {!! $channelIconSvg($pt['key'], 'w-4 h-4') !!}
+                        <span>{{ $pt['label'] }}</span>
+                        @if($unreadSw > 0 && $pt['key'] !== 'all')
+                            <span class="inbox-ch-count px-1.5 py-0.2 rounded-full bg-[#B91C1C] text-white text-[10px] font-extrabold leading-tight">{{ $unreadSw > 9 ? '9+' : $unreadSw }}</span>
+                        @else
+                            <span class="inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold {{ $isTabActive ? 'bg-white/80 text-[#0A66C2]' : 'bg-slate-100 text-slate-500' }}">{{ $cnt }}</span>
+                        @endif
+                    </button>
+                @endforeach
+            </div>
 
-                    <!-- Right Controls: Online/Offline Switch, Refresh & Popout to Omnichannel Hub -->
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button"
-                                role="switch"
-                                aria-checked="true"
-                                id="inbox-online-switch"
-                                onclick="toggleInboxOnlineSwitch()"
-                                class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-emerald-500"
-                                title="สลับดูแชท Online ({{ $onlineThreadsCount }}) / Offline ({{ $offlineThreadsCount }})">
-                            <span id="inbox-online-switch-knob"
-                                  class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out translate-x-4"></span>
-                        </button>
-                        <button type="button"
-                                onclick="window.location.reload()"
-                                class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200/80 flex items-center justify-center transition-all cursor-pointer active:scale-95"
-                                title="รีเฟรชรายการแชท">
-                            <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                            </svg>
-                        </button>
-                        <a href="{{ route('kitchen.omnichannel_chat') }}" target="_blank"
-                           id="btn-open-omnichannel-hub"
-                           class="w-8 h-8 rounded-full bg-slate-900 hover:bg-rose-600 text-white border border-slate-800 flex items-center justify-center transition-all active:scale-95"
-                           title="เปิดหน้าต่างรวมแชททุกแพลตฟอร์มแบบเต็มจอ">
-                            <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                            </svg>
-                        </a>
+            <!-- 1.2 SEARCH, MANAGE & QUICK FILTER PILLS -->
+            <div class="p-3 border-b border-slate-200/80 space-y-2 shrink-0 bg-white">
+                <div class="flex items-center gap-2">
+                    <div class="relative flex-1 min-w-0">
+                        <svg class="w-3.5 h-3.5 text-slate-400 stroke-current absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                            <circle cx="11" cy="11" r="7"/>
+                            <path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+                        </svg>
+                        <input type="text"
+                               id="inbox-search-input"
+                               oninput="filterInboxItems(this.value)"
+                               placeholder="ค้นหาชื่อ, คิว, แพลตฟอร์ม..."
+                               class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#F0F2F5] focus:bg-white border border-transparent focus:border-[#0A66C2] text-xs text-slate-800 placeholder-slate-500 focus:outline-none transition font-prompt">
                     </div>
+                    <button type="button"
+                            onclick="window.location.reload()"
+                            class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11.5px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                            title="รีเฟรชรายการแชท">
+                        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M7 12h10m-7 6h4"/>
+                        </svg>
+                        <span>จัดการ</span>
+                    </button>
                 </div>
 
-                <!-- 1.15 AI AUTO-REPLY SWITCH BAR -->
-                <div class="mt-2.5 px-3 py-2 rounded-xl border transition-all flex items-center justify-between gap-2 {{ ($aiAutoReplyEnabled ?? true) ? 'bg-emerald-50/80 border-emerald-200/90' : 'bg-slate-50 border-slate-200' }}"
-                     id="ai-toggle-banner-inbox">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span id="ai-toggle-icon-inbox" class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 {{ ($aiAutoReplyEnabled ?? true) ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500' }}">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3v2.25M14.25 3v2.25M4.5 9.75h15a1.5 1.5 0 011.5 1.5v6a3 3 0 01-3 3H6a3 3 0 01-3-3v-6a1.5 1.5 0 011.5-1.5zm4.5 4.5h.008v.008H9v-.008zm6 0h.008v.008H15v-.008z" />
-                            </svg>
-                        </span>
-                        <div class="min-w-0 leading-tight">
-                            <div class="text-[11.5px] font-extrabold text-slate-900 truncate">ตอบแชท AI อัตโนมัติ</div>
-                            <div id="ai-toggle-subtext-inbox" class="text-[10px] font-semibold truncate {{ ($aiAutoReplyEnabled ?? true) ? 'text-emerald-700' : 'text-slate-500' }}">
-                                @if($aiAutoReplyEnabled ?? true)
-                                    {{ ($hasGeminiKey ?? false) ? 'เปิดอยู่ • Gemini AI + คีย์เวิร์ดสำรอง' : 'เปิดอยู่ • ตอบอัตโนมัติตามคีย์เวิร์ด' }}
-                                @else
-                                    ปิดอยู่ • แอดมินตอบแชทเอง
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button"
-                                onclick="toggleChatGeminiKeyDrawer()"
-                                id="chat-gemini-key-btn"
-                                class="px-2 py-1 rounded-lg border text-[10px] font-bold transition cursor-pointer {{ ($hasGeminiKey ?? false) ? 'bg-white/90 text-slate-600 border-slate-200 hover:bg-white' : 'bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200' }}"
-                                title="ตั้งค่า Gemini API Key">
-                            {{ ($hasGeminiKey ?? false) ? 'แก้ Key' : 'ใส่ Key' }}
-                        </button>
-                        <button type="button"
-                                role="switch"
-                                aria-checked="{{ ($aiAutoReplyEnabled ?? true) ? 'true' : 'false' }}"
-                                id="ai-auto-reply-toggle-inbox"
-                                onclick="toggleAiAutoReply()"
-                                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none {{ ($aiAutoReplyEnabled ?? true) ? 'bg-emerald-600' : 'bg-slate-300' }}"
-                                title="เปิด/ปิดระบบตอบแชทอัตโนมัติด้วย AI">
-                            <span id="ai-auto-reply-knob-inbox"
-                                  class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out {{ ($aiAutoReplyEnabled ?? true) ? 'translate-x-5' : 'translate-x-0' }}"></span>
-                        </button>
-                    </div>
+                <!-- Meta Quick Filter Chips -->
+                <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
+                    <button type="button" data-qfilter="all" onclick="setInboxQuickFilter('all')"
+                            class="inbox-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#EBF5FF] text-[#0A66C2]">
+                        ทั้งหมด
+                    </button>
+                    <button type="button" data-qfilter="unread" onclick="setInboxQuickFilter('unread')"
+                            class="inbox-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200">
+                        ยังไม่ได้อ่าน
+                    </button>
+                    <button type="button" data-qfilter="has_order" onclick="setInboxQuickFilter('has_order')"
+                            class="inbox-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200">
+                        มีออเดอร์แล้ว
+                    </button>
+                    <button type="button" data-qfilter="delivery" onclick="setInboxQuickFilter('delivery')"
+                            class="inbox-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200">
+                        Delivery ภายนอก
+                    </button>
                 </div>
+            </div>
 
-                <!-- 1.16 COLLAPSIBLE GEMINI API KEY DRAWER -->
-                <div id="chat-gemini-key-drawer" class="hidden mt-2 p-2.5 bg-amber-50/90 border border-amber-200 rounded-xl space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-[10.5px] font-bold text-amber-950">Gemini API Key (ใช้ได้ทั้งแชทและสแกนใบเสร็จ)</span>
-                        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-[10px] font-semibold text-rose-600 hover:underline shrink-0">
-                            รับ Key ฟรี &rarr;
-                        </a>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <input type="password"
-                               id="chat-gemini-key-input"
-                               placeholder="วาง API Key เช่น AIzaSy..."
-                               class="flex-1 min-w-0 bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500">
-                        <button type="button"
-                                onclick="saveChatGeminiKey()"
-                                id="chat-gemini-save-btn"
-                                class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold transition cursor-pointer shrink-0 active:scale-95">
-                            บันทึก
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 1.2 SEARCH INPUT -->
-                <div class="mt-2.5 relative">
-                    <input type="text"
-                           id="inbox-search-input"
-                           oninput="filterInboxItems(this.value)"
-                           placeholder="🔍 ค้นหาชื่อ, เลขคิว, LINE, ไอจี, ShopeeFood, IP..."
-                           class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition font-prompt">
-                </div>
-
-                <!-- 1.3 PLATFORM SWITCHER BAR (รวมแชท / สลับดูตามแพลตฟอร์ม) -->
-                @php
-                    $switcherChannels = [
-                        ['key' => 'all', 'label' => 'รวมแชท', 'emoji' => '🔥'],
-                        ['key' => 'web', 'label' => 'เว็บ', 'emoji' => '🌐'],
-                        ['key' => 'line', 'label' => 'LINE', 'emoji' => '💬'],
-                        ['key' => 'facebook', 'label' => 'FB', 'emoji' => '📘'],
-                        ['key' => 'instagram', 'label' => 'ไอจี', 'emoji' => '📸'],
-                        ['key' => 'tiktok', 'label' => 'TikTok', 'emoji' => '🎵'],
-                        ['key' => 'delivery', 'label' => 'Delivery', 'emoji' => '🛵'],
-                    ];
-                @endphp
-                <div id="inbox-channel-tabs" class="mt-2 flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
-                    @foreach($switcherChannels as $sw)
-                        @php
-                            $cnt = (int) ($chCounts[$sw['key']] ?? 0);
-                            $unreadSw = (int) ($chUnread[$sw['key']] ?? 0);
-                        @endphp
-                        <button type="button"
-                                data-inbox-channel="{{ $sw['key'] }}"
-                                onclick="setInboxChannelFilter('{{ $sw['key'] }}')"
-                                class="inbox-channel-pill shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition-all cursor-pointer {{ $sw['key'] === 'all' ? 'bg-slate-900 text-white border-slate-900 shadow-2xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100' }}">
-                            <span>{{ $sw['emoji'] }}</span>
-                            <span>{{ $sw['label'] }}</span>
-                            <span class="inbox-ch-count px-1 py-0.2 rounded-full text-[9.5px] {{ $sw['key'] === 'all' ? 'bg-white/20 text-white' : 'bg-white text-slate-600 border border-slate-200' }}">{{ $cnt }}</span>
-                            @if($unreadSw > 0 && $sw['key'] !== 'all')
-                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
-                            @endif
-                        </button>
-                    @endforeach
-                </div>
-            </header>
-
-            <!-- 1.4 UNIFIED OMNICHANNEL INBOX LIST -->
+            <!-- 1.3 UNIFIED OMNICHANNEL INBOX LIST -->
             <main class="flex-1 overflow-y-auto divide-y divide-slate-100 bg-white hide-scrollbar" id="inbox-chats-container">
                 @forelse($unifiedList as $t)
                     @php
@@ -255,6 +215,7 @@
                         $chMeta = $t['channel_meta'] ?? \App\Models\SocialConversation::getChannelMeta($chKey);
                         $isOnline = (bool) ($t['is_online'] ?? false);
                         $unread = (int) ($t['unread_count'] ?? 0);
+                        $hasOrder = !empty($t['order_no']);
                         $ordIp = $t['ip_address'] ?? null;
                         $timeStr = $t['time_hm'] ?? '';
                         $preview = $t['last_message'] ?? 'ข้อความใหม่...';
@@ -271,92 +232,62 @@
                             $preview
                         ), 'UTF-8');
                     @endphp
-                    <div class="inbox-item-row p-3 hover:bg-slate-50 transition-all cursor-pointer flex items-center gap-3 active:bg-slate-100/90 select-none {{ $unread > 0 ? 'bg-rose-50/40' : '' }}"
+                    <button type="button"
+                         class="inbox-item-row w-full text-left px-3.5 py-3 hover:bg-slate-50 transition-all flex items-start gap-3 cursor-pointer {{ $unread > 0 ? 'bg-[#EBF5FF]/55' : '' }}"
                          data-channel="{{ $chKey }}"
                          data-thread-key="{{ $t['thread_key'] }}"
                          data-order-no="{{ $t['order_no'] ?? '' }}"
                          data-online="{{ $isOnline ? '1' : '0' }}"
+                         data-unread="{{ $unread > 0 ? '1' : '0' }}"
+                         data-has-order="{{ $hasOrder ? '1' : '0' }}"
                          data-search="{{ $searchBlob }}"
                          onclick="openChatRoom('{{ $t['thread_key'] }}', '{{ $t['order_no'] ?? '' }}')">
 
-                        <!-- Avatar with Online/Offline indicator -->
-                        <div class="relative shrink-0">
-                            <div class="w-11 h-11 rounded-2xl {{ $isOnline ? 'bg-gradient-to-tr from-rose-500 to-amber-500 text-white' : 'bg-slate-200 text-slate-600' }} flex items-center justify-center font-extrabold text-sm shadow-2xs">
+                        <!-- Round Avatar + Brand Rounded-Square App Icon -->
+                        <div class="relative shrink-0 mt-0.5">
+                            <div class="w-10 h-10 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm">
                                 {{ mb_substr($t['customer_name'] ?: 'ล', 0, 1) }}
                             </div>
-                            @if($isOnline)
-                                <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white animate-pulse" title="ออนไลน์"></span>
-                            @else
-                                <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-slate-400 border-2 border-white" title="ออฟไลน์"></span>
-                            @endif
+                            <span class="absolute -bottom-0.5 -right-0.5 ring-2 ring-white rounded-[6px]" title="มาจาก {{ $chMeta['label'] }}">
+                                {!! $channelBrandTile($chKey, 'w-[18px] h-[18px] rounded-[5px]', 'w-3 h-3') !!}
+                            </span>
                         </div>
 
-                        <!-- Chat Details -->
                         <div class="flex-1 min-w-0">
-                            <!-- Line 1: Origin Source Badge + Queue Pill + Customer Name -->
-                            <div class="flex items-center justify-between gap-1">
-                                <div class="flex items-center gap-1.5 min-w-0">
-                                    <span class="px-1.5 py-0.5 rounded-md border text-[9.5px] font-black shrink-0 {{ $chMeta['pill_cls'] }}" title="มาจาก {{ $chMeta['label'] }}">
-                                        {{ $chMeta['emoji'] }} {{ $chMeta['short'] }}
-                                    </span>
-                                    @if(!empty($t['queue_number']))
-                                        <span class="px-1.5 py-0.5 rounded-md {{ $isOnline ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-700' }} font-black text-[10.5px] shrink-0 tracking-tight">
-                                            คิว {{ $t['queue_number'] }}
-                                        </span>
-                                    @elseif(!empty($t['external_order_id']))
-                                        <span class="px-1.5 py-0.5 rounded-md bg-slate-800 text-white font-black text-[10px] shrink-0">
-                                            #{{ $t['external_order_id'] }}
-                                        </span>
-                                    @endif
-                                    <span class="text-[12.5px] font-extrabold text-slate-900 truncate">
-                                        {{ $t['customer_name'] ?: 'ลูกค้า' }}
-                                    </span>
-                                </div>
-                                <span class="text-[10px] text-slate-400 shrink-0 font-mono">
-                                    {{ $timeStr }}
-                                </span>
+                            <!-- Top Row: Customer Name + Time -->
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[13px] font-bold text-slate-900 truncate">{{ $t['customer_name'] ?: 'ลูกค้า' }}</span>
+                                <span class="text-[11px] text-slate-400 font-medium tabular-nums shrink-0">{{ $timeStr }}</span>
                             </div>
 
-                            <!-- Line 2: Origin Source Label / IP + Total -->
-                            <div class="flex items-center justify-between text-[10.5px] mt-0.5 gap-1">
-                                <span class="font-mono text-slate-600 font-semibold truncate flex items-center gap-1">
-                                    <span class="text-rose-600 font-bold">มาจาก {{ $chMeta['label'] }}</span>
-                                    @if($chKey === 'web' && $ordIp)
-                                        <span class="text-amber-700">· IP: {{ $ordIp }}</span>
-                                    @elseif(!empty($t['customer_phone']))
-                                        <span class="text-slate-400 font-normal">({{ $t['customer_phone'] }})</span>
-                                    @endif
-                                </span>
-                                @if(($t['total_amount'] ?? 0) > 0)
-                                    <span class="font-bold text-slate-800 font-mono shrink-0">
-                                        ฿{{ number_format((float) $t['total_amount'], 0) }}
-                                    </span>
-                                @endif
-                            </div>
-
-                            <!-- Line 3: Last Message Preview + Unread Badge -->
+                            <!-- Middle Row: Last Message Preview + Unread Pill -->
                             <div class="flex items-center justify-between gap-2 mt-0.5">
-                                <p class="text-[11.5px] text-slate-500 truncate leading-snug">
+                                <p class="text-[12px] {{ $unread > 0 ? 'font-bold text-slate-900' : 'text-slate-600' }} truncate">
                                     @if($isSenderShop)
-                                        <span class="text-rose-600 font-bold">คุณ: </span>
+                                        <span class="text-slate-500 font-medium">คุณ: </span>
                                     @endif
                                     <span>{{ $preview }}</span>
                                 </p>
                                 @if($unread > 0)
-                                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-[#D90012] text-white shrink-0 animate-bounce">
-                                        {{ $unread }}
-                                    </span>
+                                    <span class="px-1.5 py-0.2 rounded-full bg-[#0A66C2] text-white text-[10px] font-bold shrink-0">{{ $unread }}</span>
+                                @endif
+                            </div>
+
+                            <!-- Bottom Row: Brand App Icon + Origin Platform Name + Queue Pill -->
+                            <div class="flex items-center flex-wrap gap-1 mt-1.5">
+                                <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold">
+                                    {!! $channelBrandTile($chKey, 'w-4 h-4 rounded-[4px]', 'w-2.5 h-2.5') !!}
+                                    <span>มาจาก {{ $chMeta['label'] }}</span>
+                                </span>
+                                @if(!empty($t['queue_number']))
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-bold">คิว {{ $t['queue_number'] }}</span>
+                                @endif
+                                @if(!empty($t['external_order_id']))
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 text-[10px] font-bold">#{{ $t['external_order_id'] }}</span>
                                 @endif
                             </div>
                         </div>
-
-                        <!-- Right Chevron -->
-                        <div class="text-slate-300 shrink-0 pl-1">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                            </svg>
-                        </div>
-                    </div>
+                    </button>
                 @empty
                     <div class="text-center py-16 px-4 text-slate-400">
                         <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-xl mb-2">💬</div>
@@ -365,15 +296,25 @@
                 @endforelse
             </main>
 
-            <!-- 1.5 INBOX FOOTER: STATS BAR -->
-            <footer class="p-2.5 bg-slate-50 border-t border-slate-200/90 text-center shrink-0 flex items-center justify-between text-xs text-slate-500">
-                <span class="text-[11px] font-medium flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>รวมทุกช่องทาง (Live Sync)</span>
+            <!-- 1.4 COMPACT FOOTER BAR WITH ONLINE / OFFLINE SWITCH -->
+            <footer class="px-3.5 py-2 bg-slate-50/90 border-t border-slate-200 shrink-0 flex items-center justify-between gap-2 text-xs text-slate-600">
+                <span class="text-[11px] font-semibold flex items-center gap-1.5 min-w-0 truncate">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                    <span class="truncate">Online {{ $onlineThreadsCount }} • Offline {{ $offlineThreadsCount }}</span>
                 </span>
-                <span class="text-[11px] font-bold text-slate-700">
-                    🟢 Online {{ $onlineThreadsCount }} • ⚪ Offline {{ $offlineThreadsCount }}
-                </span>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="inbox-online-switch-label" class="text-[11px] font-bold text-emerald-700">ออนไลน์</span>
+                    <button type="button"
+                            role="switch"
+                            aria-checked="true"
+                            id="inbox-online-switch"
+                            onclick="toggleInboxOnlineSwitch()"
+                            class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-emerald-500"
+                            title="สลับดูแชท Online ({{ $onlineThreadsCount }}) / Offline ({{ $offlineThreadsCount }})">
+                        <span id="inbox-online-switch-knob"
+                              class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out translate-x-4"></span>
+                    </button>
+                </div>
             </footer>
         </div>
 
@@ -663,7 +604,8 @@
 
         let currentAttachedImageUrl = null;
         let lastMessageCount = {{ $messages->count() }};
-        let currentTabFilter = 'online'; // 'online', 'offline', 'all'
+        let currentTabFilter = 'online'; // 'online', 'offline'
+        let currentQuickFilter = 'all'; // 'all', 'unread', 'has_order', 'delivery'
         let currentChannelFilter = localStorage.getItem('kitchen_chat_channel_filter') || 'all';
         let aiAutoReplyEnabled = {{ ($aiAutoReplyEnabled ?? true) ? 'true' : 'false' }};
         let hasGeminiKey = {{ ($hasGeminiKey ?? false) ? 'true' : 'false' }};
@@ -814,6 +756,18 @@
             setInterval(pollNewMessages, 3000);
         });
 
+        const INBOX_PLAT_ACTIVE_CLS = {
+            all: 'bg-[#EBF5FF] text-[#0A66C2]',
+            web: 'bg-[#E50914] text-white shadow-xs',
+            line: 'bg-[#06C755] text-white shadow-xs',
+            facebook: 'bg-[#1877F2] text-white shadow-xs',
+            instagram: 'bg-gradient-to-r from-[#D62976] via-[#C13584] to-[#962FBF] text-white shadow-xs',
+            tiktok: 'bg-[#111827] text-white shadow-xs',
+            grabfood: 'bg-[#00B14F] text-white shadow-xs',
+            shopeefood: 'bg-[#EE4D2D] text-white shadow-xs',
+            lineman: 'bg-[#00B900] text-white shadow-xs',
+        };
+
         function setInboxChannelFilter(channel) {
             currentChannelFilter = channel || 'all';
             localStorage.setItem('kitchen_chat_channel_filter', currentChannelFilter);
@@ -821,18 +775,28 @@
             applyInboxFilter();
         }
 
+        function setInboxQuickFilter(qf) {
+            currentQuickFilter = qf || 'all';
+            document.querySelectorAll('.inbox-qfilter').forEach((btn) => {
+                const active = btn.getAttribute('data-qfilter') === currentQuickFilter;
+                btn.className = active
+                    ? 'inbox-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#EBF5FF] text-[#0A66C2]'
+                    : 'inbox-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200';
+            });
+            applyInboxFilter();
+        }
+
         function renderInboxChannelTabsUI() {
             document.querySelectorAll('.inbox-channel-pill').forEach((btn) => {
                 const ch = btn.getAttribute('data-inbox-channel') || 'all';
                 const active = ch === currentChannelFilter;
-                btn.className = active
-                    ? 'inbox-channel-pill shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition-all cursor-pointer bg-slate-900 text-white border-slate-900 shadow-2xs'
-                    : 'inbox-channel-pill shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition-all cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+                const activeCls = INBOX_PLAT_ACTIVE_CLS[ch] || INBOX_PLAT_ACTIVE_CLS.all;
+                btn.className = 'inbox-channel-pill shrink-0 px-3 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ' +
+                    (active ? activeCls : 'text-slate-700 hover:bg-slate-100');
                 const badge = btn.querySelector('.inbox-ch-count');
-                if (badge) {
-                    badge.className = active
-                        ? 'inbox-ch-count px-1 py-0.2 rounded-full text-[9.5px] bg-white/20 text-white'
-                        : 'inbox-ch-count px-1 py-0.2 rounded-full text-[9.5px] bg-white text-slate-600 border border-slate-200';
+                if (badge && !badge.classList.contains('bg-[#B91C1C]')) {
+                    badge.className = 'inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold ' +
+                        (active ? (ch === 'all' ? 'bg-white/80 text-[#0A66C2]' : 'bg-white/25 text-white') : 'bg-slate-100 text-slate-500');
                 }
             });
         }
@@ -846,16 +810,25 @@
             currentTabFilter = filter;
             const sw = document.getElementById('inbox-online-switch');
             const knob = document.getElementById('inbox-online-switch-knob');
+            const lbl = document.getElementById('inbox-online-switch-label');
 
             if (sw && knob) {
                 if (filter === 'online') {
                     sw.setAttribute('aria-checked', 'true');
                     sw.className = 'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-emerald-500';
                     knob.className = 'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out translate-x-4';
+                    if (lbl) {
+                        lbl.textContent = 'ออนไลน์';
+                        lbl.className = 'text-[11px] font-bold text-emerald-700';
+                    }
                 } else {
                     sw.setAttribute('aria-checked', 'false');
                     sw.className = 'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-slate-300';
                     knob.className = 'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out translate-x-0';
+                    if (lbl) {
+                        lbl.textContent = 'ออฟไลน์';
+                        lbl.className = 'text-[11px] font-bold text-slate-500';
+                    }
                 }
             }
 
@@ -868,6 +841,8 @@
 
             rows.forEach(row => {
                 const isOnline = row.getAttribute('data-online') === '1';
+                const isUnread = row.getAttribute('data-unread') === '1';
+                const hasOrder = row.getAttribute('data-has-order') === '1';
                 const rowChannel = (row.getAttribute('data-channel') || 'web').toLowerCase();
                 const searchData = row.getAttribute('data-search') || '';
 
@@ -878,8 +853,17 @@
                     matchesChannel = (rowChannel === currentChannelFilter);
                 }
 
+                let matchesQuick = true;
+                if (currentQuickFilter === 'unread') {
+                    matchesQuick = isUnread;
+                } else if (currentQuickFilter === 'has_order') {
+                    matchesQuick = hasOrder;
+                } else if (currentQuickFilter === 'delivery') {
+                    matchesQuick = ['grabfood', 'shopeefood', 'lineman'].includes(rowChannel);
+                }
+
                 let matchesTab = true;
-                if (currentChannelFilter === 'all' && !searchQuery) {
+                if (currentChannelFilter === 'all' && currentQuickFilter === 'all' && !searchQuery) {
                     if (currentTabFilter === 'online') {
                         matchesTab = isOnline;
                     } else if (currentTabFilter === 'offline') {
@@ -892,7 +876,7 @@
                     matchesSearch = searchData.includes(searchQuery);
                 }
 
-                if (matchesChannel && matchesTab && matchesSearch) {
+                if (matchesChannel && matchesQuick && matchesTab && matchesSearch) {
                     row.classList.remove('hidden');
                     row.classList.add('flex');
                 } else {

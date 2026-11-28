@@ -48,7 +48,9 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $res->assertSee('LINE MAN');
         $res->assertSee('LINE OA');
         $res->assertSee('Instagram');
-        $res->assertSee('หน้าต่างรวมแชททุกแพลตฟอร์ม');
+        $res->assertDontSee('หน้าต่างรวมแชททุกแพลตฟอร์ม');
+        $res->assertSee('รับบิล Grab / Shopee / LINE MAN');
+        $res->assertSee('Webhook & Token', false);
 
         // Existing channel tabs stay intact
         $res->assertSee('kitchen-channel-tabs', false);
@@ -100,10 +102,10 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $sideRes = $this->actingAs($this->adminUser)->get('/kitchen/chat');
         $sideRes->assertStatus(200);
         $sideRes->assertSee('inbox-channel-tabs', false);
-        $sideRes->assertSee('btn-open-omnichannel-hub', false);
-        $sideRes->assertSee('รวมแชท');
-        $sideRes->assertSee('ไอจี');
-        $sideRes->assertSee('Delivery');
+        $sideRes->assertSee('inbox-online-switch', false);
+        $sideRes->assertSee('ข้อความทั้งหมด');
+        $sideRes->assertSee('Instagram');
+        $sideRes->assertSee('Delivery ภายนอก');
         $sideRes->assertSee('มาจาก Instagram (ไอจี)');
         $sideRes->assertSee('มาจาก ShopeeFood');
 
