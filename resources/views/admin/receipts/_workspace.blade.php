@@ -2998,26 +2998,26 @@
         const addInv = item.add_to_inventory !== undefined ? item.add_to_inventory : true;
 
         const rowDiv = document.createElement('div');
-        rowDiv.className = 'item-row p-3 bg-white rounded-xl border border-[#CBD5E1] shadow-2xs space-y-2 text-xs';
+        rowDiv.className = 'item-row p-3 bg-[#F1F5F9] rounded-2xl border border-slate-300/90 shadow-xs space-y-2.5 text-xs';
         rowDiv.innerHTML = `
             <div class="space-y-1.5">
                 <div>
                     <div class="flex items-center justify-between mb-0.5">
-                        <label class="text-[11px] font-bold text-[#101828]">ชื่อสินค้า / วัตถุดิบ:</label>
-                        <span class="item-match-badge text-[9.5px] font-semibold ${matched ? 'text-[#159A59] bg-emerald-50 border-emerald-200' : 'text-[#66758F] bg-slate-100 border-slate-200'} px-2 py-0.2 rounded-full border">
+                        <label class="text-[11px] font-bold text-[#0F172A]">ชื่อสินค้า / วัตถุดิบ:</label>
+                        <span class="item-match-badge text-[9.5px] font-semibold ${matched ? 'text-[#159A59] bg-emerald-50 border-emerald-200' : 'text-slate-600 bg-white border-slate-200'} px-2 py-0.2 rounded-full border">
                             ${matched ? '✓ จับคู่สูตรเดิม' : 'กำหนดสูตรใหม่'}
                         </span>
                     </div>
-                    <input type="text" list="raw-materials-datalist" class="item-name w-full text-xs px-2.5 py-1.5 bg-[#F8FAFC] focus:bg-white border border-[#CBD5E1] rounded-lg font-bold text-[#101828] focus:outline-none focus:border-[#E90032]" 
+                    <input type="text" list="raw-materials-datalist" class="item-name w-full text-xs px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-bold text-[#0F172A] focus:outline-none focus:border-[#E90032]" 
                         value="${name}" placeholder="พิมพ์หรือเลือกวัตถุดิบ..." required oninput="handleIngredientNameChange(this)">
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block text-[10.5px] font-bold text-[#101828] mb-0.5">จำนวนซื้อ:</label>
+                        <label class="block text-[10.5px] font-bold text-[#0F172A] mb-0.5">จำนวนซื้อ:</label>
                         <div class="flex gap-1">
-                            <input type="number" step="0.01" min="0.01" class="item-qty w-14 text-xs px-1.5 py-1.5 bg-[#F8FAFC] focus:bg-white border border-[#CBD5E1] rounded-lg font-bold text-center text-[#101828]" 
+                            <input type="number" step="0.01" min="0.01" class="item-qty w-14 text-xs px-1.5 py-1.5 bg-white border border-slate-300 rounded-lg font-bold text-center text-[#0F172A] focus:outline-none focus:border-[#E90032]" 
                                 value="${qty}" required oninput="calculateItemRow(this)">
-                            <select class="item-unit flex-1 text-xs px-1 py-1.5 bg-[#F8FAFC] focus:bg-white border border-[#CBD5E1] rounded-lg font-semibold text-[#101828]">
+                            <select class="item-unit flex-1 text-xs px-1 py-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-[#0F172A] focus:outline-none focus:border-[#E90032]">
                                 <option value="แพ็ก" ${unit === 'แพ็ก' ? 'selected' : ''}>แพ็ก</option>
                                 <option value="กก." ${unit === 'กก.' ? 'selected' : ''}>กก.</option>
                                 <option value="ถุง" ${unit === 'ถุง' ? 'selected' : ''}>ถุง</option>
@@ -3026,35 +3026,28 @@
                         </div>
                     </div>
                     <div>
-                        <label class="block text-[10.5px] font-bold text-[#101828] mb-0.5">ราคาซื้อ/หน่วย (฿):</label>
-                        <input type="number" step="0.01" min="0" class="item-price w-full text-xs px-2 py-1.5 bg-[#F8FAFC] focus:bg-white border border-[#CBD5E1] rounded-lg font-bold text-[#E90032]" 
+                        <label class="block text-[10.5px] font-bold text-[#0F172A] mb-0.5">ราคาซื้อ/หน่วย (฿):</label>
+                        <input type="number" step="0.01" min="0" class="item-price w-full text-xs px-2 py-1.5 bg-white border border-slate-300 rounded-lg font-bold text-[#E90032] focus:outline-none focus:border-[#E90032]" 
                             value="${price}" required oninput="calculateItemRow(this)">
                     </div>
                 </div>
             </div>
 
-            <!-- Yield Formula Output -->
-            <div class="p-2 bg-[#FFF4D6]/80 rounded-lg border border-[#FDE2A7] text-[11px] space-y-1.5">
-                <div class="flex items-center justify-between gap-1">
-                    <span class="font-bold text-[#9A5B00]">⚡ 1 หน่วยแปลงได้:</span>
-                    <div class="flex items-center gap-1">
-                        <input type="number" step="0.01" min="0.01" class="item-yield w-14 text-xs px-1.5 py-0.5 bg-white border border-amber-300 rounded-md font-bold text-center text-[#101828]" 
-                            value="${yieldSticks}" required oninput="calculateItemRow(this)">
-                        <span class="text-[#9A5B00] font-bold">ไม้</span>
-                    </div>
+            <input type="hidden" class="item-yield" value="${yieldSticks}">
+
+            <!-- Summary & Stock Import Bar (Distinct Contrast from Outer Panel) -->
+            <div class="px-2.5 py-2 bg-[#E8F1FF] rounded-xl border border-[#BFD7FE] text-[11px] space-y-1.5">
+                <div class="flex items-center justify-between text-[11.5px]">
+                    <span class="text-[#0F172A] font-medium">รวม: <strong class="item-total-sticks text-[#1D4ED8] font-extrabold">${totalSticks}</strong> ไม้</span>
+                    <span class="text-[#DC2626] font-extrabold">ต้นทุน: <strong class="item-cost-stick">฿${costStick.toFixed(2)}</strong>/ไม้</span>
                 </div>
 
-                <div class="flex items-center justify-between text-[11px] pt-0.5">
-                    <span class="text-[#101828]">รวม: <strong class="item-total-sticks text-[#9A5B00] font-bold">${totalSticks}</strong> ไม้</span>
-                    <span class="text-[#E90032] font-bold">ต้นทุน: <strong class="item-cost-stick">฿${costStick.toFixed(2)}</strong>/ไม้</span>
-                </div>
-
-                <div class="flex items-center justify-between border-t border-amber-200/60 pt-1">
-                    <label class="flex items-center gap-1 text-[10px] text-[#101828] font-semibold cursor-pointer">
+                <div class="flex items-center justify-between border-t border-[#BFD7FE] pt-1.5">
+                    <label class="flex items-center gap-1.5 text-[10.5px] text-[#0F172A] font-semibold cursor-pointer">
                         <input type="checkbox" class="item-add-inv rounded text-[#E90032]" ${addInv ? 'checked' : ''}>
                         <span>นำเข้าสต็อกไม้ทันที</span>
                     </label>
-                    <button type="button" onclick="removeRow(this)" class="px-2 py-0.5 rounded bg-white/90 hover:bg-rose-100 text-slate-500 hover:text-[#E90032] font-bold text-xs flex items-center gap-0.5 cursor-pointer" title="ลบรายการนี้">&times; ลบ</button>
+                    <button type="button" onclick="removeRow(this)" class="px-2 py-0.5 rounded-md bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold text-[11px] flex items-center gap-0.5 cursor-pointer transition-colors" title="ลบรายการนี้">&times; ลบ</button>
                 </div>
             </div>
         `;
