@@ -473,7 +473,7 @@
                     </div>
 
                     <!-- TAB 1: ข้อมูล (Customer Profile & Active Order Card) -->
-                    <div id="omni-rpnl-info" class="hidden flex-1 overflow-y-auto divide-y divide-slate-200/80">
+                    <div id="omni-rpnl-info" class="hidden flex-col flex-1 overflow-y-auto divide-y divide-slate-200/80">
                         <div class="p-4 flex items-center gap-3">
                             <div class="w-11 h-11 rounded-full bg-slate-200 text-slate-700 font-bold text-base flex items-center justify-center shrink-0" id="omni-right-avatar">
                                 {{ $activeThread ? mb_substr($activeThread['customer_name'] ?: 'ล', 0, 1) : 'ล' }}
