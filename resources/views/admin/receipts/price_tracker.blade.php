@@ -1182,32 +1182,36 @@
 
         <!-- Modal Footer -->
         <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 space-y-2.5">
-            <!-- Row 1: อนุมัติขาย (ออนไลน์ & แคชเชียร์) + ติ๊กเมนูแนะนำ 🔥 (ไอคอนนำหน้าและข้อความต่อท้าย) -->
-            <div class="flex items-center gap-2 flex-wrap pb-2.5 border-b border-slate-200/70">
+            <!-- Row 1: Toggle Switches — อนุมัติขาย (ออนไลน์ & แคชเชียร์) + เมนูแนะนำ 🔥 -->
+            <div class="flex items-center gap-2.5 flex-wrap pb-2.5 border-b border-slate-200/70">
                 <button
                     type="button"
+                    role="switch"
+                    aria-checked="false"
                     id="btn-toggle-mat-approval"
                     onclick="toggleCurrentMaterialApproval()"
-                    class="py-2 px-3 rounded-xl transition-all shadow-xs cursor-pointer select-none inline-flex items-center gap-1.5 text-xs font-semibold shrink-0"
+                    class="py-1.5 px-3 rounded-xl transition-all shadow-2xs cursor-pointer select-none inline-flex items-center gap-2.5 text-xs font-bold shrink-0 bg-white border border-slate-200 text-slate-700"
                     title="อนุมัติขาย (ออนไลน์ & แคชเชียร์)"
                 >
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
-                    </svg>
                     <span id="btn-toggle-mat-approval-label">อนุมัติขาย (ออนไลน์ & แคชเชียร์)</span>
+                    <span id="btn-toggle-mat-approval-track" class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-slate-300 transition-colors duration-200">
+                        <span id="btn-toggle-mat-approval-thumb" class="inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform duration-200 translate-x-1"></span>
+                    </span>
                 </button>
 
                 <button
                     type="button"
+                    role="switch"
+                    aria-checked="false"
                     id="btn-toggle-mat-recommended"
                     onclick="toggleCurrentMaterialRecommended()"
-                    class="py-2 px-3 rounded-xl transition-all shadow-xs cursor-pointer select-none inline-flex items-center gap-1.5 text-xs font-semibold shrink-0"
-                    title="ติ๊กเมนูแนะนำ (ซิงค์แสดงในส่วน เมนูแนะนำ 🔥 หน้าสั่งออนไลน์)"
+                    class="py-1.5 px-3 rounded-xl transition-all shadow-2xs cursor-pointer select-none inline-flex items-center gap-2.5 text-xs font-bold shrink-0 bg-white border border-slate-200 text-slate-700"
+                    title="เปิด/ปิด เมนูแนะนำ (ซิงค์แสดงในส่วน เมนูแนะนำ 🔥 หน้าสั่งออนไลน์)"
                 >
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
-                    </svg>
                     <span id="btn-toggle-mat-recommended-label">เมนูแนะนำ 🔥</span>
+                    <span id="btn-toggle-mat-recommended-track" class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-slate-300 transition-colors duration-200">
+                        <span id="btn-toggle-mat-recommended-thumb" class="inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform duration-200 translate-x-1"></span>
+                    </span>
                 </button>
             </div>
 
@@ -1389,7 +1393,7 @@
 
                         <div
                             id="cat-dropdown-panel"
-                            class="hidden absolute left-0 right-0 mt-1.5 z-50 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden min-w-[260px]"
+                            class="hidden absolute right-0 left-0 sm:left-auto mt-1.5 z-50 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden w-full sm:w-[300px] max-w-[calc(100vw-3rem)]"
                         >
                             <!-- Quick Add New Category Input -->
                             <div class="p-2 bg-slate-50 border-b border-slate-200/90 flex items-center gap-1.5" onclick="event.stopPropagation()">
@@ -3453,30 +3457,40 @@
         }
     }
 
-    function updateMaterialApprovalModalUI(isApproved) {
-        const btn = document.getElementById('btn-toggle-mat-approval');
-        if (btn) {
-            if (isApproved) {
-                btn.className = 'py-2 px-3 rounded-xl transition-all shadow-xs cursor-pointer select-none inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600';
-                btn.title = 'อนุมัติขายแล้ว (คลิกเพื่อปิดการแสดงผลในหน้าสั่งออนไลน์และแคชเชียร์)';
-            } else {
-                btn.className = 'py-2 px-3 rounded-xl transition-all shadow-xs cursor-pointer select-none inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-400 hover:border-emerald-600';
-                btn.title = 'คลิกเพื่ออนุมัติขายให้แสดงในหน้าสั่งออนไลน์และแคชเชียร์ทันที';
-            }
+    function updateSwitchVisualState(prefixId, isOn, onTitle, offTitle) {
+        const btn = document.getElementById(prefixId);
+        const track = document.getElementById(`${prefixId}-track`);
+        const thumb = document.getElementById(`${prefixId}-thumb`);
+        if (!btn) return;
+        btn.setAttribute('aria-checked', isOn ? 'true' : 'false');
+        btn.title = isOn ? onTitle : offTitle;
+        btn.className = isOn
+            ? 'py-1.5 px-3 rounded-xl transition-all shadow-2xs cursor-pointer select-none inline-flex items-center gap-2.5 text-xs font-bold shrink-0 bg-emerald-50 hover:bg-emerald-100/80 text-emerald-900 border border-emerald-300'
+            : 'py-1.5 px-3 rounded-xl transition-all shadow-2xs cursor-pointer select-none inline-flex items-center gap-2.5 text-xs font-bold shrink-0 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 hover:border-slate-300';
+        if (track) {
+            track.className = `relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${isOn ? 'bg-emerald-500' : 'bg-slate-300'}`;
+        }
+        if (thumb) {
+            thumb.className = `inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform duration-200 ${isOn ? 'translate-x-4.5' : 'translate-x-1'}`;
         }
     }
 
+    function updateMaterialApprovalModalUI(isApproved) {
+        updateSwitchVisualState(
+            'btn-toggle-mat-approval',
+            Boolean(isApproved),
+            'อนุมัติขายแล้ว (คลิกเพื่อปิดการแสดงผลในหน้าสั่งออนไลน์และแคชเชียร์)',
+            'คลิกเพื่ออนุมัติขายให้แสดงในหน้าสั่งออนไลน์และแคชเชียร์ทันที'
+        );
+    }
+
     function updateMaterialRecommendedModalUI(isRecommended) {
-        const btn = document.getElementById('btn-toggle-mat-recommended');
-        if (btn) {
-            if (isRecommended) {
-                btn.className = 'py-2 px-3 rounded-xl transition-all shadow-xs cursor-pointer select-none inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600';
-                btn.title = 'ติดเมนูแนะนำแล้ว (คลิกเพื่อนำออกจากเมนูแนะนำ 🔥 หน้าสั่งออนไลน์)';
-            } else {
-                btn.className = 'py-2 px-3 rounded-xl transition-all shadow-xs cursor-pointer select-none inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-400 hover:border-emerald-600';
-                btn.title = 'คลิกเพื่อติ๊กเป็นเมนูแนะนำ 🔥 ในหน้าสั่งออนไลน์';
-            }
-        }
+        updateSwitchVisualState(
+            'btn-toggle-mat-recommended',
+            Boolean(isRecommended),
+            'ติดเมนูแนะนำแล้ว (คลิกเพื่อนำออกจากเมนูแนะนำ 🔥 หน้าสั่งออนไลน์)',
+            'คลิกเพื่อเปิดเป็นเมนูแนะนำ 🔥 ในหน้าสั่งออนไลน์'
+        );
     }
 
     async function toggleCurrentMaterialRecommended() {
