@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\RewardRedemption;
 use App\Models\Setting;
 use App\Models\UploadedMedia;
+use App\Services\OmnichannelChatService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -565,288 +566,26 @@ class OnlineOrderController extends Controller
     }
 
     /**
-     * Generate Smart AI Chat Reply (Hybrid Free-Tier: instant DB reply for simple lookups + Gemini Flash with Cloud DB images & live stock).
+     * Generate Smart AI Chat Reply (Hybrid Free-Tier shared via OmnichannelChatService).
      */
     protected function generateSmartChatReply(?string $userMessage, ?string $imageUrl, ?Order $order, string $sessionId, ?int $excludeMessageId = null): string
     {
-        // Hybrid quota-saver: answer simple single-intent status/hours/loyalty lookups directly from DB at zero API cost
-        $instantReply = $this->tryZeroQuotaDbReply($userMessage, $imageUrl, $order);
-        if (!empty($instantReply)) {
-            return $instantReply;
-        }
-
-        $apiKey = env('GEMINI_API_KEY') ?: config('services.gemini.key') ?: Setting::get('gemini_api_key');
-
-        if (!empty($apiKey) && (!empty($userMessage) || !empty($imageUrl))) {
-            try {
-                $aiReply = $this->callGeminiChat($userMessage, $imageUrl, $order, $sessionId, $apiKey, $excludeMessageId);
-                if (!empty($aiReply)) {
-                    return $aiReply;
-                }
-            } catch (\Throwable $e) {
-                Log::warning('Gemini Chat AI Error, falling back to rule-based reply: ' . $e->getMessage());
-            }
-        }
-
-        return $this->getRuleBasedReply($userMessage, $imageUrl, $order);
+        return app(OmnichannelChatService::class)->generateSmartReply($userMessage, $imageUrl, $order, $sessionId, $excludeMessageId, 'web');
     }
 
-    /**
-     * Handle simple high-frequency queries directly from DB without consuming Free-Tier Gemini quota.
-     */
     protected function tryZeroQuotaDbReply(?string $userMessage, ?string $imageUrl, ?Order $order): ?string
     {
-        if (!empty($imageUrl) || empty($userMessage)) {
-            return null;
-        }
-
-        $userText = mb_strtolower(trim($userMessage), 'UTF-8');
-        if (mb_strlen($userText, 'UTF-8') > 80) {
-            return null;
-        }
-
-        if ($order && (str_contains($userText, 'ถึงไหน') || str_contains($userText, 'สถานะ') || str_contains($userText, 'เสร็จยัง'))) {
-            return $this->getRuleBasedReply($userMessage, null, $order);
-        }
-
-        if ((str_contains($userText, 'เปิดกี่โมง') || str_contains($userText, 'ปิดกี่โมง') || str_contains($userText, 'เวลาเปิด'))
-            && !str_contains($userText, 'เมนู') && !str_contains($userText, 'สั่ง')) {
-            return "📍 ร้านหม่าล่าสตรีท เปิดบริการทุกวัน 16:00 - 23:00 น. (อยู่หน้าตลาดสตรีทฟู้ด ใกล้สี่แยก มีที่จอดรถหน้าร้านครับ) 🍢🔥";
-        }
-
-        if (preg_match('/0[689]\d{8}/', str_replace(['-', ' '], '', $userText), $pm)
-            && (str_contains($userText, 'แต้ม') || str_contains($userText, 'สะสม') || str_contains($userText, 'กี่แต้ม'))) {
-            $reward = CustomerReward::where('phone', $pm[0])->first();
-            $pts = $reward ? (int) $reward->points : 0;
-            $need = max(0, 5 - $pts);
-            return "เบอร์ {$pm[0]} มีแต้มสะสมปัจจุบัน {$pts} แต้มครับ (สะสมครบ 5 แต้มแลกฟรี 1 ไม้ • " . ($need === 0 ? 'พร้อมแลกฟรีได้เลย!' : "ขาดอีก {$need} แต้ม") . ") 🎁";
-        }
-
-        return null;
+        return app(OmnichannelChatService::class)->tryZeroQuotaDbReply($userMessage, $imageUrl, $order);
     }
 
-    /**
-     * Call Google Gemini API to generate contextual chat response (Free-Tier Flash pipeline + Cloud DB media support).
-     */
     protected function callGeminiChat(?string $userMessage, ?string $imageUrl, ?Order $order, string $sessionId, string $apiKey, ?int $excludeMessageId = null): ?string
     {
-        // 1. Gather Live Shop Inventory, Prices & Menu Context
-        $products = Product::orderBy('sort_order')
-            ->get(['name', 'price_per_stick', 'stock_sticks', 'is_available']);
-        $menuStockSummary = $products
-            ->filter(fn($p) => $p->is_available && (int) $p->stock_sticks > 0)
-            ->take(20)
-            ->map(fn($p) => "{$p->name} (฿" . number_format((float) $p->price_per_stick, 0) . "/ไม้, เหลือ {$p->stock_sticks})")
-            ->implode(', ');
-        $outOfStockList = $products
-            ->filter(fn($p) => !$p->is_available || (int) $p->stock_sticks <= 0)
-            ->pluck('name')
-            ->take(8)
-            ->implode(', ');
-
-        // 2. Gather Order Context + Loyalty Points Context
-        $rewardContext = '';
-        if ($order) {
-            $order->loadMissing('items');
-            $itemsSummary = $order->items
-                ? $order->items->map(fn($it) => $it->product_name . ' x' . ($it->quantity_sticks ?? $it->quantity ?? 1))->implode(', ')
-                : '-';
-            $statusMap = [
-                'pending' => 'รอร้านค้ายืนยันคำสั่งซื้อ',
-                'confirmed' => 'ร้านรับออเดอร์แล้ว กำลังรอคิวขึ้นเตา',
-                'cooking' => '🔥 กำลังย่างเตาถ่าน / ต้มซุปในครัว',
-                'ready' => '🎉 ทำเสร็จแล้ว พร้อมให้รับที่หน้าร้านได้เลยครับ!',
-                'completed' => '✅ ส่งมอบอาหารเรียบร้อยแล้ว',
-                'cancelled' => '❌ ยกเลิกคำสั่งซื้อแล้ว',
-            ];
-            $statusText = $statusMap[$order->status] ?? $order->status;
-            $orderTotal = $order->total_amount ?? $order->subtotal ?? 0;
-            $payLabel = ($order->payment_status === 'paid') ? 'ชำระเงินแล้ว' : 'รอชำระเงิน';
-            $orderContext = "ข้อมูลออเดอร์ของลูกค้าที่กำลังคุยอยู่:\n"
-                . "- รหัสออเดอร์: {$order->order_no}\n"
-                . "- หมายเลขคิว: คิวที่ {$order->queue_number}\n"
-                . "- สถานะปัจจุบัน: {$statusText} ({$payLabel})\n"
-                . "- ยอดรวม: ฿" . number_format((float) $orderTotal, 2) . "\n"
-                . "- รายการอาหาร: {$itemsSummary}";
-
-            if (!empty($order->customer_phone)) {
-                $reward = CustomerReward::where('phone', $order->customer_phone)->first();
-                if ($reward) {
-                    $rewardContext = "\n- แต้มสะสมลูกค้า ({$order->customer_phone}): {$reward->points} แต้ม (ครบ 5 แต้มแลกฟรี 1 ไม้)";
-                }
-            }
-        } else {
-            $orderContext = "ลูกค้ายังไม่มีออเดอร์ในระบบ กำลังเลือกดูเมนูหรือสอบถามข้อมูลทั่วไป";
-            if (!empty($userMessage) && preg_match('/0[689]\d{8}/', str_replace(['-', ' '], '', $userMessage), $pm)) {
-                $reward = CustomerReward::where('phone', $pm[0])->first();
-                $pts = $reward ? (int) $reward->points : 0;
-                $rewardContext = "\n- แต้มสะสมลูกค้า ({$pm[0]}): {$pts} แต้ม (ครบ 5 แต้มแลกฟรี 1 ไม้)";
-            }
-        }
-
-        // 3. Build System Instruction
-        $systemInstruction = "คุณคือ \"น้องหม่าล่า\" แอดมิน AI อัจฉริยะประจำร้าน \"หม่าล่าสตรีท (Mala Street)\" 🍢🔥\n"
-            . "ทำหน้าที่บริการลูกค้า พูดคุยสุภาพ อบอุ่น เป็นมิตร น่ารัก มีหางเสียง \"ครับ/ยินดีให้บริการครับ\" และใส่อีโมจิอาหาร เช่น 🍢🔥🌶️🍲✨ อย่างเหมาะสม\n\n"
-            . "[ข้อมูลร้านค้า & สต็อกสดปัจจุบัน]\n"
-            . "- ชื่อร้าน: ร้านหม่าล่าสตรีท (Mala Street)\n"
-            . "- สโลแกน: เผ็ดชา ต้นตำรับ ไม้เดียว ปิ้งย่าง น้ำจิ้มสูตรพิเศษ\n"
-            . "- เวลาเปิดบริการ: เปิดทุกวัน 16:00 - 23:00 น.\n"
-            . "- พิกัด/ที่อยู่: หน้าตลาดสตรีทฟู้ด ใกล้สี่แยก มีที่จอดรถหน้าร้านสะดวกสบาย\n"
-            . "- รูปแบบอาหาร: หม่าล่าปิ้งย่างเตาถ่าน, ต้มซุปหม่าล่า (ขั้นต่ำ 45 บาท ฟรีน้ำซุป หากไม่ถึง 45 บาท บวกค่าน้ำซุป 5 บาท), ของทานเล่น\n"
-            . "- ระดับความเผ็ด: เผ็ดน้อย, เผ็ดกลาง, เผ็ดมาก, เผ็ดชาสะใจ (แยกพริกได้)\n"
-            . "- เมนูพร้อมขาย & สต็อกสดตอนนี้: " . ($menuStockSummary ?: 'เนื้อโคขุน, หมูสามชั้นพันเห็ดเข็มทอง, ลูกชิ้น, ไส้กรอกไก่') . "\n"
-            . (!empty($outOfStockList) ? "- เมนูที่หมดชั่วคราว: {$outOfStockList}\n" : '')
-            . "\n[ข้อมูลลูกค้า]\n"
-            . "{$orderContext}{$rewardContext}\n\n"
-            . "[กฎการตอบ]\n"
-            . "1. ตอบให้ตรงประเด็น ชัดเจน สุภาพ กระชับ (1-3 ประโยคเป็นหลัก ไม่ตอบยาวเกินไป)\n"
-            . "2. หากลูกค้าถามเรื่องคิว สถานะออเดอร์ สต็อกสินค้าคงเหลือ หรือแต้มสะสม ให้ใช้ข้อมูลจริงข้างต้นตอบอย่างแม่นยำ\n"
-            . "3. หากลูกค้าส่งรูปภาพ (เช่น สลิปโอนเงิน หรือรูปอาหาร) ให้ตรวจสอบรายละเอียดหลักในภาพแล้วตอบรับอย่างสุภาพ\n"
-            . "4. หากลูกค้าถามเรื่องที่เกินขอบเขต หรือต้องการคุยกับเจ้าของร้าน ให้แจ้งว่าทางร้านบันทึกเรื่องไว้ให้แล้ว แอดมินจะติดต่อกลับโดยตรงครับ";
-
-        // 4. Retrieve recent chat history (last 4 messages, excluding the current message being answered)
-        $historyQuery = ChatMessage::query();
-        if ($order && !empty($order->order_no)) {
-            $historyQuery->where('order_no', $order->order_no);
-        } else {
-            $historyQuery->where('session_id', $sessionId);
-        }
-        if ($excludeMessageId) {
-            $historyQuery->where('id', '<', $excludeMessageId);
-        }
-        $recentMsgs = $historyQuery
-            ->orderBy('id', 'desc')
-            ->take(4)
-            ->get()
-            ->reverse();
-
-        $contents = [];
-
-        foreach ($recentMsgs as $m) {
-            $role = ($m->sender === 'customer') ? 'user' : 'model';
-            $text = $m->message ?: ($m->image_url ? '[แนบรูปภาพ]' : '');
-            if (!empty($text)) {
-                $contents[] = [
-                    'role' => $role,
-                    'parts' => [['text' => $text]]
-                ];
-            }
-        }
-
-        // Add current user prompt
-        $currentParts = [];
-        if (!empty($userMessage)) {
-            $currentParts[] = ['text' => $userMessage];
-        }
-        if (!empty($imageUrl)) {
-            $parsedUrl = parse_url($imageUrl, PHP_URL_PATH) ?: $imageUrl;
-            $relPath = ltrim($parsedUrl, '/');
-            $localPath = public_path($relPath);
-            $inlineMime = null;
-            $inlineBase64 = null;
-
-            if (is_file($localPath) && filesize($localPath) < 4000000) {
-                $inlineMime = mime_content_type($localPath) ?: 'image/jpeg';
-                $inlineBase64 = base64_encode(file_get_contents($localPath));
-            } else {
-                $mediaKey = str_starts_with($relPath, 'media/') ? substr($relPath, 6) : $relPath;
-                $mediaRecord = UploadedMedia::findByKey($mediaKey);
-                if ($mediaRecord && !empty($mediaRecord->data_base64)) {
-                    $inlineMime = $mediaRecord->mime_type ?: 'image/jpeg';
-                    $inlineBase64 = $mediaRecord->data_base64;
-                }
-            }
-
-            if ($inlineBase64) {
-                $currentParts[] = [
-                    'inline_data' => [
-                        'mime_type' => $inlineMime,
-                        'data' => $inlineBase64,
-                    ]
-                ];
-            } else {
-                $currentParts[] = ['text' => '[ลูกค้าส่งรูปภาพ: ' . $imageUrl . ']'];
-            }
-        }
-
-        if (empty($currentParts)) {
-            return null;
-        }
-
-        $contents[] = [
-            'role' => 'user',
-            'parts' => $currentParts
-        ];
-
-        // 5. Call Gemini API (Free-Tier Flash lineup prioritized for speed & zero cost)
-        $candidateModels = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
-
-        foreach ($candidateModels as $model) {
-            try {
-                $response = Http::withoutVerifying()
-                    ->timeout(6)
-                    ->withHeaders(['Content-Type' => 'application/json'])
-                    ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
-                        'systemInstruction' => [
-                            'parts' => [
-                                ['text' => $systemInstruction]
-                            ]
-                        ],
-                        'contents' => $contents,
-                        'generationConfig' => [
-                            'temperature' => 0.7,
-                            'maxOutputTokens' => 300,
-                        ]
-                    ]);
-
-                if ($response->successful()) {
-                    $json = $response->json();
-                    $replyText = $json['candidates'][0]['content']['parts'][0]['text'] ?? null;
-                    if (!empty($replyText)) {
-                        return trim($replyText);
-                    }
-                }
-            } catch (\Throwable $ex) {
-                Log::warning("Gemini chat model {$model} attempt failed: " . $ex->getMessage());
-            }
-        }
-
-        return null;
+        return app(OmnichannelChatService::class)->callGeminiChat($userMessage, $imageUrl, $order, $sessionId, $apiKey, $excludeMessageId, 'web');
     }
 
-    /**
-     * Rule-based fallback auto-reply if Gemini API is unavailable or offline.
-     */
     protected function getRuleBasedReply(?string $userMessage, ?string $imageUrl, ?Order $order): string
     {
-        $userText = mb_strtolower($userMessage ?? '');
-
-        if (str_contains($userText, 'ถึงไหน') || str_contains($userText, 'สถานะ') || str_contains($userText, 'คิว') || str_contains($userText, 'เสร็จยัง')) {
-            $statusText = 'รอยืนยัน';
-            $qNum = '-';
-            if ($order) {
-                $statusMap = [
-                    'pending' => 'รอร้านค้ายืนยันคำสั่งซื้อ',
-                    'confirmed' => 'ร้านรับออเดอร์แล้ว กำลังรอคิวขึ้นเตา',
-                    'cooking' => '🔥 กำลังย่างเตาถ่าน / ต้มซุปในครัว',
-                    'ready' => '🎉 ทำเสร็จแล้ว พร้อมให้รับที่หน้าร้านได้เลยครับ!',
-                    'completed' => '✅ ส่งมอบอาหารเรียบร้อยแล้ว',
-                ];
-                $statusText = $statusMap[$order->status] ?? $order->status;
-                $qNum = $order->queue_number;
-            }
-            return "ขณะนี้ออเดอร์คิว [{$qNum}] อยู่ในสถานะ: \"{$statusText}\" ครับ ทางร้านกำลังเร่งทำให้เต็มที่ครับ 🙏";
-        } elseif (str_contains($userText, 'พริก') || str_contains($userText, 'เผ็ด') || str_contains($userText, 'ชา') || str_contains($userText, 'ซอส')) {
-            return "รับทราบครับ! ทางร้านแจ้งเตาปิ้งย่างเพื่อปรับความเผ็ดชาและรสชาติตามที่คุณลูกค้าต้องการเรียบร้อยครับ 🌶️🔥";
-        } elseif (str_contains($userText, 'ที่อยู่') || str_contains($userText, 'ร้านอยู่') || str_contains($userText, 'พิกัด') || str_contains($userText, 'แผนที่')) {
-            return "📍 ร้านหม่าล่าสตรีท ตั้งอยู่หน้าตลาดสตรีทฟู้ด ใกล้สี่แยก มีที่จอดรถหน้าร้านสะดวกสบาย เปิดทุกวัน 16:00 - 23:00 น. ครับ";
-        } elseif (!empty($imageUrl)) {
-            return "ได้รับรูปภาพเรียบร้อยแล้วครับ ขอบคุณที่ส่งภาพให้ทางร้านตรวจสอบครับ 📸✨";
-        } elseif (str_contains($userText, 'สวัสดี') || str_contains($userText, 'ดีครับ') || str_contains($userText, 'ดีค่ะ')) {
-            return "สวัสดีครับ! หากต้องการสอบถามรายการอาหาร หรือปรับเปลี่ยนอะไรในออเดอร์ แจ้งไว้ได้เลยนะครับ 🍢";
-        } else {
-            return "รับทราบข้อความครับ ร้านหม่าล่าสตรีทได้รับข้อความของคุณแล้ว และยินดีดูแลคุณลูกค้าอย่างเต็มที่ครับ 🙏✨";
-        }
+        return app(OmnichannelChatService::class)->getRuleBasedReply($userMessage, $imageUrl, $order);
     }
 
     /**

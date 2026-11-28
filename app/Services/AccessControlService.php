@@ -615,6 +615,9 @@ class AccessControlService
             'pos.kitchen.chat'                 => ['key' => 'kitchen.queue.view',      'alt_key' => 'pos.orders.view', 'label' => 'แชทครัว & หน้าร้าน'],
             'pos.kitchen.chat.send'            => ['key' => 'kitchen.queue.view',      'alt_key' => 'pos.orders.view', 'label' => 'ส่งข้อความแชทครัว'],
             'pos.kitchen.chat.messages'        => ['key' => 'kitchen.queue.view',      'alt_key' => 'pos.orders.view', 'label' => 'ข้อความแชทครัว'],
+            'pos.omnichannel.chat'             => ['key' => 'kitchen.queue.view',      'alt_key' => 'pos.orders.view', 'label' => 'ศูนย์รวมแชททุกแพลตฟอร์ม'],
+            'pos.external_delivery.import'     => ['key' => 'kitchen.queue.view',      'alt_key' => 'pos.orders.create', 'label' => 'นำเข้าออเดอร์ Delivery ภายนอก'],
+            'pos.external_delivery.parse_ai'   => ['key' => 'kitchen.queue.view',      'alt_key' => 'pos.orders.create', 'label' => 'แกะรายการบิล Delivery ด้วย AI'],
             'kitchen.index'                    => ['key' => 'kitchen.queue.view',      'label' => 'จอครัว (KDS)'],
             'kitchen.update'                   => ['key' => 'kitchen.queue.edit',      'label' => 'อัปเดตสถานะอาหาร'],
 

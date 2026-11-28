@@ -8,6 +8,7 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\OmnichannelController;
 use App\Http\Controllers\OnlineOrderController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\PosController;
@@ -76,10 +77,27 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
     Route::get('/kitchen/chat/messages', [PosController::class, 'getAdminChatMessages'])->name('kitchen.chat.messages');
     Route::post('/kitchen/chat/toggle-ai', [PosController::class, 'toggleChatAiAutoReply'])->name('kitchen.chat.toggle_ai');
     Route::post('/kitchen/chat/save-gemini-key', [PosController::class, 'saveChatGeminiKey'])->name('kitchen.chat.save_gemini_key');
+
+    // 1.1 ศูนย์รวมแชททุกแพลตฟอร์ม (Omnichannel Hub) + นำเข้า Delivery ภายนอก (GrabFood / ShopeeFood / LINE MAN)
+    Route::get('/omnichannel-chat', [OmnichannelController::class, 'omnichannelChat'])->name('omnichannel.chat');
+    Route::get('/omnichannel-chat/threads', [OmnichannelController::class, 'threadsJson'])->name('omnichannel.threads');
+    Route::get('/omnichannel-chat/messages', [OmnichannelController::class, 'messagesJson'])->name('omnichannel.messages');
+    Route::post('/omnichannel-chat/send', [OmnichannelController::class, 'sendReply'])->name('omnichannel.send');
+    Route::post('/omnichannel-chat/ai-suggest', [OmnichannelController::class, 'aiSuggestReply'])->name('omnichannel.ai_suggest');
+    Route::post('/omnichannel-chat/create-order', [OmnichannelController::class, 'createOrderFromChat'])->name('omnichannel.create_order');
+    Route::post('/omnichannel-chat/simulate', [OmnichannelController::class, 'simulateInboundMessage'])->name('omnichannel.simulate');
+    Route::post('/omnichannel-chat/integrations', [OmnichannelController::class, 'saveIntegrationSettings'])->name('omnichannel.integrations.save');
+    Route::post('/external-delivery/parse-ai', [OmnichannelController::class, 'parseExternalDeliveryAi'])->name('external_delivery.parse_ai');
+    Route::post('/external-delivery/import', [OmnichannelController::class, 'importExternalDelivery'])->name('external_delivery.import');
 });
 
-// Top-level alias for Kitchen Chat
+// Top-level alias for Kitchen Chat & Omnichannel Chat Hub + External Webhooks
 Route::post('/webhooks/android-payment', [PaymentWebhookController::class, 'handleAndroidPayment'])->name('webhooks.android_payment');
+Route::post('/webhooks/chat/line', [OmnichannelController::class, 'handleLineWebhook'])->name('webhooks.chat.line');
+Route::get('/webhooks/chat/meta', [OmnichannelController::class, 'verifyMetaWebhook'])->name('webhooks.chat.meta.verify');
+Route::post('/webhooks/chat/meta', [OmnichannelController::class, 'handleMetaWebhook'])->name('webhooks.chat.meta');
+Route::post('/webhooks/chat/tiktok', [OmnichannelController::class, 'handleTiktokWebhook'])->name('webhooks.chat.tiktok');
+Route::post('/webhooks/delivery/order', [OmnichannelController::class, 'handleDeliveryWebhook'])->name('webhooks.delivery.order');
 
 // Cloud DB-backed persistent media routes (survive ephemeral container restarts/redeploys)
 Route::get('/media/{path}', [MediaController::class, 'show'])->where('path', '.*')->name('media.show');
@@ -91,6 +109,7 @@ Route::post('/kitchen/chat/send', [PosController::class, 'sendAdminChatMessage']
 Route::get('/kitchen/chat/messages', [PosController::class, 'getAdminChatMessages'])->name('kitchen.chat.messages')->middleware('auth');
 Route::post('/kitchen/chat/toggle-ai', [PosController::class, 'toggleChatAiAutoReply'])->name('kitchen.chat.toggle_ai')->middleware('auth');
 Route::post('/kitchen/chat/save-gemini-key', [PosController::class, 'saveChatGeminiKey'])->name('kitchen.chat.save_gemini_key')->middleware('auth');
+Route::get('/omnichannel-chat', [OmnichannelController::class, 'omnichannelChat'])->name('kitchen.omnichannel_chat')->middleware('auth');
 
 // 2. บริการออนไลน์ สั่งออเดอร์ ชำระในแอปทันที สั่งมารับเองหน้าร้าน (Grab Food 100% Style)
 Route::prefix('order')->name('online.')->group(function () {

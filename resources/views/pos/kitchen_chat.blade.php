@@ -47,11 +47,51 @@
     <div class="w-full max-w-[430px] h-full min-h-screen bg-white shadow-xl border-x border-slate-200/80 flex flex-col justify-between relative overflow-hidden">
 
         <!-- ========================================================================= -->
-        <!-- VIEW 1: CHAT INBOX LIST (หน้าต่างแรก แสดงเป็นแชทเลย เหมือน LINE / Messenger) -->
-        <!-- ========================================================================= -->
-        <div id="view-chat-inbox" class="{{ !empty($orderNo) && $activeOrder ? 'hidden' : 'flex' }} flex-col flex-1 h-full min-h-0">
+        @php
+            $activeSocialThread = $activeSocialThread ?? null;
+            $threadKeyParam = $threadKeyParam ?? '';
+            $hasActiveOrderRoom = !empty($orderNo) && !empty($activeOrder);
+            $hasActiveSocialRoom = !empty($activeSocialThread);
+            $hasActiveRoom = $hasActiveOrderRoom || $hasActiveSocialRoom;
 
-            <!-- 1.1 TOP BAR (MESSENGER / LINE STYLE HEADER) -->
+            $activeChannel = $hasActiveSocialRoom
+                ? strtolower(trim((string) ($activeSocialThread->channel ?: 'line')))
+                : ($hasActiveOrderRoom ? strtolower(trim((string) ($activeOrder->external_platform ?: 'web'))) : 'web');
+            $activeChannelMeta = \App\Models\SocialConversation::getChannelMeta($activeChannel);
+            $activeThreadKey = $hasActiveOrderRoom
+                ? ($threadKeyParam ?: $activeOrder->order_no)
+                : ($hasActiveSocialRoom ? $activeSocialThread->thread_key : '');
+
+            $roomCustomerName = $hasActiveOrderRoom
+                ? ($activeOrder->customer_name ?: ($activeChannel === 'web' ? 'ลูกค้า' : $activeChannelMeta['label']))
+                : ($hasActiveSocialRoom ? ($activeSocialThread->customer_name ?: $activeChannelMeta['label']) : 'ลูกค้า');
+            $roomIsOnline = $hasActiveOrderRoom
+                ? (bool) $activeOrder->is_online
+                : ($hasActiveSocialRoom ? (($activeSocialThread->unread_count ?? 0) > 0 || ($activeSocialThread->last_message_at && $activeSocialThread->last_message_at->gt(now()->subHours(12)))) : false);
+            $roomSubLine = $hasActiveOrderRoom
+                ? ($activeOrder->order_no . (!empty($activeOrder->external_order_id) ? ' · #' . $activeOrder->external_order_id : ''))
+                : ($hasActiveSocialRoom ? ('ID: ' . ($activeSocialThread->external_user_id ?: $activeSocialThread->thread_key)) : '');
+
+            $unifiedList = $unifiedThreads ?? [];
+            $chCounts = $channelCounts ?? [
+                'all' => count($unifiedList),
+                'web' => 0,
+                'line' => 0,
+                'facebook' => 0,
+                'instagram' => 0,
+                'tiktok' => 0,
+                'delivery' => 0,
+            ];
+            $chUnread = $channelUnread ?? [];
+            $onlineThreadsCount = collect($unifiedList)->where('is_online', true)->count();
+            $offlineThreadsCount = max(0, count($unifiedList) - $onlineThreadsCount);
+        @endphp
+
+        <!-- VIEW 1: CHAT INBOX LIST (รวมแชททุกแพลตฟอร์ม + สลับดูแยกค่ายได้) -->
+        <!-- ========================================================================= -->
+        <div id="view-chat-inbox" class="{{ $hasActiveRoom ? 'hidden' : 'flex' }} flex-col flex-1 h-full min-h-0">
+
+            <!-- 1.1 TOP BAR (OMNICHANNEL COMPACT SWITCHER HEADER) -->
             <header class="bg-white text-slate-900 px-3.5 pt-3 pb-2.5 shadow-2xs border-b border-slate-200 shrink-0">
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -64,13 +104,13 @@
                         <div class="min-w-0 leading-tight">
                             <div class="flex items-center gap-1.5">
                                 <h1 class="text-sm font-extrabold text-slate-900 truncate">กล่องข้อความลูกค้า</h1>
-                                <span class="text-[9px] bg-rose-50 text-rose-600 border border-rose-200 font-extrabold px-1.5 py-0.2 rounded-full shrink-0">สด</span>
+                                <span class="text-[9px] bg-rose-50 text-rose-600 border border-rose-200 font-extrabold px-1.5 py-0.2 rounded-full shrink-0">รวมทุกค่าย</span>
                             </div>
-                            <p class="text-[10.5px] text-slate-500 truncate mt-0.5">จับคู่เลขคิว + ชื่อ + เลขไอพีเครื่อง</p>
+                            <p class="text-[10.5px] text-slate-500 truncate mt-0.5">รวมแชทเว็บ, LINE, FB, IG, TikTok & Delivery</p>
                         </div>
                     </div>
 
-                    <!-- Right Controls: Online/Offline Switch, Refresh & Popout -->
+                    <!-- Right Controls: Online/Offline Switch, Refresh & Popout to Omnichannel Hub -->
                     <div class="flex items-center gap-1.5 shrink-0">
                         <button type="button"
                                 role="switch"
@@ -78,7 +118,7 @@
                                 id="inbox-online-switch"
                                 onclick="toggleInboxOnlineSwitch()"
                                 class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-emerald-500"
-                                title="สลับดูแชท Online ({{ $onlineOrders->count() }}) / Offline ({{ $offlineOrders->count() }})">
+                                title="สลับดูแชท Online ({{ $onlineThreadsCount }}) / Offline ({{ $offlineThreadsCount }})">
                             <span id="inbox-online-switch-knob"
                                   class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out translate-x-4"></span>
                         </button>
@@ -90,9 +130,10 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                             </svg>
                         </button>
-                        <a href="{{ route('kitchen.chat') }}" target="_blank"
-                           class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200/80 flex items-center justify-center transition-all active:scale-95"
-                           title="เปิดเต็มหน้าต่างใหม่">
+                        <a href="{{ route('kitchen.omnichannel_chat') }}" target="_blank"
+                           id="btn-open-omnichannel-hub"
+                           class="w-8 h-8 rounded-full bg-slate-900 hover:bg-rose-600 text-white border border-slate-800 flex items-center justify-center transition-all active:scale-95"
+                           title="เปิดหน้าต่างรวมแชททุกแพลตฟอร์มแบบเต็มจอ">
                             <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                             </svg>
@@ -169,30 +210,79 @@
                     <input type="text"
                            id="inbox-search-input"
                            oninput="filterInboxItems(this.value)"
-                           placeholder="🔍 ค้นหาชื่อลูกค้า, เลขคิว, หรือ IP..."
+                           placeholder="🔍 ค้นหาชื่อ, เลขคิว, LINE, ไอจี, ShopeeFood, IP..."
                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition font-prompt">
+                </div>
+
+                <!-- 1.3 PLATFORM SWITCHER BAR (รวมแชท / สลับดูตามแพลตฟอร์ม) -->
+                @php
+                    $switcherChannels = [
+                        ['key' => 'all', 'label' => 'รวมแชท', 'emoji' => '🔥'],
+                        ['key' => 'web', 'label' => 'เว็บ', 'emoji' => '🌐'],
+                        ['key' => 'line', 'label' => 'LINE', 'emoji' => '💬'],
+                        ['key' => 'facebook', 'label' => 'FB', 'emoji' => '📘'],
+                        ['key' => 'instagram', 'label' => 'ไอจี', 'emoji' => '📸'],
+                        ['key' => 'tiktok', 'label' => 'TikTok', 'emoji' => '🎵'],
+                        ['key' => 'delivery', 'label' => 'Delivery', 'emoji' => '🛵'],
+                    ];
+                @endphp
+                <div id="inbox-channel-tabs" class="mt-2 flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
+                    @foreach($switcherChannels as $sw)
+                        @php
+                            $cnt = (int) ($chCounts[$sw['key']] ?? 0);
+                            $unreadSw = (int) ($chUnread[$sw['key']] ?? 0);
+                        @endphp
+                        <button type="button"
+                                data-inbox-channel="{{ $sw['key'] }}"
+                                onclick="setInboxChannelFilter('{{ $sw['key'] }}')"
+                                class="inbox-channel-pill shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition-all cursor-pointer {{ $sw['key'] === 'all' ? 'bg-slate-900 text-white border-slate-900 shadow-2xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100' }}">
+                            <span>{{ $sw['emoji'] }}</span>
+                            <span>{{ $sw['label'] }}</span>
+                            <span class="inbox-ch-count px-1 py-0.2 rounded-full text-[9.5px] {{ $sw['key'] === 'all' ? 'bg-white/20 text-white' : 'bg-white text-slate-600 border border-slate-200' }}">{{ $cnt }}</span>
+                            @if($unreadSw > 0 && $sw['key'] !== 'all')
+                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                            @endif
+                        </button>
+                    @endforeach
                 </div>
             </header>
 
-            <!-- 1.4 INBOX CHAT LIST (เหมือน LINE / Messenger เรียงลงมา) -->
+            <!-- 1.4 UNIFIED OMNICHANNEL INBOX LIST -->
             <main class="flex-1 overflow-y-auto divide-y divide-slate-100 bg-white hide-scrollbar" id="inbox-chats-container">
-                @forelse($recentOrders as $ord)
+                @forelse($unifiedList as $t)
                     @php
-                        $ordIp = $ord->ip_address ?: '127.0.0.1';
-                        $isOnline = $ord->is_online;
-                        $timeStr = $ord->last_message_time ? $ord->last_message_time->timezone('Asia/Bangkok')->format('H:i') . ' น.' : '';
-                        $preview = $ord->last_message ?: 'สั่งอาหาร ' . ($ord->items->count() > 0 ? $ord->items->first()->product_name : 'หม่าล่า') . '...';
-                        $isSenderShop = $ord->last_message_sender === 'shop';
+                        $chKey = $t['channel'] ?? 'web';
+                        $chMeta = $t['channel_meta'] ?? \App\Models\SocialConversation::getChannelMeta($chKey);
+                        $isOnline = (bool) ($t['is_online'] ?? false);
+                        $unread = (int) ($t['unread_count'] ?? 0);
+                        $ordIp = $t['ip_address'] ?? null;
+                        $timeStr = $t['time_hm'] ?? '';
+                        $preview = $t['last_message'] ?? 'ข้อความใหม่...';
+                        $isSenderShop = ($t['last_message_sender'] ?? '') === 'shop';
+                        $searchBlob = mb_strtolower(trim(
+                            ($t['customer_name'] ?? '') . ' ' .
+                            ($t['queue_number'] ?? '') . ' ' .
+                            ($t['order_no'] ?? '') . ' ' .
+                            ($t['external_order_id'] ?? '') . ' ' .
+                            ($t['external_user_id'] ?? '') . ' ' .
+                            ($ordIp ?? '') . ' ' .
+                            ($chMeta['label'] ?? '') . ' ' .
+                            ($chKey) . ' ' .
+                            $preview
+                        ), 'UTF-8');
                     @endphp
-                    <div class="inbox-item-row p-3 hover:bg-slate-50 transition-all cursor-pointer flex items-center gap-3 active:bg-slate-100/90 select-none {{ $ord->unread_count > 0 ? 'bg-rose-50/40' : '' }}"
+                    <div class="inbox-item-row p-3 hover:bg-slate-50 transition-all cursor-pointer flex items-center gap-3 active:bg-slate-100/90 select-none {{ $unread > 0 ? 'bg-rose-50/40' : '' }}"
+                         data-channel="{{ $chKey }}"
+                         data-thread-key="{{ $t['thread_key'] }}"
+                         data-order-no="{{ $t['order_no'] ?? '' }}"
                          data-online="{{ $isOnline ? '1' : '0' }}"
-                         data-search="{{ strtolower($ord->customer_name . ' ' . $ord->queue_number . ' ' . $ord->order_no . ' ' . $ordIp) }}"
-                         onclick="openChatRoom('{{ $ord->order_no }}')">
-                        
+                         data-search="{{ $searchBlob }}"
+                         onclick="openChatRoom('{{ $t['thread_key'] }}', '{{ $t['order_no'] ?? '' }}')">
+
                         <!-- Avatar with Online/Offline indicator -->
                         <div class="relative shrink-0">
                             <div class="w-11 h-11 rounded-2xl {{ $isOnline ? 'bg-gradient-to-tr from-rose-500 to-amber-500 text-white' : 'bg-slate-200 text-slate-600' }} flex items-center justify-center font-extrabold text-sm shadow-2xs">
-                                {{ mb_substr($ord->customer_name ?: 'ลูก', 0, 1) }}
+                                {{ mb_substr($t['customer_name'] ?: 'ล', 0, 1) }}
                             </div>
                             @if($isOnline)
                                 <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white animate-pulse" title="ออนไลน์"></span>
@@ -203,14 +293,23 @@
 
                         <!-- Chat Details -->
                         <div class="flex-1 min-w-0">
-                            <!-- Line 1: Queue Pill + Customer Name -->
+                            <!-- Line 1: Origin Source Badge + Queue Pill + Customer Name -->
                             <div class="flex items-center justify-between gap-1">
                                 <div class="flex items-center gap-1.5 min-w-0">
-                                    <span class="px-2 py-0.5 rounded-md {{ $isOnline ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-700' }} font-black text-[11px] shrink-0 tracking-tight">
-                                        คิว {{ $ord->queue_number }}
+                                    <span class="px-1.5 py-0.5 rounded-md border text-[9.5px] font-black shrink-0 {{ $chMeta['pill_cls'] }}" title="มาจาก {{ $chMeta['label'] }}">
+                                        {{ $chMeta['emoji'] }} {{ $chMeta['short'] }}
                                     </span>
-                                    <span class="text-[13px] font-extrabold text-slate-900 truncate">
-                                        {{ $ord->customer_name ?: 'ลูกค้าสั่งออนไลน์' }}
+                                    @if(!empty($t['queue_number']))
+                                        <span class="px-1.5 py-0.5 rounded-md {{ $isOnline ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-700' }} font-black text-[10.5px] shrink-0 tracking-tight">
+                                            คิว {{ $t['queue_number'] }}
+                                        </span>
+                                    @elseif(!empty($t['external_order_id']))
+                                        <span class="px-1.5 py-0.5 rounded-md bg-slate-800 text-white font-black text-[10px] shrink-0">
+                                            #{{ $t['external_order_id'] }}
+                                        </span>
+                                    @endif
+                                    <span class="text-[12.5px] font-extrabold text-slate-900 truncate">
+                                        {{ $t['customer_name'] ?: 'ลูกค้า' }}
                                     </span>
                                 </div>
                                 <span class="text-[10px] text-slate-400 shrink-0 font-mono">
@@ -218,18 +317,21 @@
                                 </span>
                             </div>
 
-                            <!-- Line 2: IP Address Device Tracker + Total -->
-                            <div class="flex items-center justify-between text-[10.5px] mt-0.5">
-                                <span class="font-mono text-amber-800 font-semibold truncate flex items-center gap-1">
-                                    <span class="text-amber-600">🌐</span>
-                                    <span>IP: {{ $ordIp }}</span>
-                                    @if($ord->customer_phone)
-                                        <span class="text-slate-400 font-normal">({{ $ord->customer_phone }})</span>
+                            <!-- Line 2: Origin Source Label / IP + Total -->
+                            <div class="flex items-center justify-between text-[10.5px] mt-0.5 gap-1">
+                                <span class="font-mono text-slate-600 font-semibold truncate flex items-center gap-1">
+                                    <span class="text-rose-600 font-bold">มาจาก {{ $chMeta['label'] }}</span>
+                                    @if($chKey === 'web' && $ordIp)
+                                        <span class="text-amber-700">· IP: {{ $ordIp }}</span>
+                                    @elseif(!empty($t['customer_phone']))
+                                        <span class="text-slate-400 font-normal">({{ $t['customer_phone'] }})</span>
                                     @endif
                                 </span>
-                                <span class="font-bold text-slate-800 font-mono shrink-0">
-                                    ฿{{ number_format($ord->total_amount, 0) }}
-                                </span>
+                                @if(($t['total_amount'] ?? 0) > 0)
+                                    <span class="font-bold text-slate-800 font-mono shrink-0">
+                                        ฿{{ number_format((float) $t['total_amount'], 0) }}
+                                    </span>
+                                @endif
                             </div>
 
                             <!-- Line 3: Last Message Preview + Unread Badge -->
@@ -240,9 +342,9 @@
                                     @endif
                                     <span>{{ $preview }}</span>
                                 </p>
-                                @if($ord->unread_count > 0)
+                                @if($unread > 0)
                                     <span class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-[#D90012] text-white shrink-0 animate-bounce">
-                                        {{ $ord->unread_count }}
+                                        {{ $unread }}
                                     </span>
                                 @endif
                             </div>
@@ -258,7 +360,7 @@
                 @empty
                     <div class="text-center py-16 px-4 text-slate-400">
                         <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-xl mb-2">💬</div>
-                        <p class="text-xs font-bold text-slate-600">ยังไม่มีรายการแชท</p>
+                        <p class="text-xs font-bold text-slate-600">ยังไม่มีรายการแชทจากช่องทางใดๆ</p>
                     </div>
                 @endforelse
             </main>
@@ -267,23 +369,23 @@
             <footer class="p-2.5 bg-slate-50 border-t border-slate-200/90 text-center shrink-0 flex items-center justify-between text-xs text-slate-500">
                 <span class="text-[11px] font-medium flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>ซิงค์อัตโนมัติ (Live Sync)</span>
+                    <span>รวมทุกช่องทาง (Live Sync)</span>
                 </span>
                 <span class="text-[11px] font-bold text-slate-700">
-                    🟢 Online {{ $onlineOrders->count() }} • ⚪ Offline {{ $offlineOrders->count() }}
+                    🟢 Online {{ $onlineThreadsCount }} • ⚪ Offline {{ $offlineThreadsCount }}
                 </span>
             </footer>
         </div>
 
         <!-- ========================================================================= -->
-        <!-- VIEW 2: CHAT ROOM VIEW (หน้าต่างสนทนาของออเดอร์ที่เลือก)                    -->
+        <!-- VIEW 2: CHAT ROOM VIEW (หน้าต่างสนทนาของออเดอร์หรือโซเชียลที่เลือก)        -->
         <!-- ========================================================================= -->
-        <div id="view-chat-room" class="{{ !empty($orderNo) && $activeOrder ? 'flex' : 'hidden' }} flex-col flex-1 h-full min-h-0">
+        <div id="view-chat-room" class="{{ $hasActiveRoom ? 'flex' : 'hidden' }} flex-col flex-1 h-full min-h-0">
 
             <!-- 2.1 ROOM TOP HEADER -->
             <header class="sticky top-0 z-30 bg-white text-slate-900 px-3 py-2 shadow-2xs border-b border-slate-200 shrink-0">
                 <div class="flex items-center justify-between gap-2">
-                    <!-- Back Button to LINE/Messenger Inbox List -->
+                    <!-- Back Button to Unified Inbox List -->
                     <div class="flex items-center gap-2 min-w-0">
                         <button type="button"
                                 onclick="backToInboxView()"
@@ -300,23 +402,26 @@
                             <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-rose-600 to-amber-500 flex items-center justify-center text-white font-bold text-xs shadow-xs">
                                 👤
                             </div>
-                            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full {{ $activeOrder && $activeOrder->is_online ? 'bg-emerald-500' : 'bg-slate-400' }} border-2 border-white"></span>
+                            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full {{ $roomIsOnline ? 'bg-emerald-500' : 'bg-slate-400' }} border-2 border-white"></span>
                         </div>
 
-                        <!-- Customer Name & Status -->
+                        <!-- Customer Name, Channel Origin & Status -->
                         <div class="min-w-0 leading-tight">
-                            <div class="flex items-center gap-1.5">
+                            <div class="flex items-center gap-1.5 flex-wrap">
                                 <h1 class="text-[13px] font-bold text-slate-900 truncate" id="room-header-name">
-                                    {{ $activeOrder ? ($activeOrder->customer_name ?: 'ลูกค้า') : 'ลูกค้า' }}
+                                    {{ $roomCustomerName }}
                                 </h1>
-                                @if($activeOrder)
-                                    <span class="text-[9px] {{ $activeOrder->is_online ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200' }} border font-extrabold px-1.5 py-0.2 rounded-full shrink-0">
-                                        {{ $activeOrder->is_online ? 'Online' : 'Offline' }}
+                                <span id="room-header-platform-badge" class="text-[9px] font-black px-1.5 py-0.2 rounded-full border shrink-0 {{ $activeChannelMeta['pill_cls'] }}">
+                                    {{ $activeChannelMeta['emoji'] }} มาจาก {{ $activeChannelMeta['label'] }}
+                                </span>
+                                @if($hasActiveRoom)
+                                    <span class="text-[9px] {{ $roomIsOnline ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200' }} border font-extrabold px-1.5 py-0.2 rounded-full shrink-0">
+                                        {{ $roomIsOnline ? 'Online' : 'Offline' }}
                                     </span>
                                 @endif
                             </div>
                             <div class="text-[10px] text-slate-500 font-mono truncate" id="room-header-order-no">
-                                {{ $activeOrder ? $activeOrder->order_no : '' }}
+                                {{ $roomSubLine }}
                             </div>
                         </div>
                     </div>
@@ -331,17 +436,23 @@
                             <span id="ai-room-dot" class="w-2 h-2 rounded-full {{ ($aiAutoReplyEnabled ?? true) ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400' }}"></span>
                             <span id="ai-room-label">{{ ($aiAutoReplyEnabled ?? true) ? 'AI เปิด' : 'AI ปิด' }}</span>
                         </button>
-                        @if($activeOrder)
+                        @if($hasActiveOrderRoom)
                             <span class="px-2 py-0.5 rounded-md bg-rose-600 text-white font-black text-xs shrink-0 tracking-tight" id="room-header-queue">
                                 คิว {{ $activeOrder->queue_number }}
                             </span>
+                        @elseif($hasActiveSocialRoom)
+                            <a href="{{ route('kitchen.omnichannel_chat', ['thread_key' => $activeThreadKey]) }}" target="_blank"
+                               class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-rose-600 text-white font-bold text-[10px] shrink-0 transition"
+                               title="เปิดในหน้าต่างรวมแชทเต็มจอ">
+                                เต็มจอ ↗
+                            </a>
                         @endif
                     </div>
                 </div>
             </header>
 
-            <!-- 2.2 ORDER + IP ADDRESS BINDING CARD -->
-            @if($activeOrder)
+            <!-- 2.2 ORDER / CHANNEL BINDING CARD -->
+            @if($hasActiveOrderRoom)
             <div class="bg-slate-50 text-slate-800 px-3.5 py-2 border-b border-slate-200 shrink-0">
                 <div class="flex items-center justify-between text-[10.5px]">
                     <div class="flex items-center gap-1.5 text-amber-700 font-mono font-semibold">
@@ -359,7 +470,7 @@
                         <svg class="w-3 h-3 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                         </svg>
-                        <span>จับคู่ IP เครื่องถูกต้อง</span>
+                        <span>จับคู่สำเร็จ</span>
                     </div>
                 </div>
 
@@ -378,6 +489,19 @@
                     <span class="text-rose-600 font-bold font-mono shrink-0 pl-1">฿{{ number_format($activeOrder->total_amount, 0) }}</span>
                 </div>
                 @endif
+            </div>
+            @elseif($hasActiveSocialRoom)
+            <div class="bg-slate-50 text-slate-800 px-3.5 py-2 border-b border-slate-200 shrink-0">
+                <div class="flex items-center justify-between gap-2 text-[10.5px]">
+                    <div class="flex items-center gap-1.5 font-semibold text-slate-700 truncate">
+                        <span>{{ $activeChannelMeta['emoji'] }}</span>
+                        <span>ช่องทางต้นทาง: <strong class="text-rose-600">มาจาก {{ $activeChannelMeta['label'] }}</strong></span>
+                    </div>
+                    <a href="{{ route('kitchen.omnichannel_chat', ['thread_key' => $activeThreadKey]) }}" target="_blank"
+                       class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold shrink-0 transition">
+                        + เปิดบิลลงครัว
+                    </a>
+                </div>
             </div>
             @endif
 
@@ -530,14 +654,17 @@
     <!-- ===================================================================== -->
     <script>
         const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+        let ACTIVE_THREAD_KEY = @json($activeThreadKey ?? '');
+        let ACTIVE_CHANNEL = @json($activeChannel ?? 'web');
         let ACTIVE_ORDER_NO = "{{ $activeOrder ? $activeOrder->order_no : '' }}";
-        let CUSTOMER_NAME = "{{ $activeOrder ? ($activeOrder->customer_name ?: 'ลูกค้า') : 'ลูกค้า' }}";
-        let CUSTOMER_PHONE = "{{ $activeOrder ? $activeOrder->customer_phone : '' }}";
+        let CUSTOMER_NAME = @json($roomCustomerName ?? 'ลูกค้า');
+        let CUSTOMER_PHONE = "{{ $activeOrder ? $activeOrder->customer_phone : ($activeSocialThread->customer_phone ?? '') }}";
         let TARGET_IP = "{{ $targetIp }}";
 
         let currentAttachedImageUrl = null;
         let lastMessageCount = {{ $messages->count() }};
         let currentTabFilter = 'online'; // 'online', 'offline', 'all'
+        let currentChannelFilter = localStorage.getItem('kitchen_chat_channel_filter') || 'all';
         let aiAutoReplyEnabled = {{ ($aiAutoReplyEnabled ?? true) ? 'true' : 'false' }};
         let hasGeminiKey = {{ ($hasGeminiKey ?? false) ? 'true' : 'false' }};
         let isTogglingAi = false;
@@ -680,12 +807,35 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            // Default filter to Online
+            renderInboxChannelTabsUI();
             applyInboxFilter();
             scrollToBottom();
             // Start polling every 3 seconds for new chat messages
             setInterval(pollNewMessages, 3000);
         });
+
+        function setInboxChannelFilter(channel) {
+            currentChannelFilter = channel || 'all';
+            localStorage.setItem('kitchen_chat_channel_filter', currentChannelFilter);
+            renderInboxChannelTabsUI();
+            applyInboxFilter();
+        }
+
+        function renderInboxChannelTabsUI() {
+            document.querySelectorAll('.inbox-channel-pill').forEach((btn) => {
+                const ch = btn.getAttribute('data-inbox-channel') || 'all';
+                const active = ch === currentChannelFilter;
+                btn.className = active
+                    ? 'inbox-channel-pill shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition-all cursor-pointer bg-slate-900 text-white border-slate-900 shadow-2xs'
+                    : 'inbox-channel-pill shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition-all cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+                const badge = btn.querySelector('.inbox-ch-count');
+                if (badge) {
+                    badge.className = active
+                        ? 'inbox-ch-count px-1 py-0.2 rounded-full text-[9.5px] bg-white/20 text-white'
+                        : 'inbox-ch-count px-1 py-0.2 rounded-full text-[9.5px] bg-white text-slate-600 border border-slate-200';
+                }
+            });
+        }
 
         // 1. INBOX SWITCH: ONLINE vs OFFLINE
         function toggleInboxOnlineSwitch() {
@@ -718,13 +868,23 @@
 
             rows.forEach(row => {
                 const isOnline = row.getAttribute('data-online') === '1';
+                const rowChannel = (row.getAttribute('data-channel') || 'web').toLowerCase();
                 const searchData = row.getAttribute('data-search') || '';
 
+                let matchesChannel = true;
+                if (currentChannelFilter === 'delivery') {
+                    matchesChannel = ['grabfood', 'shopeefood', 'lineman'].includes(rowChannel);
+                } else if (currentChannelFilter !== 'all') {
+                    matchesChannel = (rowChannel === currentChannelFilter);
+                }
+
                 let matchesTab = true;
-                if (currentTabFilter === 'online') {
-                    matchesTab = isOnline;
-                } else if (currentTabFilter === 'offline') {
-                    matchesTab = !isOnline;
+                if (currentChannelFilter === 'all' && !searchQuery) {
+                    if (currentTabFilter === 'online') {
+                        matchesTab = isOnline;
+                    } else if (currentTabFilter === 'offline') {
+                        matchesTab = !isOnline;
+                    }
                 }
 
                 let matchesSearch = true;
@@ -732,7 +892,7 @@
                     matchesSearch = searchData.includes(searchQuery);
                 }
 
-                if (matchesTab && matchesSearch) {
+                if (matchesChannel && matchesTab && matchesSearch) {
                     row.classList.remove('hidden');
                     row.classList.add('flex');
                 } else {
@@ -747,8 +907,13 @@
         }
 
         // 2. SWITCH TO SPECIFIC CHAT ROOM
-        function openChatRoom(orderNo) {
-            window.location.href = "{{ route('pos.kitchen.chat') }}?order_no=" + encodeURIComponent(orderNo);
+        function openChatRoom(threadKey, orderNo) {
+            const key = threadKey || orderNo || '';
+            if (orderNo) {
+                window.location.href = "{{ route('pos.kitchen.chat') }}?order_no=" + encodeURIComponent(orderNo) + "&thread_key=" + encodeURIComponent(key);
+            } else {
+                window.location.href = "{{ route('pos.kitchen.chat') }}?thread_key=" + encodeURIComponent(key);
+            }
         }
 
         // 3. BACK TO MESSENGER INBOX LIST (กดย้อนกลับหน้าต่างแรก)
@@ -760,9 +925,12 @@
                 viewRoom.classList.remove('flex');
                 viewInbox.classList.remove('hidden');
                 viewInbox.classList.add('flex');
-                // Remove order_no from URL cleanly
+                ACTIVE_ORDER_NO = '';
+                ACTIVE_THREAD_KEY = '';
+                // Remove order_no & thread_key from URL cleanly
                 const url = new URL(window.location.href);
                 url.searchParams.delete('order_no');
+                url.searchParams.delete('thread_key');
                 window.history.replaceState({}, '', url.toString());
                 localStorage.removeItem('kitchen_active_chat_order');
             } else {
@@ -802,7 +970,7 @@
             scrollToBottom();
 
             try {
-                const response = await fetch("{{ route('pos.kitchen.chat.send') }}", {
+                const response = await fetch("{{ route('pos.omnichannel.send') }}", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -810,12 +978,11 @@
                         'Accept': 'application/json'
                     },
                     body: JSON.stringify({
+                        thread_key: ACTIVE_THREAD_KEY || ACTIVE_ORDER_NO,
+                        order_no: ACTIVE_ORDER_NO || null,
+                        channel: ACTIVE_CHANNEL || 'web',
                         message: text,
-                        image_url: imageUrl,
-                        order_no: ACTIVE_ORDER_NO,
-                        customer_name: CUSTOMER_NAME,
-                        customer_phone: CUSTOMER_PHONE,
-                        ip_address: TARGET_IP
+                        image_url: imageUrl
                     })
                 });
 
@@ -888,10 +1055,11 @@
 
         // 5. Poll New Messages from Server
         async function pollNewMessages() {
-            if (!ACTIVE_ORDER_NO) return;
+            const tKey = ACTIVE_THREAD_KEY || ACTIVE_ORDER_NO;
+            if (!tKey) return;
 
             try {
-                const response = await fetch(`{{ route('pos.kitchen.chat.messages') }}?order_no=${encodeURIComponent(ACTIVE_ORDER_NO)}&phone=${encodeURIComponent(CUSTOMER_PHONE)}`);
+                const response = await fetch(`{{ route('pos.omnichannel.messages') }}?thread_key=${encodeURIComponent(tKey)}`);
                 const data = await response.json();
 
                 if (data.success && data.messages) {
@@ -899,7 +1067,7 @@
                         const newMsgs = data.messages.slice(lastMessageCount);
                         newMsgs.forEach(m => {
                             if (m.sender === 'customer') {
-                                appendCustomerBubble(m.message, m.image_url, m.ip_address);
+                                appendCustomerBubble(m.message || '', m.image_url, m.ip_address);
                             }
                         });
                         lastMessageCount = data.messages.length;

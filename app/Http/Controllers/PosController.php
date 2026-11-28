@@ -11,10 +11,12 @@ use App\Models\OrderItem;
 use App\Models\PriceHistory;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Models\SocialConversation;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class PosController extends Controller
@@ -410,7 +412,26 @@ class PosController extends Controller
             ->orderBy('sort_order')
             ->get(['id', 'name', 'price_per_stick', 'image_url', 'supports_grill', 'supports_soup']);
 
-        return view('pos.kitchen', compact('activeOrders', 'completedOrders', 'completedCount', 'unreadChatCount', 'activeProducts'));
+        $hasExtCol = Schema::hasColumn('orders', 'external_platform');
+        $externalDeliveryCounts = [
+            'grabfood' => $hasExtCol ? $activeOrders->where('external_platform', 'grabfood')->count() : 0,
+            'shopeefood' => $hasExtCol ? $activeOrders->where('external_platform', 'shopeefood')->count() : 0,
+            'lineman' => $hasExtCol ? $activeOrders->where('external_platform', 'lineman')->count() : 0,
+        ];
+        $omnichannelBundle = OmnichannelController::buildUnifiedThreads();
+        $channelUnreadCounts = $omnichannelBundle['unread'];
+        $integrationStatus = OmnichannelController::getIntegrationStatusSummary();
+
+        return view('pos.kitchen', compact(
+            'activeOrders',
+            'completedOrders',
+            'completedCount',
+            'unreadChatCount',
+            'activeProducts',
+            'externalDeliveryCounts',
+            'channelUnreadCounts',
+            'integrationStatus'
+        ));
     }
 
     /**
@@ -570,11 +591,31 @@ class PosController extends Controller
         $aiAutoReplyEnabled = filter_var(Setting::get('chat_ai_auto_reply_enabled', '1'), FILTER_VALIDATE_BOOLEAN);
         $hasGeminiKey = !empty(env('GEMINI_API_KEY')) || !empty(config('services.gemini.key')) || !empty(Setting::get('gemini_api_key'));
 
+        $threadKeyParam = $request->query('thread_key');
+        $omnichannelBundle = OmnichannelController::buildUnifiedThreads();
+        $unifiedThreads = $omnichannelBundle['threads'];
+        $channelCounts = $omnichannelBundle['counts'];
+        $channelUnread = $omnichannelBundle['unread'];
+        $activeSocialThread = null;
+        if ($threadKeyParam && Schema::hasTable('social_conversations')) {
+            $activeSocialThread = SocialConversation::with('linkedOrder')->where('thread_key', $threadKeyParam)->first();
+            if ($activeSocialThread && !$activeOrder) {
+                $messages = ChatMessage::where('channel_thread_id', $activeSocialThread->thread_key)->orderBy('created_at', 'asc')->get();
+                ChatMessage::where('channel_thread_id', $activeSocialThread->thread_key)->where('sender', 'customer')->where('is_read', false)->update(['is_read' => true]);
+                $activeSocialThread->update(['unread_count' => 0]);
+            }
+        }
+
         return view('pos.kitchen_chat', compact(
             'activeOrder',
+            'activeSocialThread',
+            'threadKeyParam',
             'recentOrders',
             'onlineOrders',
             'offlineOrders',
+            'unifiedThreads',
+            'channelCounts',
+            'channelUnread',
             'messages',
             'targetIp',
             'totalUnread',

@@ -7,59 +7,153 @@
         <!-- LEFT: KITCHEN DISPLAY (จอคุมเตาย่าง & หม้อซุป) -->
         <div class="flex-1 min-w-0 space-y-6 w-full" id="kitchen-main-orders-area">
         
-        <!-- 1. Kitchen Header (Light Theme, Premium White Card) -->
-        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div class="flex items-center space-x-4">
-                <div class="w-13 h-13 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 shadow-xs">
-                    <!-- Clean Monochrome Chef / Fire SVG -->
-                    <svg class="w-7 h-7 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
-                    </svg>
+        <!-- 1. NEW DETAILED OMNICHANNEL & EXTERNAL DELIVERY HUB BAR (Replaces Old Redundant Top Banner) -->
+        <div id="kitchen-external-hub-bar" class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-3.5">
+            <!-- Row 1: Hub Header + Primary Action Buttons -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#E50914] to-rose-700 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-[16.5px] sm:text-[18px] font-black text-slate-900 tracking-tight">ศูนย์รับออเดอร์ Delivery ภายนอก & รวมแชททุกแพลตฟอร์ม</h1>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10.5px] font-bold">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span>Live Sync KDS + สต็อก</span>
+                            </span>
+                        </div>
+                        <p class="text-[11.5px] text-slate-500 font-medium mt-0.5 truncate">
+                            รองรับออเดอร์จาก GrabFood, ShopeeFood, LINE MAN และดึงแชท LINE OA / Facebook / Instagram / TikTok เข้ามาตอบพร้อมกัน
+                        </p>
+                    </div>
                 </div>
-                <div>
-                    <h1 class="text-xl font-black text-slate-900 tracking-tight">จอคุมเตาย่าง & หม้อซุป (Kitchen Display)</h1>
-                    <p class="text-xs text-slate-500 font-medium mt-0.5">ระบบจัดการลำดับคิวและแสดงสถานะปรุงอาหารแบบเรียลไทม์ (หน้าร้าน & สั่งออนไลน์)</p>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" onclick="openExternalDeliveryModal('grabfood')"
+                        class="py-2 px-3.5 rounded-2xl bg-[#E50914] hover:bg-[#C8102E] text-white text-xs font-extrabold shadow-sm shadow-[#E50914]/25 inline-flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 whitespace-nowrap">
+                        <span class="text-sm leading-none">+</span>
+                        <span>รับบิล Grab / Shopee / LINE MAN</span>
+                    </button>
+
+                    <a href="{{ route('kitchen.omnichannel_chat') }}" target="_blank"
+                        class="py-2 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-xs inline-flex items-center gap-1.5 transition-all active:scale-95 whitespace-nowrap">
+                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                        </svg>
+                        <span>หน้าต่างรวมแชททุกแพลตฟอร์ม</span>
+                        @php $omniUnread = (int) ($channelUnreadCounts['all'] ?? ($unreadChatCount ?? 0)); @endphp
+                        @if($omniUnread > 0)
+                            <span class="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">{{ $omniUnread }}</span>
+                        @endif
+                    </a>
+
+                    <button type="button" onclick="openIntegrationHubModal()"
+                        class="py-2 px-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
+                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <span>Webhook & Token</span>
+                    </button>
+
+                    <button type="button" onclick="syncKitchenOrdersSilently(true)" id="manual-refresh-btn"
+                        class="w-9 h-9 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 inline-flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
+                        title="รีเฟรชออเดอร์ล่าสุด">
+                        <svg id="manual-refresh-icon" class="w-4 h-4 stroke-current transition-transform duration-500 shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
                 </div>
             </div>
 
-            <!-- Stats & Quick Refresh -->
-            <div id="kitchen-header-stats" class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs w-full sm:w-auto justify-between sm:justify-end">
-                <div class="px-3.5 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-slate-700 font-medium flex items-center space-x-2 whitespace-nowrap shrink-0">
-                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
-                    <span>รอปรุง: <strong class="text-slate-900 font-black text-sm">{{ $activeOrders->count() }}</strong> บิล</span>
-                </div>
-                <div class="px-3.5 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-slate-700 font-medium flex items-center space-x-2 whitespace-nowrap shrink-0">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                    <span>เสร็จวันนี้: <strong class="text-slate-900 font-black text-sm">{{ $completedCount }}</strong> บิล</span>
-                </div>
-                <button onclick="syncKitchenOrdersSilently(true)" 
-                    id="manual-refresh-btn"
-                    class="py-2 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold transition-all shadow-xs flex items-center space-x-1.5 cursor-pointer active:scale-95 whitespace-nowrap shrink-0" title="รีเฟรชออเดอร์">
-                    <svg id="manual-refresh-icon" class="w-4 h-4 stroke-current transition-transform duration-500 shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                    <span>รีเฟรช</span>
-                </button>
-
-                <!-- แถบหน้าต่างแชทลูกค้า (ฝั่งแอดมิน) - ตั้งฝั่งขวาสุดของแถบหน้าจอครัว -->
-                <button type="button" 
-                    onclick="scrollToKitchenChat()" 
-                    class="py-2 px-4 rounded-2xl bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white font-black transition-all shadow-md shadow-rose-950/20 flex items-center space-x-2 shrink-0 group active:scale-95 border border-rose-400/40 cursor-pointer whitespace-nowrap" 
-                    title="เลื่อนไปยังหน้าต่างแชทลูกค้า (ฝั่งแอดมิน) ฝั่งขวามือสุด">
-                    <div class="relative flex items-center justify-center shrink-0">
-                        <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                        </svg>
-                        <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 border border-white animate-pulse"></span>
-                    </div>
-                    <span>แชทลูกค้า (แอดมิน)</span>
-                    @if(!empty($unreadChatCount) && $unreadChatCount > 0)
-                        <span class="text-[10px] bg-amber-400 text-slate-950 font-black px-1.5 py-0.2 rounded-full animate-bounce shadow-2xs shrink-0">
-                            {{ $unreadChatCount }}
+            <!-- Row 2: Detailed Connected Systems Grid (External Delivery Channels + Social Chat Channels) -->
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-3 pt-2.5 border-t border-slate-100">
+                <!-- Left Panel: External Food Delivery Integrations -->
+                <div class="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3 flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11.5px] font-extrabold text-slate-700 flex items-center gap-1.5">
+                            <span>🛵</span>
+                            <span>ระบบ Delivery ภายนอกเข้าจอครัว (AI แกะบิล / Webhook / ตัดสต็อก)</span>
                         </span>
-                    @endif
-                </button>
+                        <span class="text-[10.5px] text-slate-400 font-semibold">คลิกค่ายเพื่อกรองหรือนำเข้า</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <!-- GrabFood -->
+                        <div class="rounded-xl bg-white border border-emerald-200/90 px-2.5 py-2 flex items-center justify-between gap-1.5 shadow-2xs">
+                            <button type="button" onclick="setKitchenChannelTab('grabfood')" class="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group">
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#00B14F] shrink-0"></span>
+                                <div class="min-w-0">
+                                    <div class="text-[11.5px] font-extrabold text-[#008C3E] group-hover:underline truncate">GrabFood</div>
+                                    <div class="text-[10px] text-slate-500">คิว <strong id="ext-count-grabfood">{{ $externalDeliveryCounts['grabfood'] ?? 0 }}</strong></div>
+                                </div>
+                            </button>
+                            <button type="button" onclick="openExternalDeliveryModal('grabfood')" title="รับบิล GrabFood เข้าครัว"
+                                class="px-1.5 py-1 rounded-lg bg-emerald-50 hover:bg-[#00B14F] text-[#008C3E] hover:text-white text-[10px] font-bold transition-colors cursor-pointer shrink-0">+ บิล</button>
+                        </div>
+
+                        <!-- ShopeeFood -->
+                        <div class="rounded-xl bg-white border border-orange-200/90 px-2.5 py-2 flex items-center justify-between gap-1.5 shadow-2xs">
+                            <button type="button" onclick="setKitchenChannelTab('shopeefood')" class="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group">
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#EE4D2D] shrink-0"></span>
+                                <div class="min-w-0">
+                                    <div class="text-[11.5px] font-extrabold text-[#C93B1E] group-hover:underline truncate">ShopeeFood</div>
+                                    <div class="text-[10px] text-slate-500">คิว <strong id="ext-count-shopeefood">{{ $externalDeliveryCounts['shopeefood'] ?? 0 }}</strong></div>
+                                </div>
+                            </button>
+                            <button type="button" onclick="openExternalDeliveryModal('shopeefood')" title="รับบิล ShopeeFood เข้าครัว"
+                                class="px-1.5 py-1 rounded-lg bg-orange-50 hover:bg-[#EE4D2D] text-[#C93B1E] hover:text-white text-[10px] font-bold transition-colors cursor-pointer shrink-0">+ บิล</button>
+                        </div>
+
+                        <!-- LINE MAN -->
+                        <div class="rounded-xl bg-white border border-lime-300/90 px-2.5 py-2 flex items-center justify-between gap-1.5 shadow-2xs">
+                            <button type="button" onclick="setKitchenChannelTab('lineman')" class="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group">
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#06C755] shrink-0"></span>
+                                <div class="min-w-0">
+                                    <div class="text-[11.5px] font-extrabold text-[#059441] group-hover:underline truncate">LINE MAN</div>
+                                    <div class="text-[10px] text-slate-500">คิว <strong id="ext-count-lineman">{{ $externalDeliveryCounts['lineman'] ?? 0 }}</strong></div>
+                                </div>
+                            </button>
+                            <button type="button" onclick="openExternalDeliveryModal('lineman')" title="รับบิล LINE MAN เข้าครัว"
+                                class="px-1.5 py-1 rounded-lg bg-lime-50 hover:bg-[#06C755] text-[#059441] hover:text-white text-[10px] font-bold transition-colors cursor-pointer shrink-0">+ บิล</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Omnichannel Social Chat Channels -->
+                <div class="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3 flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11.5px] font-extrabold text-slate-700 flex items-center gap-1.5">
+                            <span>💬</span>
+                            <span>ช่องทางรวมแชทโซเชียล + AI Auto-Reply (คลิกเปิดห้องแชท)</span>
+                        </span>
+                        <span class="text-[10.5px] text-slate-400 font-semibold">แยกตามแพลตฟอร์ม</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                        @php
+                            $chatChipDefs = [
+                                ['key' => 'web', 'label' => '🌐 เว็บร้าน', 'cls' => 'bg-white border-rose-200 text-rose-700 hover:bg-rose-50', 'ready' => true],
+                                ['key' => 'line', 'label' => '💬 LINE OA', 'cls' => 'bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-50', 'ready' => !empty($integrationStatus['line_configured'])],
+                                ['key' => 'facebook', 'label' => '📘 Facebook', 'cls' => 'bg-white border-blue-200 text-blue-700 hover:bg-blue-50', 'ready' => !empty($integrationStatus['fb_configured'])],
+                                ['key' => 'instagram', 'label' => '📸 ไอจี (IG)', 'cls' => 'bg-white border-fuchsia-200 text-fuchsia-700 hover:bg-fuchsia-50', 'ready' => !empty($integrationStatus['ig_configured'])],
+                                ['key' => 'tiktok', 'label' => '🎵 TikTok', 'cls' => 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100', 'ready' => !empty($integrationStatus['tiktok_configured'])],
+                            ];
+                        @endphp
+                        @foreach($chatChipDefs as $chip)
+                            @php $cUnread = (int) ($channelUnreadCounts[$chip['key']] ?? 0); @endphp
+                            <a href="{{ route('kitchen.omnichannel_chat', ['channel' => $chip['key']]) }}" target="_blank"
+                                class="shrink-0 px-2.5 py-2 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 shadow-2xs transition-colors whitespace-nowrap {{ $chip['cls'] }}">
+                                <span>{{ $chip['label'] }}</span>
+                                <span class="w-1.5 h-1.5 rounded-full {{ $chip['ready'] ? 'bg-emerald-500' : 'bg-amber-400' }}" title="{{ $chip['ready'] ? 'เชื่อมต่อพร้อมใช้งาน' : 'พร้อมทดสอบ/รอใส่ Token' }}"></span>
+                                @if($cUnread > 0)
+                                    <span class="px-1.5 py-0.2 rounded-full bg-[#E50914] text-white text-[10px] font-black">{{ $cUnread }}</span>
+                                @endif
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -185,9 +279,13 @@
             <div id="kitchen-orders-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                 @foreach($allKitchenOrders as $order)
                     @php
+                        $extPlatform = strtolower(trim((string) ($order->external_platform ?? '')));
+                        $extOrderId = trim((string) ($order->external_order_id ?? ''));
+                        $extPlatformMeta = $extPlatform !== '' ? \App\Models\SocialConversation::getChannelMeta($extPlatform) : null;
                         $isOnline = $order->order_type === 'online';
                         $channelHaystack = mb_strtolower(trim(($order->pickup_time ?? '') . ' ' . ($order->notes ?? '')), 'UTF-8');
                         $isDelivery = ($order->order_type === 'delivery')
+                            || in_array($extPlatform, ['grabfood', 'shopeefood', 'lineman'], true)
                             || ($isOnline && (
                                 str_contains($channelHaystack, 'delivery')
                                 || str_contains($channelHaystack, 'จัดส่ง')
@@ -204,6 +302,8 @@
                         $searchText = mb_strtolower(trim(
                             ($order->queue_number ?? '') . ' ' .
                             ($order->order_no ?? '') . ' ' .
+                            ($order->external_platform ?? '') . ' ' .
+                            ($order->external_order_id ?? '') . ' ' .
                             ($order->customer_name ?? '') . ' ' .
                             ($order->customer_phone ?? '') . ' ' .
                             ($order->ip_address ?? '') . ' ' .
@@ -218,6 +318,7 @@
                          data-order-id="{{ $order->id }}"
                          data-order-type="{{ $order->order_type ?? 'pos' }}"
                          data-channel="{{ $orderChannel }}"
+                         data-external-platform="{{ $extPlatform }}"
                          data-status="{{ $order->status }}"
                          data-is-history="{{ $isHistory ? '1' : '0' }}"
                          data-created-ts="{{ $order->created_at ? $order->created_at->timestamp : 0 }}"
@@ -261,6 +362,11 @@
                                     </button>
 
                                     <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white shadow-md border border-rose-200">
+                                        @if($extPlatformMeta)
+                                            <span class="px-2 py-0.5 rounded-full text-[10.5px] font-black {{ $extPlatformMeta['badge_cls'] }} shrink-0">
+                                                {{ $extPlatformMeta['emoji'] }} {{ $extPlatformMeta['short'] }}{{ $extOrderId ? ' #' . $extOrderId : '' }}
+                                            </span>
+                                        @endif
                                         @if($queueTimeText)
                                             <span class="text-[15.5px] sm:text-[16.5px] font-black text-slate-900 tracking-tight leading-none tabular-nums">
                                                 {{ $queueTimeText }} น.
@@ -1076,6 +1182,7 @@
 
     function updateKitchenChannelTabCounts(cards) {
         const counts = { all: 0, online_pickup: 0, delivery: 0, pos: 0, history: 0 };
+        const extCounts = { grabfood: 0, shopeefood: 0, lineman: 0 };
         cards.forEach((card) => {
             if (card.dataset.isHistory === '1') {
                 counts.history++;
@@ -1086,9 +1193,17 @@
             if (Object.prototype.hasOwnProperty.call(counts, ch)) {
                 counts[ch]++;
             }
+            const ext = card.dataset.externalPlatform || '';
+            if (Object.prototype.hasOwnProperty.call(extCounts, ext)) {
+                extCounts[ext]++;
+            }
         });
         Object.entries(counts).forEach(([key, val]) => {
             const el = document.getElementById(`tab-count-${key}`);
+            if (el) el.textContent = String(val);
+        });
+        Object.entries(extCounts).forEach(([key, val]) => {
+            const el = document.getElementById(`ext-count-${key}`);
             if (el) el.textContent = String(val);
         });
     }
@@ -1156,6 +1271,7 @@
             const haystack = card.dataset.search || '';
             const type = card.dataset.orderType || 'pos';
             const channel = card.dataset.channel || 'pos';
+            const extPlatform = card.dataset.externalPlatform || '';
             const status = card.dataset.status || '';
             const isHistory = (card.dataset.isHistory === '1');
 
@@ -1165,7 +1281,10 @@
             if (kitchenChannelTab === 'history') {
                 show = isHistory && matchesQuery;
             } else if (!isHistory) {
-                const matchesChannelTab = (kitchenChannelTab === 'all') || (channel === kitchenChannelTab);
+                let matchesChannelTab = (kitchenChannelTab === 'all') || (channel === kitchenChannelTab);
+                if (['grabfood', 'shopeefood', 'lineman'].includes(kitchenChannelTab)) {
+                    matchesChannelTab = (extPlatform === kitchenChannelTab);
+                }
                 let matchesFilter = true;
                 if (kitchenSortMode === 'filter_online') matchesFilter = (type === 'online');
                 else if (kitchenSortMode === 'filter_pos') matchesFilter = (type === 'pos');
@@ -1948,5 +2067,398 @@
         </div>
     </div>
 </div>
+
+<!-- MODAL D: EXTERNAL FOOD DELIVERY IMPORT (GrabFood / ShopeeFood / LINE MAN + Gemini AI Parser) -->
+<div id="external-delivery-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4 overflow-y-auto"
+     onclick="if(event.target === this) closeExternalDeliveryModal()">
+    <div class="bg-white rounded-[26px] max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+        <div class="px-5 py-4 bg-gradient-to-r from-[#430000] via-[#790000] to-[#3B0000] text-white flex items-center justify-between gap-3">
+            <div>
+                <h3 class="text-base font-black leading-tight">นำเข้าออเดอร์ Delivery ภายนอกเข้าจอครัว KDS</h3>
+                <p class="text-[11px] text-rose-100/85 mt-0.5">แยกค่าย GrabFood / ShopeeFood / LINE MAN พร้อมตัดสต็อกไม้อัตโนมัติ</p>
+            </div>
+            <button type="button" onclick="closeExternalDeliveryModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+
+        <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+            <!-- Platform Selector -->
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-ext-plat="grabfood" onclick="selectExternalDeliveryPlatform('grabfood')"
+                    class="ext-plat-btn py-2.5 px-3 rounded-xl border-2 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#00B14F]"></span><span>GrabFood</span>
+                </button>
+                <button type="button" data-ext-plat="shopeefood" onclick="selectExternalDeliveryPlatform('shopeefood')"
+                    class="ext-plat-btn py-2.5 px-3 rounded-xl border-2 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#EE4D2D]"></span><span>ShopeeFood</span>
+                </button>
+                <button type="button" data-ext-plat="lineman" onclick="selectExternalDeliveryPlatform('lineman')"
+                    class="ext-plat-btn py-2.5 px-3 rounded-xl border-2 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#06C755]"></span><span>LINE MAN</span>
+                </button>
+            </div>
+
+            <!-- AI Quick Parser Box -->
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-slate-800">⚡ วางข้อความจากแอปไรเดอร์ หรืออัปโหลดสกรีนช็อตให้ AI แกะรายการ</span>
+                    <label class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-[#E50914] border border-rose-200 text-[11px] font-bold cursor-pointer">
+                        <span>📸 แนบภาพหน้าจอ</span>
+                        <input type="file" id="ext-deliv-image-input" accept="image/*" class="hidden" onchange="onExternalDeliveryImageSelected(this)">
+                    </label>
+                </div>
+                <textarea id="ext-deliv-raw-text" rows="2" placeholder="วางข้อความบิล เช่น #GF-8821 หมูสามชั้นพันเห็ด 3 ไม้ เนื้อโคขุน 2 ไม้ เผ็ดกลาง..."
+                    class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#E50914]"></textarea>
+                <div class="flex items-center justify-between gap-2">
+                    <span id="ext-deliv-img-status" class="text-[11px] text-slate-500"></span>
+                    <button type="button" id="btn-parse-ext-ai" onclick="parseExternalDeliveryWithAi()"
+                        class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                        🤖 ให้ AI แกะรายการอาหาร
+                    </button>
+                </div>
+            </div>
+
+            <!-- Order Metadata -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div>
+                    <label class="text-[11px] font-bold text-slate-700 block mb-1">เลขออเดอร์ในแอป</label>
+                    <input type="text" id="ext-deliv-order-id" placeholder="เช่น GF-8821"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-800">
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-700 block mb-1">ชื่อลูกค้า / ไรเดอร์</label>
+                    <input type="text" id="ext-deliv-customer" placeholder="ระบุชื่อ (ถ้ามี)"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800">
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-700 block mb-1">หมายเหตุครัว</label>
+                    <input type="text" id="ext-deliv-notes" placeholder="แยกพริก / เผ็ดมาก"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800">
+                </div>
+            </div>
+
+            <!-- Quick Product Picker -->
+            <div class="space-y-1.5">
+                <div class="text-[11px] font-bold text-slate-600">คลิกเพิ่มเมนูจากร้าน (หรือแก้ไขจำนวนด้านล่าง):</div>
+                <div class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                    @foreach(($activeProducts ?? collect()) as $prod)
+                        <button type="button" onclick="addExternalItemRow({{ $prod->id }}, '{{ addslashes($prod->name) }}', {{ (float) $prod->price_per_stick }})"
+                            class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-[#E50914] border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">
+                            + {{ $prod->name }} (฿{{ number_format($prod->price_per_stick, 0) }})
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+
+            <!-- Selected Items List -->
+            <div id="ext-deliv-items-list" class="space-y-2 max-h-40 overflow-y-auto"></div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeExternalDeliveryModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">ยกเลิก</button>
+                <button type="button" id="btn-submit-ext-deliv" onclick="submitExternalDeliveryOrder()"
+                    class="px-5 py-2.5 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-xs font-extrabold shadow-sm cursor-pointer">
+                    ✓ ส่งเข้าคิวจอครัว KDS & ตัดสต็อก
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL E: INTEGRATION HUB & WEBHOOK CONFIGURATION (LINE OA / Meta FB+IG / TikTok / Delivery Android Webhook) -->
+<div id="integration-hub-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4 overflow-y-auto"
+     onclick="if(event.target === this) closeIntegrationHubModal()">
+    <div class="bg-white rounded-[26px] max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3">
+            <div>
+                <h3 class="text-base font-black">ตั้งค่าเชื่อมต่อแชทโซเชียล & Webhook Delivery</h3>
+                <p class="text-[11px] text-slate-300 mt-0.5">คัดลอก Webhook URL ไปวางในระบบ LINE / Meta / TikTok / MacroDroid แล้วใส่ Token เพื่อรับ-ตอบกลับอัตโนมัติ</p>
+            </div>
+            <button type="button" onclick="closeIntegrationHubModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+
+        <form onsubmit="saveIntegrationSettingsForm(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto text-xs">
+            @php $iStat = $integrationStatus ?? []; @endphp
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                <div>
+                    <label class="text-[10.5px] font-bold text-slate-600 block mb-1">LINE OA Webhook URL</label>
+                    <input type="text" readonly value="{{ $iStat['line_webhook_url'] ?? url('/webhooks/chat/line') }}" onclick="this.select()"
+                        class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
+                </div>
+                <div>
+                    <label class="text-[10.5px] font-bold text-slate-600 block mb-1">Facebook & Instagram (Meta) Webhook URL</label>
+                    <input type="text" readonly value="{{ $iStat['meta_webhook_url'] ?? url('/webhooks/chat/meta') }}" onclick="this.select()"
+                        class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
+                </div>
+                <div>
+                    <label class="text-[10.5px] font-bold text-slate-600 block mb-1">TikTok Business DM Webhook URL</label>
+                    <input type="text" readonly value="{{ $iStat['tiktok_webhook_url'] ?? url('/webhooks/chat/tiktok') }}" onclick="this.select()"
+                        class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
+                </div>
+                <div>
+                    <label class="text-[10.5px] font-bold text-slate-600 block mb-1">Delivery Android Webhook URL (Secret: <span class="text-[#E50914]">{{ $iStat['webhook_secret'] ?? '-' }}</span>)</label>
+                    <input type="text" readonly value="{{ $iStat['delivery_webhook_url'] ?? url('/webhooks/delivery/order') }}" onclick="this.select()"
+                        class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="text-[11px] font-bold text-slate-700 block mb-1">LINE Channel Access Token</label>
+                    <input type="password" id="cfg-line-token" placeholder="วาง Channel Access Token (หากมี)"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs">
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-700 block mb-1">LINE Channel Secret</label>
+                    <input type="password" id="cfg-line-secret" placeholder="วาง Channel Secret (ตรวจสอบลายเซ็น)"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs">
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-700 block mb-1">Meta Verify Token (สำหรับยืนยัน Webhook)</label>
+                    <input type="text" id="cfg-meta-verify" value="{{ $iStat['meta_verify_token'] ?? '' }}"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs">
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-700 block mb-1">Facebook Page Access Token</label>
+                    <input type="password" id="cfg-fb-token" placeholder="วาง Page Access Token (หลังผ่าน App Review)"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs">
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-700 block mb-1">Instagram Business Access Token</label>
+                    <input type="password" id="cfg-ig-token" placeholder="วาง IG Token (หรือปล่อยว่างถ้าใช้ร่วมกับ FB)"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs">
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-700 block mb-1">TikTok Business Messaging Token</label>
+                    <input type="password" id="cfg-tiktok-token" placeholder="วาง TikTok Token (ถ้ามี)"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeIntegrationHubModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">ปิด</button>
+                <button type="submit" id="btn-save-integration-cfg" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer">
+                    💾 บันทึกการตั้งค่าเชื่อมต่อ
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    let currentExtDelivPlatform = 'grabfood';
+    let currentExtDelivImageB64 = null;
+    let extDelivItems = [];
+
+    function openExternalDeliveryModal(platform = 'grabfood') {
+        selectExternalDeliveryPlatform(platform);
+        extDelivItems = [];
+        renderExtDelivItemsList();
+        const modal = document.getElementById('external-delivery-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+
+    function closeExternalDeliveryModal() {
+        const modal = document.getElementById('external-delivery-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    function selectExternalDeliveryPlatform(platform) {
+        currentExtDelivPlatform = platform || 'grabfood';
+        document.querySelectorAll('.ext-plat-btn').forEach((btn) => {
+            const active = btn.dataset.extPlat === currentExtDelivPlatform;
+            btn.className = active
+                ? 'ext-plat-btn py-2.5 px-3 rounded-xl border-2 border-[#E50914] bg-rose-50 text-[#E50914] text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all'
+                : 'ext-plat-btn py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all hover:bg-slate-50';
+        });
+    }
+
+    function onExternalDeliveryImageSelected(input) {
+        const file = input.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            currentExtDelivImageB64 = e.target.result;
+            const st = document.getElementById('ext-deliv-img-status');
+            if (st) st.textContent = `แนบภาพ ${file.name} แล้ว ✓`;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function addExternalItemRow(productId, productName, unitPrice) {
+        const existing = extDelivItems.find((i) => i.product_id === productId && i.product_name === productName);
+        if (existing) {
+            existing.quantity_sticks++;
+        } else {
+            extDelivItems.push({
+                product_id: productId || null,
+                product_name: productName,
+                quantity_sticks: 1,
+                unit_price: Number(unitPrice || 15),
+                cooking_type: 'grill',
+            });
+        }
+        renderExtDelivItemsList();
+    }
+
+    function renderExtDelivItemsList() {
+        const wrap = document.getElementById('ext-deliv-items-list');
+        if (!wrap) return;
+        if (extDelivItems.length === 0) {
+            wrap.innerHTML = '<div class="p-3 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded-xl">ยังไม่มีรายการ — กดเลือกเมนูด้านบน หรือใช้ปุ่ม AI แกะรายการอาหาร</div>';
+            return;
+        }
+        wrap.innerHTML = extDelivItems.map((it, idx) => `
+            <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <span class="font-bold text-slate-800 truncate flex-1">${it.product_name}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <input type="number" min="1" value="${it.quantity_sticks}" onchange="extDelivItems[${idx}].quantity_sticks = Math.max(1, parseInt(this.value || 1, 10))"
+                        class="w-12 px-1.5 py-1 rounded-lg border border-slate-300 text-center font-bold bg-white">
+                    <span class="text-slate-500">ไม้</span>
+                    <button type="button" onclick="extDelivItems.splice(${idx}, 1); renderExtDelivItemsList();" class="px-2 py-1 text-rose-600 font-bold cursor-pointer">✕</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function parseExternalDeliveryWithAi() {
+        const rawText = (document.getElementById('ext-deliv-raw-text')?.value || '').trim();
+        if (!rawText && !currentExtDelivImageB64) {
+            alert('กรุณาวางข้อความบิล หรือแนบภาพหน้าจอจากแอปไรเดอร์ก่อนครับ');
+            return;
+        }
+        const btn = document.getElementById('btn-parse-ext-ai');
+        if (btn) { btn.disabled = true; btn.textContent = '⏳ AI กำลังแกะรายการ...'; }
+
+        try {
+            const res = await fetch("{{ route('pos.external_delivery.parse_ai') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({
+                    platform: currentExtDelivPlatform,
+                    raw_text: rawText,
+                    image_base64: currentExtDelivImageB64,
+                }),
+            });
+            const data = await res.json();
+            if (res.ok && data.success && data.parsed) {
+                if (data.parsed.external_order_id) document.getElementById('ext-deliv-order-id').value = data.parsed.external_order_id;
+                if (data.parsed.customer_name) document.getElementById('ext-deliv-customer').value = data.parsed.customer_name;
+                if (data.parsed.notes) document.getElementById('ext-deliv-notes').value = data.parsed.notes;
+                if (Array.isArray(data.parsed.items) && data.parsed.items.length > 0) {
+                    extDelivItems = data.parsed.items;
+                    renderExtDelivItemsList();
+                } else {
+                    alert('ไม่พบชื่อเมนูตรงในบิล กรุณาคลิกเลือกเมนูด้านบนเพิ่มเติมครับ');
+                }
+            } else {
+                alert(data.message || 'ไม่สามารถแกะรายการได้');
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = '🤖 ให้ AI แกะรายการอาหาร'; }
+        }
+    }
+
+    async function submitExternalDeliveryOrder() {
+        if (extDelivItems.length === 0) {
+            alert('กรุณาเพิ่มรายการอาหารอย่างน้อย 1 รายการก่อนส่งเข้าครัว');
+            return;
+        }
+        const btn = document.getElementById('btn-submit-ext-deliv');
+        if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังส่งเข้าคิว...'; }
+        try {
+            const res = await fetch("{{ route('pos.external_delivery.import') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({
+                    platform: currentExtDelivPlatform,
+                    external_order_id: document.getElementById('ext-deliv-order-id')?.value || '',
+                    customer_name: document.getElementById('ext-deliv-customer')?.value || '',
+                    notes: document.getElementById('ext-deliv-notes')?.value || '',
+                    raw_text: document.getElementById('ext-deliv-raw-text')?.value || '',
+                    items: extDelivItems,
+                }),
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                closeExternalDeliveryModal();
+                await syncKitchenOrdersSilently(true);
+            } else {
+                alert(data.message || 'ไม่สามารถนำเข้าออเดอร์ได้');
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = '✓ ส่งเข้าคิวจอครัว KDS & ตัดสต็อก'; }
+        }
+    }
+
+    function openIntegrationHubModal() {
+        const modal = document.getElementById('integration-hub-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+
+    function closeIntegrationHubModal() {
+        const modal = document.getElementById('integration-hub-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    async function saveIntegrationSettingsForm(e) {
+        e.preventDefault();
+        const payload = { omnichannel_meta_verify_token: document.getElementById('cfg-meta-verify')?.value || '' };
+        const map = {
+            'cfg-line-token': 'omnichannel_line_channel_token',
+            'cfg-line-secret': 'omnichannel_line_channel_secret',
+            'cfg-fb-token': 'omnichannel_fb_page_token',
+            'cfg-ig-token': 'omnichannel_ig_access_token',
+            'cfg-tiktok-token': 'omnichannel_tiktok_access_token',
+        };
+        Object.entries(map).forEach(([id, key]) => {
+            const v = document.getElementById(id)?.value?.trim();
+            if (v) payload[key] = v;
+        });
+
+        try {
+            const res = await fetch("{{ route('pos.omnichannel.integrations.save') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                closeIntegrationHubModal();
+                alert(data.message || 'บันทึกเรียบร้อยแล้ว');
+            } else {
+                alert(data.message || 'บันทึกไม่สำเร็จ');
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+        }
+    }
+</script>
 @endpush
 @endsection
