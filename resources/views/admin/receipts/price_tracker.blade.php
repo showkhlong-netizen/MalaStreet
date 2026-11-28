@@ -220,17 +220,23 @@
     }
 </style>
 
-<div class="min-h-screen bg-[#F8F9FB] pb-12">
-    <!-- 1. PRICE MONITORING INFORMATION HEADER PANEL (Banner Image Removed) -->
-    <section class="w-full pt-4 pb-1">
+<div id="price-tracker-page-shell" class="min-h-screen bg-[#F8F9FB] pb-12">
+    @php
+        $requestedTab = request()->query('tab');
+        $initialWorkspaceTab = in_array($requestedTab, ['tracker', 'receipts', 'inventory', 'ledger'], true)
+            ? $requestedTab
+            : (request()->filled('page') ? 'ledger' : 'tracker');
+    @endphp
+    <!-- 1. PRICE MONITORING INFORMATION HEADER PANEL (Full Centered Card + Single Row 5 Equal Buttons) -->
+    <section id="pt-header-section" class="w-full pt-4 pb-2">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="relative w-full bg-white rounded-[22px] px-5 py-4 sm:px-6 sm:py-5 shadow-sm border border-slate-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="relative w-full bg-white rounded-[22px] px-5 py-4 sm:px-7 sm:py-5 shadow-sm border border-slate-200/90 space-y-4">
                 <!-- Three-Lines (☰) Quick Trigger in Edit Mode -->
                 <button
                     type="button"
                     onclick="openHeroEditModal(event)"
                     title="แก้ไขข้อความส่วนหัว"
-                    class="edit-mode-trigger absolute top-3 right-3 w-8 h-8 rounded-xl bg-rose-50 hover:bg-[#E50914] text-[#E50914] hover:text-white border border-rose-200 items-center justify-center shadow-xs cursor-pointer transition-colors"
+                    class="edit-mode-trigger absolute top-3.5 right-3.5 w-8 h-8 rounded-xl bg-rose-50 hover:bg-[#E50914] text-[#E50914] hover:text-white border border-rose-200 items-center justify-center shadow-xs cursor-pointer transition-colors z-10"
                 >
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
                         <line x1="4" y1="6" x2="20" y2="6"></line>
@@ -239,79 +245,115 @@
                     </svg>
                 </button>
 
-                <div class="flex items-start gap-3.5 pr-6 lg:max-w-[540px]">
-                    <!-- Soft Amber/Cream Rising Chart Icon -->
-                    <div class="w-12 h-12 rounded-2xl bg-[#FFF3D6] border border-[#FDE2A7] flex items-center justify-center shrink-0 shadow-2xs">
-                        <svg class="w-6 h-6 text-[#E50914]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
-                            <polyline points="16 7 22 7 22 13"></polyline>
-                        </svg>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <h1 id="hero-info-title" class="text-[17px] sm:text-[18.5px] font-bold text-[#14171F] leading-snug tracking-tight">
-                            {{ $heroTitle }}
-                        </h1>
-                        <p id="hero-info-subtitle" class="text-[12px] text-[#687082] font-normal mt-0.5 leading-relaxed">
-                            {{ $heroSubtitle }}
-                        </p>
-                    </div>
-                </div>
-
-                <div class="flex flex-col gap-2.5 pt-0.5 w-full lg:max-w-[560px]">
-                            <!-- แถวที่ 1: แสกนใบเสร็จเพิ่ม, สต็อกไม้คงเหลือ, ตารางประวัติทั้งหมด (อยู่บรรทัดเดียวกัน ตารางประวัติทั้งหมดอยู่แถบขวาสุด) -->
-                            <div class="grid grid-cols-3 gap-2 w-full">
-                                <!-- 1. แสกนใบเสร็จเพิ่ม -->
-                                <a
-                                    href="{{ route('admin.receipts.index') }}"
-                                    class="py-2 sm:py-2.5 px-2 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-[12px] sm:text-[12.5px] font-semibold shadow-md shadow-[#E50914]/25 flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] text-center"
-                                >
-                                    <svg class="w-4 h-4 shrink-0 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    </svg>
-                                    <span class="truncate">แสกนใบเสร็จเพิ่ม</span>
-                                </a>
-
-                                <!-- 2. สต็อกไม้คงเหลือ -->
-                                <a
-                                    href="{{ route('admin.inventory.index') }}"
-                                    class="py-2 sm:py-2.5 px-2 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-[12px] sm:text-[12.5px] font-semibold shadow-md shadow-[#E50914]/25 flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] text-center"
-                                >
-                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                                    </svg>
-                                    <span class="truncate">สต็อกไม้คงเหลือ</span>
-                                </a>
-
-                                <!-- 3. ตารางประวัติทั้งหมด (อยู่แถบขวาสุด) -->
-                                <a
-                                    href="#price-ledger-section"
-                                    class="py-2 sm:py-2.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-[#2E3440] text-[12px] sm:text-[12.5px] font-medium flex items-center justify-center gap-1.5 transition-all shadow-2xs hover:border hover:border-slate-300 text-center"
-                                >
-                                    <span class="truncate">ตารางประวัติทั้งหมด</span>
-                                    <span class="px-1.5 py-0.2 rounded-full bg-white text-[#E50914] font-semibold text-[11px] shadow-2xs shrink-0">{{ $priceHistories->total() }}</span>
-                                </a>
-                            </div>
-
-                            <!-- แถวที่ 2: เพิ่มรายการ (ปรับให้เหมือนแถบสะสมแต้มตามภาพที่ 2 พร้อมเอฟเฟกต์เรื่อแสง animate-soft-glow) -->
-                            <button
-                                type="button"
-                                onclick="openCreateMaterialModal()"
-                                class="w-full py-2.5 sm:py-3 px-4 rounded-[16px] bg-gradient-to-r from-slate-100 via-[#FFFBEB] to-[#FFEDD5] border-2 border-white text-amber-950 text-[13.5px] sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-xs transition-all animate-soft-glow cursor-pointer active:scale-[0.99] select-none hover:brightness-105"
-                                title="เพิ่มรายการวัตถุดิบและข้อมูลสต็อกใหม่"
-                            >
-                                <span class="w-6 h-6 rounded-lg bg-white border border-slate-100 shadow-xs flex items-center justify-center shrink-0">
-                                    <svg class="w-4 h-4 text-[#D90012]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M12 5v14M5 12h14"/>
-                                    </svg>
-                                </span>
-                                <span class="tracking-wide text-amber-950 font-extrabold">เพิ่มรายการ</span>
-                            </button>
+                <!-- Top Row: Icon + Heading -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pr-8 sm:pr-10">
+                    <div
+                        onclick="switchPriceTrackerWorkspaceTab('tracker', false)"
+                        class="flex items-start sm:items-center gap-3.5 cursor-pointer group min-w-0"
+                        title="จัดการต้นทุนและสต๊อก (ตรวจจับราคาขึ้น-ลง)"
+                    >
+                        <!-- Soft Amber/Cream Rising Chart Icon -->
+                        <div class="w-12 h-12 rounded-2xl bg-[#FFF3D6] border border-[#FDE2A7] flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-[1.03] transition-transform">
+                            <svg class="w-6 h-6 text-[#E50914]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+                                <polyline points="16 7 22 7 22 13"></polyline>
+                            </svg>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h1 id="hero-info-title" class="text-[18px] sm:text-[20px] font-bold text-[#14171F] group-hover:text-[#E50914] transition-colors leading-snug tracking-tight">
+                                {{ $heroTitle }}
+                            </h1>
+                            <p id="hero-info-subtitle" class="text-[12.5px] text-[#687082] font-normal mt-0.5 leading-relaxed">
+                                {{ $heroSubtitle }}
+                            </p>
                         </div>
                     </div>
                 </div>
+
+                @php
+                    $ptBaseBtnCls = 'pt-ws-tab-btn w-full min-h-[48px] py-2.5 sm:py-3 px-2.5 xl:px-4 rounded-[16px] border-2 text-[12px] xl:text-[13.5px] font-extrabold flex items-center justify-center gap-1.5 xl:gap-2 transition-all active:scale-[0.99] cursor-pointer select-none whitespace-nowrap';
+                    $ptActiveTabCls = $ptBaseBtnCls . ' bg-[#E50914] hover:bg-[#C8102E] text-white border-[#E50914] shadow-md shadow-[#E50914]/25';
+                    $ptInactiveTabCls = $ptBaseBtnCls . ' bg-slate-100 hover:bg-rose-50 text-[#2E3440] hover:text-[#E50914] border-slate-200/80 shadow-xs';
+                @endphp
+
+                <!-- Bottom Row: All 5 Buttons in One Single Row with Uniform Size Matching 'เพิ่มรายการ' -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 xl:gap-3 w-full">
+                    <!-- 1. จัดการต้นทุนและสต๊อก (ซ้ายสุด) -->
+                    <button
+                        type="button"
+                        id="pt-tab-btn-tracker"
+                        onclick="switchPriceTrackerWorkspaceTab('tracker', false)"
+                        class="{{ $initialWorkspaceTab === 'tracker' ? $ptActiveTabCls : $ptInactiveTabCls }}"
+                    >
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+                            <polyline points="16 7 22 7 22 13"></polyline>
+                        </svg>
+                        <span>จัดการต้นทุนและสต๊อก</span>
+                    </button>
+
+                    <!-- 2. แสกนใบเสร็จเพิ่ม -->
+                    <button
+                        type="button"
+                        id="pt-tab-btn-receipts"
+                        onclick="switchPriceTrackerWorkspaceTab('receipts', false)"
+                        class="{{ $initialWorkspaceTab === 'receipts' ? $ptActiveTabCls : $ptInactiveTabCls }}"
+                    >
+                        <svg class="w-4 h-4 shrink-0 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <span>แสกนใบเสร็จเพิ่ม</span>
+                    </button>
+
+                    <!-- 3. สต็อกไม้คงเหลือ -->
+                    <button
+                        type="button"
+                        id="pt-tab-btn-inventory"
+                        onclick="switchPriceTrackerWorkspaceTab('inventory', false)"
+                        class="{{ $initialWorkspaceTab === 'inventory' ? $ptActiveTabCls : $ptInactiveTabCls }}"
+                    >
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                        </svg>
+                        <span>สต็อกไม้คงเหลือ</span>
+                    </button>
+
+                    <!-- 4. ตารางประวัติทั้งหมด -->
+                    <button
+                        type="button"
+                        id="pt-tab-btn-ledger"
+                        onclick="switchPriceTrackerWorkspaceTab('ledger', false)"
+                        class="{{ $initialWorkspaceTab === 'ledger' ? $ptActiveTabCls : $ptInactiveTabCls }}"
+                    >
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <span>ตารางประวัติทั้งหมด</span>
+                        <span id="pt-ledger-count-badge" class="px-1.5 xl:px-2 py-0.5 rounded-full bg-white text-[#E50914] font-bold text-[11px] xl:text-[11.5px] shadow-2xs shrink-0">{{ $priceHistories->total() }}</span>
+                    </button>
+
+                    <!-- 5. เพิ่มรายการ -->
+                    <button
+                        type="button"
+                        id="pt-btn-create-material"
+                        onclick="openCreateMaterialModal()"
+                        class="w-full min-h-[48px] py-2.5 sm:py-3 px-2.5 xl:px-4 rounded-[16px] bg-gradient-to-r from-slate-100 via-[#FFFBEB] to-[#FFEDD5] border-2 border-white text-amber-950 text-[12px] xl:text-[13.5px] font-extrabold flex items-center justify-center gap-1.5 xl:gap-2 shadow-xs transition-all animate-soft-glow cursor-pointer active:scale-[0.99] select-none hover:brightness-105 whitespace-nowrap"
+                        title="เพิ่มรายการวัตถุดิบและข้อมูลสต็อกใหม่"
+                    >
+                        <span class="w-6 h-6 rounded-lg bg-white border border-slate-100 shadow-xs flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4 text-[#D90012]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 5v14M5 12h14"/>
+                            </svg>
+                        </span>
+                        <span class="tracking-wide text-amber-950 font-extrabold">เพิ่มรายการ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
     </section>
 
+    <div id="pt-tab-tracker-pane" class="{{ $initialWorkspaceTab === 'tracker' ? '' : 'hidden' }}">
     <!-- 2. STICKY HORIZONTAL CATEGORY PILLS + SECTION HEADER & CONTROLS BAR -->
     <div id="price-sticky-bar" class="w-full py-3">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
@@ -894,7 +936,11 @@
                 แสดงวัตถุดิบทั้งหมด
             </button>
         </div>
+    </div>
+    </div> <!-- /#pt-tab-tracker-pane -->
 
+    <!-- TAB PANE: LEDGER TABLE (ตารางประวัติทั้งหมด) -->
+    <div id="pt-tab-ledger-pane" class="{{ $initialWorkspaceTab === 'ledger' ? '' : 'hidden' }} max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-2">
         <!-- 4. COMPLETE PRICE FLUCTUATIONS LEDGER TABLE -->
         <section id="price-ledger-section" class="bg-white rounded-[22px] border border-slate-200/90 shadow-xs overflow-hidden">
             <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
@@ -968,9 +1014,33 @@
             </div>
 
             <div class="p-4 border-t border-slate-100">
-                {{ $priceHistories->links() }}
+                {{ $priceHistories->appends(['tab' => 'ledger'])->links() }}
             </div>
         </section>
+    </div> <!-- /#pt-tab-ledger-pane -->
+
+    <!-- TAB PANE: RECEIPTS SCANNER WORKSPACE (แสกนใบเสร็จเพิ่ม) -->
+    <div id="pt-tab-receipts-pane" class="{{ $initialWorkspaceTab === 'receipts' ? '' : 'hidden' }} w-full bg-[#F7F8FB]">
+        <iframe
+            id="pt-iframe-receipts"
+            @if($initialWorkspaceTab === 'receipts') src="{{ route('admin.receipts.index', ['embed' => 1]) }}" @endif
+            data-src="{{ route('admin.receipts.index', ['embed' => 1]) }}"
+            class="w-full border-0 block bg-[#F7F8FB]"
+            style="height: calc(100vh - 230px); min-height: 640px;"
+            title="ระบบสแกนใบเสร็จ & แปลงต้นทุนต่อไม้"
+        ></iframe>
+    </div>
+
+    <!-- TAB PANE: INVENTORY WORKSPACE (สต็อกไม้คงเหลือ) -->
+    <div id="pt-tab-inventory-pane" class="{{ $initialWorkspaceTab === 'inventory' ? '' : 'hidden' }} w-full bg-[#F7F9FC]">
+        <iframe
+            id="pt-iframe-inventory"
+            @if($initialWorkspaceTab === 'inventory') src="{{ route('admin.inventory.index', ['embed' => 1]) }}" @endif
+            data-src="{{ route('admin.inventory.index', ['embed' => 1]) }}"
+            class="w-full border-0 block bg-[#F7F9FC]"
+            style="height: calc(100vh - 230px); min-height: 640px;"
+            title="ระบบสรุปยอดไม้คงเหลือของทุกรายการ"
+        ></iframe>
     </div>
 </div>
 
@@ -4836,6 +4906,133 @@
         }
     }
 
+    let activeWorkspaceTab = @json($initialWorkspaceTab);
+    let ledgerNeedsRefresh = false;
+
+    function ensureWorkspaceIframeLoaded(tabKey) {
+        const iframe = document.getElementById(`pt-iframe-${tabKey}`);
+        if (iframe && iframe.dataset.src && !iframe.getAttribute('src')) {
+            iframe.setAttribute('src', iframe.dataset.src);
+        }
+    }
+
+    function syncPriceTrackerPaneHeight() {
+        if (activeWorkspaceTab !== 'receipts' && activeWorkspaceTab !== 'inventory') return;
+        const pane = document.getElementById(`pt-tab-${activeWorkspaceTab}-pane`);
+        const iframe = document.getElementById(`pt-iframe-${activeWorkspaceTab}`);
+        if (!pane || !iframe) return;
+        const rect = pane.getBoundingClientRect();
+        const avail = Math.max(600, window.innerHeight - Math.max(0, Math.round(rect.top)));
+        iframe.style.height = `${avail}px`;
+    }
+
+    async function refreshPriceLedgerSection() {
+        try {
+            const res = await fetch(`{{ route('admin.receipts.price_tracker') }}?tab=ledger`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!res.ok) return;
+            const html = await res.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const newLedger = doc.getElementById('price-ledger-section');
+            const curLedger = document.getElementById('price-ledger-section');
+            if (newLedger && curLedger) {
+                curLedger.innerHTML = newLedger.innerHTML;
+            }
+            const newCount = doc.getElementById('pt-ledger-count-badge');
+            const curCount = document.getElementById('pt-ledger-count-badge');
+            if (newCount && curCount) {
+                curCount.textContent = newCount.textContent;
+            }
+            ledgerNeedsRefresh = false;
+        } catch (err) {}
+    }
+
+    function updateWorkspaceTabButtonStyles(tabKey) {
+        const baseCls = 'pt-ws-tab-btn w-full min-h-[48px] py-2.5 sm:py-3 px-2.5 xl:px-4 rounded-[16px] border-2 text-[12px] xl:text-[13.5px] font-extrabold flex items-center justify-center gap-1.5 xl:gap-2 transition-all active:scale-[0.99] cursor-pointer select-none whitespace-nowrap';
+        const activeRedCls = `${baseCls} bg-[#E50914] hover:bg-[#C8102E] text-white border-[#E50914] shadow-md shadow-[#E50914]/25`;
+        const inactiveSlateCls = `${baseCls} bg-slate-100 hover:bg-rose-50 text-[#2E3440] hover:text-[#E50914] border-slate-200/80 shadow-xs`;
+
+        const tabsMap = {
+            tracker: document.getElementById('pt-tab-btn-tracker'),
+            receipts: document.getElementById('pt-tab-btn-receipts'),
+            inventory: document.getElementById('pt-tab-btn-inventory'),
+            ledger: document.getElementById('pt-tab-btn-ledger'),
+        };
+
+        Object.entries(tabsMap).forEach(([key, btn]) => {
+            if (!btn) return;
+            btn.className = key === tabKey ? activeRedCls : inactiveSlateCls;
+        });
+    }
+
+    function switchPriceTrackerWorkspaceTab(targetTab, toggleIfSame = false) {
+        if (!['tracker', 'receipts', 'inventory', 'ledger'].includes(targetTab)) {
+            targetTab = 'tracker';
+        }
+        if (toggleIfSame && activeWorkspaceTab === targetTab && targetTab !== 'tracker') {
+            targetTab = 'tracker';
+        }
+
+        activeWorkspaceTab = targetTab;
+
+        const panes = {
+            tracker: document.getElementById('pt-tab-tracker-pane'),
+            ledger: document.getElementById('pt-tab-ledger-pane'),
+            receipts: document.getElementById('pt-tab-receipts-pane'),
+            inventory: document.getElementById('pt-tab-inventory-pane'),
+        };
+
+        Object.entries(panes).forEach(([key, el]) => {
+            if (!el) return;
+            if (key === targetTab) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        });
+
+        const pageShell = document.getElementById('price-tracker-page-shell');
+        const footerEl = document.getElementById('app-main-footer');
+        const isIframeTab = targetTab === 'receipts' || targetTab === 'inventory';
+
+        if (pageShell) {
+            if (isIframeTab) {
+                pageShell.classList.remove('pb-12');
+            } else {
+                pageShell.classList.add('pb-12');
+            }
+        }
+        if (footerEl) {
+            if (isIframeTab) {
+                footerEl.classList.add('hidden');
+            } else {
+                footerEl.classList.remove('hidden');
+            }
+        }
+
+        if (isIframeTab) {
+            ensureWorkspaceIframeLoaded(targetTab);
+            requestAnimationFrame(syncPriceTrackerPaneHeight);
+        } else if (targetTab === 'ledger' && ledgerNeedsRefresh) {
+            refreshPriceLedgerSection();
+        } else if (targetTab === 'tracker') {
+            refreshPriceTrackerData();
+        }
+
+        updateWorkspaceTabButtonStyles(targetTab);
+
+        try {
+            const url = new URL(window.location.href);
+            if (targetTab === 'tracker') {
+                url.searchParams.delete('tab');
+            } else {
+                url.searchParams.set('tab', targetTab);
+            }
+            history.replaceState({ tab: targetTab }, '', url.toString());
+        } catch (e) {}
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         let savedCols = 3;
         try {
@@ -4844,6 +5041,15 @@
         } catch (e) {}
         setPriceGridColumns(savedCols);
         applyMaterialFilters();
+        switchPriceTrackerWorkspaceTab(activeWorkspaceTab, false);
+
+        window.addEventListener('resize', syncPriceTrackerPaneHeight);
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                ensureWorkspaceIframeLoaded('receipts');
+                ensureWorkspaceIframeLoaded('inventory');
+            }, 650);
+        });
 
         // Listen for real-time inventory adjustments and receipt scans across tabs
         if ('BroadcastChannel' in window) {
@@ -4852,7 +5058,13 @@
                 invChannel.onmessage = () => refreshPriceTrackerData();
 
                 const recChannel = new BroadcastChannel('mala_receipt_sync_channel');
-                recChannel.onmessage = () => refreshPriceTrackerData();
+                recChannel.onmessage = () => {
+                    refreshPriceTrackerData();
+                    ledgerNeedsRefresh = true;
+                    if (activeWorkspaceTab === 'ledger') {
+                        refreshPriceLedgerSection();
+                    }
+                };
             } catch (e) {}
         }
 

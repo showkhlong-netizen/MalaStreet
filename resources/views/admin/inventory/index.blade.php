@@ -2,6 +2,7 @@
 
 @section('content')
 @php
+    $isEmbedMode = request()->boolean('embed');
     // Helper to resolve clean 1:1 product thumbnail for each Mala skewer product
     $resolveProductThumb = function (\App\Models\Product $prod) {
         $name = $prod->name ?? '';
@@ -49,7 +50,8 @@
     })->values();
 @endphp
 
-<div class="min-h-screen bg-[#F7F9FC] pb-14">
+<div class="min-h-screen bg-[#F7F9FC] {{ $isEmbedMode ? 'pb-6' : 'pb-14' }}">
+    @if(!$isEmbedMode)
     <!-- 1. INVENTORY HERO BANNER (Matching Reference Image 2) -->
     <section class="relative w-full overflow-hidden bg-gradient-to-r from-[#340000] via-[#650000] to-[#340000] border-b border-[#520000] pt-5 pb-11 sm:pt-6 sm:pb-12">
         <!-- Warm ambient glow -->
@@ -121,9 +123,56 @@
             </div>
         </div>
     </section>
+    @endif
 
     <!-- MAIN CONTENT CONTAINER -->
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-20 space-y-6">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 {{ $isEmbedMode ? 'pt-4' : '-mt-6' }} relative z-20 space-y-6">
+        @if($isEmbedMode)
+            <div class="bg-white rounded-[22px] px-5 py-4 border border-[#E2E8F0] shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="flex items-start sm:items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-[#FFF0F3] text-[#ED0038] border border-rose-100 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6 stroke-current" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="4" y1="20" x2="20" y2="4"></line>
+                            <circle cx="9" cy="15" r="2.3" fill="currentColor" fill-opacity="0.18"></circle>
+                            <circle cx="13" cy="11" r="2.3" fill="currentColor" fill-opacity="0.18"></circle>
+                            <circle cx="17" cy="7" r="2.3" fill="currentColor" fill-opacity="0.18"></circle>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-[17px] sm:text-[18.5px] font-bold text-[#111827] tracking-tight leading-snug">
+                            ระบบสรุปยอดไม้คงเหลือของทุกรายการ (Inventory)
+                        </h2>
+                        <p class="text-[12px] text-[#64748B] font-normal mt-0.5 leading-relaxed">
+                            คำนวณ: <strong class="font-semibold text-[#111827]">ยกมาจากเมื่อวาน + ซื้อ/เสียบเพิ่มวันนี้ - ยอดขาย = ยอดคงเหลือ</strong>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <form id="inventory-date-form" method="GET" action="{{ route('admin.inventory.index') }}" class="flex items-center">
+                        <input type="hidden" name="embed" value="1">
+                        <input
+                            type="date"
+                            name="date"
+                            id="inventory-selected-date"
+                            value="{{ $selectedDate }}"
+                            onchange="this.form.submit()"
+                            aria-label="วันที่ตรวจนับสต็อก"
+                            class="h-[44px] px-4 rounded-2xl bg-[#F8FAFC] text-[#111827] text-[13.5px] font-bold border border-[#E2E8F0] shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#ED0038] cursor-pointer"
+                        >
+                    </form>
+
+                    <button
+                        type="button"
+                        onclick="openAdjustModal('add')"
+                        class="h-[44px] px-5 rounded-2xl bg-[#ED0038] hover:bg-[#FF174D] active:scale-[0.99] text-white text-[13.5px] font-bold shadow-md shadow-[#ED0038]/25 inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    >
+                        <span class="text-base leading-none font-bold">+</span>
+                        <span>เสียบเพิ่ม/ตัดของเสีย</span>
+                    </button>
+                </div>
+            </div>
+        @endif
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-[#EBFFF3] border border-emerald-300 text-[#079455] text-xs font-bold flex items-center justify-between shadow-xs">
                 <span>✓ {{ session('success') }}</span>

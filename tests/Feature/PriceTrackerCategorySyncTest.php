@@ -207,4 +207,62 @@ class PriceTrackerCategorySyncTest extends TestCase
         $this->assertStringNotContainsString('data-cats="uncategorized"', $html);
         $this->assertStringContainsString('data-cats="vegetables"', $html);
     }
+
+    public function test_price_tracker_inline_tab_switching_and_embed_workspaces(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Workspace Tabs',
+            'email' => 'tabs-admin@malastreet.com',
+            'password' => Hash::make('password123'),
+        ]);
+
+        // Default price tracker page shows all 5 uniform buttons in one row (with 'จัดการต้นทุนและสต๊อก' far left)
+        $defaultRes = $this->actingAs($admin)->get('/admin/price-tracker');
+        $defaultRes->assertStatus(200);
+        $defaultHtml = $defaultRes->getContent();
+        $this->assertStringContainsString('grid-cols-1 sm:grid-cols-2 lg:grid-cols-5', $defaultHtml);
+        $this->assertStringContainsString('id="pt-tab-btn-tracker"', $defaultHtml);
+        $this->assertStringContainsString('จัดการต้นทุนและสต๊อก', $defaultHtml);
+        $this->assertStringContainsString('id="pt-tab-btn-receipts"', $defaultHtml);
+        $this->assertStringContainsString('id="pt-tab-btn-inventory"', $defaultHtml);
+        $this->assertStringContainsString('id="pt-tab-btn-ledger"', $defaultHtml);
+        $this->assertStringContainsString('id="pt-btn-create-material"', $defaultHtml);
+        $this->assertLessThan(strpos($defaultHtml, 'id="pt-tab-btn-receipts"'), strpos($defaultHtml, 'id="pt-tab-btn-tracker"'));
+        $this->assertStringContainsString('id="pt-tab-tracker-pane" class=""', $defaultHtml);
+        $this->assertStringContainsString('id="pt-tab-ledger-pane" class="hidden', $defaultHtml);
+        $this->assertStringContainsString('id="pt-tab-receipts-pane" class="hidden', $defaultHtml);
+        $this->assertStringContainsString('id="pt-tab-inventory-pane" class="hidden', $defaultHtml);
+
+        // Selecting ?tab=receipts exposes receipts pane and sets embed iframe src without leaving page
+        $receiptsTabRes = $this->actingAs($admin)->get('/admin/price-tracker?tab=receipts');
+        $receiptsTabRes->assertStatus(200);
+        $receiptsTabHtml = $receiptsTabRes->getContent();
+        $this->assertStringContainsString('id="pt-tab-tracker-pane" class="hidden"', $receiptsTabHtml);
+        $this->assertStringContainsString('id="pt-tab-receipts-pane" class=" w-full', $receiptsTabHtml);
+        $this->assertStringContainsString('embed=1', $receiptsTabHtml);
+
+        // Selecting ?tab=ledger exposes price fluctuations table pane cleanly
+        $ledgerTabRes = $this->actingAs($admin)->get('/admin/price-tracker?tab=ledger');
+        $ledgerTabRes->assertStatus(200);
+        $ledgerTabHtml = $ledgerTabRes->getContent();
+        $this->assertStringContainsString('id="pt-tab-ledger-pane" class=" max-w-[1440px]', $ledgerTabHtml);
+        $this->assertStringContainsString('id="price-ledger-section"', $ledgerTabHtml);
+
+        // Embedded /admin/receipts?embed=1 hides main navbar & red hero banner while rendering workspace
+        $embedReceiptsRes = $this->actingAs($admin)->get('/admin/receipts?embed=1');
+        $embedReceiptsRes->assertStatus(200);
+        $embedReceiptsHtml = $embedReceiptsRes->getContent();
+        $this->assertStringNotContainsString('id="app-main-header"', $embedReceiptsHtml);
+        $this->assertStringNotContainsString('from-[#430000]', $embedReceiptsHtml);
+        $this->assertStringContainsString('ต้นทุนซื้อวัตถุดิบวันนี้', $embedReceiptsHtml);
+
+        // Embedded /admin/inventory?embed=1 hides main navbar & red hero banner and keeps embed input on date filter
+        $embedInventoryRes = $this->actingAs($admin)->get('/admin/inventory?embed=1');
+        $embedInventoryRes->assertStatus(200);
+        $embedInventoryHtml = $embedInventoryRes->getContent();
+        $this->assertStringNotContainsString('id="app-main-header"', $embedInventoryHtml);
+        $this->assertStringNotContainsString('from-[#340000]', $embedInventoryHtml);
+        $this->assertStringContainsString('<input type="hidden" name="embed" value="1">', $embedInventoryHtml);
+        $this->assertStringContainsString('ระบบสรุปยอดไม้คงเหลือของทุกรายการ (Inventory)', $embedInventoryHtml);
+    }
 }
