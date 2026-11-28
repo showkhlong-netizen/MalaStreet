@@ -221,78 +221,43 @@
 </style>
 
 <div class="min-h-screen bg-[#F8F9FB] pb-12">
-    <!-- 1. HERO BANNER & PRICE MONITORING INFORMATION PANEL -->
-    <section class="relative w-full overflow-hidden bg-gradient-to-r from-[#3E0206] via-[#8B0912] to-[#3E0206] border-b border-[#5A060C]">
-        <!-- Subtle ambient glow -->
-        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_28%_50%,rgba(230,0,35,0.42),transparent_60%)]"></div>
-
-        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
-            <div class="grid grid-cols-1 lg:grid-cols-12 items-center gap-4 lg:gap-6">
-                <!-- Left + Center: Mala Street Calligraphic Title & Sizzling Skewers Bowl Photo (Cover Image) -->
-                <div
-                    id="hero-cover-container"
-                    class="lg:col-span-7 xl:col-span-7 relative flex items-center justify-center lg:justify-start overflow-hidden rounded-2xl group transition-all"
+    <!-- 1. PRICE MONITORING INFORMATION HEADER PANEL (Banner Image Removed) -->
+    <section class="w-full pt-4 pb-1">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="relative w-full bg-white rounded-[22px] px-5 py-4 sm:px-6 sm:py-5 shadow-sm border border-slate-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <!-- Three-Lines (☰) Quick Trigger in Edit Mode -->
+                <button
+                    type="button"
+                    onclick="openHeroEditModal(event)"
+                    title="แก้ไขข้อความส่วนหัว"
+                    class="edit-mode-trigger absolute top-3 right-3 w-8 h-8 rounded-xl bg-rose-50 hover:bg-[#E50914] text-[#E50914] hover:text-white border border-rose-200 items-center justify-center shadow-xs cursor-pointer transition-colors"
                 >
-                    <img
-                        id="hero-cover-img"
-                        src="{{ $heroImage }}"
-                        alt="หม่าล่า Mala Street ระบบตรวจจับราคาขึ้น-ลง"
-                        class="w-full max-w-[680px] h-[135px] sm:h-[168px] object-cover object-left rounded-2xl select-none"
-                        onerror="this.onerror=null;this.src='{{ asset('assets/ingredients/hero-price-art-left.png') }}';"
-                    >
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                        <line x1="4" y1="6" x2="20" y2="6"></line>
+                        <line x1="4" y1="12" x2="20" y2="12"></line>
+                        <line x1="4" y1="18" x2="20" y2="18"></line>
+                    </svg>
+                </button>
 
-                    <!-- Three-Lines (☰) Edit Button on Hero Cover Image (Shown when Edit Mode is toggled ON) -->
-                    <button
-                        type="button"
-                        onclick="openHeroEditModal(event)"
-                        title="แก้ไขภาพปกและข้อมูลส่วนหัว"
-                        class="edit-mode-trigger absolute top-3 right-3 sm:right-6 z-20 px-3.5 py-2 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-xs font-bold shadow-xl border-2 border-white items-center gap-2 cursor-pointer transition-transform hover:scale-105"
-                    >
-                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-                            <line x1="4" y1="6" x2="20" y2="6"></line>
-                            <line x1="4" y1="12" x2="20" y2="12"></line>
-                            <line x1="4" y1="18" x2="20" y2="18"></line>
+                <div class="flex items-start gap-3.5 pr-6 lg:max-w-[540px]">
+                    <!-- Soft Amber/Cream Rising Chart Icon -->
+                    <div class="w-12 h-12 rounded-2xl bg-[#FFF3D6] border border-[#FDE2A7] flex items-center justify-center shrink-0 shadow-2xs">
+                        <svg class="w-6 h-6 text-[#E50914]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+                            <polyline points="16 7 22 7 22 13"></polyline>
                         </svg>
-                        <span>แก้ไขภาพปก</span>
-                    </button>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h1 id="hero-info-title" class="text-[17px] sm:text-[18.5px] font-bold text-[#14171F] leading-snug tracking-tight">
+                            {{ $heroTitle }}
+                        </h1>
+                        <p id="hero-info-subtitle" class="text-[12px] text-[#687082] font-normal mt-0.5 leading-relaxed">
+                            {{ $heroSubtitle }}
+                        </p>
+                    </div>
                 </div>
 
-                <!-- Right: White Information Panel Card -->
-                <div class="lg:col-span-5 xl:col-span-5 flex justify-center lg:justify-end">
-                    <div class="relative w-full max-w-[520px] bg-white/98 rounded-[22px] px-5 py-4 sm:px-6 sm:py-4.5 shadow-xl border border-white flex flex-col justify-between gap-3.5">
-                        <!-- Three-Lines (☰) Quick Trigger on Right Info Box in Edit Mode -->
-                        <button
-                            type="button"
-                            onclick="openHeroEditModal(event)"
-                            title="แก้ไขข้อความและภาพปกส่วนหัว"
-                            class="edit-mode-trigger absolute top-3 right-3 w-8 h-8 rounded-xl bg-rose-50 hover:bg-[#E50914] text-[#E50914] hover:text-white border border-rose-200 items-center justify-center shadow-xs cursor-pointer transition-colors"
-                        >
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-                                <line x1="4" y1="6" x2="20" y2="6"></line>
-                                <line x1="4" y1="12" x2="20" y2="12"></line>
-                                <line x1="4" y1="18" x2="20" y2="18"></line>
-                            </svg>
-                        </button>
-
-                        <div class="flex items-start gap-3.5 pr-6">
-                            <!-- Soft Amber/Cream Rising Chart Icon -->
-                            <div class="w-12 h-12 rounded-2xl bg-[#FFF3D6] border border-[#FDE2A7] flex items-center justify-center shrink-0 shadow-2xs">
-                                <svg class="w-6 h-6 text-[#E50914]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                                    <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
-                                    <polyline points="16 7 22 7 22 13"></polyline>
-                                </svg>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <h1 id="hero-info-title" class="text-[17px] sm:text-[18.5px] font-bold text-[#14171F] leading-snug tracking-tight">
-                                    {{ $heroTitle }}
-                                </h1>
-                                <p id="hero-info-subtitle" class="text-[12px] text-[#687082] font-normal mt-0.5 leading-relaxed">
-                                    {{ $heroSubtitle }}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="flex flex-col gap-2.5 pt-0.5 w-full">
+                <div class="flex flex-col gap-2.5 pt-0.5 w-full lg:max-w-[560px]">
                             <!-- แถวที่ 1: แสกนใบเสร็จเพิ่ม, สต็อกไม้คงเหลือ, ตารางประวัติทั้งหมด (อยู่บรรทัดเดียวกัน ตารางประวัติทั้งหมดอยู่แถบขวาสุด) -->
                             <div class="grid grid-cols-3 gap-2 w-full">
                                 <!-- 1. แสกนใบเสร็จเพิ่ม -->
@@ -345,8 +310,6 @@
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
     </section>
 
     <!-- 2. STICKY HORIZONTAL CATEGORY PILLS + SECTION HEADER & CONTROLS BAR -->
