@@ -33,6 +33,24 @@
             };
         };
 
+        $channelBrandTile = function (?string $ch, string $boxCls = 'w-[18px] h-[18px] rounded-[5px]', string $iconCls = 'w-3 h-3') use ($channelIconSvg): string {
+            $k = strtolower(trim((string) $ch)) ?: 'web';
+            $bg = match ($k) {
+                'tiktok' => 'bg-[#111827] text-white',
+                'instagram' => 'bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white',
+                'facebook' => 'bg-[#1877F2] text-white',
+                'line' => 'bg-[#06C755] text-white',
+                'grabfood' => 'bg-[#00B14F] text-white',
+                'shopeefood' => 'bg-[#EE4D2D] text-white',
+                'lineman' => 'bg-[#00B900] text-white',
+                default => 'bg-[#E50914] text-white',
+            };
+            $svg = $k === 'facebook'
+                ? '<svg class="'.$iconCls.' fill-current shrink-0" viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-1.56 19.88v-6.96H7.9v-2.9h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.1 0 2.24.2 2.24.2v2.46H15.2c-1.24 0-1.63.77-1.63 1.56v1.89h2.78l-.44 2.9h-2.34v6.96A10 10 0 0012 2z"/></svg>'
+                : $channelIconSvg($k, $iconCls);
+            return '<span class="inline-flex items-center justify-center shrink-0 '.$boxCls.' '.$bg.' shadow-2xs">'.$svg.'</span>';
+        };
+
         $platTabs = [
             ['key' => 'all', 'label' => 'ข้อความทั้งหมด'],
             ['key' => 'web', 'label' => 'เว็บร้านค้า'],
@@ -249,13 +267,13 @@
                                 data-search="{{ mb_strtolower(($th['customer_name'] ?? '') . ' ' . ($th['queue_number'] ?? '') . ' ' . ($th['external_order_id'] ?? '') . ' ' . ($cMeta['label'] ?? '') . ' ' . ($th['last_message'] ?? ''), 'UTF-8') }}"
                                 class="omni-thread-row w-full text-left px-3.5 py-3 hover:bg-slate-50 transition-all flex items-start gap-3 cursor-pointer {{ $isSelected ? 'bg-[#EBF5FF]/70 border-r-[3px] border-r-[#0A66C2]' : '' }}">
 
-                                <!-- Round Avatar + Monochrome Corner Platform Icon -->
+                                <!-- Round Avatar + Brand Rounded-Square App Icon -->
                                 <div class="relative shrink-0 mt-0.5">
                                     <div class="w-10 h-10 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm">
                                         {{ mb_substr($th['customer_name'] ?: 'ล', 0, 1) }}
                                     </div>
-                                    <span class="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-white border border-slate-200 text-slate-700 flex items-center justify-center shadow-2xs" title="มาจาก {{ $cMeta['label'] }}">
-                                        {!! $channelIconSvg($th['channel'], 'w-2.5 h-2.5') !!}
+                                    <span class="absolute -bottom-0.5 -right-0.5 ring-2 ring-white rounded-[6px]" title="มาจาก {{ $cMeta['label'] }}">
+                                        {!! $channelBrandTile($th['channel'], 'w-[18px] h-[18px] rounded-[5px]', 'w-3 h-3') !!}
                                     </span>
                                 </div>
 
@@ -279,10 +297,10 @@
                                         @endif
                                     </div>
 
-                                    <!-- Bottom Row: Origin Source Tag & Queue Pill (Monochrome Meta Pill Style) -->
+                                    <!-- Bottom Row: Brand App Icon + Origin Platform Name + Queue Pill -->
                                     <div class="flex items-center flex-wrap gap-1 mt-1.5">
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F0F2F5] text-slate-700 text-[10.5px] font-semibold">
-                                            {!! $channelIconSvg($th['channel'], 'w-3 h-3') !!}
+                                        <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold">
+                                            {!! $channelBrandTile($th['channel'], 'w-4 h-4 rounded-[4px]', 'w-2.5 h-2.5') !!}
                                             <span>มาจาก {{ $cMeta['label'] }}</span>
                                         </span>
                                         @if(!empty($th['queue_number']))
