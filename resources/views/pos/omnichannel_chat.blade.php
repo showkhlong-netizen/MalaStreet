@@ -183,20 +183,34 @@
 
             <!-- FULL-WIDTH TOP PLATFORM TABS BAR (Matches Image 3 with Monochrome Single-Color Icons) -->
             <div id="omni-platform-tabs" class="px-3 sm:px-4 py-2 border-b border-slate-200 bg-white flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
+                @php
+                    $platActiveClsMap = [
+                        'all' => 'bg-[#0A66C2] text-white shadow-xs',
+                        'web' => 'bg-[#E50914] text-white shadow-xs',
+                        'line' => 'bg-[#06C755] text-white shadow-xs',
+                        'facebook' => 'bg-[#1877F2] text-white shadow-xs',
+                        'instagram' => 'bg-gradient-to-r from-[#D62976] via-[#C13584] to-[#962FBF] text-white shadow-xs',
+                        'tiktok' => 'bg-[#111827] text-white shadow-xs',
+                        'grabfood' => 'bg-[#00B14F] text-white shadow-xs',
+                        'shopeefood' => 'bg-[#EE4D2D] text-white shadow-xs',
+                        'lineman' => 'bg-[#00B900] text-white shadow-xs',
+                    ];
+                @endphp
                 @foreach($platTabs as $pt)
                     @php
                         $cnt = (int) ($channelCounts[$pt['key']] ?? 0);
                         $unr = (int) ($channelUnread[$pt['key']] ?? 0);
                         $isTabActive = ($selectedChannel ?? 'all') === $pt['key'];
+                        $actBgCls = $platActiveClsMap[$pt['key']] ?? 'bg-[#0A66C2] text-white shadow-xs';
                     @endphp
                     <button type="button" data-plat="{{ $pt['key'] }}" onclick="selectOmniPlatformTab('{{ $pt['key'] }}')"
-                        class="omni-plat-tab shrink-0 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? 'bg-[#EBF5FF] text-[#0A66C2]' : 'text-slate-700 hover:bg-slate-100' }}">
+                        class="omni-plat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? $actBgCls : 'text-slate-700 hover:bg-slate-100' }}">
                         {!! $channelIconSvg($pt['key'], 'w-4 h-4') !!}
                         <span>{{ $pt['label'] }}</span>
                         @if($unr > 0 && $pt['key'] !== 'all')
                             <span class="px-1.5 py-0.2 rounded-full bg-[#B91C1C] text-white text-[10px] font-extrabold leading-tight">{{ $unr > 9 ? '9+' : $unr }}</span>
                         @else
-                            <span class="omni-plat-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold {{ $isTabActive ? 'bg-[#0A66C2]/10 text-[#0A66C2]' : 'bg-slate-100 text-slate-500' }}">{{ $cnt }}</span>
+                            <span class="omni-plat-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold {{ $isTabActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500' }}">{{ $cnt }}</span>
                         @endif
                     </button>
                 @endforeach
@@ -697,17 +711,61 @@
                 <h3 class="text-sm font-bold text-slate-900">ทดสอบรับข้อความเข้าจากแพลตฟอร์มต่างๆ</h3>
                 <button type="button" onclick="closeSimModal()" class="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 font-bold cursor-pointer flex items-center justify-center">✕</button>
             </div>
-            <div>
-                <label class="font-bold text-slate-700 block mb-1">เลือกแพลตฟอร์มที่มา</label>
-                <select id="sim-channel" class="w-full px-3 py-2 rounded-lg border border-slate-200 font-semibold bg-white">
-                    <option value="instagram">Instagram (ไอจี)</option>
-                    <option value="shopeefood">ShopeeFood</option>
-                    <option value="grabfood">GrabFood</option>
-                    <option value="lineman">LINE MAN</option>
-                    <option value="line">LINE OA</option>
-                    <option value="facebook">Facebook Page</option>
-                    <option value="tiktok">TikTok DM</option>
-                </select>
+            <div class="relative">
+                <label class="font-bold text-slate-700 block mb-1.5">เลือกแพลตฟอร์มที่มา</label>
+                <input type="hidden" id="sim-channel" value="instagram">
+
+                <!-- Trigger Pill (Matches Top Chip in Image 2) -->
+                <button type="button" id="sim-channel-trigger" onclick="toggleSimChannelDropdown()"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-between gap-2 cursor-pointer transition">
+                    <span id="sim-channel-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-[#D62976] via-[#C13584] to-[#962FBF] text-white text-[11.5px] font-bold shadow-2xs">
+                        {!! $channelIconSvg('instagram', 'w-3.5 h-3.5') !!}
+                        <span>Instagram (ไอจี)</span>
+                    </span>
+                    <svg class="w-4 h-4 text-slate-400 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+
+                <!-- Custom Brand Card Dropdown (Matches Image 2 Card Stack) -->
+                <div id="sim-channel-dropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 z-50 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2.5 space-y-2 max-h-[340px] overflow-y-auto">
+                    @php
+                        $simPlatforms = [
+                            ['key' => 'instagram', 'name' => 'Instagram (ไอจี)', 'sub' => 'Instagram DM & Stories', 'cls' => 'bg-gradient-to-r from-[#D62976] via-[#C13584] to-[#962FBF]'],
+                            ['key' => 'shopeefood', 'name' => 'ShopeeFood', 'sub' => 'แชท & ออเดอร์ ShopeeFood', 'cls' => 'bg-[#EE4D2D]'],
+                            ['key' => 'grabfood', 'name' => 'GrabFood', 'sub' => 'แชท & ออเดอร์ GrabFood', 'cls' => 'bg-[#00B14F]'],
+                            ['key' => 'lineman', 'name' => 'LINE MAN', 'sub' => 'แชท & ออเดอร์ LINE MAN', 'cls' => 'bg-[#00B900]'],
+                            ['key' => 'line', 'name' => 'LINE OA', 'sub' => 'ข้อความ LINE Official', 'cls' => 'bg-[#06C755]'],
+                            ['key' => 'facebook', 'name' => 'Facebook Page', 'sub' => 'Messenger & แฟนเพจร้าน', 'cls' => 'bg-[#1877F2]'],
+                            ['key' => 'tiktok', 'name' => 'TikTok DM', 'sub' => 'ข้อความ TikTok วิดีโอสั้น', 'cls' => 'bg-[#111827]'],
+                        ];
+                    @endphp
+                    @foreach($simPlatforms as $sp)
+                        @php $isSelSim = $sp['key'] === 'instagram'; @endphp
+                        <button type="button" data-sim-key="{{ $sp['key'] }}" data-sim-name="{{ $sp['name'] }}" data-sim-cls="{{ $sp['cls'] }}"
+                            onclick="selectSimChannelOption('{{ $sp['key'] }}')"
+                            class="sim-plat-card w-full px-3.5 py-2.5 rounded-xl {{ $sp['cls'] }} text-white flex items-center justify-between gap-3 shadow-xs hover:brightness-105 transition cursor-pointer text-left">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                                    {!! $channelIconSvg($sp['key'], 'w-4 h-4 text-white') !!}
+                                </span>
+                                <div class="min-w-0 leading-tight">
+                                    <div class="text-[13px] font-extrabold truncate">{{ $sp['name'] }}</div>
+                                    <div class="text-[11px] text-white/85 truncate mt-0.5">{{ $sp['sub'] }}</div>
+                                </div>
+                            </div>
+                            <span class="sim-plat-check w-5 h-5 rounded-full bg-white text-slate-900 flex items-center justify-center shrink-0 shadow-2xs {{ $isSelSim ? '' : 'opacity-40' }}">
+                                <svg class="w-3 h-3 stroke-current" fill="none" stroke-width="2.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                </svg>
+                            </span>
+                        </button>
+                    @endforeach
+                    <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                        <span class="text-slate-500">กดเพื่อเลือกแพลตฟอร์มจำลอง</span>
+                        <button type="button" onclick="closeSimChannelDropdown()" class="px-3 py-1.5 rounded-lg bg-[#0A66C2] text-white font-bold cursor-pointer">เสร็จสิ้น</button>
+                    </div>
+                </div>
             </div>
             <div>
                 <label class="font-bold text-slate-700 block mb-1">ชื่อลูกค้า / ผู้ทัก</label>
@@ -748,17 +806,31 @@
             lineman: '<svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l1 12H5L6 7z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 7V6a3 3 0 016 0v1"/></svg>',
         };
 
+        const OMNI_TAB_ACTIVE_CLS = {
+            all: 'bg-[#0A66C2] text-white shadow-xs',
+            web: 'bg-[#E50914] text-white shadow-xs',
+            line: 'bg-[#06C755] text-white shadow-xs',
+            facebook: 'bg-[#1877F2] text-white shadow-xs',
+            instagram: 'bg-gradient-to-r from-[#D62976] via-[#C13584] to-[#962FBF] text-white shadow-xs',
+            tiktok: 'bg-[#111827] text-white shadow-xs',
+            grabfood: 'bg-[#00B14F] text-white shadow-xs',
+            shopeefood: 'bg-[#EE4D2D] text-white shadow-xs',
+            lineman: 'bg-[#00B900] text-white shadow-xs',
+        };
+
         function selectOmniPlatformTab(key) {
             currentOmniTabFilter = key || 'all';
             document.querySelectorAll('.omni-plat-tab').forEach((btn) => {
-                const act = btn.dataset.plat === currentOmniTabFilter;
+                const plat = btn.dataset.plat || 'all';
+                const act = plat === currentOmniTabFilter;
+                const activeBg = OMNI_TAB_ACTIVE_CLS[plat] || OMNI_TAB_ACTIVE_CLS.all;
                 btn.className = act
-                    ? 'omni-plat-tab shrink-0 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap bg-[#EBF5FF] text-[#0A66C2]'
-                    : 'omni-plat-tab shrink-0 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100';
+                    ? `omni-plat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${activeBg}`
+                    : 'omni-plat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100';
                 const cntBadge = btn.querySelector('.omni-plat-count');
                 if (cntBadge) {
                     cntBadge.className = act
-                        ? 'omni-plat-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold bg-[#0A66C2]/10 text-[#0A66C2]'
+                        ? 'omni-plat-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold bg-white/25 text-white'
                         : 'omni-plat-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold bg-slate-100 text-slate-500';
                 }
             });
@@ -1140,8 +1212,38 @@
             document.getElementById('omni-sim-modal').classList.add('flex');
         }
         function closeSimModal() {
+            closeSimChannelDropdown();
             document.getElementById('omni-sim-modal').classList.add('hidden');
             document.getElementById('omni-sim-modal').classList.remove('flex');
+        }
+        function toggleSimChannelDropdown() {
+            document.getElementById('sim-channel-dropdown')?.classList.toggle('hidden');
+        }
+        function closeSimChannelDropdown() {
+            document.getElementById('sim-channel-dropdown')?.classList.add('hidden');
+        }
+        function selectSimChannelOption(key) {
+            const input = document.getElementById('sim-channel');
+            if (input) input.value = key;
+
+            const pill = document.getElementById('sim-channel-pill');
+            const selectedBtn = document.querySelector(`.sim-plat-card[data-sim-key="${key}"]`);
+            if (pill && selectedBtn) {
+                const name = selectedBtn.dataset.simName || key;
+                const cls = selectedBtn.dataset.simCls || 'bg-[#0A66C2]';
+                const svg = CHANNEL_ICON_MAP[key] || CHANNEL_ICON_MAP.web;
+                pill.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${cls} text-white text-[11.5px] font-bold shadow-2xs`;
+                pill.innerHTML = `${svg}<span>${escHtml(name)}</span>`;
+            }
+
+            document.querySelectorAll('.sim-plat-card').forEach((card) => {
+                const isSel = card.dataset.simKey === key;
+                const chk = card.querySelector('.sim-plat-check');
+                if (chk) {
+                    chk.classList.toggle('opacity-40', !isSel);
+                }
+            });
+            closeSimChannelDropdown();
         }
         async function submitSimulatedChat() {
             const res = await fetch("{{ route('pos.omnichannel.simulate') }}", {
