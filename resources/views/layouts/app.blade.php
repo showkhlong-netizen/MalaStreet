@@ -111,6 +111,16 @@
                         </svg>
                         <span class="text-[10.5px] font-medium mt-1 leading-none tracking-tight whitespace-nowrap">จอครัว (KDS)</span>
                     </a>
+
+                    <!-- 2.5 Chat (Omnichannel Inbox) -->
+                    <a id="nav-tab-chat" href="{{ route('kitchen.omnichannel_chat') }}"
+                       class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('kitchen.omnichannel_chat', 'pos.omnichannel.chat') ? 'bg-rose-600 text-white shadow-md shadow-rose-900/40 ring-1 ring-rose-400/30' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}"
+                       title="ศูนย์รวมตอบแชททุกแพลตฟอร์ม (Omnichannel Inbox)">
+                        <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('kitchen.omnichannel_chat', 'pos.omnichannel.chat') ? 'text-white' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 11.5c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.882 9 7.5z" />
+                        </svg>
+                        <span class="text-[10.5px] font-medium mt-1 leading-none tracking-tight whitespace-nowrap">Chat</span>
+                    </a>
                     @endif
 
                     @if($canNavCustomer)
@@ -320,6 +330,7 @@
             @endif
             @if($canNavKitchen ?? true)
                 <a href="{{ route('pos.kitchen') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.kitchen') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">จอครัว</a>
+                <a href="{{ route('kitchen.omnichannel_chat') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('kitchen.omnichannel_chat', 'pos.omnichannel.chat') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">Chat</a>
             @endif
             @if($canNavCustomer ?? true)
                 <a href="{{ route('online.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl text-amber-400 border border-amber-500/30">สั่งออนไลน์</a>
