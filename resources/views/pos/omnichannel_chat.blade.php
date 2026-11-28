@@ -4,284 +4,537 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>ศูนย์รวมตอบแชททุกแพลตฟอร์ม (Omnichannel) - หม่าล่าสตรีท</title>
+    <title>กล่องข้อความ (Omnichannel Inbox) - หม่าล่าสตรีท</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('fonts/mala-street-font.css') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
 </head>
-<body class="h-screen bg-[#F1F5F9] text-slate-900 flex flex-col overflow-hidden selection:bg-[#E50914] selection:text-white">
+<body class="h-screen bg-[#EEF2F6] text-slate-900 flex overflow-hidden font-prompt selection:bg-[#0A66C2] selection:text-white">
 
-    <!-- TOP BAR -->
-    <header class="bg-slate-950 text-white px-4 sm:px-6 py-3 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
-        <div class="flex items-center gap-3 min-w-0">
-            <a href="{{ route('pos.kitchen') }}" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold inline-flex items-center gap-1.5 shrink-0">
-                <span>← จอครัว KDS</span>
+    @php
+        $channelIconSvg = function (?string $ch, string $cls = 'w-4 h-4'): string {
+            $k = strtolower(trim((string) $ch)) ?: 'web';
+            return match ($k) {
+                'all' => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>',
+                'web' => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M12 3a14.5 14.5 0 014 9 14.5 14.5 0 01-4 9 14.5 14.5 0 01-4-9 14.5 14.5 0 014-9z"/></svg>',
+                'line' => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.5c0 4.142-4.03 7.5-9 7.5a10.4 10.4 0 01-3.385-.556L4 20l1.19-3.168C4.434 15.656 4 14.132 4 12.5 4 8.358 8.03 5 13 5s8 3.358 8 6.5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 11.5h.01M12 11.5h.01M15 11.5h.01"/></svg>',
+                'facebook' => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 00-9 9c0 2.55 1.06 4.85 2.76 6.49V21l2.7-1.48c1.1.3 2.29.48 3.54.48a9 9 0 100-18z"/><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 13.5l2.7-3.2 2.1 2 2.7-2.8-2.7 3.2-2.1-2-2.7 2.8z"/></svg>',
+                'instagram' => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.75"/><circle cx="17.2" cy="6.8" r="0.8" fill="currentColor" stroke="none"/></svg>',
+                'tiktok' => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 4v11.5a3.5 3.5 0 11-3.5-3.5c.35 0 .7.05 1 .15V4h2.5c.7 2.4 2.3 3.9 4.5 4.3V11c-1.8-.1-3.4-.8-4.5-2"/></svg>',
+                'grabfood', 'shopeefood', 'lineman', 'delivery' => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l1 12H5L6 7z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 7V6a3 3 0 016 0v1"/></svg>',
+                default => '<svg class="'.$cls.' stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>',
+            };
+        };
+
+        $platTabs = [
+            ['key' => 'all', 'label' => 'ข้อความทั้งหมด'],
+            ['key' => 'web', 'label' => 'เว็บร้านค้า'],
+            ['key' => 'line', 'label' => 'LINE OA'],
+            ['key' => 'facebook', 'label' => 'Facebook'],
+            ['key' => 'instagram', 'label' => 'Instagram'],
+            ['key' => 'tiktok', 'label' => 'TikTok'],
+            ['key' => 'grabfood', 'label' => 'GrabFood'],
+            ['key' => 'shopeefood', 'label' => 'ShopeeFood'],
+            ['key' => 'lineman', 'label' => 'LINE MAN'],
+        ];
+
+        $actMeta = $activeThread ? $activeThread['channel_meta'] : \App\Models\SocialConversation::getChannelMeta('web');
+    @endphp
+
+    <!-- LEFT VERTICAL NAV RAIL (Meta Business Suite Sidebar Style - Single-Color Icons) -->
+    <aside class="hidden sm:flex w-[54px] bg-white border-r border-slate-200/90 flex-col items-center justify-between py-3 shrink-0 z-20">
+        <div class="flex flex-col items-center gap-2.5 w-full px-1.5">
+            <!-- Brand Monogram -->
+            <a href="{{ route('pos.kitchen') }}" title="กลับหน้าจอครัว KDS"
+               class="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center font-black text-xs tracking-tight shadow-2xs hover:bg-[#0A66C2] transition-colors">
+                MS
             </a>
+
+            <div class="w-6 h-px bg-slate-200 my-0.5"></div>
+
+            <!-- KDS Kitchen -->
+            <a href="{{ route('pos.kitchen') }}" title="หน้าจอครัว KDS"
+               class="w-9 h-9 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center transition-colors">
+                <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z" />
+                </svg>
+            </a>
+
+            <!-- Active Inbox Nav -->
+            <button type="button" onclick="selectOmniPlatformTab('all')" title="กล่องข้อความทั้งหมด"
+               class="w-9 h-9 rounded-lg bg-[#EBF5FF] text-[#0A66C2] flex items-center justify-center transition-colors cursor-pointer">
+                <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 11.5c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.882 9 7.5z" />
+                </svg>
+            </button>
+
+            <!-- Delivery Filter -->
+            <button type="button" onclick="selectOmniPlatformTab('delivery')" title="ดูข้อความ/บิล Delivery ภายนอกทั้งหมด"
+               class="w-9 h-9 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer">
+                <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l1 12H5L6 7z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 7V6a3 3 0 016 0v1" />
+                </svg>
+            </button>
+
+            <!-- Kitchen Sidebar Chat -->
+            <a href="{{ route('kitchen.chat') }}" title="หน้าต่างแชทแบบย่อข้างจอครัว"
+               class="w-9 h-9 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center transition-colors">
+                <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h7" />
+                </svg>
+            </a>
+
+            <!-- Reload -->
+            <button type="button" onclick="window.location.reload()" title="รีเฟรชกล่องข้อความ"
+               class="w-9 h-9 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer">
+                <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Bottom Rail Controls -->
+        <div class="flex flex-col items-center gap-2 w-full px-1.5">
+            <button type="button" onclick="openSimModal()" title="ทดสอบรับแชทโซเชียล / Delivery"
+               class="w-9 h-9 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer">
+                <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.5L5.2 17.6A2 2 0 007 20.5h10a2 2 0 001.8-2.9L14 8.5V3" />
+                </svg>
+            </button>
+            <button type="button" onclick="toggleGlobalAiSwitch()" title="สลับเปิด/ปิด AI ตอบแชทอัตโนมัติ"
+               class="w-9 h-9 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer">
+                <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3v2.25M14.25 3v2.25M4.5 9.75h15a1.5 1.5 0 011.5 1.5v6a3 3 0 01-3 3H6a3 3 0 01-3-3v-6a1.5 1.5 0 011.5-1.5z" />
+                    <circle cx="9.5" cy="14" r="1" fill="currentColor" stroke="none"/>
+                    <circle cx="14.5" cy="14" r="1" fill="currentColor" stroke="none"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE AREA -->
+    <div class="flex-1 min-w-0 flex flex-col overflow-hidden bg-gradient-to-br from-[#EDF2F7] via-[#F2F5F9] to-[#E9EEF5] p-2.5 sm:p-4 lg:px-5 lg:py-3.5 gap-3">
+
+        <!-- TOP WORKSPACE TITLE BAR (Matches Image 1 & 3 Header) -->
+        <header class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 shrink-0 px-0.5">
             <div class="min-w-0">
-                <h1 class="text-sm sm:text-base font-black tracking-tight truncate">ศูนย์รวมตอบแชททุกแพลตฟอร์ม (Omnichannel Inbox)</h1>
-                <p class="text-[11px] text-slate-400 truncate">ตอบลูกค้าจาก เว็บ, LINE OA, Facebook, Instagram (ไอจี), TikTok, GrabFood, ShopeeFood, LINE MAN ในหน้าเดียว</p>
-            </div>
-        </div>
-
-        <div class="flex items-center gap-2 shrink-0">
-            <button type="button" onclick="openSimModal()"
-                class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap">
-                🧪 ทดสอบรับแชทโซเชียล / Delivery
-            </button>
-            <button type="button" onclick="toggleGlobalAiSwitch()" id="omni-ai-switch-btn"
-                class="px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-colors {{ ($aiAutoReplyEnabled ?? true) ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-slate-800 text-slate-300 border-slate-700' }}">
-                <span id="omni-ai-switch-label">{{ ($aiAutoReplyEnabled ?? true) ? '🤖 AI ตอบอัตโนมัติ: เปิด' : '🤖 AI ตอบอัตโนมัติ: ปิด' }}</span>
-            </button>
-        </div>
-    </header>
-
-    <!-- 3-COLUMN WORKSPACE -->
-    <div class="flex-1 min-h-0 flex overflow-hidden">
-
-        <!-- COLUMN 1: PLATFORMS FILTER & CONVERSATION LIST -->
-        <aside class="w-full md:w-[340px] lg:w-[360px] bg-white border-r border-slate-200 flex flex-col min-h-0 shrink-0">
-            <!-- Platform Tabs -->
-            <div class="p-3 border-b border-slate-200 space-y-2.5 bg-slate-50/70">
-                <div class="flex items-center gap-1.5 overflow-x-auto pb-1" id="omni-platform-tabs">
-                    @php
-                        $platTabs = [
-                            ['key' => 'all', 'label' => 'รวมทั้งหมด'],
-                            ['key' => 'web', 'label' => '🌐 เว็บ'],
-                            ['key' => 'line', 'label' => '💬 LINE'],
-                            ['key' => 'facebook', 'label' => '📘 FB'],
-                            ['key' => 'instagram', 'label' => '📸 ไอจี'],
-                            ['key' => 'tiktok', 'label' => '🎵 TikTok'],
-                            ['key' => 'delivery', 'label' => '🛵 Delivery'],
-                        ];
-                    @endphp
-                    @foreach($platTabs as $pt)
-                        @php $cnt = $channelCounts[$pt['key']] ?? 0; $unr = $channelUnread[$pt['key']] ?? 0; @endphp
-                        <button type="button" data-plat="{{ $pt['key'] }}" onclick="selectOmniPlatformTab('{{ $pt['key'] }}')"
-                            class="omni-plat-tab shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap {{ ($selectedChannel ?? 'all') === $pt['key'] ? 'bg-[#E50914] text-white border-[#E50914] shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-rose-50' }}">
-                            <span>{{ $pt['label'] }}</span>
-                            <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ ($selectedChannel ?? 'all') === $pt['key'] ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $cnt }}</span>
-                            @if($unr > 0)
-                                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                            @endif
-                        </button>
-                    @endforeach
-                </div>
-
-                <input type="text" id="omni-search-input" oninput="filterOmniThreads()"
-                    placeholder="🔍 ค้นหาชื่อลูกค้า, คิว, แพลตฟอร์ม, หรือเลขออเดอร์..."
-                    class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none focus:border-[#E50914]">
+                <h1 class="text-[19px] sm:text-[21px] font-black text-slate-900 tracking-tight leading-tight">กล่องข้อความ</h1>
+                <p class="text-[11.5px] text-slate-600 font-medium truncate mt-0.5">
+                    ศูนย์รวมตอบแชททุกแพลตฟอร์ม (Omnichannel Inbox) · ตอบกลับข้อความ ตั้งค่าระบบอัตโนมัติ และส่งบิลเข้าครัว
+                </p>
             </div>
 
-            <!-- Threads List -->
-            <div id="omni-threads-list" class="flex-1 overflow-y-auto divide-y divide-slate-100">
-                @forelse($threads as $th)
+            <!-- Right Controls (Meta Business Suite Neutral Pills + Single-Color Icons) -->
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" onclick="openSimModal()"
+                    class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 shadow-2xs text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap">
+                    <svg class="w-4 h-4 stroke-current text-slate-700" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.5L5.2 17.6A2 2 0 007 20.5h10a2 2 0 001.8-2.9L14 8.5V3" />
+                    </svg>
+                    <span>ทดสอบรับแชทโซเชียล / Delivery</span>
+                </button>
+
+                <button type="button" onclick="toggleGlobalAiSwitch()" id="omni-ai-switch-btn"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold border shadow-2xs inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap {{ ($aiAutoReplyEnabled ?? true) ? 'bg-[#EBF5FF] text-[#0A66C2] border-[#BDDDFC]' : 'bg-white text-slate-600 border-slate-200' }}">
+                    <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3v2.25M14.25 3v2.25M4.5 9.75h15a1.5 1.5 0 011.5 1.5v6a3 3 0 01-3 3H6a3 3 0 01-3-3v-6a1.5 1.5 0 011.5-1.5z" />
+                    </svg>
+                    <span id="omni-ai-switch-label">{{ ($aiAutoReplyEnabled ?? true) ? 'AI ตอบอัตโนมัติ: เปิด' : 'AI ตอบอัตโนมัติ: ปิด' }}</span>
+                </button>
+
+                <a href="{{ route('pos.kitchen') }}"
+                    class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 shadow-2xs text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap">
+                    <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    <span>จอครัว KDS</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- MAIN ROUNDED WHITE WORKSPACE CARD (Matches Image 1 & 3 Card Container) -->
+        <div class="flex-1 min-h-0 bg-white rounded-xl border border-slate-200/90 shadow-xs flex flex-col overflow-hidden">
+
+            <!-- FULL-WIDTH TOP PLATFORM TABS BAR (Matches Image 3 with Monochrome Single-Color Icons) -->
+            <div id="omni-platform-tabs" class="px-3 sm:px-4 py-2 border-b border-slate-200 bg-white flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
+                @foreach($platTabs as $pt)
                     @php
-                        $cMeta = $th['channel_meta'];
-                        $isSelected = ($activeThread['thread_key'] ?? '') === $th['thread_key'];
+                        $cnt = (int) ($channelCounts[$pt['key']] ?? 0);
+                        $unr = (int) ($channelUnread[$pt['key']] ?? 0);
+                        $isTabActive = ($selectedChannel ?? 'all') === $pt['key'];
                     @endphp
-                    <button type="button"
-                        onclick="loadOmniThread('{{ $th['thread_key'] }}')"
-                        data-thread-key="{{ $th['thread_key'] }}"
-                        data-channel="{{ $th['channel'] }}"
-                        data-search="{{ mb_strtolower(($th['customer_name'] ?? '') . ' ' . ($th['queue_number'] ?? '') . ' ' . ($th['external_order_id'] ?? '') . ' ' . ($cMeta['label'] ?? '') . ' ' . ($th['last_message'] ?? ''), 'UTF-8') }}"
-                        class="omni-thread-row w-full text-left p-3.5 hover:bg-slate-50 transition-all flex items-start gap-3 cursor-pointer {{ $isSelected ? 'bg-rose-50/70 border-l-4 border-l-[#E50914]' : '' }}">
-                        <div class="relative shrink-0">
-                            <div class="w-11 h-11 rounded-2xl {{ $cMeta['badge_cls'] }} flex items-center justify-center font-black text-base shadow-xs">
-                                {{ $cMeta['emoji'] }}
-                            </div>
-                            @if(($th['unread_count'] ?? 0) > 0)
-                                <span class="absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full bg-[#E50914] text-white text-[10px] font-black shadow-xs">{{ $th['unread_count'] }}</span>
-                            @endif
-                        </div>
-
-                        <div class="flex-1 min-w-0">
-                            <div class="flex items-center justify-between gap-1.5">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border {{ $cMeta['pill_cls'] }} shrink-0">
-                                    มาจาก {{ $cMeta['label'] }}
-                                </span>
-                                <span class="text-[10px] text-slate-400 font-mono shrink-0">{{ $th['time_hm'] }}</span>
-                            </div>
-
-                            <div class="flex items-center gap-1.5 mt-1">
-                                @if(!empty($th['queue_number']))
-                                    <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-black shrink-0">คิว {{ $th['queue_number'] }}</span>
-                                @endif
-                                @if(!empty($th['external_order_id']))
-                                    <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold shrink-0">#{{ $th['external_order_id'] }}</span>
-                                @endif
-                                <span class="text-[13px] font-extrabold text-slate-900 truncate">{{ $th['customer_name'] }}</span>
-                            </div>
-
-                            <p class="text-[11.5px] text-slate-500 truncate mt-0.5">
-                                @if(($th['last_message_sender'] ?? '') === 'shop')
-                                    <span class="text-[#E50914] font-bold">คุณ: </span>
-                                @endif
-                                <span>{{ $th['last_message'] }}</span>
-                            </p>
-                        </div>
+                    <button type="button" data-plat="{{ $pt['key'] }}" onclick="selectOmniPlatformTab('{{ $pt['key'] }}')"
+                        class="omni-plat-tab shrink-0 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? 'bg-[#EBF5FF] text-[#0A66C2]' : 'text-slate-700 hover:bg-slate-100' }}">
+                        {!! $channelIconSvg($pt['key'], 'w-4 h-4') !!}
+                        <span>{{ $pt['label'] }}</span>
+                        @if($unr > 0 && $pt['key'] !== 'all')
+                            <span class="px-1.5 py-0.2 rounded-full bg-[#B91C1C] text-white text-[10px] font-extrabold leading-tight">{{ $unr > 9 ? '9+' : $unr }}</span>
+                        @else
+                            <span class="omni-plat-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold {{ $isTabActive ? 'bg-[#0A66C2]/10 text-[#0A66C2]' : 'bg-slate-100 text-slate-500' }}">{{ $cnt }}</span>
+                        @endif
                     </button>
-                @empty
-                    <div class="p-10 text-center text-xs text-slate-400">ยังไม่มีแชทเข้ามา กดปุ่ม "🧪 ทดสอบรับแชทโซเชียล" ด้านบนเพื่อทดลองได้ทันที</div>
-                @endforelse
-            </div>
-        </aside>
-
-        <!-- COLUMN 2: CONVERSATION STREAM & COMPOSER -->
-        <main class="flex-1 flex flex-col bg-[#F8FAFC] min-w-0">
-            @php $actMeta = $activeThread ? $activeThread['channel_meta'] : \App\Models\SocialConversation::getChannelMeta('web'); @endphp
-            <!-- Active Thread Banner Header -->
-            <div class="bg-white px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
-                <div class="flex items-center gap-3 min-w-0">
-                    <span id="omni-active-source-badge" class="px-3 py-1 rounded-full text-xs font-extrabold {{ $actMeta['badge_cls'] }} shadow-xs shrink-0">
-                        {{ $actMeta['emoji'] }} มาจาก: {{ $actMeta['label'] }}
-                    </span>
-                    <div class="min-w-0">
-                        <h2 id="omni-active-customer-name" class="text-sm font-black text-slate-900 truncate">
-                            {{ $activeThread['customer_name'] ?? 'เลือกห้องสนทนา' }}
-                        </h2>
-                        <div id="omni-active-sub" class="text-[11px] text-slate-500 font-mono truncate">
-                            {{ $activeThread['order_no'] ?? $activeThread['thread_key'] ?? '' }}
-                        </div>
-                    </div>
-                </div>
-                <div id="omni-dispatch-status" class="text-[11px] font-semibold text-slate-500 hidden sm:block"></div>
-            </div>
-
-            <!-- Messages Stream -->
-            <div id="omni-messages-stream" class="flex-1 overflow-y-auto p-5 space-y-3">
-                @foreach($messages as $msg)
-                    @if($msg->sender === 'shop')
-                        <div class="flex justify-end">
-                            <div class="max-w-[75%] bg-[#D90012] text-white rounded-2xl rounded-tr-xs px-4 py-2.5 shadow-xs text-xs leading-relaxed">
-                                <div class="text-[10px] text-rose-200 font-bold mb-0.5">ร้านหม่าล่าสตรีท (แอดมิน / AI)</div>
-                                <div class="whitespace-pre-line">{{ $msg->message }}</div>
-                                @if($msg->image_url)
-                                    <img src="{{ $msg->image_url }}" alt="img" class="mt-2 rounded-xl max-h-48 object-cover">
-                                @endif
-                            </div>
-                        </div>
-                    @else
-                        <div class="flex justify-start">
-                            <div class="max-w-[75%] bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-tl-xs px-4 py-2.5 shadow-2xs text-xs leading-relaxed">
-                                <div class="text-[10px] font-extrabold text-slate-500 mb-0.5">{{ $msg->customer_name ?: 'ลูกค้า' }}</div>
-                                <div class="whitespace-pre-line">{{ $msg->message }}</div>
-                                @if($msg->image_url)
-                                    <img src="{{ $msg->image_url }}" alt="img" class="mt-2 rounded-xl max-h-48 object-cover">
-                                @endif
-                            </div>
-                        </div>
-                    @endif
                 @endforeach
             </div>
 
-            <!-- Bottom Reply Bar -->
-            <div class="bg-white border-t border-slate-200 p-3.5 space-y-2.5 shrink-0">
-                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                    <button type="button" onclick="suggestAiDraftForActive()" id="btn-omni-ai-draft"
-                        class="shrink-0 px-3 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold cursor-pointer">
-                        ✨ ให้ AI ช่วยร่างคำตอบ
-                    </button>
-                    <button type="button" onclick="fillReplyPreset('สวัสดีครับ ทางร้านกำลังย่างให้ใหม่อยู่นะครับ 🔥')"
-                        class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold cursor-pointer">
-                        🔥 กำลังย่างให้ครับ
-                    </button>
-                    <button type="button" onclick="fillReplyPreset('ทำเสร็จพร้อมรับ / รอไรเดอร์มารับแล้วครับ ✅')"
-                        class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold cursor-pointer">
-                        ✅ เสร็จพร้อมรับแล้ว
-                    </button>
-                </div>
+            <!-- 3-COLUMN INBOX BODY -->
+            <div class="flex-1 min-h-0 flex overflow-hidden">
 
-                <form onsubmit="submitOmniReply(event)" class="flex items-center gap-2">
-                    <input type="text" id="omni-reply-input" placeholder="พิมพ์ข้อความตอบกลับไปยังลูกค้า..."
-                        class="flex-1 px-4 py-2.5 rounded-2xl bg-slate-100 focus:bg-white border border-slate-200 text-xs font-medium focus:outline-none focus:border-[#E50914]">
-                    <button type="submit" id="btn-omni-send"
-                        class="px-5 py-2.5 rounded-2xl bg-[#E50914] hover:bg-[#C8102E] text-white text-xs font-extrabold shadow-sm cursor-pointer">
-                        ส่งข้อความ
-                    </button>
-                </form>
-            </div>
-        </main>
-
-        <!-- COLUMN 3: ORDER CONTEXT & CREATE KDS ORDER FROM SOCIAL CHAT -->
-        <aside class="hidden lg:flex w-[320px] bg-white border-l border-slate-200 flex-col p-4 space-y-4 overflow-y-auto shrink-0">
-            <div>
-                <h3 class="text-xs font-black text-slate-900 uppercase tracking-wide mb-2">ข้อมูลแหล่งที่มา & ออเดอร์</h3>
-                <div id="omni-order-card" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-2">
-                    @if($activeOrder)
-                        <div class="flex items-center justify-between">
-                            <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-black">คิว {{ $activeOrder->queue_number }}</span>
-                            <span class="font-bold text-[#E50914]">฿{{ number_format($activeOrder->total_amount, 2) }}</span>
+                <!-- COLUMN 1: THREAD SEARCH, FILTERS & INBOX LIST -->
+                <aside class="w-full md:w-[320px] xl:w-[350px] bg-white border-r border-slate-200 flex flex-col min-h-0 shrink-0">
+                    <!-- Search & Quick Filter Pills (Image 1 Layout) -->
+                    <div class="p-3 border-b border-slate-200/80 space-y-2 shrink-0">
+                        <div class="flex items-center gap-2">
+                            <div class="relative flex-1 min-w-0">
+                                <svg class="w-3.5 h-3.5 text-slate-400 stroke-current absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                    <circle cx="11" cy="11" r="7"/>
+                                    <path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+                                </svg>
+                                <input type="text" id="omni-search-input" oninput="filterOmniThreads()"
+                                    placeholder="ค้นหาชื่อ, คิว, แพลตฟอร์ม..."
+                                    class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#F0F2F5] focus:bg-white border border-transparent focus:border-[#0A66C2] text-xs text-slate-800 placeholder-slate-500 focus:outline-none transition">
+                            </div>
+                            <button type="button" onclick="window.location.reload()"
+                                class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11.5px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0">
+                                <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M7 12h10m-7 6h4"/>
+                                </svg>
+                                <span>จัดการ</span>
+                            </button>
                         </div>
-                        <div class="text-[11px] text-slate-600">สถานะ: <strong>{{ $activeOrder->status }}</strong></div>
-                        <div class="space-y-1 pt-1 border-t border-slate-200">
-                            @foreach($activeOrder->items as $it)
-                                <div class="flex justify-between"><span>{{ $it->product_name }}</span><span class="font-bold">x{{ $it->quantity_sticks }}</span></div>
-                            @endforeach
-                        </div>
-                    @else
-                        <div class="text-slate-500">แชทนี้ยังไม่ได้ผูกออเดอร์ สามารถเปิดบิลส่งเข้าจอครัวจากด้านล่างได้เลย</div>
-                    @endif
-                </div>
-            </div>
 
-            <!-- Quick Create KDS Order directly from this Social Chat -->
-            <div class="border-t border-slate-100 pt-3 space-y-2.5">
-                <h3 class="text-xs font-black text-slate-900">+ เปิดบิลจากแชทนี้เข้าจอครัว</h3>
-                <div class="flex flex-wrap gap-1 max-h-36 overflow-y-auto">
-                    @foreach(($activeProducts ?? collect()) as $prod)
-                        <button type="button" onclick="addChatOrderItem({{ $prod->id }}, '{{ addslashes($prod->name) }}', {{ (float) $prod->price_per_stick }})"
-                            class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-[#E50914] border border-slate-200 text-[10.5px] font-bold cursor-pointer">
-                            + {{ $prod->name }}
-                        </button>
-                    @endforeach
-                </div>
-                <div id="omni-chat-cart" class="space-y-1.5 text-xs"></div>
-                <button type="button" onclick="submitCreateOrderFromChat()"
-                    class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer">
-                    🍢 ส่งออเดอร์เข้าจอครัว KDS
-                </button>
+                        <!-- Meta Quick Filter Chips -->
+                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                            <button type="button" data-qfilter="all" onclick="setOmniQuickFilter('all')"
+                                class="omni-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#EBF5FF] text-[#0A66C2]">
+                                ทั้งหมด
+                            </button>
+                            <button type="button" data-qfilter="unread" onclick="setOmniQuickFilter('unread')"
+                                class="omni-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200">
+                                ยังไม่ได้อ่าน
+                            </button>
+                            <button type="button" data-qfilter="has_order" onclick="setOmniQuickFilter('has_order')"
+                                class="omni-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200">
+                                มีออเดอร์แล้ว
+                            </button>
+                            <button type="button" data-qfilter="delivery" onclick="setOmniQuickFilter('delivery')"
+                                class="omni-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200">
+                                Delivery ภายนอก
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Conversations List -->
+                    <div id="omni-threads-list" class="flex-1 overflow-y-auto divide-y divide-slate-100">
+                        @forelse($threads as $th)
+                            @php
+                                $cMeta = $th['channel_meta'];
+                                $isSelected = ($activeThread['thread_key'] ?? '') === $th['thread_key'];
+                                $hasUnread = (int) ($th['unread_count'] ?? 0) > 0;
+                                $hasOrder = !empty($th['order_no']);
+                            @endphp
+                            <button type="button"
+                                onclick="loadOmniThread('{{ $th['thread_key'] }}')"
+                                data-thread-key="{{ $th['thread_key'] }}"
+                                data-channel="{{ $th['channel'] }}"
+                                data-unread="{{ $hasUnread ? '1' : '0' }}"
+                                data-has-order="{{ $hasOrder ? '1' : '0' }}"
+                                data-search="{{ mb_strtolower(($th['customer_name'] ?? '') . ' ' . ($th['queue_number'] ?? '') . ' ' . ($th['external_order_id'] ?? '') . ' ' . ($cMeta['label'] ?? '') . ' ' . ($th['last_message'] ?? ''), 'UTF-8') }}"
+                                class="omni-thread-row w-full text-left px-3.5 py-3 hover:bg-slate-50 transition-all flex items-start gap-3 cursor-pointer {{ $isSelected ? 'bg-[#EBF5FF]/70 border-r-[3px] border-r-[#0A66C2]' : '' }}">
+
+                                <!-- Round Avatar + Monochrome Corner Platform Icon -->
+                                <div class="relative shrink-0 mt-0.5">
+                                    <div class="w-10 h-10 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm">
+                                        {{ mb_substr($th['customer_name'] ?: 'ล', 0, 1) }}
+                                    </div>
+                                    <span class="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-white border border-slate-200 text-slate-700 flex items-center justify-center shadow-2xs" title="มาจาก {{ $cMeta['label'] }}">
+                                        {!! $channelIconSvg($th['channel'], 'w-2.5 h-2.5') !!}
+                                    </span>
+                                </div>
+
+                                <div class="flex-1 min-w-0">
+                                    <!-- Top Row: Customer Name + Time -->
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="omni-row-name text-[13px] font-bold text-slate-900 truncate">{{ $th['customer_name'] }}</span>
+                                        <span class="text-[11px] text-slate-400 font-medium tabular-nums shrink-0">{{ $th['time_hm'] }}</span>
+                                    </div>
+
+                                    <!-- Middle Row: Last Message Preview + Unread Dot -->
+                                    <div class="flex items-center justify-between gap-2 mt-0.5">
+                                        <p class="text-[12px] {{ $hasUnread ? 'font-bold text-slate-900' : 'text-slate-600' }} truncate">
+                                            @if(($th['last_message_sender'] ?? '') === 'shop')
+                                                <span class="text-slate-500 font-medium">คุณ: </span>
+                                            @endif
+                                            <span>{{ $th['last_message'] }}</span>
+                                        </p>
+                                        @if($hasUnread)
+                                            <span class="px-1.5 py-0.2 rounded-full bg-[#0A66C2] text-white text-[10px] font-bold shrink-0">{{ $th['unread_count'] }}</span>
+                                        @endif
+                                    </div>
+
+                                    <!-- Bottom Row: Origin Source Tag & Queue Pill (Monochrome Meta Pill Style) -->
+                                    <div class="flex items-center flex-wrap gap-1 mt-1.5">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F0F2F5] text-slate-700 text-[10.5px] font-semibold">
+                                            {!! $channelIconSvg($th['channel'], 'w-3 h-3') !!}
+                                            <span>มาจาก {{ $cMeta['label'] }}</span>
+                                        </span>
+                                        @if(!empty($th['queue_number']))
+                                            <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-bold">คิว {{ $th['queue_number'] }}</span>
+                                        @endif
+                                        @if(!empty($th['external_order_id']))
+                                            <span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 text-[10px] font-bold">#{{ $th['external_order_id'] }}</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            </button>
+                        @empty
+                            <div class="p-10 text-center text-xs text-slate-400">
+                                ยังไม่มีแชทเข้ามา กดปุ่ม "ทดสอบรับแชทโซเชียล / Delivery" ด้านบนเพื่อทดลองได้ทันที
+                            </div>
+                        @endforelse
+                        <div id="omni-threads-empty-filtered" class="hidden p-10 text-center text-xs text-slate-400">
+                            ยังไม่มีข้อความในแพลตฟอร์มหรือตัวกรองนี้
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- COLUMN 2: CONVERSATION STREAM & META COMPOSER -->
+                <main class="flex-1 flex flex-col bg-white min-w-0">
+                    <!-- Active Conversation Header -->
+                    <div class="bg-white px-5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-full bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0" id="omni-active-avatar">
+                                {{ $activeThread ? mb_substr($activeThread['customer_name'] ?: 'ล', 0, 1) : 'ล' }}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h2 id="omni-active-customer-name" class="text-[14px] font-bold text-slate-900 truncate">
+                                        {{ $activeThread['customer_name'] ?? 'เลือกห้องสนทนา' }}
+                                    </h2>
+                                    <span id="omni-active-source-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F0F2F5] text-slate-700 border border-slate-200/80 shrink-0">
+                                        {!! $channelIconSvg($activeThread['channel'] ?? 'web', 'w-3.5 h-3.5') !!}
+                                        <span>มาจาก: {{ $actMeta['label'] }}</span>
+                                    </span>
+                                </div>
+                                <div id="omni-active-sub" class="text-[11px] text-slate-500 font-mono truncate">
+                                    {{ $activeThread['order_no'] ?? $activeThread['thread_key'] ?? '' }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Action Icons (Single-Color Monochrome Meta Toolbar) -->
+                        <div class="flex items-center gap-1 shrink-0">
+                            <span id="omni-dispatch-status" class="text-[11px] font-semibold text-slate-500 hidden sm:inline mr-1"></span>
+                            <button type="button" onclick="loadOmniThread(currentOmniThreadKey)" title="รีเฟรชแชทนี้"
+                                class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer transition-colors">
+                                <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                            </button>
+                            <button type="button" onclick="suggestAiDraftForActive()" title="ให้ AI ช่วยร่างคำตอบ"
+                                class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer transition-colors">
+                                <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Messages Stream -->
+                    <div id="omni-messages-stream" class="flex-1 overflow-y-auto px-5 py-4 space-y-3 bg-white">
+                        @foreach($messages as $msg)
+                            @if($msg->sender === 'shop')
+                                <div class="flex flex-col items-end">
+                                    <div class="max-w-[75%] bg-[#0084FF] text-white rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed shadow-2xs">
+                                        <div class="whitespace-pre-line">{{ $msg->message }}</div>
+                                        @if($msg->image_url)
+                                            <img src="{{ $msg->image_url }}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">
+                                        @endif
+                                    </div>
+                                    <span class="text-[10.5px] text-slate-400 mt-1 px-1">
+                                        ส่งโดย ร้านหม่าล่าสตรีท · {{ $msg->created_at ? $msg->created_at->timezone('Asia/Bangkok')->format('H:i') : '' }}
+                                    </span>
+                                </div>
+                            @else
+                                <div class="flex items-end gap-2">
+                                    <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">
+                                        {{ mb_substr($msg->customer_name ?: 'ล', 0, 1) }}
+                                    </div>
+                                    <div class="flex flex-col items-start max-w-[75%]">
+                                        <div class="bg-[#F0F2F5] text-slate-900 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed">
+                                            <div class="whitespace-pre-line">{{ $msg->message }}</div>
+                                            @if($msg->image_url)
+                                                <img src="{{ $msg->image_url }}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">
+                                            @endif
+                                        </div>
+                                        <span class="text-[10.5px] text-slate-400 mt-1 px-1">
+                                            {{ $msg->customer_name ?: 'ลูกค้า' }} · {{ $msg->created_at ? $msg->created_at->timezone('Asia/Bangkok')->format('H:i') : '' }}
+                                        </span>
+                                    </div>
+                                </div>
+                            @endif
+                        @endforeach
+                    </div>
+
+                    <!-- Suggested Reply & Composer Box (Meta Business Suite Bottom Style) -->
+                    <div class="bg-white border-t border-slate-200 px-4 pt-2.5 pb-3 space-y-2 shrink-0">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <span class="text-[11px] font-semibold text-slate-500">ข้อความตอบกลับที่แนะนำ · คลิกเพื่อแทรก</span>
+                            <button type="button" onclick="suggestAiDraftForActive()" id="btn-omni-ai-draft"
+                                class="px-2.5 py-1 rounded-lg bg-[#EBF5FF] hover:bg-[#DCEEFF] text-[#0A66C2] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors">
+                                <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/>
+                                </svg>
+                                <span>ให้ AI ช่วยร่างคำตอบ</span>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                            <button type="button" onclick="fillReplyPreset('สวัสดีครับ ทางร้านกำลังย่างให้ใหม่อยู่นะครับ')"
+                                class="shrink-0 px-2.5 py-1 rounded-lg bg-[#F0F2F5] hover:bg-slate-200 text-slate-700 text-[11.5px] font-medium cursor-pointer transition-colors">
+                                กำลังย่างให้ครับ
+                            </button>
+                            <button type="button" onclick="fillReplyPreset('ทำเสร็จพร้อมรับ / รอไรเดอร์มารับแล้วครับ')"
+                                class="shrink-0 px-2.5 py-1 rounded-lg bg-[#F0F2F5] hover:bg-slate-200 text-slate-700 text-[11.5px] font-medium cursor-pointer transition-colors">
+                                เสร็จพร้อมรับแล้ว
+                            </button>
+                            <button type="button" onclick="fillReplyPreset('สวัสดีครับ รับออเดอร์เรียบร้อยแล้วครับ')"
+                                class="shrink-0 px-2.5 py-1 rounded-lg bg-[#F0F2F5] hover:bg-slate-200 text-slate-700 text-[11.5px] font-medium cursor-pointer transition-colors">
+                                รับออเดอร์เรียบร้อยครับ
+                            </button>
+                        </div>
+
+                        <form onsubmit="submitOmniReply(event)" class="rounded-2xl border border-slate-300 bg-white px-3 py-1.5 flex items-center gap-2 focus-within:border-[#0A66C2] focus-within:ring-2 focus-within:ring-[#0A66C2]/15 transition">
+                            <div class="w-7 h-7 rounded-full bg-slate-900 text-white text-[10px] font-black flex items-center justify-center shrink-0">MS</div>
+                            <input type="text" id="omni-reply-input" placeholder="ตอบกลับข้อความใน {{ $actMeta['label'] }}..."
+                                class="flex-1 py-1.5 bg-transparent text-[13px] font-medium text-slate-900 placeholder-slate-400 focus:outline-none">
+                            <button type="submit" id="btn-omni-send"
+                                class="px-3.5 py-1.5 rounded-xl bg-[#0084FF] hover:bg-[#0073E6] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0">
+                                <span>ส่งข้อความ</span>
+                                <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
+                </main>
+
+                <!-- COLUMN 3: META-STYLE CUSTOMER ABOUT & KDS ORDER PANEL -->
+                <aside class="hidden lg:flex w-[310px] xl:w-[330px] bg-white border-l border-slate-200 flex-col overflow-y-auto shrink-0 divide-y divide-slate-200/80">
+                    <!-- Profile Card -->
+                    <div class="p-4 flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-full bg-slate-200 text-slate-700 font-bold text-base flex items-center justify-center shrink-0" id="omni-right-avatar">
+                            {{ $activeThread ? mb_substr($activeThread['customer_name'] ?: 'ล', 0, 1) : 'ล' }}
+                        </div>
+                        <div class="min-w-0">
+                            <h3 id="omni-right-customer-name" class="text-[14px] font-bold text-slate-900 truncate">
+                                {{ $activeThread['customer_name'] ?? 'เลือกลูกค้า' }}
+                            </h3>
+                            <div id="omni-right-channel-label" class="text-[11.5px] text-slate-500 truncate">
+                                มาจาก {{ $actMeta['label'] }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- About / Source Context -->
+                    <div class="p-4 space-y-2.5 text-xs">
+                        <h4 class="text-[13px] font-bold text-slate-900">เกี่ยวกับ</h4>
+                        <div class="flex items-center gap-2 text-slate-600">
+                            {!! $channelIconSvg($activeThread['channel'] ?? 'web', 'w-4 h-4 text-slate-500') !!}
+                            <span>ช่องทาง: <strong id="omni-about-channel" class="text-slate-800">{{ $actMeta['label'] }}</strong></span>
+                        </div>
+                        <div class="flex items-center gap-2 text-slate-600">
+                            <svg class="w-4 h-4 text-slate-500 stroke-current shrink-0" fill="none" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                            </svg>
+                            <span id="omni-about-phone" class="truncate">{{ $activeThread['customer_phone'] ?? ($activeThread['ip_address'] ?? 'ไม่ได้ระบุเบอร์/IP') }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Order Status & Create KDS Order -->
+                    <div class="p-4 space-y-3">
+                        <h4 class="text-[13px] font-bold text-slate-900">สถานะคำสั่งซื้อ</h4>
+                        <div id="omni-order-card" class="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200 text-xs space-y-2">
+                            @if($activeOrder)
+                                <div class="flex items-center justify-between">
+                                    <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-bold">คิว {{ $activeOrder->queue_number }}</span>
+                                    <span class="font-bold text-[#0A66C2]">฿{{ number_format($activeOrder->total_amount, 2) }}</span>
+                                </div>
+                                <div class="text-[11px] text-slate-600">สถานะ: <strong>{{ $activeOrder->status }}</strong></div>
+                                <div class="space-y-1 pt-1 border-t border-slate-200">
+                                    @foreach($activeOrder->items as $it)
+                                        <div class="flex justify-between"><span>{{ $it->product_name }}</span><span class="font-bold">x{{ $it->quantity_sticks }}</span></div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="text-slate-500">แชทนี้ยังไม่ได้ผูกออเดอร์ สามารถสร้างคำสั่งซื้อส่งเข้าจอครัวจากด้านล่างได้เลย</div>
+                            @endif
+                        </div>
+
+                        <div class="pt-1 space-y-2">
+                            <div class="text-[12.5px] font-bold text-slate-900">+ สร้างคำสั่งซื้อลงจอครัว KDS</div>
+                            <div class="flex flex-wrap gap-1 max-h-40 overflow-y-auto">
+                                @foreach(($activeProducts ?? collect()) as $prod)
+                                    <button type="button" onclick="addChatOrderItem({{ $prod->id }}, '{{ addslashes($prod->name) }}', {{ (float) $prod->price_per_stick }})"
+                                        class="px-2 py-1 rounded-lg bg-[#F0F2F5] hover:bg-[#EBF5FF] hover:text-[#0A66C2] border border-slate-200/80 text-[11px] font-semibold cursor-pointer transition-colors">
+                                        + {{ $prod->name }}
+                                    </button>
+                                @endforeach
+                            </div>
+                            <div id="omni-chat-cart" class="space-y-1.5 text-xs"></div>
+                            <button type="button" onclick="submitCreateOrderFromChat()"
+                                class="w-full py-2 rounded-lg bg-[#0A66C2] hover:bg-[#0052A3] text-white text-xs font-bold cursor-pointer transition-colors">
+                                + ส่งออเดอร์เข้าจอครัว KDS
+                            </button>
+                        </div>
+                    </div>
+                </aside>
             </div>
-        </aside>
+        </div>
     </div>
 
     <!-- SIMULATOR MODAL FOR TESTING MULTI-PLATFORM CHATS -->
-    <div id="omni-sim-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4"
+    <div id="omni-sim-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4"
          onclick="if(event.target === this) closeSimModal()">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-3 text-xs">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3 text-xs border border-slate-200">
             <div class="flex items-center justify-between">
-                <h3 class="text-sm font-black">🧪 ทดสอบรับข้อความเข้าจากแพลตฟอร์มต่างๆ</h3>
-                <button type="button" onclick="closeSimModal()" class="text-slate-400 font-bold cursor-pointer">✕</button>
+                <h3 class="text-sm font-bold text-slate-900">ทดสอบรับข้อความเข้าจากแพลตฟอร์มต่างๆ</h3>
+                <button type="button" onclick="closeSimModal()" class="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 font-bold cursor-pointer flex items-center justify-center">✕</button>
             </div>
             <div>
                 <label class="font-bold text-slate-700 block mb-1">เลือกแพลตฟอร์มที่มา</label>
-                <select id="sim-channel" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold">
-                    <option value="instagram">📸 Instagram (ไอจี)</option>
-                    <option value="shopeefood">🟠 ShopeeFood</option>
-                    <option value="grabfood">🟢 GrabFood</option>
-                    <option value="lineman">🟩 LINE MAN</option>
-                    <option value="line">💬 LINE OA</option>
-                    <option value="facebook">📘 Facebook Page</option>
-                    <option value="tiktok">🎵 TikTok DM</option>
+                <select id="sim-channel" class="w-full px-3 py-2 rounded-lg border border-slate-200 font-semibold bg-white">
+                    <option value="instagram">Instagram (ไอจี)</option>
+                    <option value="shopeefood">ShopeeFood</option>
+                    <option value="grabfood">GrabFood</option>
+                    <option value="lineman">LINE MAN</option>
+                    <option value="line">LINE OA</option>
+                    <option value="facebook">Facebook Page</option>
+                    <option value="tiktok">TikTok DM</option>
                 </select>
             </div>
             <div>
                 <label class="font-bold text-slate-700 block mb-1">ชื่อลูกค้า / ผู้ทัก</label>
-                <input type="text" id="sim-name" value="คุณพลอย (IG)" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold">
+                <input type="text" id="sim-name" value="คุณพลอย (IG)" class="w-full px-3 py-2 rounded-lg border border-slate-200 font-semibold">
             </div>
             <div>
                 <label class="font-bold text-slate-700 block mb-1">เลขออเดอร์ (ถ้ามี เช่น SF-8821)</label>
-                <input type="text" id="sim-ext-id" placeholder="SF-8821 (ไม่บังคับ)" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono">
+                <input type="text" id="sim-ext-id" placeholder="SF-8821 (ไม่บังคับ)" class="w-full px-3 py-2 rounded-lg border border-slate-200 font-mono">
             </div>
             <div>
                 <label class="font-bold text-slate-700 block mb-1">ข้อความจากลูกค้า</label>
-                <textarea id="sim-message" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200">สอบถามครับ ร้านเปิดกี่โมง และมีหมูสามชั้นเหลือไหมครับ</textarea>
+                <textarea id="sim-message" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-200">สอบถามครับ ร้านเปิดกี่โมง และมีหมูสามชั้นเหลือไหมครับ</textarea>
             </div>
             <div class="flex justify-end gap-2 pt-1">
-                <button type="button" onclick="closeSimModal()" class="px-4 py-2 rounded-xl bg-slate-100 font-bold cursor-pointer">ยกเลิก</button>
-                <button type="button" onclick="submitSimulatedChat()" class="px-4 py-2 rounded-xl bg-[#E50914] text-white font-bold cursor-pointer">ส่งจำลองข้อความเข้า</button>
+                <button type="button" onclick="closeSimModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 font-bold cursor-pointer">ยกเลิก</button>
+                <button type="button" onclick="submitSimulatedChat()" class="px-4 py-2 rounded-lg bg-[#0A66C2] hover:bg-[#0052A3] text-white font-bold cursor-pointer">ส่งจำลองข้อความเข้า</button>
             </div>
         </div>
     </div>
@@ -292,32 +545,78 @@
         let currentOmniChannel = @json($activeThread['channel'] ?? 'web');
         let currentOmniOrderNo = @json($activeThread['order_no'] ?? '');
         let currentOmniTabFilter = @json($selectedChannel ?? 'all');
+        let currentOmniQuickFilter = 'all';
         let chatOrderCart = [];
+
+        const CHANNEL_ICON_MAP = {
+            web: '<svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M12 3a14.5 14.5 0 014 9 14.5 14.5 0 01-4 9 14.5 14.5 0 01-4-9 14.5 14.5 0 014-9z"/></svg>',
+            line: '<svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.5c0 4.142-4.03 7.5-9 7.5a10.4 10.4 0 01-3.385-.556L4 20l1.19-3.168C4.434 15.656 4 14.132 4 12.5 4 8.358 8.03 5 13 5s8 3.358 8 6.5z"/></svg>',
+            facebook: '<svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 00-9 9c0 2.55 1.06 4.85 2.76 6.49V21l2.7-1.48c1.1.3 2.29.48 3.54.48a9 9 0 100-18z"/></svg>',
+            instagram: '<svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.75"/></svg>',
+            tiktok: '<svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 4v11.5a3.5 3.5 0 11-3.5-3.5c.35 0 .7.05 1 .15V4h2.5c.7 2.4 2.3 3.9 4.5 4.3V11"/></svg>',
+            grabfood: '<svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l1 12H5L6 7z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 7V6a3 3 0 016 0v1"/></svg>',
+            shopeefood: '<svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l1 12H5L6 7z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 7V6a3 3 0 016 0v1"/></svg>',
+            lineman: '<svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l1 12H5L6 7z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 7V6a3 3 0 016 0v1"/></svg>',
+        };
 
         function selectOmniPlatformTab(key) {
             currentOmniTabFilter = key || 'all';
             document.querySelectorAll('.omni-plat-tab').forEach((btn) => {
                 const act = btn.dataset.plat === currentOmniTabFilter;
                 btn.className = act
-                    ? 'omni-plat-tab shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap bg-[#E50914] text-white border-[#E50914] shadow-xs'
-                    : 'omni-plat-tab shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap bg-white text-slate-700 border-slate-200 hover:bg-rose-50';
+                    ? 'omni-plat-tab shrink-0 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap bg-[#EBF5FF] text-[#0A66C2]'
+                    : 'omni-plat-tab shrink-0 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100';
+                const cntBadge = btn.querySelector('.omni-plat-count');
+                if (cntBadge) {
+                    cntBadge.className = act
+                        ? 'omni-plat-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold bg-[#0A66C2]/10 text-[#0A66C2]'
+                        : 'omni-plat-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold bg-slate-100 text-slate-500';
+                }
+            });
+            filterOmniThreads();
+        }
+
+        function setOmniQuickFilter(mode) {
+            currentOmniQuickFilter = mode || 'all';
+            document.querySelectorAll('.omni-qfilter').forEach((btn) => {
+                const act = btn.dataset.qfilter === currentOmniQuickFilter;
+                btn.className = act
+                    ? 'omni-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#EBF5FF] text-[#0A66C2]'
+                    : 'omni-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200';
             });
             filterOmniThreads();
         }
 
         function filterOmniThreads() {
             const q = (document.getElementById('omni-search-input')?.value || '').trim().toLowerCase();
+            let visibleCount = 0;
             document.querySelectorAll('.omni-thread-row').forEach((row) => {
                 const ch = row.dataset.channel || 'web';
                 const hay = row.dataset.search || '';
+                const isUnread = row.dataset.unread === '1';
+                const hasOrder = row.dataset.hasOrder === '1';
+
                 const matchPlat = currentOmniTabFilter === 'all'
                     || (currentOmniTabFilter === 'delivery' ? ['grabfood', 'shopeefood', 'lineman'].includes(ch) : ch === currentOmniTabFilter);
+
+                let matchQuick = true;
+                if (currentOmniQuickFilter === 'unread') matchQuick = isUnread;
+                else if (currentOmniQuickFilter === 'has_order') matchQuick = hasOrder;
+                else if (currentOmniQuickFilter === 'delivery') matchQuick = ['grabfood', 'shopeefood', 'lineman'].includes(ch);
+
                 const matchQ = !q || hay.includes(q);
-                row.classList.toggle('hidden', !(matchPlat && matchQ));
+                const show = matchPlat && matchQuick && matchQ;
+                row.classList.toggle('hidden', !show);
+                if (show) visibleCount++;
             });
+            const emptyFiltered = document.getElementById('omni-threads-empty-filtered');
+            if (emptyFiltered) {
+                emptyFiltered.classList.toggle('hidden', visibleCount > 0 || document.querySelectorAll('.omni-thread-row').length === 0);
+            }
         }
 
         async function loadOmniThread(threadKey) {
+            if (!threadKey) return;
             currentOmniThreadKey = threadKey;
             try {
                 const res = await fetch(`{{ route('pos.omnichannel.messages') }}?thread_key=${encodeURIComponent(threadKey)}`, {
@@ -328,34 +627,85 @@
 
                 currentOmniChannel = data.channel || 'web';
                 currentOmniOrderNo = data.order?.order_no || '';
+                const chLabel = data.channel_meta?.label || 'เว็บร้านค้า';
+                const iconSvg = CHANNEL_ICON_MAP[currentOmniChannel] || CHANNEL_ICON_MAP.web;
+
                 const badgeEl = document.getElementById('omni-active-source-badge');
                 if (badgeEl && data.channel_meta) {
-                    badgeEl.className = `px-3 py-1 rounded-full text-xs font-extrabold ${data.channel_meta.badge_cls} shadow-xs shrink-0`;
-                    badgeEl.textContent = `${data.channel_meta.emoji} มาจาก: ${data.channel_meta.label}`;
+                    badgeEl.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F0F2F5] text-slate-700 border border-slate-200/80 shrink-0';
+                    badgeEl.innerHTML = `${iconSvg}<span>มาจาก: ${escHtml(chLabel)}</span>`;
+                }
+
+                const replyInput = document.getElementById('omni-reply-input');
+                if (replyInput) replyInput.placeholder = `ตอบกลับข้อความใน ${chLabel}...`;
+
+                const orderCard = document.getElementById('omni-order-card');
+                if (orderCard) {
+                    if (data.order) {
+                        const ordItemsHtml = (data.order.items || []).map((it) => `<div class="flex justify-between"><span>${escHtml(it.product_name || '')}</span><span class="font-bold">x${Number(it.quantity_sticks || it.quantity || 1)}</span></div>`).join('');
+                        orderCard.innerHTML = `<div class="flex items-center justify-between">
+                            <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-bold">คิว ${escHtml(data.order.queue_number || '-')}</span>
+                            <span class="font-bold text-[#0A66C2]">฿${Number(data.order.total_amount || 0).toFixed(2)}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-600">สถานะ: <strong>${escHtml(data.order.status || '')}</strong></div>
+                        <div class="space-y-1 pt-1 border-t border-slate-200">${ordItemsHtml}</div>`;
+                    } else {
+                        orderCard.innerHTML = '<div class="text-slate-500">แชทนี้ยังไม่ได้ผูกออเดอร์ สามารถสร้างคำสั่งซื้อส่งเข้าจอครัวจากด้านล่างได้เลย</div>';
+                    }
+                }
+                const aboutPhoneEl = document.getElementById('omni-about-phone');
+                if (aboutPhoneEl) {
+                    aboutPhoneEl.textContent = data.order?.customer_phone || data.order?.ip_address || 'ไม่ได้ระบุเบอร์/IP';
                 }
 
                 const stream = document.getElementById('omni-messages-stream');
                 if (stream) {
                     stream.innerHTML = (data.messages || []).map((m) => {
+                        const imgHtml = m.image_url ? `<img src="${escHtml(m.image_url)}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">` : '';
                         if (m.sender === 'shop') {
-                            return `<div class="flex justify-end"><div class="max-w-[75%] bg-[#D90012] text-white rounded-2xl rounded-tr-xs px-4 py-2.5 shadow-xs text-xs"><div class="text-[10px] text-rose-200 font-bold mb-0.5">ร้านหม่าล่าสตรีท</div><div class="whitespace-pre-line">${escHtml(m.message || '')}</div></div></div>`;
+                            return `<div class="flex flex-col items-end">
+                                <div class="max-w-[75%] bg-[#0084FF] text-white rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed shadow-2xs">
+                                    <div class="whitespace-pre-line">${escHtml(m.message || '')}</div>${imgHtml}
+                                </div>
+                                <span class="text-[10.5px] text-slate-400 mt-1 px-1">ส่งโดย ร้านหม่าล่าสตรีท</span>
+                            </div>`;
                         }
-                        return `<div class="flex justify-start"><div class="max-w-[75%] bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-tl-xs px-4 py-2.5 shadow-2xs text-xs"><div class="text-[10px] font-extrabold text-slate-500 mb-0.5">${escHtml(m.customer_name || 'ลูกค้า')}</div><div class="whitespace-pre-line">${escHtml(m.message || '')}</div></div></div>`;
+                        const custInitial = escHtml((m.customer_name || 'ล').slice(0, 1));
+                        return `<div class="flex items-end gap-2">
+                            <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">${custInitial}</div>
+                            <div class="flex flex-col items-start max-w-[75%]">
+                                <div class="bg-[#F0F2F5] text-slate-900 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed">
+                                    <div class="whitespace-pre-line">${escHtml(m.message || '')}</div>${imgHtml}
+                                </div>
+                                <span class="text-[10.5px] text-slate-400 mt-1 px-1">${escHtml(m.customer_name || 'ลูกค้า')}</span>
+                            </div>
+                        </div>`;
                     }).join('');
                     stream.scrollTop = stream.scrollHeight;
                 }
 
                 document.querySelectorAll('.omni-thread-row').forEach((r) => {
                     const isSel = r.dataset.threadKey === threadKey;
-                    r.classList.toggle('bg-rose-50/70', isSel);
-                    r.classList.toggle('border-l-4', isSel);
-                    r.classList.toggle('border-l-[#E50914]', isSel);
+                    r.classList.toggle('bg-[#EBF5FF]/70', isSel);
+                    r.classList.toggle('border-r-[3px]', isSel);
+                    r.classList.toggle('border-r-[#0A66C2]', isSel);
                     if (isSel) {
-                        const rowName = r.querySelector('.text-slate-900.truncate')?.textContent || 'ลูกค้า';
-                        const nameEl = document.getElementById('omni-active-customer-name');
+                        const rowName = r.querySelector('.omni-row-name')?.textContent || 'ลูกค้า';
+                        const initial = rowName.trim().slice(0, 1) || 'ล';
+                        ['omni-active-customer-name', 'omni-right-customer-name'].forEach((id) => {
+                            const el = document.getElementById(id);
+                            if (el) el.textContent = rowName;
+                        });
+                        ['omni-active-avatar', 'omni-right-avatar'].forEach((id) => {
+                            const el = document.getElementById(id);
+                            if (el) el.textContent = initial;
+                        });
                         const subEl = document.getElementById('omni-active-sub');
-                        if (nameEl) nameEl.textContent = rowName;
                         if (subEl) subEl.textContent = currentOmniOrderNo || threadKey;
+                        const rightCh = document.getElementById('omni-right-channel-label');
+                        if (rightCh) rightCh.textContent = `มาจาก ${chLabel}`;
+                        const aboutCh = document.getElementById('omni-about-channel');
+                        if (aboutCh) aboutCh.textContent = chLabel;
                     }
                 });
             } catch (e) {}
@@ -368,7 +718,7 @@
 
         async function suggestAiDraftForActive() {
             const btn = document.getElementById('btn-omni-ai-draft');
-            if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังคิดคำตอบ...'; }
+            if (btn) { btn.disabled = true; btn.querySelector('span')?.textContent && (btn.querySelector('span').textContent = 'กำลังคิดคำตอบ...'); }
             try {
                 const res = await fetch("{{ route('pos.omnichannel.ai_suggest') }}", {
                     method: 'POST',
@@ -380,7 +730,7 @@
                     fillReplyPreset(data.suggestion);
                 }
             } finally {
-                if (btn) { btn.disabled = false; btn.textContent = '✨ ให้ AI ช่วยร่างคำตอบ'; }
+                if (btn) { btn.disabled = false; btn.querySelector('span') && (btn.querySelector('span').textContent = 'ให้ AI ช่วยร่างคำตอบ'); }
             }
         }
 
@@ -407,7 +757,7 @@
                 if (stEl && data.dispatch) {
                     stEl.textContent = data.dispatch.dispatched
                         ? `ส่งออกไปที่ ${currentOmniChannel.toUpperCase()} สำเร็จ ✓`
-                        : 'บันทึกข้อความในระบบเรียบร้อย';
+                        : 'บันทึกข้อความเรียบร้อย';
                 }
                 await loadOmniThread(currentOmniThreadKey);
             }
@@ -424,11 +774,11 @@
             const wrap = document.getElementById('omni-chat-cart');
             if (!wrap) return;
             wrap.innerHTML = chatOrderCart.map((it, idx) => `
-                <div class="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-slate-50 border border-slate-200">
-                    <span class="truncate font-semibold">${it.product_name}</span>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <span class="font-bold text-[#E50914]">x${it.quantity_sticks}</span>
-                        <button type="button" onclick="chatOrderCart.splice(${idx}, 1); renderChatOrderCart();" class="text-rose-600 font-bold cursor-pointer">✕</button>
+                <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#F8FAFC] border border-slate-200">
+                    <span class="truncate font-semibold text-slate-800">${escHtml(it.product_name)}</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="font-bold text-[#0A66C2]">x${it.quantity_sticks}</span>
+                        <button type="button" onclick="chatOrderCart.splice(${idx}, 1); renderChatOrderCart();" class="text-slate-400 hover:text-rose-600 font-bold cursor-pointer">✕</button>
                     </div>
                 </div>
             `).join('');
@@ -469,11 +819,11 @@
             if (data.success) {
                 const lbl = document.getElementById('omni-ai-switch-label');
                 const btn = document.getElementById('omni-ai-switch-btn');
-                if (lbl) lbl.textContent = data.enabled ? '🤖 AI ตอบอัตโนมัติ: เปิด' : '🤖 AI ตอบอัตโนมัติ: ปิด';
+                if (lbl) lbl.textContent = data.enabled ? 'AI ตอบอัตโนมัติ: เปิด' : 'AI ตอบอัตโนมัติ: ปิด';
                 if (btn) {
                     btn.className = data.enabled
-                        ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-colors bg-emerald-600 text-white border-emerald-500'
-                        : 'px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-colors bg-slate-800 text-slate-300 border-slate-700';
+                        ? 'px-3 py-1.5 rounded-lg text-xs font-bold border shadow-2xs inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap bg-[#EBF5FF] text-[#0A66C2] border-[#BDDDFC]'
+                        : 'px-3 py-1.5 rounded-lg text-xs font-bold border shadow-2xs inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap bg-white text-slate-600 border-slate-200';
                 }
             }
         }

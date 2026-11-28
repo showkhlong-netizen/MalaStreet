@@ -80,11 +80,17 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('success', true);
 
-        // Dedicated Omnichannel Chat Window
+        // Dedicated Omnichannel Chat Window (Meta Business Suite UI + full-width platform tabs)
         $omniRes = $this->actingAs($this->adminUser)->get('/omnichannel-chat');
         $omniRes->assertStatus(200);
+        $omniRes->assertSee('กล่องข้อความ');
         $omniRes->assertSee('ศูนย์รวมตอบแชททุกแพลตฟอร์ม (Omnichannel Inbox)');
         $omniRes->assertSee('omni-platform-tabs', false);
+        $omniRes->assertSee('ข้อความทั้งหมด');
+        $omniRes->assertSee('GrabFood');
+        $omniRes->assertSee('LINE MAN');
+        $omniRes->assertSee('ยังไม่ได้อ่าน');
+        $omniRes->assertSee('สถานะคำสั่งซื้อ');
         $omniRes->assertSee('NongPloy IG');
         $omniRes->assertSee('มาจาก Instagram (ไอจี)');
         $omniRes->assertSee('Shopee Rider #SF99');
