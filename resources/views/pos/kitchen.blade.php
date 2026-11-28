@@ -69,9 +69,8 @@
                 </div>
             </div>
 
-            <!-- Row 2: Detailed Connected Systems Grid (External Delivery Channels + Social Chat Channels) -->
-            <div class="grid grid-cols-1 xl:grid-cols-2 gap-3 pt-2.5 border-t border-slate-100">
-                <!-- Left Panel: External Food Delivery Integrations -->
+            <!-- Row 2: External Food Delivery Channels -->
+            <div class="pt-2.5 border-t border-slate-100">
                 <div class="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3 flex flex-col gap-2">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[11.5px] font-extrabold text-slate-700 flex items-center gap-1.5">
@@ -80,7 +79,7 @@
                         </span>
                         <span class="text-[10.5px] text-slate-400 font-semibold">คลิกค่ายเพื่อกรองหรือนำเข้า</span>
                     </div>
-                    <div class="grid grid-cols-3 gap-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <!-- GrabFood -->
                         <div class="rounded-xl bg-white border border-emerald-200/90 px-2.5 py-2 flex items-center justify-between gap-1.5 shadow-2xs">
                             <button type="button" onclick="setKitchenChannelTab('grabfood')" class="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group">
@@ -119,39 +118,6 @@
                             <button type="button" onclick="openExternalDeliveryModal('lineman')" title="รับบิล LINE MAN เข้าครัว"
                                 class="px-1.5 py-1 rounded-lg bg-lime-50 hover:bg-[#06C755] text-[#059441] hover:text-white text-[10px] font-bold transition-colors cursor-pointer shrink-0">+ บิล</button>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Right Panel: Omnichannel Social Chat Channels -->
-                <div class="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3 flex flex-col gap-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11.5px] font-extrabold text-slate-700 flex items-center gap-1.5">
-                            <span>💬</span>
-                            <span>ช่องทางรวมแชทโซเชียล + AI Auto-Reply (คลิกเปิดห้องแชท)</span>
-                        </span>
-                        <span class="text-[10.5px] text-slate-400 font-semibold">แยกตามแพลตฟอร์ม</span>
-                    </div>
-                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                        @php
-                            $chatChipDefs = [
-                                ['key' => 'web', 'label' => '🌐 เว็บร้าน', 'cls' => 'bg-white border-rose-200 text-rose-700 hover:bg-rose-50', 'ready' => true],
-                                ['key' => 'line', 'label' => '💬 LINE OA', 'cls' => 'bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-50', 'ready' => !empty($integrationStatus['line_configured'])],
-                                ['key' => 'facebook', 'label' => '📘 Facebook', 'cls' => 'bg-white border-blue-200 text-blue-700 hover:bg-blue-50', 'ready' => !empty($integrationStatus['fb_configured'])],
-                                ['key' => 'instagram', 'label' => '📸 ไอจี (IG)', 'cls' => 'bg-white border-fuchsia-200 text-fuchsia-700 hover:bg-fuchsia-50', 'ready' => !empty($integrationStatus['ig_configured'])],
-                                ['key' => 'tiktok', 'label' => '🎵 TikTok', 'cls' => 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100', 'ready' => !empty($integrationStatus['tiktok_configured'])],
-                            ];
-                        @endphp
-                        @foreach($chatChipDefs as $chip)
-                            @php $cUnread = (int) ($channelUnreadCounts[$chip['key']] ?? 0); @endphp
-                            <a href="{{ route('kitchen.omnichannel_chat', ['channel' => $chip['key']]) }}" target="_blank"
-                                class="shrink-0 px-2.5 py-2 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 shadow-2xs transition-colors whitespace-nowrap {{ $chip['cls'] }}">
-                                <span>{{ $chip['label'] }}</span>
-                                <span class="w-1.5 h-1.5 rounded-full {{ $chip['ready'] ? 'bg-emerald-500' : 'bg-amber-400' }}" title="{{ $chip['ready'] ? 'เชื่อมต่อพร้อมใช้งาน' : 'พร้อมทดสอบ/รอใส่ Token' }}"></span>
-                                @if($cUnread > 0)
-                                    <span class="px-1.5 py-0.2 rounded-full bg-[#E50914] text-white text-[10px] font-black">{{ $cUnread }}</span>
-                                @endif
-                            </a>
-                        @endforeach
                     </div>
                 </div>
             </div>
