@@ -19,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -1100,6 +1101,7 @@ class ReceiptController extends Controller
         $validCategorySlugs = $categories->pluck('slug')->all();
         foreach ($rawMaterials as $mat) {
             $mat->resolved_category_slug = self::resolveEffectiveCategorySlug($mat, $validCategorySlugs);
+            $mat->resolved_material_group = self::resolveMaterialGroup($mat, $mat->resolved_category_slug);
         }
 
         if ($request->wantsJson() || $request->boolean('json')) {
@@ -1118,6 +1120,7 @@ class ReceiptController extends Controller
                         'id' => $mat->id,
                         'name' => $mat->name,
                         'category_slug' => $mat->resolved_category_slug,
+                        'material_group' => $mat->resolved_material_group,
                         'image_url' => self::sanitizeImageUrl($mat->image_url),
                         'purchase_unit' => $mat->purchase_unit,
                         'latest_cost_price' => (float) $mat->latest_cost_price,
@@ -1193,6 +1196,7 @@ class ReceiptController extends Controller
             'sellable_sticks' => 'nullable|numeric|min:0',
             'default_vendor' => 'nullable|string|max:255',
             'category_slug' => 'nullable|string|max:100',
+            'material_group' => 'nullable|string|in:ingredients,homemade,meatballs,containers',
             'image_url' => 'nullable|string|max:500',
             'image_file' => 'nullable',
             'record_history' => 'nullable|boolean',
@@ -1246,7 +1250,7 @@ class ReceiptController extends Controller
             ? max(0, (int) round((float) $request->input('sellable_sticks')))
             : (int) round($yieldSticks);
 
-        $rawMaterial = RawMaterial::create([
+        $createPayload = [
             'name' => $validated['name'],
             'image_url' => $imageUrl,
             'category_slug' => $resolvedCategorySlug,
@@ -1257,7 +1261,11 @@ class ReceiptController extends Controller
             'cost_per_stick' => $costPerStick,
             'current_stock_sticks' => $initialStockSticks,
             'scan_names' => $scanNames,
-        ]);
+        ];
+        if (Schema::hasColumn('raw_materials', 'material_group')) {
+            $createPayload['material_group'] = !empty($validated['material_group']) ? $validated['material_group'] : null;
+        }
+        $rawMaterial = RawMaterial::create($createPayload);
 
         // TWO-WAY SYNCHRONIZATION WITH POS CASHIER: Create or link menu product with stock
         $categoryId = null;
@@ -1353,6 +1361,8 @@ class ReceiptController extends Controller
                     'selling_price' => $sellingPrice,
                     'vendor_name' => $rawMaterial->default_vendor,
                     'category_slug' => $rawMaterial->category_slug,
+                    'material_group' => $rawMaterial->material_group ?? null,
+                    'resolved_material_group' => self::resolveMaterialGroup($rawMaterial, $rawMaterial->category_slug),
                     'image_url' => $rawMaterial->image_url,
                     'price_change_amount' => 0.0,
                     'price_change_percent' => 0.0,
@@ -1382,6 +1392,7 @@ class ReceiptController extends Controller
             'sellable_sticks' => 'nullable|numeric|min:0',
             'default_vendor' => 'nullable|string|max:255',
             'category_slug' => 'nullable|string|max:100',
+            'material_group' => 'nullable|string|in:ingredients,homemade,meatballs,containers',
             'image_url' => 'nullable|string|max:500',
             'image_file' => 'nullable',
             'record_history' => 'nullable|boolean',
@@ -1466,6 +1477,9 @@ class ReceiptController extends Controller
         ];
         if ($request->filled('sellable_sticks')) {
             $materialUpdateData['current_stock_sticks'] = max(0, (int) round((float) $request->input('sellable_sticks')));
+        }
+        if (Schema::hasColumn('raw_materials', 'material_group') && $request->has('material_group')) {
+            $materialUpdateData['material_group'] = !empty($validated['material_group']) ? $validated['material_group'] : null;
         }
         $rawMaterial->update($materialUpdateData);
 
@@ -1579,6 +1593,8 @@ class ReceiptController extends Controller
                     'cost_per_stick' => (float) $rawMaterial->cost_per_stick,
                     'vendor_name' => $latestHist ? $latestHist->vendor_name : ($rawMaterial->default_vendor ?: 'ไม่ระบุ'),
                     'category_slug' => $rawMaterial->category_slug,
+                    'material_group' => $rawMaterial->material_group ?? null,
+                    'resolved_material_group' => self::resolveMaterialGroup($rawMaterial, $rawMaterial->category_slug),
                     'image_url' => $rawMaterial->image_url,
                     'price_change_amount' => $latestHist ? (float) $latestHist->price_change_amount : 0.0,
                     'price_change_percent' => $latestHist ? (float) $latestHist->price_change_percent : 0.0,
@@ -2469,5 +2485,61 @@ class ReceiptController extends Controller
         }
 
         return $guessed;
+    }
+
+    /**
+     * Resolve top-level material group ('ingredients', 'homemade', 'meatballs', 'containers').
+     */
+    public static function resolveMaterialGroup(RawMaterial $mat, ?string $resolvedCategorySlug = null): string
+    {
+        $validGroups = ['ingredients', 'homemade', 'meatballs', 'containers'];
+        $explicit = trim((string) ($mat->material_group ?? ''));
+        if ($explicit !== '' && in_array($explicit, $validGroups, true)) {
+            return $explicit;
+        }
+
+        $name = mb_strtolower((string) ($mat->name ?? ''));
+        $vendor = mb_strtolower((string) ($mat->default_vendor ?? ''));
+        $catSlug = trim((string) ($resolvedCategorySlug ?: ($mat->category_slug ?? '')));
+
+        $containerKeywords = [
+            'ถุงหิ้ว', 'ถุงร้อน', 'ถุงเย็น', 'ถุงซิป', 'ถุงแกง', 'ถุงพลาสติก', 'ถุงกระดาษ', 'ถุงขยะ',
+            'กล่อง', 'แก้ว', 'ฝาแก้ว', 'หลอด', 'ช้อน', 'ส้อม', 'ตะเกียบ', 'ไม้เสียบ',
+            'ถาด', 'จาน', 'ชาม', 'กระดาษ', 'ทิชชู่', 'ฟอยล์', 'แรป', 'ถุงมือ',
+            'น้ำแข็ง', 'ถ่าน', 'แก๊ส', 'น้ำยาล้าง', 'สบู่', 'บรรจุภัณฑ์', 'พาชนะ', 'ภาชนะ',
+        ];
+        foreach ($containerKeywords as $kw) {
+            if (str_contains($name, $kw)) {
+                return 'containers';
+            }
+        }
+
+        $homemadeKeywords = [
+            'โฮมเมท', 'โฮมเมด', 'homemade', 'ทำเอง', 'หมักเอง', 'สูตรร้าน',
+            'พันเห็ด', 'ห่อสาหร่าย', 'ยัดไส้', 'ซอสหม่าล่า', 'พริกหม่าล่า', 'น้ำจิ้ม', 'น้ำซุป', 'น้ำมันพริก',
+        ];
+        foreach ($homemadeKeywords as $kw) {
+            if (str_contains($name, $kw) || str_contains($vendor, $kw)) {
+                return 'homemade';
+            }
+        }
+        if ($catSlug === 'homemade') {
+            return 'homemade';
+        }
+
+        $meatballKeywords = [
+            'ลูกชิ้น', 'ไส้กรอก', 'ค๊อกเทล', 'คอกเทล', 'คอทเทล', 'โบโลน่า',
+            'หมูยอ', 'ไก่ยอ', 'ปูอัด', 'กุนเชียง', 'เต้าหู้ปลา', 'ทูนิมิ', 'จัมโบ้', 'ดังโงะ', 'ฮอทดอก', 'แฟรงค์',
+        ];
+        if ($catSlug === 'meatball-sausage') {
+            return 'meatballs';
+        }
+        foreach ($meatballKeywords as $kw) {
+            if (str_contains($name, $kw)) {
+                return 'meatballs';
+            }
+        }
+
+        return 'ingredients';
     }
 }

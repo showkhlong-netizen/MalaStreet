@@ -354,9 +354,49 @@
     </section>
 
     <div id="pt-tab-tracker-pane" class="{{ $initialWorkspaceTab === 'tracker' ? '' : 'hidden' }}">
-    <!-- 2. STICKY HORIZONTAL CATEGORY PILLS + SECTION HEADER & CONTROLS BAR -->
+    <!-- 2. STICKY HORIZONTAL GROUP PILLS + CATEGORY PILLS + SECTION HEADER & CONTROLS BAR -->
     <div id="price-sticky-bar" class="w-full py-3">
-        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5">
+            @php
+                $materialGroupDefs = [
+                    ['key' => 'ingredients', 'label' => '1. วัตถุดิบ'],
+                    ['key' => 'homemade', 'label' => '2. วัตถุดิบโฮมเมท'],
+                    ['key' => 'meatballs', 'label' => '3. ลูกชิ้น'],
+                    ['key' => 'containers', 'label' => '4. พาชนะและทั่วไป'],
+                ];
+                $materialGroupCounts = [
+                    'ingredients' => 0,
+                    'homemade' => 0,
+                    'meatballs' => 0,
+                    'containers' => 0,
+                ];
+                foreach ($rawMaterials as $rmItem) {
+                    $gKey = $rmItem->resolved_material_group ?? \App\Http\Controllers\ReceiptController::resolveMaterialGroup($rmItem);
+                    if (isset($materialGroupCounts[$gKey])) {
+                        $materialGroupCounts[$gKey]++;
+                    }
+                }
+            @endphp
+
+            <!-- Row 0: Material Group Filter Bar (1.วัตถุดิบ | 2.วัตถุดิบโฮมเมท | 3.ลูกชิ้น | 4.พาชนะและทั่วไป) -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="material-group-pills-bar">
+                @foreach($materialGroupDefs as $grp)
+                    <button
+                        type="button"
+                        data-group="{{ $grp['key'] }}"
+                        onclick="filterMaterialsByGroup('{{ $grp['key'] }}')"
+                        title="กรองตามกลุ่ม: {{ $grp['label'] }} (คลิกอีกครั้งเพื่อแสดงทั้งหมด)"
+                        class="group-pill-btn shrink-0 whitespace-nowrap h-[40px] px-4 rounded-[13px] bg-white hover:bg-rose-50/70 text-[#1F2430] hover:text-[#E50914] border border-slate-200/90 shadow-2xs flex items-center gap-2 transition-all cursor-pointer"
+                    >
+                        <span class="text-[13px] font-bold tracking-tight whitespace-nowrap">{{ $grp['label'] }}</span>
+                        <span
+                            data-role="group-count"
+                            class="px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600 font-bold text-[11px] shrink-0 transition-colors"
+                        >{{ $materialGroupCounts[$grp['key']] ?? 0 }}</span>
+                    </button>
+                @endforeach
+            </div>
+
             <!-- Row A: Horizontal Category Pills -->
             <div class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-0.5" id="category-pills-bar">
                 <!-- Active Pill: ทั้งหมด -->
@@ -674,12 +714,15 @@
                     }
 
                     // Prepare JSON payload for Detail & Edit Modals
+                    $resolvedGroup = $mat->resolved_material_group ?? \App\Http\Controllers\ReceiptController::resolveMaterialGroup($mat, $meta['primary_cat']);
                     $modalPayload = [
                         'id' => $mat->id,
                         'name' => $mat->name,
                         'scan_names' => $normalizedScanNames,
                         'image_url' => $meta['image_url'],
                         'category_slug' => $meta['primary_cat'],
+                        'material_group' => $mat->material_group ?? '',
+                        'resolved_material_group' => $resolvedGroup,
                         'purchase_unit' => $mat->purchase_unit,
                         'latest_cost_price' => (float) $mat->latest_cost_price,
                         'cost_per_stick' => (float) $mat->cost_per_stick,
@@ -716,6 +759,7 @@
                     data-mat-id="{{ $mat->id }}"
                     data-name="{{ mb_strtolower($mat->name . ' ' . $vendorName . ' ' . implode(' ', $scanSearchTerms)) }}"
                     data-cats="{{ implode(',', $meta['cat_slugs']) }}"
+                    data-group="{{ $resolvedGroup }}"
                     data-price="{{ (float) $mat->latest_cost_price }}"
                     data-stick="{{ (float) $mat->cost_per_stick }}"
                     data-change="{{ abs($diffAmount) }}"
@@ -1327,6 +1371,22 @@
                         @endforeach
                     </select>
                 </div>
+            </div>
+
+            <!-- Material Group Selector Row -->
+            <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">กลุ่มรายการหลัก (แถบกรองด้านบน)</label>
+                <select
+                    id="edit-mat-group"
+                    name="material_group"
+                    class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-700 focus:outline-none focus:border-[#E50914]"
+                >
+                    <option value="">อัตโนมัติ (จัดกลุ่มตามชื่อและหมวดหมู่)</option>
+                    <option value="ingredients">1. วัตถุดิบ</option>
+                    <option value="homemade">2. วัตถุดิบโฮมเมท</option>
+                    <option value="meatballs">3. ลูกชิ้น</option>
+                    <option value="containers">4. พาชนะและทั่วไป</option>
+                </select>
             </div>
 
             <!-- Scan Aliases Section: ฝั่งซ้าย: ชื่อสำหรับสแกน • ฝั่งขวา: แสดงชื่อร้านที่สแกนตรงกัน -->
@@ -2799,6 +2859,55 @@
         } catch (e) {}
     }
 
+    let currentMatGroup = 'all';
+
+    function refreshMaterialGroupCounts() {
+        const counts = { ingredients: 0, homemade: 0, meatballs: 0, containers: 0 };
+        document.querySelectorAll('#materials-grid .mat-card').forEach(card => {
+            const g = card.getAttribute('data-group') || 'ingredients';
+            if (Object.prototype.hasOwnProperty.call(counts, g)) {
+                counts[g]++;
+            }
+        });
+        document.querySelectorAll('#material-group-pills-bar .group-pill-btn').forEach(btn => {
+            const key = btn.getAttribute('data-group');
+            const badge = btn.querySelector('[data-role="group-count"]');
+            if (badge && key && Object.prototype.hasOwnProperty.call(counts, key)) {
+                badge.textContent = String(counts[key]);
+            }
+        });
+    }
+
+    function filterMaterialsByGroup(groupKey) {
+        if (groupKey === currentMatGroup && groupKey !== 'all') {
+            currentMatGroup = 'all';
+        } else {
+            currentMatGroup = groupKey || 'all';
+        }
+
+        document.querySelectorAll('#material-group-pills-bar .group-pill-btn').forEach(btn => {
+            const isMatch = btn.getAttribute('data-group') === currentMatGroup;
+            const badge = btn.querySelector('[data-role="group-count"]');
+            if (isMatch) {
+                btn.classList.remove('bg-white', 'hover:bg-rose-50/70', 'text-[#1F2430]', 'hover:text-[#E50914]', 'border-slate-200/90');
+                btn.classList.add('bg-[#E50914]', 'text-white', 'border-[#E50914]', 'shadow-sm');
+                if (badge) {
+                    badge.classList.remove('bg-slate-100', 'text-slate-600');
+                    badge.classList.add('bg-white/20', 'text-white');
+                }
+            } else {
+                btn.classList.remove('bg-[#E50914]', 'text-white', 'border-[#E50914]', 'shadow-sm');
+                btn.classList.add('bg-white', 'hover:bg-rose-50/70', 'text-[#1F2430]', 'hover:text-[#E50914]', 'border-slate-200/90');
+                if (badge) {
+                    badge.classList.remove('bg-white/20', 'text-white');
+                    badge.classList.add('bg-slate-100', 'text-slate-600');
+                }
+            }
+        });
+
+        applyMaterialFilters();
+    }
+
     // 4. Category Filter Pills
     function filterMaterialsByCategory(catSlug) {
         currentMatCategory = catSlug || 'all';
@@ -3073,6 +3182,8 @@
         cards.forEach(card => {
             const name = card.getAttribute('data-name') || '';
             const cats = (card.getAttribute('data-cats') || '').split(',');
+            const group = card.getAttribute('data-group') || 'ingredients';
+            const matchGroup = currentMatGroup === 'all' || group === currentMatGroup;
             const matchCat = currentMatCategory === 'all' || cats.includes(currentMatCategory);
             const matchQuery = !query || name.includes(query);
             
@@ -3080,7 +3191,7 @@
             const isBoughtToday = card.getAttribute('data-bought') === '1';
             const matchAvailability = currentItemsFilter === 'all' || isBoughtToday;
 
-            if (matchCat && matchQuery && matchAvailability) {
+            if (matchGroup && matchCat && matchQuery && matchAvailability) {
                 card.style.display = 'flex';
                 card.classList.remove('hidden');
                 visibleCards.push(card);
@@ -3119,6 +3230,7 @@
         const sortSelect = document.getElementById('mat-sort-select');
         if (searchInput) searchInput.value = '';
         if (sortSelect) sortSelect.value = 'latest';
+        filterMaterialsByGroup('all');
         filterMaterialsByCategory('all');
     }
 
@@ -3555,6 +3667,11 @@
             }
         }
 
+        const groupSelect = document.getElementById('edit-mat-group');
+        if (groupSelect) {
+            groupSelect.value = (currentMatGroup && currentMatGroup !== 'all') ? currentMatGroup : '';
+        }
+
         const modal = document.getElementById('mat-edit-modal');
         if (modal) {
             modal.classList.remove('hidden');
@@ -3635,6 +3752,11 @@
             } else if (catSelect.options.length > 0) {
                 catSelect.selectedIndex = 0;
             }
+        }
+
+        const groupSelect = document.getElementById('edit-mat-group');
+        if (groupSelect) {
+            groupSelect.value = data.material_group || '';
         }
 
         // Populate Scan Names & Store/Vendors (ฝั่งซ้าย: ชื่อสำหรับสแกน, ฝั่งขวา: ร้านที่สแกนตรงกัน)
@@ -3937,6 +4059,8 @@
                     price_change_percent: item.price_change_percent,
                     today_stock_sticks: item.today_stock_sticks !== undefined ? item.today_stock_sticks : currentModal.today_stock_sticks,
                     selling_price: item.selling_price !== undefined ? item.selling_price : currentModal.selling_price,
+                    material_group: item.material_group !== undefined ? (item.material_group || '') : (currentModal.material_group || ''),
+                    resolved_material_group: item.resolved_material_group || currentModal.resolved_material_group || 'ingredients',
                 };
 
                 const scanNamesSearchStr = scanNamesList.map(sn => {
@@ -3946,6 +4070,8 @@
                     return String(sn || '').trim();
                 }).filter(Boolean).join(' ');
                 card.setAttribute('data-modal', JSON.stringify(updatedModal));
+                card.setAttribute('data-group', updatedModal.resolved_material_group);
+                refreshMaterialGroupCounts();
                 card.setAttribute('data-name', `${item.name} ${item.vendor_name} ${scanNamesSearchStr}`.toLowerCase());
                 card.setAttribute('data-price', String(item.latest_cost_price));
                 card.setAttribute('data-stick', String(item.cost_per_stick));

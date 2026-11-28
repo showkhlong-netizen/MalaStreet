@@ -228,6 +228,12 @@ class PriceTrackerCategorySyncTest extends TestCase
         $this->assertStringContainsString('id="pt-tab-btn-ledger"', $defaultHtml);
         $this->assertStringContainsString('id="pt-btn-create-material"', $defaultHtml);
         $this->assertLessThan(strpos($defaultHtml, 'id="pt-tab-btn-receipts"'), strpos($defaultHtml, 'id="pt-tab-btn-tracker"'));
+        $this->assertStringContainsString('id="material-group-pills-bar"', $defaultHtml);
+        $this->assertLessThan(strpos($defaultHtml, 'id="category-pills-bar"'), strpos($defaultHtml, 'id="material-group-pills-bar"'));
+        $this->assertStringContainsString('1. วัตถุดิบ', $defaultHtml);
+        $this->assertStringContainsString('2. วัตถุดิบโฮมเมท', $defaultHtml);
+        $this->assertStringContainsString('3. ลูกชิ้น', $defaultHtml);
+        $this->assertStringContainsString('4. พาชนะและทั่วไป', $defaultHtml);
         $this->assertStringContainsString('id="pt-tab-tracker-pane" class=""', $defaultHtml);
         $this->assertStringContainsString('id="pt-tab-ledger-pane" class="hidden', $defaultHtml);
         $this->assertStringContainsString('id="pt-tab-receipts-pane" class="hidden', $defaultHtml);
