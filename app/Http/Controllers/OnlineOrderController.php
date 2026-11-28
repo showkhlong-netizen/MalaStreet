@@ -565,10 +565,16 @@ class OnlineOrderController extends Controller
     }
 
     /**
-     * Generate Smart AI Chat Reply via Google Gemini with intelligent fallback.
+     * Generate Smart AI Chat Reply (Hybrid Free-Tier: instant DB reply for simple lookups + Gemini Flash with Cloud DB images & live stock).
      */
     protected function generateSmartChatReply(?string $userMessage, ?string $imageUrl, ?Order $order, string $sessionId, ?int $excludeMessageId = null): string
     {
+        // Hybrid quota-saver: answer simple single-intent status/hours/loyalty lookups directly from DB at zero API cost
+        $instantReply = $this->tryZeroQuotaDbReply($userMessage, $imageUrl, $order);
+        if (!empty($instantReply)) {
+            return $instantReply;
+        }
+
         $apiKey = env('GEMINI_API_KEY') ?: config('services.gemini.key') ?: Setting::get('gemini_api_key');
 
         if (!empty($apiKey) && (!empty($userMessage) || !empty($imageUrl))) {
@@ -586,20 +592,65 @@ class OnlineOrderController extends Controller
     }
 
     /**
-     * Call Google Gemini API to generate contextual chat response.
+     * Handle simple high-frequency queries directly from DB without consuming Free-Tier Gemini quota.
+     */
+    protected function tryZeroQuotaDbReply(?string $userMessage, ?string $imageUrl, ?Order $order): ?string
+    {
+        if (!empty($imageUrl) || empty($userMessage)) {
+            return null;
+        }
+
+        $userText = mb_strtolower(trim($userMessage), 'UTF-8');
+        if (mb_strlen($userText, 'UTF-8') > 80) {
+            return null;
+        }
+
+        if ($order && (str_contains($userText, 'ถึงไหน') || str_contains($userText, 'สถานะ') || str_contains($userText, 'เสร็จยัง'))) {
+            return $this->getRuleBasedReply($userMessage, null, $order);
+        }
+
+        if ((str_contains($userText, 'เปิดกี่โมง') || str_contains($userText, 'ปิดกี่โมง') || str_contains($userText, 'เวลาเปิด'))
+            && !str_contains($userText, 'เมนู') && !str_contains($userText, 'สั่ง')) {
+            return "📍 ร้านหม่าล่าสตรีท เปิดบริการทุกวัน 16:00 - 23:00 น. (อยู่หน้าตลาดสตรีทฟู้ด ใกล้สี่แยก มีที่จอดรถหน้าร้านครับ) 🍢🔥";
+        }
+
+        if (preg_match('/0[689]\d{8}/', str_replace(['-', ' '], '', $userText), $pm)
+            && (str_contains($userText, 'แต้ม') || str_contains($userText, 'สะสม') || str_contains($userText, 'กี่แต้ม'))) {
+            $reward = CustomerReward::where('phone', $pm[0])->first();
+            $pts = $reward ? (int) $reward->points : 0;
+            $need = max(0, 5 - $pts);
+            return "เบอร์ {$pm[0]} มีแต้มสะสมปัจจุบัน {$pts} แต้มครับ (สะสมครบ 5 แต้มแลกฟรี 1 ไม้ • " . ($need === 0 ? 'พร้อมแลกฟรีได้เลย!' : "ขาดอีก {$need} แต้ม") . ") 🎁";
+        }
+
+        return null;
+    }
+
+    /**
+     * Call Google Gemini API to generate contextual chat response (Free-Tier Flash pipeline + Cloud DB media support).
      */
     protected function callGeminiChat(?string $userMessage, ?string $imageUrl, ?Order $order, string $sessionId, string $apiKey, ?int $excludeMessageId = null): ?string
     {
-        // 1. Gather Shop Context & Menu samples
-        $menuSamples = Product::where('is_available', true)
-            ->take(15)
+        // 1. Gather Live Shop Inventory, Prices & Menu Context
+        $products = Product::orderBy('sort_order')
+            ->get(['name', 'price_per_stick', 'stock_sticks', 'is_available']);
+        $menuStockSummary = $products
+            ->filter(fn($p) => $p->is_available && (int) $p->stock_sticks > 0)
+            ->take(20)
+            ->map(fn($p) => "{$p->name} (฿" . number_format((float) $p->price_per_stick, 0) . "/ไม้, เหลือ {$p->stock_sticks})")
+            ->implode(', ');
+        $outOfStockList = $products
+            ->filter(fn($p) => !$p->is_available || (int) $p->stock_sticks <= 0)
             ->pluck('name')
+            ->take(8)
             ->implode(', ');
 
-        // 2. Gather Order Context
+        // 2. Gather Order Context + Loyalty Points Context
+        $rewardContext = '';
         if ($order) {
             $order->loadMissing('items');
-            $itemsSummary = $order->items ? $order->items->map(fn($it) => $it->product_name . ' x' . $it->quantity)->implode(', ') : '-';
+            $itemsSummary = $order->items
+                ? $order->items->map(fn($it) => $it->product_name . ' x' . ($it->quantity_sticks ?? $it->quantity ?? 1))->implode(', ')
+                : '-';
             $statusMap = [
                 'pending' => 'รอร้านค้ายืนยันคำสั่งซื้อ',
                 'confirmed' => 'ร้านรับออเดอร์แล้ว กำลังรอคิวขึ้นเตา',
@@ -610,33 +661,47 @@ class OnlineOrderController extends Controller
             ];
             $statusText = $statusMap[$order->status] ?? $order->status;
             $orderTotal = $order->total_amount ?? $order->subtotal ?? 0;
+            $payLabel = ($order->payment_status === 'paid') ? 'ชำระเงินแล้ว' : 'รอชำระเงิน';
             $orderContext = "ข้อมูลออเดอร์ของลูกค้าที่กำลังคุยอยู่:\n"
                 . "- รหัสออเดอร์: {$order->order_no}\n"
                 . "- หมายเลขคิว: คิวที่ {$order->queue_number}\n"
-                . "- สถานะปัจจุบัน: {$statusText}\n"
+                . "- สถานะปัจจุบัน: {$statusText} ({$payLabel})\n"
                 . "- ยอดรวม: ฿" . number_format((float) $orderTotal, 2) . "\n"
                 . "- รายการอาหาร: {$itemsSummary}";
+
+            if (!empty($order->customer_phone)) {
+                $reward = CustomerReward::where('phone', $order->customer_phone)->first();
+                if ($reward) {
+                    $rewardContext = "\n- แต้มสะสมลูกค้า ({$order->customer_phone}): {$reward->points} แต้ม (ครบ 5 แต้มแลกฟรี 1 ไม้)";
+                }
+            }
         } else {
             $orderContext = "ลูกค้ายังไม่มีออเดอร์ในระบบ กำลังเลือกดูเมนูหรือสอบถามข้อมูลทั่วไป";
+            if (!empty($userMessage) && preg_match('/0[689]\d{8}/', str_replace(['-', ' '], '', $userMessage), $pm)) {
+                $reward = CustomerReward::where('phone', $pm[0])->first();
+                $pts = $reward ? (int) $reward->points : 0;
+                $rewardContext = "\n- แต้มสะสมลูกค้า ({$pm[0]}): {$pts} แต้ม (ครบ 5 แต้มแลกฟรี 1 ไม้)";
+            }
         }
 
         // 3. Build System Instruction
         $systemInstruction = "คุณคือ \"น้องหม่าล่า\" แอดมิน AI อัจฉริยะประจำร้าน \"หม่าล่าสตรีท (Mala Street)\" 🍢🔥\n"
             . "ทำหน้าที่บริการลูกค้า พูดคุยสุภาพ อบอุ่น เป็นมิตร น่ารัก มีหางเสียง \"ครับ/ยินดีให้บริการครับ\" และใส่อีโมจิอาหาร เช่น 🍢🔥🌶️🍲✨ อย่างเหมาะสม\n\n"
-            . "[ข้อมูลร้านค้า]\n"
+            . "[ข้อมูลร้านค้า & สต็อกสดปัจจุบัน]\n"
             . "- ชื่อร้าน: ร้านหม่าล่าสตรีท (Mala Street)\n"
             . "- สโลแกน: เผ็ดชา ต้นตำรับ ไม้เดียว ปิ้งย่าง น้ำจิ้มสูตรพิเศษ\n"
             . "- เวลาเปิดบริการ: เปิดทุกวัน 16:00 - 23:00 น.\n"
             . "- พิกัด/ที่อยู่: หน้าตลาดสตรีทฟู้ด ใกล้สี่แยก มีที่จอดรถหน้าร้านสะดวกสบาย\n"
-            . "- รูปแบบอาหาร: หม่าล่าปิ้งย่างเตาถ่าน, ต้มซุปหม่าล่า, ของทานเล่น\n"
-            . "- ระดับความเผ็ด: เผ็ดน้อย, เผ็ดกลาง, เผ็ดมาก, เผ็ดชาสะใจ (ลูกค้าสามารถระบุระดับความเผ็ดหรือแยกพริกได้)\n"
-            . "- ตัวอย่างเมนูในร้าน: " . ($menuSamples ?: 'เนื้อโคขุน, หมูสามชั้นพันเห็ดเข็มทอง, ลูกชิ้นปลาหมึก, ไส้กรอกไก่, เต้าหู้ชีส, เครื่องดื่ม') . "\n\n"
-            . "[ข้อมูลลูกค้า]\n"
-            . "{$orderContext}\n\n"
+            . "- รูปแบบอาหาร: หม่าล่าปิ้งย่างเตาถ่าน, ต้มซุปหม่าล่า (ขั้นต่ำ 45 บาท ฟรีน้ำซุป หากไม่ถึง 45 บาท บวกค่าน้ำซุป 5 บาท), ของทานเล่น\n"
+            . "- ระดับความเผ็ด: เผ็ดน้อย, เผ็ดกลาง, เผ็ดมาก, เผ็ดชาสะใจ (แยกพริกได้)\n"
+            . "- เมนูพร้อมขาย & สต็อกสดตอนนี้: " . ($menuStockSummary ?: 'เนื้อโคขุน, หมูสามชั้นพันเห็ดเข็มทอง, ลูกชิ้น, ไส้กรอกไก่') . "\n"
+            . (!empty($outOfStockList) ? "- เมนูที่หมดชั่วคราว: {$outOfStockList}\n" : '')
+            . "\n[ข้อมูลลูกค้า]\n"
+            . "{$orderContext}{$rewardContext}\n\n"
             . "[กฎการตอบ]\n"
             . "1. ตอบให้ตรงประเด็น ชัดเจน สุภาพ กระชับ (1-3 ประโยคเป็นหลัก ไม่ตอบยาวเกินไป)\n"
-            . "2. หากลูกค้าถามเรื่องคิว หรือสถานะออเดอร์ ให้ใช้ข้อมูลออเดอร์ข้างต้นตอบลูกค้าอย่างแม่นยำ\n"
-            . "3. หากลูกค้าส่งรูปภาพ (เช่น สลิปโอนเงิน หรือรูปอาหาร) ให้ขอบคุณและแจ้งว่าได้รับภาพเรียบร้อยแล้ว\n"
+            . "2. หากลูกค้าถามเรื่องคิว สถานะออเดอร์ สต็อกสินค้าคงเหลือ หรือแต้มสะสม ให้ใช้ข้อมูลจริงข้างต้นตอบอย่างแม่นยำ\n"
+            . "3. หากลูกค้าส่งรูปภาพ (เช่น สลิปโอนเงิน หรือรูปอาหาร) ให้ตรวจสอบรายละเอียดหลักในภาพแล้วตอบรับอย่างสุภาพ\n"
             . "4. หากลูกค้าถามเรื่องที่เกินขอบเขต หรือต้องการคุยกับเจ้าของร้าน ให้แจ้งว่าทางร้านบันทึกเรื่องไว้ให้แล้ว แอดมินจะติดต่อกลับโดยตรงครับ";
 
         // 4. Retrieve recent chat history (last 4 messages, excluding the current message being answered)
@@ -674,15 +739,29 @@ class OnlineOrderController extends Controller
             $currentParts[] = ['text' => $userMessage];
         }
         if (!empty($imageUrl)) {
-            $parsedUrl = parse_url($imageUrl, PHP_URL_PATH);
-            $localPath = public_path(ltrim($parsedUrl, '/'));
-            if (file_exists($localPath) && filesize($localPath) < 4000000) {
-                $mimeType = mime_content_type($localPath) ?: 'image/jpeg';
-                $imgData = base64_encode(file_get_contents($localPath));
+            $parsedUrl = parse_url($imageUrl, PHP_URL_PATH) ?: $imageUrl;
+            $relPath = ltrim($parsedUrl, '/');
+            $localPath = public_path($relPath);
+            $inlineMime = null;
+            $inlineBase64 = null;
+
+            if (is_file($localPath) && filesize($localPath) < 4000000) {
+                $inlineMime = mime_content_type($localPath) ?: 'image/jpeg';
+                $inlineBase64 = base64_encode(file_get_contents($localPath));
+            } else {
+                $mediaKey = str_starts_with($relPath, 'media/') ? substr($relPath, 6) : $relPath;
+                $mediaRecord = UploadedMedia::findByKey($mediaKey);
+                if ($mediaRecord && !empty($mediaRecord->data_base64)) {
+                    $inlineMime = $mediaRecord->mime_type ?: 'image/jpeg';
+                    $inlineBase64 = $mediaRecord->data_base64;
+                }
+            }
+
+            if ($inlineBase64) {
                 $currentParts[] = [
                     'inline_data' => [
-                        'mime_type' => $mimeType,
-                        'data' => $imgData
+                        'mime_type' => $inlineMime,
+                        'data' => $inlineBase64,
                     ]
                 ];
             } else {
@@ -699,8 +778,8 @@ class OnlineOrderController extends Controller
             'parts' => $currentParts
         ];
 
-        // 5. Call Gemini API
-        $candidateModels = ['gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.0-flash'];
+        // 5. Call Gemini API (Free-Tier Flash lineup prioritized for speed & zero cost)
+        $candidateModels = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
 
         foreach ($candidateModels as $model) {
             try {
