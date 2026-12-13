@@ -6,66 +6,82 @@
     $shouldAutoOpenModal = request()->boolean('open_integrations') || !empty($oauthSuccessMsg) || !empty($oauthErrorMsg);
 @endphp
 
-<!-- MODAL: OMNICHANNEL OAUTH & WEBHOOK CONNECTION HUB (Pancake / Page365 Style) -->
+<!-- MODAL: OMNICHANNEL OAUTH & WEBHOOK CONNECTION HUB (Wide Monochrome Layout) -->
 <div id="integration-hub-modal"
-     class="fixed inset-0 z-50 {{ $shouldAutoOpenModal ? 'flex' : 'hidden' }} items-center justify-center bg-slate-900/65 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto"
+     class="fixed inset-0 z-50 {{ $shouldAutoOpenModal ? 'flex' : 'hidden' }} items-center justify-center bg-slate-900/65 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
      onclick="if(event.target === this) closeIntegrationHubModal()">
-    <div class="bg-white rounded-[24px] max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-        <!-- Header -->
-        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3">
-            <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <h3 class="text-base font-black tracking-tight">เชื่อมต่อแชทโซเชียลอัตโนมัติ (OAuth 1 คลิก)</h3>
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-bold">แบบ Pancake / Page365</span>
+    <div class="bg-white rounded-2xl max-w-5xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+
+        <!-- Header (Clean Monochrome High-Contrast Header) -->
+        <div class="px-5 sm:px-6 py-4 bg-white border-b border-slate-200 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                    </svg>
                 </div>
-                <p class="text-[11px] text-slate-300 mt-0.5">กดปุ่มล็อกอินเพื่อเชื่อมเพจ Facebook / Instagram / TikTok เข้าสู่หน้าเว็บ หรือจัดการ LINE OA & Webhook</p>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="text-base sm:text-[17px] font-bold text-slate-900 tracking-tight">ตั้งค่าเชื่อมต่อแชทโซเชียลอัตโนมัติ</h3>
+                        <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10.5px] font-medium whitespace-nowrap">OAuth 1 คลิก</span>
+                    </div>
+                    <p class="text-xs font-normal text-slate-500 mt-0.5 truncate">
+                        กดล็อกอินเพื่อเชื่อมเพจ Facebook, Instagram, TikTok เข้าสู่หน้าเว็บ หรือจัดการ Token & Webhook ของ LINE OA
+                    </p>
+                </div>
             </div>
-            <button type="button" onclick="closeIntegrationHubModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer shrink-0">✕</button>
+            <button type="button" onclick="closeIntegrationHubModal()" aria-label="ปิดหน้าต่าง"
+                    class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer shrink-0 transition">
+                <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
         </div>
 
-        <form onsubmit="saveIntegrationSettingsForm(event)" class="p-4 sm:p-5 space-y-4 max-h-[82vh] overflow-y-auto text-xs bg-slate-50/70">
+        <form onsubmit="saveIntegrationSettingsForm(event)" class="p-4 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto text-xs bg-slate-50/70">
 
             @if(!empty($oauthSuccessMsg))
-                <div class="px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold flex items-center justify-between gap-2">
-                    <span>✓ {{ $oauthSuccessMsg }}</span>
+                <div class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium flex items-center gap-2">
+                    <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    <span>{{ $oauthSuccessMsg }}</span>
                 </div>
             @endif
             @if(!empty($oauthErrorMsg))
-                <div class="px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 font-semibold flex items-center justify-between gap-2">
-                    <span>⚠ {{ $oauthErrorMsg }}</span>
+                <div class="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-medium flex items-center gap-2">
+                    <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                    <span>{{ $oauthErrorMsg }}</span>
                 </div>
             @endif
-            <div id="oauth-modal-feedback" class="hidden px-3.5 py-2.5 rounded-xl font-semibold"></div>
+            <div id="oauth-modal-feedback" class="hidden px-4 py-2.5 rounded-xl text-xs font-medium"></div>
 
-            <!-- 1. FACEBOOK PAGE + INSTAGRAM (META 1-CLICK OAUTH) -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-2xs">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="flex items-start gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-xl bg-[#1877F2] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <!-- 1. PRIMARY CARD: FACEBOOK PAGE & INSTAGRAM (WIDE HERO SECTION) -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4 shadow-2xs">
+                <!-- Title Bar + Action Buttons -->
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 pb-3.5 border-b border-slate-100">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
                             <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-1.56 19.88v-6.96H7.9v-2.9h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.1 0 2.24.2 2.24.2v2.46H15.2c-1.24 0-1.63.77-1.63 1.56v1.89h2.78l-.44 2.9h-2.34v6.96A10 10 0 0012 2z"/></svg>
                         </div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-2 flex-wrap">
-                                <h4 class="text-sm font-black text-slate-900">Facebook Page & Instagram</h4>
-                                <span id="meta-status-pill" class="px-2 py-0.5 rounded-full border text-[10px] {{ !empty($iStat['fb_configured']) ? 'bg-emerald-50 text-emerald-700 border-emerald-200 font-extrabold' : 'bg-slate-100 text-slate-500 border-slate-200 font-bold' }}">
-                                    {{ !empty($iStat['fb_configured']) ? '● เชื่อมต่อแล้ว' : 'ยังไม่เชื่อมต่อ' }}
+                                <h4 class="text-[15px] font-bold text-slate-900 whitespace-nowrap">Facebook Page & Instagram</h4>
+                                <span id="meta-status-pill" class="px-2.5 py-0.5 rounded-full border text-[10.5px] whitespace-nowrap {{ !empty($iStat['fb_configured']) ? 'bg-slate-900 text-white border-slate-900 font-semibold' : 'bg-slate-100 text-slate-500 border-slate-200 font-medium' }}">
+                                    {{ !empty($iStat['fb_configured']) ? 'เชื่อมต่อแล้ว' : 'ยังไม่เชื่อมต่อ' }}
                                 </span>
-                                @if(!empty($iStat['meta_webhook_subscribed']))
-                                    <span id="meta-webhook-pill" class="px-2 py-0.5 rounded-full bg-blue-50 text-[#0A66C2] border border-blue-200 text-[10px] font-bold">Webhook ซิงค์อัตโนมัติ</span>
-                                @else
-                                    <span id="meta-webhook-pill" class="hidden px-2 py-0.5 rounded-full bg-blue-50 text-[#0A66C2] border border-blue-200 text-[10px] font-bold">Webhook ซิงค์อัตโนมัติ</span>
-                                @endif
+                                <span id="meta-webhook-pill" class="{{ !empty($iStat['meta_webhook_subscribed']) ? '' : 'hidden' }} px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10.5px] font-medium whitespace-nowrap">
+                                    Webhook ซิงค์อัตโนมัติ
+                                </span>
                             </div>
-                            <p id="meta-connected-summary" class="text-[11px] text-slate-600 mt-0.5 truncate">
+                            <p id="meta-connected-summary" class="text-[11.5px] font-normal text-slate-500 mt-0.5 truncate">
                                 @if(!empty($iStat['fb_page_name']) || !empty($iStat['ig_username']))
                                     @if(!empty($iStat['fb_page_name']))
-                                        เพจ: <strong class="text-slate-900">{{ $iStat['fb_page_name'] }}</strong>
+                                        กำลังเชื่อม: <strong class="font-semibold text-slate-800">{{ $iStat['fb_page_name'] }}</strong>
                                     @endif
                                     @if(!empty($iStat['ig_username']))
-                                        <span class="ml-1.5 text-pink-700 font-bold">· IG: @{{ $iStat['ig_username'] }}</span>
+                                        <span class="ml-1.5 text-slate-700 font-medium">· IG @{{ $iStat['ig_username'] }}</span>
                                     @endif
                                 @else
-                                    กดล็อกอินครั้งเดียวเพื่อดึงเพจ Facebook, บัญชี Instagram และเปิดรับ Webhook อัตโนมัติ
+                                    กดล็อกอินครั้งเดียวเพื่อดึงเพจ Facebook, รูปโปรไฟล์เพจ และเปิดรับ Webhook อัตโนมัติ
                                 @endif
                             </p>
                         </div>
@@ -74,25 +90,27 @@
                     <div class="flex items-center gap-2 shrink-0 flex-wrap">
                         <a href="{{ route('pos.omnichannel.oauth.meta.redirect', ['return_to' => $oauthReturnTarget]) }}"
                            id="btn-oauth-connect-meta"
-                           onclick="this.style.opacity='0.8'; this.innerHTML='⏳ กำลังเชื่อมต่อไปยัง Meta...'"
-                           class="px-3.5 py-2 rounded-xl bg-[#1877F2] hover:bg-[#1565D8] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition active:scale-95 whitespace-nowrap">
-                            <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-1.56 19.88v-6.96H7.9v-2.9h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.1 0 2.24.2 2.24.2v2.46H15.2c-1.24 0-1.63.77-1.63 1.56v1.89h2.78l-.44 2.9h-2.34v6.96A10 10 0 0012 2z"/></svg>
+                           onclick="this.style.opacity='0.75'; this.querySelector('span').textContent='กำลังเชื่อมต่อไปยัง Meta...'"
+                           class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                            <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-1.56 19.88v-6.96H7.9v-2.9h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.1 0 2.24.2 2.24.2v2.46H15.2c-1.24 0-1.63.77-1.63 1.56v1.89h2.78l-.44 2.9h-2.34v6.96A10 10 0 0012 2z"/></svg>
                             <span>{{ !empty($iStat['fb_configured']) ? 'เชื่อมเพจใหม่ (OAuth)' : 'เชื่อมต่อด้วย Facebook / IG' }}</span>
                         </a>
                         <a href="{{ route('pos.omnichannel.oauth.meta.redirect', ['return_to' => $oauthReturnTarget, 'include_business' => 1]) }}"
                            id="btn-oauth-connect-meta-business"
-                           onclick="this.style.opacity='0.8'; this.innerHTML='⏳ กำลังดึงพอร์ตโฟลิโอ...'"
-                           class="px-3 py-2 rounded-xl bg-[#EBF5FF] hover:bg-[#DCEEFF] text-[#0A66C2] border border-[#BDDDFC] text-xs font-extrabold inline-flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap"
+                           onclick="this.style.opacity='0.75'; this.querySelector('span').textContent='กำลังดึงพอร์ตโฟลิโอ...'"
+                           class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                            title="ดึงเพจที่อยู่ในพอร์ตโฟลิโอธุรกิจ (Business Portfolio)">
-                            <span>🏢 ดึงเพจพอร์ตโฟลิโอธุรกิจ</span>
+                            <svg class="w-3.5 h-3.5 stroke-current shrink-0 text-slate-600" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-4m-4 4h.01M9 14h.01M9 17h.01M15 14h.01M15 17h.01"/></svg>
+                            <span>ดึงเพจพอร์ตโฟลิโอธุรกิจ</span>
                         </a>
                         @if(!empty($iStat['fb_configured']) || !empty($iStat['ig_configured']))
                             <button type="button" onclick="syncMetaConversationsInModal(this)"
-                                    class="px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold cursor-pointer whitespace-nowrap">
-                                🔄 ซิงค์แชทล่าสุด
+                                    class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition">
+                                <svg class="w-3.5 h-3.5 stroke-current shrink-0 text-slate-700" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                <span>ซิงค์แชทล่าสุด</span>
                             </button>
                             <button type="button" onclick="disconnectSocialOAuth('meta')"
-                                    class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer">
+                                    class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-xs font-medium cursor-pointer whitespace-nowrap transition">
                                 ยกเลิกเชื่อมต่อ
                             </button>
                         @endif
@@ -101,247 +119,283 @@
 
                 @if(!empty($iStat['meta_pages']) && count($iStat['meta_pages']) > 0)
                     @php $connectedPageIds = $iStat['fb_connected_page_ids'] ?? []; @endphp
-                    <div class="pt-2 border-t border-slate-100 space-y-2">
+                    <div class="space-y-3">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div class="text-[11px] font-bold text-slate-700">
-                                เลือกเพจ Facebook / Instagram ที่ต้องการเชื่อมต่อ (<span class="text-[#0A66C2]">คลิกเลือกได้หลายสาขาพร้อมกัน</span> · พบ {{ count($iStat['meta_pages']) }} เพจ)
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-bold text-slate-800">รายการเพจที่พบในบัญชี ({{ count($iStat['meta_pages']) }} เพจ)</span>
+                                <span class="text-[11px] font-normal text-slate-500">· คลิกเลือกเปิดใช้งานได้หลายสาขาพร้อมกัน</span>
                             </div>
                             @if(count($iStat['meta_pages']) > 5)
-                                <input type="text" id="meta-page-filter-input" oninput="filterMetaPagePills(this.value)"
-                                       placeholder="🔍 ค้นหาชื่อเพจ..."
-                                       class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] w-full sm:w-48 focus:outline-none focus:border-[#0A66C2]">
+                                <div class="relative w-full sm:w-64">
+                                    <svg class="w-3.5 h-3.5 text-slate-400 stroke-current absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
+                                    <input type="text" id="meta-page-filter-input" oninput="filterMetaPagePills(this.value)"
+                                           placeholder="ค้นหาชื่อเพจ..."
+                                           class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-normal text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-slate-900">
+                                </div>
                             @endif
                         </div>
-                        <div id="meta-pages-pill-list" class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto pr-1">
+
+                        <!-- Clean 3-Column Page Grid with Profile Pictures -->
+                        <div id="meta-pages-pill-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto pr-1">
                             @foreach($iStat['meta_pages'] as $mp)
-                                @php $isCurPage = in_array((string) ($mp['id'] ?? ''), $connectedPageIds, true) || (($iStat['fb_page_id'] ?? '') === ($mp['id'] ?? '') && empty($connectedPageIds)); @endphp
+                                @php
+                                    $isCurPage = in_array((string) ($mp['id'] ?? ''), $connectedPageIds, true) || (($iStat['fb_page_id'] ?? '') === ($mp['id'] ?? '') && empty($connectedPageIds));
+                                    $pageAvatar = trim((string) ($mp['avatar'] ?? ''));
+                                    $pageInitial = mb_substr(trim((string) ($mp['name'] ?? 'P')), 0, 1) ?: 'P';
+                                    $subMeta = !empty($mp['ig_username'])
+                                        ? '@' . $mp['ig_username']
+                                        : (!empty($mp['portfolio']) ? $mp['portfolio'] : 'Facebook Page');
+                                @endphp
                                 <button type="button"
                                         data-page-id="{{ $mp['id'] }}"
                                         data-selected="{{ $isCurPage ? '1' : '0' }}"
                                         data-page-name="{{ mb_strtolower($mp['name'] . ' ' . ($mp['ig_username'] ?? '') . ' ' . ($mp['portfolio'] ?? ''), 'UTF-8') }}"
                                         onclick="toggleMetaOAuthPage('{{ $mp['id'] }}', this)"
-                                        class="meta-page-pill px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition {{ $isCurPage ? 'bg-[#EBF5FF] border-[#0A66C2] text-[#0A66C2]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50' }}">
-                                    <span class="meta-pill-mark">{{ $isCurPage ? '✓' : '+' }}</span>
-                                    <span>{{ $mp['name'] }}</span>
-                                    @if(!empty($mp['ig_username']))
-                                        <span class="text-pink-600">(@{{ $mp['ig_username'] }})</span>
-                                    @endif
+                                        class="meta-page-pill flex items-center justify-between gap-2.5 p-2.5 rounded-xl border text-left cursor-pointer transition {{ $isCurPage ? 'bg-slate-900/5 border-slate-900 ring-1 ring-slate-900/10' : 'bg-white border-slate-200 hover:bg-slate-50 hover:border-slate-300' }}">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        @if($pageAvatar !== '')
+                                            <img src="{{ $pageAvatar }}" alt="{{ $mp['name'] }}"
+                                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                                 class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0 bg-slate-100">
+                                            <span style="display:none" class="w-9 h-9 rounded-full bg-slate-200 text-slate-700 font-bold text-xs items-center justify-center shrink-0">{{ $pageInitial }}</span>
+                                        @else
+                                            <span class="w-9 h-9 rounded-full bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">{{ $pageInitial }}</span>
+                                        @endif
+                                        <div class="min-w-0 leading-tight">
+                                            <div class="text-xs font-semibold text-slate-900 truncate">{{ $mp['name'] }}</div>
+                                            <div class="text-[10.5px] font-normal text-slate-500 truncate mt-0.5">{{ $subMeta }}</div>
+                                        </div>
+                                    </div>
+                                    <span class="meta-pill-mark w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition {{ $isCurPage ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-400 border border-slate-200' }}">
+                                        @if($isCurPage)
+                                            <svg class="w-3 h-3 stroke-current" fill="none" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                        @else
+                                            <svg class="w-3 h-3 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14"/></svg>
+                                        @endif
+                                    </span>
                                 </button>
                             @endforeach
                         </div>
                     </div>
                 @endif
 
-                <details class="pt-1 border-t border-slate-100" {{ empty($iStat['meta_app_configured']) ? 'open' : '' }}>
-                    <summary class="cursor-pointer text-[11px] font-bold text-slate-600 hover:text-slate-900 select-none py-1 flex items-center justify-between">
-                        <span>ตั้งค่า Meta App (App ID / Secret) & Webhook URL {{ !empty($iStat['meta_app_configured']) ? '✓ พร้อมใช้งาน OAuth' : '· กรอก 1 ครั้งก่อนกดปุ่มล็อกอิน' }}</span>
+                <details class="pt-2 border-t border-slate-100" {{ empty($iStat['meta_app_configured']) ? 'open' : '' }}>
+                    <summary class="cursor-pointer text-xs font-medium text-slate-600 hover:text-slate-900 select-none py-1 flex items-center justify-between">
+                        <span>ตั้งค่า Meta App (App ID / Secret) & Webhook URL</span>
+                        <span class="text-[11px] font-normal text-slate-400">{{ !empty($iStat['meta_app_configured']) ? 'ตั้งค่าแล้ว · พร้อมใช้งาน OAuth' : 'กรอก 1 ครั้งก่อนกดปุ่มล็อกอิน' }}</span>
                     </summary>
-                    <div class="mt-2 space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="mt-2.5 space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="text-[10.5px] font-bold text-slate-600 block mb-1">Valid OAuth Redirect URI (นำไปวางใน Meta App)</label>
+                                <label class="text-[11px] font-medium text-slate-600 block mb-1">Valid OAuth Redirect URI (นำไปวางใน Meta App)</label>
                                 <input type="text" readonly value="{{ $iStat['meta_redirect_uri'] }}" onclick="this.select()"
-                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[10.5px] text-slate-800">
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
                             </div>
                             <div>
-                                <label class="text-[10.5px] font-bold text-slate-600 block mb-1">Meta Webhook Callback URL</label>
+                                <label class="text-[11px] font-medium text-slate-600 block mb-1">Meta Webhook Callback URL</label>
                                 <input type="text" readonly value="{{ $iStat['meta_webhook_url'] }}" onclick="this.select()"
-                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[10.5px] text-slate-800">
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div>
-                                <label class="text-[10.5px] font-bold text-slate-700 block mb-1">Meta App ID</label>
+                                <label class="text-[11px] font-semibold text-slate-700 block mb-1">Meta App ID</label>
                                 <input type="text" id="cfg-meta-app-id" value="{{ $iStat['meta_app_id'] ?? '' }}" placeholder="เช่น 123456789012345"
-                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs">
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
                             </div>
                             <div>
-                                <label class="text-[10.5px] font-bold text-slate-700 block mb-1">Meta App Secret {{ !empty($iStat['meta_has_secret']) ? '(บันทึกไว้แล้ว)' : '' }}</label>
-                                <input type="password" id="cfg-meta-app-secret" placeholder="{{ !empty($iStat['meta_has_secret']) ? '•••••••• (กรอกใหม่เมื่อต้องการเปลี่ยน)' : 'วาง Meta App Secret' }}"
-                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs">
+                                <label class="text-[11px] font-semibold text-slate-700 block mb-1">Meta App Secret</label>
+                                <input type="password" id="cfg-meta-app-secret" placeholder="{{ !empty($iStat['meta_has_secret']) ? 'บันทึกไว้แล้ว (ใส่ใหม่เพื่อเปลี่ยน)' : 'วาง Meta App Secret' }}"
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
                             </div>
                             <div>
-                                <label class="text-[10.5px] font-bold text-slate-700 block mb-1">Meta Verify Token (สำหรับยืนยัน Webhook)</label>
+                                <label class="text-[11px] font-semibold text-slate-700 block mb-1">Meta Verify Token</label>
                                 <input type="text" id="cfg-meta-verify" value="{{ $iStat['meta_verify_token'] ?? '' }}"
-                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs">
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
                             </div>
                             <div>
-                                <label class="text-[10.5px] font-bold text-slate-700 block mb-1">Meta Login Config ID (ไม่บังคับ · ใช้รวม IG ใน OAuth)</label>
-                                <input type="text" id="cfg-meta-config-id" value="{{ $iStat['meta_config_id'] ?? '' }}" placeholder="นำมาจากเมนู การกำหนดค่า (ถ้าสร้างไว้)"
-                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs">
+                                <label class="text-[11px] font-semibold text-slate-700 block mb-1">Meta Login Config ID</label>
+                                <input type="text" id="cfg-meta-config-id" value="{{ $iStat['meta_config_id'] ?? '' }}" placeholder="ไม่บังคับ (รวม IG ใน OAuth)"
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                             <div>
-                                <label class="text-[10.5px] font-bold text-slate-600 block mb-1">Facebook Page Access Token (กรอกเองสำรอง)</label>
-                                <input type="password" id="cfg-fb-token" placeholder="ว่างไว้ได้ถ้ากดล็อกอิน OAuth ด้านบน"
-                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs">
+                                <label class="text-[11px] font-medium text-slate-600 block mb-1">Facebook Page Access Token (กรอกเองสำรอง)</label>
+                                <input type="password" id="cfg-fb-token" placeholder="ว่างไว้ได้ถ้าใช้ปุ่ม OAuth"
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
                             </div>
                             <div>
-                                <label class="text-[10.5px] font-bold text-slate-600 block mb-1">Instagram Business Token (กรอกเองสำรอง)</label>
+                                <label class="text-[11px] font-medium text-slate-600 block mb-1">Instagram Business Token (กรอกเองสำรอง)</label>
                                 <input type="password" id="cfg-ig-token" placeholder="ว่างไว้ได้ถ้าใช้ร่วมกับเพจ Facebook"
-                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs">
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
                             </div>
                         </div>
                     </div>
                 </details>
             </div>
 
-            <!-- 2. TIKTOK BUSINESS DM (TIKTOK OAUTH) -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-2xs">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="flex items-start gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-xl bg-[#111827] text-white flex items-center justify-center shrink-0 shadow-xs">
-                            <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 4v11.5a3.5 3.5 0 11-3.5-3.5c.35 0 .7.05 1 .15V4h2.5c.7 2.4 2.3 3.9 4.5 4.3V11c-1.8-.1-3.4-.8-4.5-2"/></svg>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <h4 class="text-sm font-black text-slate-900">TikTok Business DM</h4>
-                                @if(!empty($iStat['tiktok_configured']))
-                                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">● เชื่อมต่อแล้ว</span>
-                                @else
-                                    <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-bold">ยังไม่เชื่อมต่อ</span>
-                                @endif
+            <!-- 2. SECONDARY CHANNELS: 2-COLUMN BALANCED GRID -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+                <!-- 2A. TIKTOK BUSINESS DM -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col justify-between space-y-3 shadow-2xs">
+                    <div class="space-y-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 flex items-center justify-center shrink-0">
+                                    <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 4v11.5a3.5 3.5 0 11-3.5-3.5c.35 0 .7.05 1 .15V4h2.5c.7 2.4 2.3 3.9 4.5 4.3V11c-1.8-.1-3.4-.8-4.5-2"/></svg>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h4 class="text-sm font-bold text-slate-900 whitespace-nowrap">TikTok Business DM</h4>
+                                        <span class="px-2 py-0.5 rounded-full border text-[10px] whitespace-nowrap {{ !empty($iStat['tiktok_configured']) ? 'bg-slate-900 text-white border-slate-900 font-semibold' : 'bg-slate-100 text-slate-500 border-slate-200 font-medium' }}">
+                                            {{ !empty($iStat['tiktok_configured']) ? 'เชื่อมต่อแล้ว' : 'ยังไม่เชื่อมต่อ' }}
+                                        </span>
+                                    </div>
+                                    <p class="text-[11px] font-normal text-slate-500 mt-0.5 truncate">
+                                        @if(!empty($iStat['tiktok_display_name']))
+                                            บัญชี: <strong class="font-semibold text-slate-800">{{ $iStat['tiktok_display_name'] }}</strong>
+                                        @else
+                                            ล็อกอินผ่าน TikTok OAuth พร้อมต่ออายุ Token อัตโนมัติ
+                                        @endif
+                                    </p>
+                                </div>
                             </div>
-                            <p class="text-[11px] text-slate-500 mt-0.5 truncate">
-                                @if(!empty($iStat['tiktok_display_name']))
-                                    บัญชี: <strong class="text-slate-900">{{ $iStat['tiktok_display_name'] }}</strong> (Auto-Refresh Token เปิดอยู่)
-                                @else
-                                    กดล็อกอินด้วย TikTok OAuth (รองรับ Refresh Token อัตโนมัติ สำหรับแอปที่ผ่าน Business Messaging Audit)
-                                @endif
-                            </p>
+                        </div>
+
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <a href="{{ route('pos.omnichannel.oauth.tiktok.redirect', ['return_to' => $oauthReturnTarget]) }}"
+                               id="btn-oauth-connect-tiktok"
+                               class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap">
+                                <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 4v11.5a3.5 3.5 0 11-3.5-3.5c.35 0 .7.05 1 .15V4h2.5c.7 2.4 2.3 3.9 4.5 4.3V11c-1.8-.1-3.4-.8-4.5-2"/></svg>
+                                <span>เชื่อมต่อด้วย TikTok (OAuth)</span>
+                            </a>
+                            @if(!empty($iStat['tiktok_configured']))
+                                <button type="button" onclick="disconnectSocialOAuth('tiktok')"
+                                        class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-xs font-medium cursor-pointer whitespace-nowrap">
+                                    ยกเลิกเชื่อมต่อ
+                                </button>
+                            @endif
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2 shrink-0 flex-wrap">
-                        <a href="{{ route('pos.omnichannel.oauth.tiktok.redirect', ['return_to' => $oauthReturnTarget]) }}"
-                           id="btn-oauth-connect-tiktok"
-                           class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition active:scale-95 whitespace-nowrap">
-                            <span>เชื่อมต่อด้วย TikTok (OAuth)</span>
-                        </a>
-                        @if(!empty($iStat['tiktok_configured']))
-                            <button type="button" onclick="disconnectSocialOAuth('tiktok')"
-                                    class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer">
-                                ยกเลิกเชื่อมต่อ
-                            </button>
-                        @endif
-                    </div>
-                </div>
-
-                <details class="pt-1 border-t border-slate-100">
-                    <summary class="cursor-pointer text-[11px] font-bold text-slate-600 hover:text-slate-900 select-none py-1">
-                        ตั้งค่า TikTok App (Client Key / Secret) & Webhook URL {{ !empty($iStat['tiktok_app_configured']) ? '✓ พร้อมใช้งาน OAuth' : '' }}
-                    </summary>
-                    <div class="mt-2 space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <details class="pt-2 border-t border-slate-100">
+                        <summary class="cursor-pointer text-[11.5px] font-medium text-slate-600 hover:text-slate-900 select-none py-1">
+                            ตั้งค่า TikTok App (Client Key / Secret) & Webhook URL
+                        </summary>
+                        <div class="mt-2 space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
                             <div>
-                                <label class="text-[10.5px] font-bold text-slate-600 block mb-1">TikTok OAuth Redirect URI</label>
+                                <label class="text-[10.5px] font-medium text-slate-600 block mb-1">TikTok OAuth Redirect URI</label>
                                 <input type="text" readonly value="{{ $iStat['tiktok_redirect_uri'] }}" onclick="this.select()"
                                     class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[10.5px] text-slate-800">
                             </div>
                             <div>
-                                <label class="text-[10.5px] font-bold text-slate-600 block mb-1">TikTok Business DM Webhook URL</label>
+                                <label class="text-[10.5px] font-medium text-slate-600 block mb-1">TikTok Business DM Webhook URL</label>
                                 <input type="text" readonly value="{{ $iStat['tiktok_webhook_url'] }}" onclick="this.select()"
                                     class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[10.5px] text-slate-800">
                             </div>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                            <div>
-                                <label class="text-[10.5px] font-bold text-slate-700 block mb-1">TikTok Client Key</label>
-                                <input type="text" id="cfg-tiktok-client-key" value="{{ $iStat['tiktok_client_key'] ?? '' }}" placeholder="วาง Client Key"
-                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div>
+                                    <label class="text-[10.5px] font-semibold text-slate-700 block mb-1">TikTok Client Key</label>
+                                    <input type="text" id="cfg-tiktok-client-key" value="{{ $iStat['tiktok_client_key'] ?? '' }}" placeholder="วาง Client Key"
+                                        class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
+                                </div>
+                                <div>
+                                    <label class="text-[10.5px] font-semibold text-slate-700 block mb-1">TikTok Client Secret</label>
+                                    <input type="password" id="cfg-tiktok-client-secret" placeholder="วาง Client Secret"
+                                        class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
+                                </div>
                             </div>
                             <div>
-                                <label class="text-[10.5px] font-bold text-slate-700 block mb-1">TikTok Client Secret {{ !empty($iStat['tiktok_has_secret']) ? '(บันทึกไว้แล้ว)' : '' }}</label>
-                                <input type="password" id="cfg-tiktok-client-secret" placeholder="วาง Client Secret"
-                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs">
-                            </div>
-                            <div>
-                                <label class="text-[10.5px] font-bold text-slate-600 block mb-1">TikTok Token (กรอกเองสำรอง)</label>
+                                <label class="text-[10.5px] font-medium text-slate-600 block mb-1">TikTok Token (กรอกเองสำรอง)</label>
                                 <input type="password" id="cfg-tiktok-token" placeholder="ว่างไว้ได้ถ้าใช้ OAuth"
-                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs">
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
                             </div>
                         </div>
-                    </div>
-                </details>
-            </div>
+                    </details>
+                </div>
 
-            <!-- 3. LINE OA (WEBHOOK + AUTO TOKEN FROM CHANNEL ID/SECRET OR PASTE) -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-2xs">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="flex items-start gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-xl bg-[#06C755] text-white flex items-center justify-center shrink-0 shadow-xs">
-                            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 3.5C6.753 3.5 2.5 6.94 2.5 11.18c0 3.795 3.368 6.972 7.915 7.575.308.066.728.203.835.466.096.238.063.611.03.852l-.135.81c-.04.238-.19.932.816.508 1.006-.424 5.429-3.196 7.407-5.473C20.732 14.426 21.5 12.893 21.5 11.18 21.5 6.94 17.247 3.5 12 3.5z"/></svg>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <h4 class="text-sm font-black text-slate-900">LINE Official Account (LINE OA)</h4>
-                                @if(!empty($iStat['line_configured']))
-                                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">● เชื่อมต่อแล้ว</span>
-                                @else
-                                    <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-bold">ยังไม่เชื่อมต่อ</span>
-                                @endif
+                <!-- 2B. LINE OFFICIAL ACCOUNT (LINE OA) -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3 shadow-2xs">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.5c0 4.142-4.03 7.5-9 7.5a10.4 10.4 0 01-3.385-.556L4 20l1.19-3.168C4.434 15.656 4 14.132 4 12.5 4 8.358 8.03 5 13 5s8 3.358 8 6.5z"/></svg>
                             </div>
-                            <p class="text-[11px] text-slate-500 mt-0.5">
-                                LINE ไม่รองรับปุ่มล็อกอินสร้างบอทอัตโนมัติ · วาง Webhook URL ใน LINE Developers 1 ครั้ง แล้ววาง Token หรือใส่ Channel ID + Secret เพื่อออก Token
-                            </p>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h4 class="text-sm font-bold text-slate-900 whitespace-nowrap">LINE Official Account (LINE OA)</h4>
+                                    <span class="px-2 py-0.5 rounded-full border text-[10px] whitespace-nowrap {{ !empty($iStat['line_configured']) ? 'bg-slate-900 text-white border-slate-900 font-semibold' : 'bg-slate-100 text-slate-500 border-slate-200 font-medium' }}">
+                                        {{ !empty($iStat['line_configured']) ? 'เชื่อมต่อแล้ว' : 'ยังไม่เชื่อมต่อ' }}
+                                    </span>
+                                </div>
+                                <p class="text-[11px] font-normal text-slate-500 mt-0.5 truncate">
+                                    วาง Webhook URL ใน LINE Developers แล้วกรอก Channel ID + Secret เพื่อออก Token
+                                </p>
+                            </div>
                         </div>
+                        @if(!empty($iStat['line_configured']))
+                            <button type="button" onclick="disconnectSocialOAuth('line')"
+                                    class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-[11px] font-medium cursor-pointer shrink-0">
+                                ยกเลิก
+                            </button>
+                        @endif
                     </div>
 
-                    @if(!empty($iStat['line_configured']))
-                        <button type="button" onclick="disconnectSocialOAuth('line')"
-                                class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer shrink-0">
-                            ยกเลิกเชื่อมต่อ
-                        </button>
-                    @endif
-                </div>
-
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-2.5">
-                    <div>
-                        <label class="text-[10.5px] font-bold text-slate-600 block mb-1">1) คัดลอก LINE OA Webhook URL ไปวางใน LINE Developers → Messaging API</label>
-                        <input type="text" readonly value="{{ $iStat['line_webhook_url'] }}" onclick="this.select()"
-                            class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-2.5">
                         <div>
-                            <label class="text-[10.5px] font-bold text-slate-700 block mb-1">LINE Channel ID</label>
-                            <input type="text" id="cfg-line-channel-id" value="{{ $iStat['line_channel_id'] ?? '' }}" placeholder="เช่น 2001234567"
-                                class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs">
+                            <label class="text-[10.5px] font-medium text-slate-600 block mb-1">1) LINE OA Webhook URL (นำไปวางใน LINE Developers)</label>
+                            <input type="text" readonly value="{{ $iStat['line_webhook_url'] }}" onclick="this.select()"
+                                class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
                         </div>
-                        <div>
-                            <label class="text-[10.5px] font-bold text-slate-700 block mb-1">LINE Channel Secret {{ !empty($iStat['line_has_secret']) ? '(บันทึกไว้แล้ว)' : '' }}</label>
-                            <input type="password" id="cfg-line-secret" placeholder="วาง Channel Secret"
-                                class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[10.5px] font-semibold text-slate-700 block mb-1">LINE Channel ID</label>
+                                <input type="text" id="cfg-line-channel-id" value="{{ $iStat['line_channel_id'] ?? '' }}" placeholder="เช่น 2001234567"
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
+                            </div>
+                            <div>
+                                <label class="text-[10.5px] font-semibold text-slate-700 block mb-1">LINE Channel Secret</label>
+                                <input type="password" id="cfg-line-secret" placeholder="{{ !empty($iStat['line_has_secret']) ? 'บันทึกไว้แล้ว' : 'วาง Channel Secret' }}"
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
+                            </div>
                         </div>
-                        <button type="button" onclick="issueLineTokenFromModal(this)"
-                                class="px-3 py-1.5 rounded-lg bg-[#06C755] hover:bg-[#05AD49] text-white text-xs font-extrabold cursor-pointer transition whitespace-nowrap">
-                            ⚡ ออก LINE Token อัตโนมัติ
-                        </button>
-                    </div>
-                    <div>
-                        <label class="text-[10.5px] font-bold text-slate-600 block mb-1">หรือวาง LINE Channel Access Token (Long-lived) โดยตรง</label>
-                        <input type="password" id="cfg-line-token" placeholder="{{ !empty($iStat['line_configured']) ? '•••••••• (บันทึกไว้แล้ว — วางใหม่เมื่อต้องการเปลี่ยน)' : 'วาง Channel Access Token' }}"
-                            class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs">
+                        <div class="flex flex-col sm:flex-row sm:items-end gap-2">
+                            <div class="flex-1 min-w-0">
+                                <label class="text-[10.5px] font-medium text-slate-600 block mb-1">หรือวาง LINE Channel Access Token โดยตรง</label>
+                                <input type="password" id="cfg-line-token" placeholder="{{ !empty($iStat['line_configured']) ? 'บันทึกไว้แล้ว (วางใหม่เพื่อเปลี่ยน)' : 'วาง Channel Access Token' }}"
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
+                            </div>
+                            <button type="button" onclick="issueLineTokenFromModal(this)"
+                                    class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0">
+                                <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                                <span>ออก LINE Token อัตโนมัติ</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- 4. COLLAPSIBLE: DELIVERY ANDROID WEBHOOK -->
-            <details class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-2xs">
-                <summary class="cursor-pointer text-xs font-extrabold text-slate-700 select-none">
-                    🛵 Delivery Android Webhook (MacroDroid · GrabFood / ShopeeFood / LINE MAN)
+            <!-- 3. COLLAPSIBLE: DELIVERY ANDROID WEBHOOK -->
+            <details class="bg-white rounded-2xl border border-slate-200 px-4 sm:px-5 py-3 shadow-2xs">
+                <summary class="cursor-pointer text-xs font-semibold text-slate-700 select-none flex items-center gap-2">
+                    <svg class="w-4 h-4 stroke-current text-slate-500 shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l1 12H5L6 7z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 7V6a3 3 0 016 0v1"/></svg>
+                    <span>Delivery Android Webhook (MacroDroid · GrabFood / ShopeeFood / LINE MAN)</span>
                 </summary>
-                <div class="mt-2.5 pt-2.5 border-t border-slate-100">
-                    <label class="text-[10.5px] font-bold text-slate-600 block mb-1">Delivery Android Webhook URL (Secret: <span class="text-[#E50914]">{{ $iStat['webhook_secret'] ?? '-' }}</span>)</label>
+                <div class="mt-3 pt-3 border-t border-slate-100">
+                    <label class="text-[11px] font-medium text-slate-600 block mb-1">Delivery Android Webhook URL (Secret: <span class="font-semibold text-slate-900">{{ $iStat['webhook_secret'] ?? '-' }}</span>)</label>
                     <input type="text" readonly value="{{ $iStat['delivery_webhook_url'] }}" onclick="this.select()"
-                        class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-[11px] text-slate-800">
+                        class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-[11px] text-slate-800">
                 </div>
             </details>
 
+            <!-- Footer -->
             <div class="flex items-center justify-end gap-2.5 pt-2">
-                <button type="button" onclick="closeIntegrationHubModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold cursor-pointer">ปิด</button>
-                <button type="submit" id="btn-save-integration-cfg" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer">
-                    💾 บันทึกการตั้งค่า
+                <button type="button" onclick="closeIntegrationHubModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer transition">ปิด</button>
+                <button type="submit" id="btn-save-integration-cfg" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition">
+                    <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    <span>บันทึกการตั้งค่า</span>
                 </button>
             </div>
         </form>
@@ -349,6 +403,9 @@
 </div>
 
 <script>
+    const META_CHECK_SVG = '<svg class="w-3 h-3 stroke-current" fill="none" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+    const META_PLUS_SVG = '<svg class="w-3 h-3 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14"/></svg>';
+
     function openIntegrationHubModal() {
         const modal = document.getElementById('integration-hub-modal');
         if (modal) {
@@ -369,9 +426,9 @@
         const box = document.getElementById('oauth-modal-feedback');
         if (!box) return;
         box.className = isError
-            ? 'px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 font-semibold'
-            : 'px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold';
-        box.textContent = (isError ? '⚠ ' : '✓ ') + msg;
+            ? 'px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-medium'
+            : 'px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium';
+        box.textContent = msg;
         box.classList.remove('hidden');
     }
 
@@ -422,7 +479,9 @@
     async function issueLineTokenFromModal(btn) {
         const channelId = document.getElementById('cfg-line-channel-id')?.value?.trim() || '';
         const channelSecret = document.getElementById('cfg-line-secret')?.value?.trim() || '';
-        if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังขอ Token...'; }
+        const spanEl = btn ? btn.querySelector('span') : null;
+        if (btn) btn.disabled = true;
+        if (spanEl) spanEl.textContent = 'กำลังขอ Token...';
         try {
             const res = await fetch("{{ route('pos.omnichannel.integrations.line_token') }}", {
                 method: 'POST',
@@ -443,7 +502,8 @@
         } catch (err) {
             showOAuthFeedback('เกิดข้อผิดพลาดในการเชื่อมต่อ LINE API', true);
         } finally {
-            if (btn) { btn.disabled = false; btn.textContent = '⚡ ออก LINE Token อัตโนมัติ'; }
+            if (btn) btn.disabled = false;
+            if (spanEl) spanEl.textContent = 'ออก LINE Token อัตโนมัติ';
         }
     }
 
@@ -452,7 +512,7 @@
         document.querySelectorAll('.meta-page-pill').forEach((btn) => {
             const hay = btn.dataset.pageName || '';
             const show = needle === '' || hay.includes(needle);
-            btn.style.display = show ? 'inline-flex' : 'none';
+            btn.style.display = show ? 'flex' : 'none';
         });
     }
 
@@ -461,9 +521,13 @@
     function applyMetaPillVisual(btn, selected) {
         btn.dataset.selected = selected ? '1' : '0';
         const mark = btn.querySelector('.meta-pill-mark');
-        if (mark) mark.textContent = selected ? '✓' : '+';
-        btn.className = 'meta-page-pill px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition ' +
-            (selected ? 'bg-[#EBF5FF] border-[#0A66C2] text-[#0A66C2]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50');
+        if (mark) {
+            mark.innerHTML = selected ? META_CHECK_SVG : META_PLUS_SVG;
+            mark.className = 'meta-pill-mark w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition ' +
+                (selected ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-400 border border-slate-200');
+        }
+        btn.className = 'meta-page-pill flex items-center justify-between gap-2.5 p-2.5 rounded-xl border text-left cursor-pointer transition ' +
+            (selected ? 'bg-slate-900/5 border-slate-900 ring-1 ring-slate-900/10' : 'bg-white border-slate-200 hover:bg-slate-50 hover:border-slate-300');
     }
 
     function updateMetaConnectedHeaderUI(status) {
@@ -473,9 +537,9 @@
         const fbOn = !!(status && status.fb_configured);
 
         if (pill) {
-            pill.textContent = fbOn ? '● เชื่อมต่อแล้ว' : 'ยังไม่เชื่อมต่อ';
-            pill.className = 'px-2 py-0.5 rounded-full border text-[10px] ' +
-                (fbOn ? 'bg-emerald-50 text-emerald-700 border-emerald-200 font-extrabold' : 'bg-slate-100 text-slate-500 border-slate-200 font-bold');
+            pill.textContent = fbOn ? 'เชื่อมต่อแล้ว' : 'ยังไม่เชื่อมต่อ';
+            pill.className = 'px-2.5 py-0.5 rounded-full border text-[10.5px] whitespace-nowrap ' +
+                (fbOn ? 'bg-slate-900 text-white border-slate-900 font-semibold' : 'bg-slate-100 text-slate-500 border-slate-200 font-medium');
         }
         if (wh) {
             wh.classList.toggle('hidden', !(status && status.meta_webhook_subscribed));
@@ -485,15 +549,15 @@
                 let html = '';
                 if (status.fb_page_name) {
                     const esc = String(status.fb_page_name).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
-                    html += `เพจ: <strong class="text-slate-900">${esc}</strong>`;
+                    html += `กำลังเชื่อม: <strong class="font-semibold text-slate-800">${esc}</strong>`;
                 }
                 if (status.ig_username) {
                     const escIg = String(status.ig_username).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
-                    html += `<span class="ml-1.5 text-pink-700 font-bold">· IG: @${escIg}</span>`;
+                    html += `<span class="ml-1.5 text-slate-700 font-medium">· IG @${escIg}</span>`;
                 }
                 summary.innerHTML = html;
             } else {
-                summary.textContent = 'กดล็อกอินครั้งเดียวเพื่อดึงเพจ Facebook, บัญชี Instagram และเปิดรับ Webhook อัตโนมัติ';
+                summary.textContent = 'กดล็อกอินครั้งเดียวเพื่อดึงเพจ Facebook, รูปโปรไฟล์เพจ และเปิดรับ Webhook อัตโนมัติ';
             }
         }
     }
@@ -522,7 +586,7 @@
                 body: JSON.stringify({ page_ids: selectedIds }),
             });
             const data = await res.json();
-            if (seq !== metaPageSyncSeq) return; // Ignore stale response when user clicks rapidly
+            if (seq !== metaPageSyncSeq) return;
             if (res.ok && data.success) {
                 updateMetaConnectedHeaderUI(data.status || {});
                 showOAuthFeedback(data.message || 'บันทึกเพจเรียบร้อยแล้ว');
@@ -537,8 +601,10 @@
     }
 
     async function syncMetaConversationsInModal(btn) {
-        const orig = btn ? btn.textContent : '';
-        if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังซิงค์...'; }
+        const spanEl = btn ? btn.querySelector('span') : null;
+        const origText = spanEl ? spanEl.textContent : '';
+        if (btn) btn.disabled = true;
+        if (spanEl) spanEl.textContent = 'กำลังซิงค์...';
         try {
             const res = await fetch("{{ route('pos.omnichannel.oauth.meta.sync') }}", {
                 method: 'POST',
@@ -557,7 +623,8 @@
         } catch (err) {
             showOAuthFeedback('เกิดข้อผิดพลาดในการซิงค์แชท', true);
         } finally {
-            if (btn) { btn.disabled = false; btn.textContent = orig; }
+            if (btn) btn.disabled = false;
+            if (spanEl && origText) spanEl.textContent = origText;
         }
     }
 
