@@ -822,4 +822,121 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertDontSee('[ข้อความจาก Facebook]')
             ->assertDontSee('ส่งโดย ร้านหม่าล่าสตรีท');
     }
+
+    public function test_meta_bank_slip_cards_thread_correlation_and_ai_slip_detail_inspection(): void
+    {
+        $threadKey = 'facebook:26351836764460431';
+        $slipMediaUrl = '/media/slips/test_kplus_slip_200.png';
+
+        \App\Models\UploadedMedia::create([
+            'media_key' => 'slips/test_kplus_slip_200.png',
+            'mime_type' => 'image/png',
+            'data_base64' => base64_encode('fake-slip-image-bytes'),
+            'size_bytes' => 21,
+        ]);
+
+        SocialConversation::create([
+            'thread_key' => $threadKey,
+            'channel' => 'facebook',
+            'external_user_id' => '26351836764460431',
+            'customer_name' => 'Mazlan Nazmeefaris Benbaedin',
+            'last_message' => 'Mazlan Nazmeefaris ส่งการชำระเงินจำนวน ฿200.00',
+            'last_message_sender' => 'customer',
+            'last_message_at' => '2026-12-13 12:48:00',
+            'unread_count' => 1,
+            'metadata' => ['page_id' => 'page_yala_1', 'page_name' => 'เช่ากล้องโปร ยะลา'],
+        ]);
+
+        // 1. Customer slip photo
+        $slipImgMsg = ChatMessage::create([
+            'session_id' => $threadKey,
+            'channel' => 'facebook',
+            'channel_thread_id' => $threadKey,
+            'customer_name' => 'Mazlan Nazmeefaris Benbaedin',
+            'sender' => 'customer',
+            'message' => '',
+            'image_url' => $slipMediaUrl,
+            'created_at' => '2026-12-13 12:48:00',
+            'updated_at' => '2026-12-13 12:48:00',
+        ]);
+
+        // 2. Legacy unsupported Facebook card right after slip
+        ChatMessage::create([
+            'session_id' => $threadKey,
+            'channel' => 'facebook',
+            'channel_thread_id' => $threadKey,
+            'customer_name' => 'Mazlan Nazmeefaris Benbaedin',
+            'sender' => 'customer',
+            'message' => '[ข้อความจาก Facebook]',
+            'created_at' => '2026-12-13 12:48:10',
+            'updated_at' => '2026-12-13 12:48:10',
+        ]);
+
+        // 3. Meta verified payment text message
+        $paymentMsg = ChatMessage::create([
+            'session_id' => $threadKey,
+            'channel' => 'facebook',
+            'channel_thread_id' => $threadKey,
+            'customer_name' => 'Mazlan Nazmeefaris Benbaedin',
+            'sender' => 'customer',
+            'message' => 'Mazlan Nazmeefaris ส่งการชำระเงินจำนวน ฿200.00',
+            'created_at' => '2026-12-13 12:48:20',
+            'updated_at' => '2026-12-13 12:48:20',
+        ]);
+
+        // Reading messages or opening UI self-heals legacy card + payment text into 'slip_card' with linked slip image
+        $msgRes = $this->actingAs($this->adminUser)
+            ->getJson('/pos/omnichannel-chat/messages?thread_key=' . urlencode($threadKey));
+        $msgRes->assertStatus(200)
+            ->assertJsonPath('messages.1.message_type', 'slip_card')
+            ->assertJsonPath('messages.1.meta_payload.amount', '200.00')
+            ->assertJsonPath('messages.1.meta_payload.slip_image', $slipMediaUrl)
+            ->assertJsonPath('messages.2.message_type', 'slip_card')
+            ->assertJsonPath('messages.2.meta_payload.payer', 'Mazlan Nazmeefaris');
+
+        $uiRes = $this->actingAs($this->adminUser)
+            ->get('/omnichannel-chat?thread=' . urlencode($threadKey));
+        $uiRes->assertStatus(200)
+            ->assertSee('ตรวจสอบยืนยันสลิปธนาคารแล้ว')
+            ->assertSee('ดูรายละเอียด')
+            ->assertSee('฿200.00')
+            ->assertDontSee('[ข้อความจาก Facebook]')
+            ->assertDontSee('[การ์ดหรือสื่อพิเศษจาก Facebook');
+
+        // Inspect slip via Gemini Vision endpoint extracts K+ bank details cleanly
+        Setting::set('gemini_api_key', 'test-gemini-key', 'chat');
+        Http::fake([
+            'https://generativelanguage.googleapis.com/v1beta/models/*' => Http::response([
+                'candidates' => [[
+                    'content' => [
+                        'parts' => [[
+                            'text' => json_encode([
+                                'is_slip' => true,
+                                'bank_name' => 'กสิกรไทย (K+)',
+                                'amount' => '200.00',
+                                'fee' => '0.00',
+                                'paid_at' => '13 ธ.ค. 69 12:48 น.',
+                                'sender_name' => 'นาย ซูเฟียน บ',
+                                'receiver_name' => 'นาย มูนีบ สะแลแม',
+                                'ref_no' => '016347124851CTF00512',
+                                'summary' => 'โอนสำเร็จ 200.00 บาท เข้า นาย มูนีบ สะแลแม',
+                            ], JSON_UNESCAPED_UNICODE),
+                        ]],
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $inspectRes = $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/messages/' . $slipImgMsg->id . '/inspect-slip');
+        $inspectRes->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('ai_scanned', true)
+            ->assertJsonPath('slip_details.bank_name', 'กสิกรไทย (K+)')
+            ->assertJsonPath('slip_details.amount', '200.00')
+            ->assertJsonPath('slip_details.ref_no', '016347124851CTF00512');
+
+        $slipImgMsg->refresh();
+        $this->assertEquals('016347124851CTF00512', $slipImgMsg->meta_payload['slip_details']['ref_no'] ?? null);
+    }
 }

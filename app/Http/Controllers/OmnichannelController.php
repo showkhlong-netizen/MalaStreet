@@ -349,11 +349,11 @@ class OmnichannelController extends Controller
         $presentedMessages = collect();
         if ($activeThread) {
             $messages = $this->fetchMessagesForThread($activeThread['thread_key'], $activeThread['order_no'] ?? null);
-            $presentedMessages = $messages->map(fn ($m) => $this->chatService->presentChatMessage(
-                $m,
+            $presentedMessages = $this->chatService->presentThreadMessages(
+                $messages,
                 $activeThread['page_name'] ?? null,
                 $activeThread['channel'] ?? 'web'
-            ))->values();
+            );
             $this->markThreadRead($activeThread['thread_key'], $activeThread['order_no'] ?? null);
         }
 
@@ -424,8 +424,11 @@ class OmnichannelController extends Controller
         }
 
         $effChannel = $social?->channel ?? (($order && !empty($order->external_platform)) ? $order->external_platform : 'web');
-        $messages = $this->fetchMessagesForThread($threadKey, $orderNo)
-            ->map(fn ($m) => $this->chatService->presentChatMessage($m, $pageName !== '' ? $pageName : null, $effChannel));
+        $messages = $this->chatService->presentThreadMessages(
+            $this->fetchMessagesForThread($threadKey, $orderNo),
+            $pageName !== '' ? $pageName : null,
+            $effChannel
+        );
         $this->markThreadRead($threadKey, $orderNo);
 
         return response()->json([
@@ -557,6 +560,32 @@ class OmnichannelController extends Controller
     }
 
     /**
+     * Inspect a customer bank slip image (or correlated slip card) and cache parsed details cleanly.
+     */
+    public function inspectSlipMessage(Request $request, ChatMessage $message): JsonResponse
+    {
+        $threadKey = (string) ($message->channel_thread_id ?: $message->order_no ?: $message->session_id);
+        $fallbackImg = trim((string) $request->input('slip_image', ''));
+        if ($fallbackImg === '' && empty($message->image_url) && $threadKey !== '') {
+            $msgs = $this->fetchMessagesForThread($threadKey, $message->order_no);
+            $fallbackImg = (string) ($msgs->filter(fn ($m) => !empty($m->image_url))->last()?->image_url ?? '');
+        }
+
+        $result = $this->chatService->inspectSlipImage($message, $fallbackImg !== '' ? $fallbackImg : null);
+        $fresh = $message->fresh() ?: $message;
+
+        return response()->json([
+            'success' => true,
+            'ai_scanned' => (bool) ($result['ai_scanned'] ?? false),
+            'cached' => (bool) ($result['cached'] ?? false),
+            'message' => (string) ($result['message'] ?? ''),
+            'slip_details' => $result['slip_details'] ?? null,
+            'meta_payload' => $result['meta_payload'] ?? $fresh->meta_payload,
+            'presented' => $this->chatService->presentChatMessage($fresh, null, $fresh->channel ?? 'web'),
+        ]);
+    }
+
+    /**
      * AI Draft suggestion for active thread without auto-sending.
      */
     public function aiSuggestReply(Request $request): JsonResponse
@@ -572,10 +601,12 @@ class OmnichannelController extends Controller
         $focusText = trim((string) $request->input('focus_message', ''));
         $msgs = $this->fetchMessagesForThread($threadKey, $orderNo);
         $lastCustomerMsg = $msgs->where('sender', 'customer')->last();
+        $recentSlipImg = $lastCustomerMsg?->image_url
+            ?: $msgs->where('sender', 'customer')->filter(fn ($m) => !empty($m->image_url))->last()?->image_url;
 
         $suggestion = $this->chatService->generateSmartReply(
             $focusText !== '' ? $focusText : ($lastCustomerMsg?->message ?: 'สวัสดีครับ'),
-            $focusText !== '' ? null : $lastCustomerMsg?->image_url,
+            $focusText !== '' ? null : $recentSlipImg,
             $order,
             $threadKey ?: ($orderNo ?: 'draft'),
             null,
@@ -1453,15 +1484,31 @@ class OmnichannelController extends Controller
 
                     $orderedMsgs = array_reverse($rawMsgs);
 
-                    // Pre-pass: locate timestamps of any transfer request notices in this conversation batch
-                    // so an empty/unsupported PromptPay transfer card sent right alongside it is classified accurately.
+                    // Pre-pass: locate transfer request notices, bank-slip payment confirmations, and slip images
+                    // so empty/unsupported Facebook cards sent right alongside them correlate cleanly.
                     $transferNoticeTimestamps = [];
+                    $slipPaymentEvents = [];
+                    $batchImages = [];
                     foreach ($orderedMsgs as $probe) {
                         $pText = trim((string) ($probe['message'] ?? ''));
+                        $pTs = !empty($probe['created_time'])
+                            ? Carbon::parse($probe['created_time'])->timestamp
+                            : 0;
+                        $pImg = $probe['attachments']['data'][0]['image_data']['url']
+                            ?? ($probe['attachments']['data'][0]['file_url'] ?? null);
+
+                        if (!empty($pImg)) {
+                            $batchImages[] = ['ts' => $pTs, 'url' => (string) $pImg];
+                        }
                         if ($pText !== '' && preg_match('/transfer request|คำขอให้โอน|ส่งคำขอให้โอน/iu', $pText)) {
-                            $transferNoticeTimestamps[] = !empty($probe['created_time'])
-                                ? Carbon::parse($probe['created_time'])->timestamp
-                                : 0;
+                            $transferNoticeTimestamps[] = $pTs;
+                        }
+                        if ($pText !== '' && ($slipEv = $this->chatService->classifyMetaPaymentSlipEvent($pText))) {
+                            $slipPaymentEvents[] = [
+                                'ts' => $pTs,
+                                'payer' => $slipEv['payer'] ?? $customerName,
+                                'amount' => $slipEv['amount'] ?? null,
+                            ];
                         }
                     }
 
@@ -1487,8 +1534,8 @@ class OmnichannelController extends Controller
                             || !empty($m['shares']['data'])
                             || !empty($m['attachments']['data'][0]['generic_template']);
 
-                        // Deep detail probe on empty-text/unsupported Meta messages (caps at 4 per conversation)
-                        if ($rawMsgText === '' && !$hasQuickMedia && $extMsgId !== '' && $detailFetchCount < 4) {
+                        // Deep detail probe on empty-text/unsupported Meta messages (caps at 6 per conversation)
+                        if ($rawMsgText === '' && !$hasQuickMedia && $extMsgId !== '' && $detailFetchCount < 6) {
                             $detailFetchCount++;
                             try {
                                 $detailRes = Http::withoutVerifying()->timeout(4)->get("https://graph.facebook.com/{$graphVersion}/{$extMsgId}", [
@@ -1514,8 +1561,32 @@ class OmnichannelController extends Controller
                             }
                         }
 
+                        $nearbySlip = null;
+                        $bestSlipDiff = PHP_INT_MAX;
+                        foreach ($slipPaymentEvents as $sEv) {
+                            $diff = abs(($sEv['ts'] ?? 0) - $msgTs);
+                            if ($diff <= 900 && $diff < $bestSlipDiff) {
+                                $bestSlipDiff = $diff;
+                                $nearbySlip = $sEv;
+                            }
+                        }
+
+                        $nearestImgUrl = null;
+                        $bestImgDiff = PHP_INT_MAX;
+                        foreach ($batchImages as $bImg) {
+                            $diff = abs(($bImg['ts'] ?? 0) - $msgTs);
+                            if ($diff <= 900 && $diff < $bestImgDiff) {
+                                $bestImgDiff = $diff;
+                                $nearestImgUrl = $bImg['url'];
+                            }
+                        }
+
                         $parsed = $this->chatService->parseMetaGraphMessage($m, [
                             'has_nearby_transfer' => $hasNearbyTransfer,
+                            'has_nearby_slip_payment' => $nearbySlip !== null,
+                            'nearby_slip_payer' => $nearbySlip['payer'] ?? null,
+                            'nearby_slip_amount' => $nearbySlip['amount'] ?? null,
+                            'nearby_slip_image' => $nearestImgUrl,
                             'page_name' => $pageName,
                         ]);
 
@@ -1848,9 +1919,25 @@ class OmnichannelController extends Controller
                     $msgType = 'text';
                     $metaPayload = null;
 
-                    if ($text === '' && empty($imgUrl)) {
+                    if ($text !== '' && empty($imgUrl) && ($slipEv = $this->chatService->classifyMetaPaymentSlipEvent($text))) {
+                        $msgType = 'slip_card';
+                        $text = $slipEv['message'];
+                        $metaPayload = array_filter([
+                            'card_type' => 'bank_slip_verified',
+                            'title' => $slipEv['title'],
+                            'payer' => $slipEv['payer'],
+                            'amount' => $slipEv['amount'],
+                            'method' => $slipEv['method'],
+                            'raw_text' => $slipEv['raw_text'],
+                        ]);
+                    } elseif ($text === '' && empty($imgUrl)) {
                         $tplTitle = trim((string) ($attPayload['elements'][0]['title'] ?? $attPayload['title'] ?? ''));
-                        if (preg_match('/promptpay|transfer|payment|พร้อมเพย์|โอน/iu', $tplTitle . ' ' . json_encode($attPayload, JSON_UNESCAPED_UNICODE))) {
+                        $rawJson = $tplTitle . ' ' . json_encode($attPayload, JSON_UNESCAPED_UNICODE);
+                        if (preg_match('/ตรวจสอบยืนยันสลิป|bank\s*slip|สลิปธนาคาร|โอนเงินสำเร็จ/iu', $rawJson)) {
+                            $msgType = 'slip_card';
+                            $text = 'ตรวจสอบยืนยันสลิปธนาคารแล้ว';
+                            $metaPayload = ['card_type' => 'bank_slip_verified', 'title' => $tplTitle ?: 'ตรวจสอบยืนยันสลิปธนาคารแล้ว', 'method' => 'สลิปโอนเงินธนาคาร'];
+                        } elseif (preg_match('/promptpay|transfer|payment|พร้อมเพย์|โอน/iu', $rawJson)) {
                             $msgType = 'transfer_card';
                             $text = 'ส่งคำขอให้โอนแล้ว · PromptPay';
                             $metaPayload = ['card_type' => 'promptpay_transfer', 'title' => $tplTitle ?: 'ส่งคำขอให้โอนแล้ว', 'method' => 'PromptPay'];

@@ -430,15 +430,18 @@
                                 $mMeta = is_array($mArr['meta_payload'] ?? null) ? $mArr['meta_payload'] : [];
                                 $mTimeHm = (string) ($mArr['time_hm'] ?? '');
                                 $mTimeFull = (string) ($mArr['time_full'] ?? $mTimeHm);
+                                $mMetaJson = json_encode($mMeta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
                             @endphp
 
                             @if($mType === 'system')
                                 <div class="omni-msg-item flex flex-col items-center py-1 group"
                                      data-msg-id="{{ $mId }}"
+                                     data-msg-type="system"
                                      data-msg-sender="{{ $mSender }}"
                                      data-msg-name="แจ้งเตือนระบบ Meta"
                                      data-msg-text="{{ $mText }}"
                                      data-msg-image=""
+                                     data-msg-meta="{{ $mMetaJson }}"
                                      data-msg-time-hm="{{ $mTimeHm }}"
                                      data-msg-time-full="{{ $mTimeFull }}">
                                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
@@ -452,13 +455,79 @@
                                     </div>
                                     <span class="omni-msg-time hidden text-[10px] text-slate-500 font-semibold mt-1">{{ $mTimeFull ?: $mTimeHm }}</span>
                                 </div>
+                            @elseif($mType === 'slip_card')
+                                @php
+                                    $slipPreviewImg = (string) ($mMeta['slip_image'] ?? $mImg);
+                                    $slipAmt = trim((string) ($mMeta['amount'] ?? ($mMeta['slip_details']['amount'] ?? '')));
+                                    $slipPayer = trim((string) ($mMeta['payer'] ?? ($mMeta['slip_details']['sender_name'] ?? $mSenderDisplay)));
+                                    $slipDetails = is_array($mMeta['slip_details'] ?? null) ? $mMeta['slip_details'] : [];
+                                @endphp
+                                <div class="omni-msg-item flex {{ $mSender === 'shop' ? 'flex-col items-end' : 'items-end gap-2' }} group"
+                                     data-msg-id="{{ $mId }}"
+                                     data-msg-type="slip_card"
+                                     data-msg-sender="{{ $mSender }}"
+                                     data-msg-name="{{ $mSenderDisplay }}"
+                                     data-msg-text="{{ $mText }}"
+                                     data-msg-image="{{ $slipPreviewImg }}"
+                                     data-msg-meta="{{ $mMetaJson }}"
+                                     data-msg-time-hm="{{ $mTimeHm }}"
+                                     data-msg-time-full="{{ $mTimeFull }}">
+                                    @if($mSender !== 'shop')
+                                        <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">
+                                            {{ mb_substr($mSenderDisplay ?: 'ล', 0, 1) }}
+                                        </div>
+                                        <div class="flex flex-col items-start max-w-[82%]">
+                                    @endif
+                                    <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
+                                         ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)"
+                                         title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
+                                         class="omni-msg-bubble w-[290px] max-w-full bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-slate-900 rounded-2xl overflow-hidden cursor-pointer transition select-text">
+                                        @if($slipPreviewImg !== '')
+                                            <img src="{{ $slipPreviewImg }}" alt="สลิปโอนเงิน" class="w-full max-h-60 object-cover border-b border-slate-200/80 bg-white">
+                                        @endif
+                                        <div class="p-3.5">
+                                            <div class="flex items-start gap-2.5">
+                                                <div class="w-9 h-9 rounded-full bg-[#10B981] text-white font-black text-sm flex items-center justify-center shrink-0">฿</div>
+                                                <div class="min-w-0">
+                                                    <div class="text-[13px] font-bold text-slate-900 leading-snug">{{ $mMeta['title'] ?? 'ตรวจสอบยืนยันสลิปธนาคารแล้ว' }}</div>
+                                                    <div class="text-[11.5px] text-slate-600 leading-snug mt-0.5">
+                                                        {{ $slipPayer !== '' ? $slipPayer . ' ' : '' }}โอนเงินจำนวน {{ $slipAmt !== '' ? '฿' . $slipAmt : '' }} ให้แก่คุณ
+                                                    </div>
+                                                    @if(!empty($mMeta['bank_name']) || !empty($slipDetails['bank_name']) || !empty($mMeta['ref_no']) || !empty($slipDetails['ref_no']))
+                                                        <div class="text-[10.5px] font-semibold text-slate-700 mt-1">
+                                                            {{ $slipDetails['bank_name'] ?? ($mMeta['bank_name'] ?? 'ธนาคาร') }}
+                                                            @if(!empty($slipDetails['ref_no']) || !empty($mMeta['ref_no']))
+                                                                · Ref: {{ $slipDetails['ref_no'] ?? $mMeta['ref_no'] }}
+                                                            @endif
+                                                        </div>
+                                                    @elseif($slipPreviewImg === '' && !empty($mMeta['note']))
+                                                        <div class="text-[10.5px] text-slate-500 mt-1 leading-snug">{{ $mMeta['note'] }}</div>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                            <button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)"
+                                                    class="w-full mt-2.5 py-2 rounded-xl bg-slate-200/85 hover:bg-slate-300/80 text-slate-900 text-xs font-bold text-center cursor-pointer transition">
+                                                ดูรายละเอียด
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
+                                        <span>{{ $mSender === 'shop' ? 'ส่งโดย ' . $mSenderDisplay : $mSenderDisplay }}</span>
+                                        <span class="omni-msg-time hidden text-slate-600 font-semibold">· {{ $mTimeFull ?: $mTimeHm }}</span>
+                                    </div>
+                                    @if($mSender !== 'shop')
+                                        </div>
+                                    @endif
+                                </div>
                             @elseif($mType === 'transfer_card')
                                 <div class="omni-msg-item flex {{ $mSender === 'shop' ? 'flex-col items-end' : 'items-end gap-2' }} group"
                                      data-msg-id="{{ $mId }}"
+                                     data-msg-type="transfer_card"
                                      data-msg-sender="{{ $mSender }}"
                                      data-msg-name="{{ $mSenderDisplay }}"
                                      data-msg-text="{{ $mText }}"
                                      data-msg-image="{{ $mImg }}"
+                                     data-msg-meta="{{ $mMetaJson }}"
                                      data-msg-time-hm="{{ $mTimeHm }}"
                                      data-msg-time-full="{{ $mTimeFull }}">
                                     @if($mSender !== 'shop')
@@ -503,10 +572,12 @@
                             @elseif($mSender === 'shop')
                                 <div class="omni-msg-item flex flex-col items-end group"
                                      data-msg-id="{{ $mId }}"
+                                     data-msg-type="{{ $mType }}"
                                      data-msg-sender="shop"
                                      data-msg-name="{{ $mSenderDisplay }}"
                                      data-msg-text="{{ $mText }}"
                                      data-msg-image="{{ $mImg }}"
+                                     data-msg-meta="{{ $mMetaJson }}"
                                      data-msg-time-hm="{{ $mTimeHm }}"
                                      data-msg-time-full="{{ $mTimeFull }}">
                                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
@@ -537,10 +608,12 @@
                             @else
                                 <div class="omni-msg-item flex items-end gap-2 group"
                                      data-msg-id="{{ $mId }}"
+                                     data-msg-type="{{ $mType }}"
                                      data-msg-sender="customer"
                                      data-msg-name="{{ $mSenderDisplay }}"
                                      data-msg-text="{{ $mText }}"
                                      data-msg-image="{{ $mImg }}"
+                                     data-msg-meta="{{ $mMetaJson }}"
                                      data-msg-time-hm="{{ $mTimeHm }}"
                                      data-msg-time-full="{{ $mTimeFull }}">
                                     <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">
@@ -565,6 +638,18 @@
                                             @endif
                                             @if($mImg !== '')
                                                 <img src="{{ $mImg }}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">
+                                                @if(!empty($mMeta['slip_details']['amount']) || !empty($mMeta['slip_details']['ref_no']))
+                                                    <button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)"
+                                                            class="w-full mt-2 py-1.5 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-left flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800 cursor-pointer transition">
+                                                        <span>฿ {{ !empty($mMeta['slip_details']['amount']) ? 'สลิป ฿' . $mMeta['slip_details']['amount'] : 'รายละเอียดสลิป' }}</span>
+                                                        <span class="text-[#0A66C2]">ดูรายละเอียด ↗</span>
+                                                    </button>
+                                                @else
+                                                    <button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)"
+                                                            class="w-full mt-2 py-1.5 px-3 rounded-xl bg-white/85 hover:bg-white border border-slate-200 text-[11px] font-bold text-slate-700 text-center cursor-pointer transition">
+                                                        ดูรายละเอียด / ตรวจสลิป
+                                                    </button>
+                                                @endif
                                             @endif
                                         </div>
                                         <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
@@ -950,6 +1035,15 @@
                         </div>
                     </button>
 
+                    <button type="button" id="btn-msg-act-slip" onclick="openSlipDetailFromActionModal()"
+                            class="hidden w-full px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-left flex items-center gap-3 cursor-pointer transition">
+                        <span class="w-4 h-4 rounded-full bg-slate-900 text-white text-[10px] font-black flex items-center justify-center shrink-0">฿</span>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-slate-900">ดูรายละเอียดสลิป / ตรวจด้วย AI</div>
+                            <div class="text-[10.5px] font-normal text-slate-500">ดูยอดโอน ชื่อบัญชี เลขที่รายการ และสแกนภาพสลิป</div>
+                        </div>
+                    </button>
+
                     <button type="button" id="btn-msg-act-delete" onclick="actionDeleteSelectedMsg()"
                             class="w-full px-3.5 py-2.5 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-left flex items-center gap-3 cursor-pointer transition">
                         <svg class="w-4 h-4 stroke-current text-rose-600 shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-9 0h10"/></svg>
@@ -957,6 +1051,74 @@
                             <div class="font-semibold text-rose-700">ลบข้อความนี้</div>
                             <div class="text-[10.5px] font-normal text-rose-500">ลบออกจากประวัติห้องแชทในระบบ MalaStreet</div>
                         </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BANK SLIP & PAYMENT DETAIL MODAL ("ดูรายละเอียด" Matching Meta Business Suite) -->
+    <div id="omni-slip-detail-modal"
+         class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4"
+         onclick="if(event.target === this) closeSlipDetailModal()">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden text-xs">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-full bg-[#10B981] text-white font-black text-sm flex items-center justify-center shrink-0">฿</div>
+                    <div class="min-w-0">
+                        <h3 id="slip-det-title" class="text-sm font-bold text-slate-900 truncate">รายละเอียดสลิปโอนเงิน</h3>
+                        <p id="slip-det-subtitle" class="text-[11px] font-normal text-slate-500 truncate mt-0.5">-</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeSlipDetailModal()" aria-label="ปิด"
+                        class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer shrink-0">
+                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-3.5 max-h-[75vh] overflow-y-auto">
+                <div id="slip-det-img-wrap" class="hidden rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+                    <img id="slip-det-img" src="" alt="ภาพสลิปโอนเงิน" class="w-full max-h-72 object-contain bg-slate-50">
+                </div>
+
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2 text-[12px]">
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-500">สถานะ</span>
+                        <span id="slip-det-status" class="font-bold text-emerald-700">ตรวจสอบยืนยันสลิปธนาคารแล้ว</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-500">ยอดโอน</span>
+                        <span id="slip-det-amount" class="font-extrabold text-slate-900">-</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-500">ผู้โอน / ลูกค้า</span>
+                        <span id="slip-det-payer" class="font-semibold text-slate-800 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-500">ธนาคาร / ผู้รับ</span>
+                        <span id="slip-det-bank" class="font-semibold text-slate-800 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-500">เลขที่รายการ (Ref)</span>
+                        <span id="slip-det-ref" class="font-mono font-semibold text-slate-800 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-500">เวลาทำรายการ / ส่ง</span>
+                        <span id="slip-det-time" class="font-semibold text-slate-800 text-right">-</span>
+                    </div>
+                </div>
+
+                <p id="slip-det-note" class="text-[11px] font-normal text-slate-500 leading-relaxed hidden"></p>
+
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <button type="button" id="btn-slip-ai-inspect" onclick="inspectSlipWithAi()"
+                            class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition">
+                        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/></svg>
+                        <span>ให้ AI อ่านรายละเอียดจากภาพสลิป</span>
+                    </button>
+                    <button type="button" onclick="applySlipToOrderNote()"
+                            class="px-3.5 py-2.5 rounded-xl bg-[#F0F2F5] hover:bg-slate-200 text-slate-900 text-xs font-bold cursor-pointer transition">
+                        ส่งยอดเข้าหมายเหตุออเดอร์
                     </button>
                 </div>
             </div>
@@ -1185,9 +1347,16 @@
             const timeFull = formatted.full || timeHm;
             const mType = m.message_type || 'text';
             const meta = (m.meta_payload && typeof m.meta_payload === 'object') ? m.meta_payload : {};
-            const imgHtml = m.image_url ? `<img src="${escHtml(m.image_url)}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">` : '';
+            const metaJsonStr = JSON.stringify(meta);
+            const slipPreviewImg = meta.slip_image || m.image_url || '';
+            const imgBtnHtml = m.image_url ? (
+                (meta.slip_details && (meta.slip_details.amount || meta.slip_details.ref_no))
+                    ? `<button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)" class="w-full mt-2 py-1.5 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-left flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800 cursor-pointer transition"><span>฿ ${meta.slip_details.amount ? 'สลิป ฿' + escHtml(meta.slip_details.amount) : 'รายละเอียดสลิป'}</span><span class="text-[#0A66C2]">ดูรายละเอียด ↗</span></button>`
+                    : `<button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)" class="w-full mt-2 py-1.5 px-3 rounded-xl bg-white/85 hover:bg-white border border-slate-200 text-[11px] font-bold text-slate-700 text-center cursor-pointer transition">ดูรายละเอียด / ตรวจสลิป</button>`
+            ) : '';
+            const imgHtml = m.image_url ? `<img src="${escHtml(m.image_url)}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">${m.sender !== 'shop' ? imgBtnHtml : ''}` : '';
             const senderDisplay = m.sender_display || (m.sender === 'shop' ? (m.sender_name || currentOmniPageName || (currentOmniChannel === 'web' ? 'ร้านหม่าล่าสตรีท' : 'แอดมินร้าน')) : (m.customer_name || 'ลูกค้า'));
-            const dataAttrs = `data-msg-id="${escHtml(m.id || '')}" data-msg-sender="${escHtml(m.sender || 'customer')}" data-msg-name="${escHtml(mType === 'system' ? 'แจ้งเตือนระบบ Meta' : senderDisplay)}" data-msg-text="${escHtml(m.message || '')}" data-msg-image="${escHtml(m.image_url || '')}" data-msg-time-hm="${escHtml(timeHm)}" data-msg-time-full="${escHtml(timeFull)}"`;
+            const dataAttrs = `data-msg-id="${escHtml(m.id || '')}" data-msg-type="${escHtml(mType)}" data-msg-sender="${escHtml(m.sender || 'customer')}" data-msg-name="${escHtml(mType === 'system' ? 'แจ้งเตือนระบบ Meta' : senderDisplay)}" data-msg-text="${escHtml(m.message || '')}" data-msg-image="${escHtml(slipPreviewImg || m.image_url || '')}" data-msg-meta="${escHtml(metaJsonStr)}" data-msg-time-hm="${escHtml(timeHm)}" data-msg-time-full="${escHtml(timeFull)}"`;
 
             if (mType === 'system') {
                 const subHtml = meta.sub_text ? `<div class="text-[10px] text-slate-400 mt-0.5">${escHtml(meta.sub_text)}</div>` : '';
@@ -1197,6 +1366,48 @@
                         <div>${escHtml(m.message || '')}</div>${subHtml}
                     </div>
                     <span class="omni-msg-time hidden text-[10px] text-slate-500 font-semibold mt-1">${escHtml(timeFull)}</span>
+                </div>`;
+            }
+
+            if (mType === 'slip_card') {
+                const isShop = m.sender === 'shop';
+                const details = (meta.slip_details && typeof meta.slip_details === 'object') ? meta.slip_details : {};
+                const slipTitle = meta.title || 'ตรวจสอบยืนยันสลิปธนาคารแล้ว';
+                const slipAmt = meta.amount || details.amount || '';
+                const slipPayer = meta.payer || details.sender_name || senderDisplay || '';
+                const slipBank = details.bank_name || meta.bank_name || '';
+                const slipRef = details.ref_no || meta.ref_no || '';
+                const previewHtml = slipPreviewImg ? `<img src="${escHtml(slipPreviewImg)}" alt="สลิปโอนเงิน" class="w-full max-h-60 object-cover border-b border-slate-200/80 bg-white">` : '';
+                const extraMetaHtml = (slipBank || slipRef)
+                    ? `<div class="text-[10.5px] font-semibold text-slate-700 mt-1">${escHtml(slipBank || 'ธนาคาร')}${slipRef ? ' · Ref: ' + escHtml(slipRef) : ''}</div>`
+                    : ((!slipPreviewImg && meta.note) ? `<div class="text-[10.5px] text-slate-500 mt-1 leading-snug">${escHtml(meta.note)}</div>` : '');
+                const cardHtml = `<div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
+                    class="omni-msg-bubble w-[290px] max-w-full bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-slate-900 rounded-2xl overflow-hidden cursor-pointer transition select-text">
+                    ${previewHtml}
+                    <div class="p-3.5">
+                        <div class="flex items-start gap-2.5">
+                            <div class="w-9 h-9 rounded-full bg-[#10B981] text-white font-black text-sm flex items-center justify-center shrink-0">฿</div>
+                            <div class="min-w-0">
+                                <div class="text-[13px] font-bold text-slate-900 leading-snug">${escHtml(slipTitle)}</div>
+                                <div class="text-[11.5px] text-slate-600 leading-snug mt-0.5">${slipPayer ? escHtml(slipPayer) + ' ' : ''}โอนเงินจำนวน ${slipAmt ? '฿' + escHtml(slipAmt) : ''} ให้แก่คุณ</div>
+                                ${extraMetaHtml}
+                            </div>
+                        </div>
+                        <button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)"
+                                class="w-full mt-2.5 py-2 rounded-xl bg-slate-200/85 hover:bg-slate-300/80 text-slate-900 text-xs font-bold text-center cursor-pointer transition">ดูรายละเอียด</button>
+                    </div>
+                </div>`;
+                const footerHtml = `<div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
+                    <span>${escHtml(isShop ? 'ส่งโดย ' + senderDisplay : senderDisplay)}</span>
+                    <span class="omni-msg-time hidden text-slate-600 font-semibold">· ${escHtml(timeFull)}</span>
+                </div>`;
+                if (isShop) {
+                    return `<div class="omni-msg-item flex flex-col items-end group" ${dataAttrs}>${cardHtml}${footerHtml}</div>`;
+                }
+                const custInitial = escHtml((senderDisplay || 'ล').slice(0, 1));
+                return `<div class="omni-msg-item flex items-end gap-2 group" ${dataAttrs}>
+                    <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">${custInitial}</div>
+                    <div class="flex flex-col items-start max-w-[82%]">${cardHtml}${footerHtml}</div>
                 </div>`;
             }
 
@@ -1294,18 +1505,33 @@
             }
         }
 
+        let activeSlipItemEl = null;
+
+        function parseItemMeta(itemEl) {
+            try {
+                const raw = itemEl?.dataset?.msgMeta || '{}';
+                const parsed = JSON.parse(raw);
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
         function openMessageActionModal(itemEl, evt) {
             if (evt) evt.stopPropagation();
             if (!itemEl) return;
             const timeEl = itemEl.querySelector('.omni-msg-time');
             if (timeEl) timeEl.classList.remove('hidden');
 
+            const itemMeta = parseItemMeta(itemEl);
             activeModalMsg = {
                 id: itemEl.dataset.msgId || '',
+                type: itemEl.dataset.msgType || 'text',
                 sender: itemEl.dataset.msgSender || 'customer',
                 name: itemEl.dataset.msgName || 'ลูกค้า',
                 text: itemEl.dataset.msgText || '',
                 image: itemEl.dataset.msgImage || '',
+                meta: itemMeta,
                 timeFull: itemEl.dataset.msgTimeFull || itemEl.dataset.msgTimeHm || '-',
                 el: itemEl,
             };
@@ -1314,6 +1540,7 @@
             const prevEl = document.getElementById('msg-act-preview');
             const imgEl = document.getElementById('msg-act-img');
             const delBtn = document.getElementById('btn-msg-act-delete');
+            const slipBtn = document.getElementById('btn-msg-act-slip');
 
             if (metaEl) metaEl.textContent = `${activeModalMsg.name} · ${activeModalMsg.timeFull}`;
             if (prevEl) prevEl.textContent = activeModalMsg.text || (activeModalMsg.image ? '[รูปภาพแนบ]' : '[ข้อความ]');
@@ -1327,12 +1554,149 @@
                 }
             }
             if (delBtn) delBtn.classList.toggle('hidden', !activeModalMsg.id);
+            if (slipBtn) {
+                const showSlipBtn = activeModalMsg.type === 'slip_card' || !!activeModalMsg.image;
+                slipBtn.classList.toggle('hidden', !showSlipBtn);
+            }
 
             const modal = document.getElementById('omni-msg-action-modal');
             if (modal) {
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
             }
+        }
+
+        function openSlipDetailFromActionModal() {
+            const el = activeModalMsg?.el;
+            closeMessageActionModal();
+            if (el) openSlipDetailModal(el);
+        }
+
+        function populateSlipModalFields(meta, itemEl) {
+            const details = (meta.slip_details && typeof meta.slip_details === 'object') ? meta.slip_details : {};
+            const payer = meta.payer || details.sender_name || itemEl?.dataset?.msgName || 'ลูกค้า';
+            const amt = meta.amount || details.amount || '';
+            const bank = [details.bank_name || meta.bank_name, details.receiver_name ? `→ ${details.receiver_name}` : ''].filter(Boolean).join(' ');
+            const ref = details.ref_no || meta.ref_no || '-';
+            const timeText = details.paid_at || itemEl?.dataset?.msgTimeFull || itemEl?.dataset?.msgTimeHm || '-';
+            const slipImg = meta.slip_image || itemEl?.dataset?.msgImage || '';
+
+            document.getElementById('slip-det-title').textContent = meta.title || 'รายละเอียดสลิปโอนเงิน';
+            document.getElementById('slip-det-subtitle').textContent = amt ? `${payer} · ฿${amt}` : payer;
+            document.getElementById('slip-det-status').textContent = (itemEl?.dataset?.msgType === 'slip_card' || details.is_slip)
+                ? 'ตรวจสอบยืนยันสลิปธนาคารแล้ว'
+                : 'ภาพแนบสลิปจากแชท (พร้อมตรวจสอบ)';
+            document.getElementById('slip-det-amount').textContent = amt ? `฿${amt}` : 'รออ่านจากภาพสลิป';
+            document.getElementById('slip-det-payer').textContent = payer || '-';
+            document.getElementById('slip-det-bank').textContent = bank || (meta.method || '-');
+            document.getElementById('slip-det-ref').textContent = ref;
+            document.getElementById('slip-det-time').textContent = timeText;
+
+            const imgWrap = document.getElementById('slip-det-img-wrap');
+            const imgEl = document.getElementById('slip-det-img');
+            if (slipImg && imgEl && imgWrap) {
+                imgEl.src = slipImg;
+                imgWrap.classList.remove('hidden');
+            } else if (imgWrap && imgEl) {
+                imgEl.src = '';
+                imgWrap.classList.add('hidden');
+            }
+
+            const noteEl = document.getElementById('slip-det-note');
+            if (noteEl) {
+                const noteTxt = details.summary || meta.note || '';
+                noteEl.textContent = noteTxt;
+                noteEl.classList.toggle('hidden', !noteTxt);
+            }
+
+            const aiBtn = document.getElementById('btn-slip-ai-inspect');
+            if (aiBtn) {
+                aiBtn.classList.toggle('hidden', !slipImg);
+            }
+        }
+
+        function openSlipDetailModal(itemEl, evt) {
+            if (evt) evt.stopPropagation();
+            if (!itemEl) return;
+            activeSlipItemEl = itemEl;
+            const meta = parseItemMeta(itemEl);
+            populateSlipModalFields(meta, itemEl);
+
+            const modal = document.getElementById('omni-slip-detail-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeSlipDetailModal() {
+            const modal = document.getElementById('omni-slip-detail-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        async function inspectSlipWithAi() {
+            if (!activeSlipItemEl) return;
+            const msgId = activeSlipItemEl.dataset.msgId;
+            if (!msgId) return;
+            const btn = document.getElementById('btn-slip-ai-inspect');
+            const span = btn?.querySelector('span');
+            if (btn) btn.disabled = true;
+            if (span) span.textContent = 'กำลังอ่านข้อมูลสลิปด้วย AI...';
+
+            try {
+                const meta = parseItemMeta(activeSlipItemEl);
+                const url = "{{ route('pos.omnichannel.messages.inspect_slip', ['message' => '__MSG_ID__']) }}".replace('__MSG_ID__', encodeURIComponent(msgId));
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': OMNI_CSRF, 'Accept': 'application/json' },
+                    body: JSON.stringify({ slip_image: meta.slip_image || activeSlipItemEl.dataset.msgImage || '' }),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    const updatedMeta = data.meta_payload || meta;
+                    activeSlipItemEl.dataset.msgMeta = JSON.stringify(updatedMeta);
+                    populateSlipModalFields(updatedMeta, activeSlipItemEl);
+                    const noteEl = document.getElementById('slip-det-note');
+                    if (noteEl && data.message) {
+                        noteEl.textContent = data.message;
+                        noteEl.classList.remove('hidden');
+                    }
+                    if (data.ai_scanned && currentOmniThreadKey) {
+                        await loadOmniThread(currentOmniThreadKey);
+                    }
+                }
+            } catch (e) {
+                const noteEl = document.getElementById('slip-det-note');
+                if (noteEl) {
+                    noteEl.textContent = 'เกิดข้อผิดพลาดระหว่างอ่านรายละเอียดสลิป';
+                    noteEl.classList.remove('hidden');
+                }
+            } finally {
+                if (btn) btn.disabled = false;
+                if (span) span.textContent = 'ให้ AI อ่านรายละเอียดจากภาพสลิป';
+            }
+        }
+
+        function applySlipToOrderNote() {
+            if (!activeSlipItemEl) return;
+            const meta = parseItemMeta(activeSlipItemEl);
+            const details = (meta.slip_details && typeof meta.slip_details === 'object') ? meta.slip_details : {};
+            const amt = meta.amount || details.amount || '';
+            const payer = meta.payer || details.sender_name || activeSlipItemEl.dataset.msgName || '';
+            const ref = details.ref_no || meta.ref_no || '';
+            const summary = ['โอนสลิปแล้ว', payer ? `โดย ${payer}` : '', amt ? `฿${amt}` : '', ref ? `Ref:${ref}` : ''].filter(Boolean).join(' · ');
+
+            const addrEl = document.getElementById('ord-cust-address');
+            if (addrEl) {
+                const prev = addrEl.value.trim();
+                addrEl.value = prev ? `${prev} · ${summary}` : summary;
+            }
+            switchRightPanelTab('order');
+            closeSlipDetailModal();
+            addrEl?.focus();
         }
 
         function closeMessageActionModal() {

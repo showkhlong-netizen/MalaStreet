@@ -196,8 +196,15 @@ class OmnichannelChatService
 
         $contents = [];
         foreach ($recentMsgs as $m) {
+            $mType = (string) ($m->message_type ?? 'text');
+            if ($mType === 'system') {
+                continue;
+            }
             $role = ($m->sender === 'customer') ? 'user' : 'model';
             $text = $m->message ?: ($m->image_url ? '[แนบรูปภาพ]' : '');
+            if ($mType === 'slip_card' && !empty($text)) {
+                $text = '[ระบบยืนยันสลิปธนาคารแล้ว: ' . $text . ']';
+            }
             if (!empty($text)) {
                 $contents[] = [
                     'role' => $role,
@@ -211,29 +218,12 @@ class OmnichannelChatService
             $currentParts[] = ['text' => $userMessage];
         }
         if (!empty($imageUrl)) {
-            $parsedUrl = parse_url($imageUrl, PHP_URL_PATH) ?: $imageUrl;
-            $relPath = ltrim($parsedUrl, '/');
-            $localPath = public_path($relPath);
-            $inlineMime = null;
-            $inlineBase64 = null;
-
-            if (is_file($localPath) && filesize($localPath) < 4000000) {
-                $inlineMime = mime_content_type($localPath) ?: 'image/jpeg';
-                $inlineBase64 = base64_encode(file_get_contents($localPath));
-            } else {
-                $mediaKey = str_starts_with($relPath, 'media/') ? substr($relPath, 6) : $relPath;
-                $mediaRecord = UploadedMedia::findByKey($mediaKey);
-                if ($mediaRecord && !empty($mediaRecord->data_base64)) {
-                    $inlineMime = $mediaRecord->mime_type ?: 'image/jpeg';
-                    $inlineBase64 = $mediaRecord->data_base64;
-                }
-            }
-
-            if ($inlineBase64) {
+            $resolvedImg = $this->resolveSafeExternalImage($imageUrl);
+            if ($resolvedImg) {
                 $currentParts[] = [
                     'inline_data' => [
-                        'mime_type' => $inlineMime,
-                        'data' => $inlineBase64,
+                        'mime_type' => $resolvedImg['mime_type'],
+                        'data' => $resolvedImg['data'],
                     ],
                 ];
             } else {
@@ -844,6 +834,240 @@ class OmnichannelChatService
     }
 
     /**
+     * Load a chat image cleanly into base64 (local files, UploadedMedia, or SSRF-guarded HTTPS remote URLs).
+     */
+    public function resolveSafeExternalImage(string $imageUrl): ?array
+    {
+        $cleanUrl = trim($imageUrl);
+        if ($cleanUrl === '') {
+            return null;
+        }
+
+        $parsedUrl = parse_url($cleanUrl);
+        $relPath = ltrim((string) ($parsedUrl['path'] ?? $cleanUrl), '/');
+        $localPath = public_path($relPath);
+
+        if (is_file($localPath) && filesize($localPath) > 0 && filesize($localPath) < 4000000) {
+            return [
+                'mime_type' => mime_content_type($localPath) ?: 'image/jpeg',
+                'data' => base64_encode((string) file_get_contents($localPath)),
+            ];
+        }
+
+        $mediaKey = str_starts_with($relPath, 'media/') ? substr($relPath, 6) : $relPath;
+        $mediaRecord = UploadedMedia::findByKey($mediaKey);
+        if ($mediaRecord && !empty($mediaRecord->data_base64)) {
+            return [
+                'mime_type' => $mediaRecord->mime_type ?: 'image/jpeg',
+                'data' => $mediaRecord->data_base64,
+            ];
+        }
+
+        if (strtolower((string) ($parsedUrl['scheme'] ?? '')) !== 'https') {
+            return null;
+        }
+        $host = strtolower(trim((string) ($parsedUrl['host'] ?? '')));
+        if ($host === '' || $host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.internal')) {
+            return null;
+        }
+        $resolvedIp = filter_var($host, FILTER_VALIDATE_IP) ? $host : gethostbyname($host);
+        if (filter_var($resolvedIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            return null;
+        }
+
+        try {
+            $res = Http::withoutVerifying()->timeout(6)->get($cleanUrl);
+            if (!$res->successful()) {
+                return null;
+            }
+            $body = $res->body();
+            if ($body === '' || strlen($body) > 4000000) {
+                return null;
+            }
+            $contentType = strtolower(trim(explode(';', (string) $res->header('Content-Type'))[0]));
+            if (!str_starts_with($contentType, 'image/')) {
+                $contentType = 'image/jpeg';
+            }
+
+            return [
+                'mime_type' => $contentType,
+                'data' => base64_encode($body),
+            ];
+        } catch (\Throwable $e) {
+            Log::info('Omnichannel external image fetch skipped: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Inspect a customer slip image via Gemini Vision (if key configured) and cache structured fields in meta_payload.
+     */
+    public function inspectSlipImage(ChatMessage $message, ?string $fallbackImageUrl = null): array
+    {
+        $meta = is_array($message->meta_payload) ? $message->meta_payload : [];
+        if (!empty($meta['slip_details']) && is_array($meta['slip_details'])) {
+            return [
+                'ai_scanned' => true,
+                'cached' => true,
+                'slip_details' => $meta['slip_details'],
+                'meta_payload' => $meta,
+                'message' => 'ดึงข้อมูลสลิปที่ตรวจสอบไว้เรียบร้อยแล้ว',
+            ];
+        }
+
+        $imgUrl = trim((string) ($message->image_url ?: ($meta['slip_image'] ?? $fallbackImageUrl ?? '')));
+        if ($imgUrl === '') {
+            return [
+                'ai_scanned' => false,
+                'slip_details' => null,
+                'meta_payload' => $meta,
+                'message' => 'ไม่มีไฟล์ภาพสลิปจาก Meta API สำหรับข้อความนี้ (ดูภาพเต็มได้ใน Meta Business Suite)',
+            ];
+        }
+
+        $apiKey = $this->resolveGeminiKey();
+        if (empty($apiKey)) {
+            return [
+                'ai_scanned' => false,
+                'slip_details' => null,
+                'meta_payload' => $meta,
+                'message' => 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY สำหรับอ่านภาพสลิปอัตโนมัติ (ยังดูภาพสลิปและยอดยืนยันจาก Meta ได้ปกติ)',
+            ];
+        }
+
+        $imgData = $this->resolveSafeExternalImage($imgUrl);
+        if (!$imgData) {
+            return [
+                'ai_scanned' => false,
+                'slip_details' => null,
+                'meta_payload' => $meta,
+                'message' => 'ไม่สามารถโหลดไฟล์ภาพสลิปจากลิงก์ภายนอกเพื่อสแกนได้ (ลิงก์อาจหมดอายุ)',
+            ];
+        }
+
+        $prompt = "วิเคราะห์รูปภาพนี้ว่าเป็นสลิปโอนเงินธนาคารหรือไม่ แล้วตอบกลับเป็น JSON เท่านั้นห้ามมีข้อความอื่นล้อม:\n"
+            . '{"is_slip":true,"bank_name":"","amount":"","fee":"","paid_at":"","sender_name":"","sender_bank":"","sender_account":"","receiver_name":"","receiver_bank":"","receiver_account":"","ref_no":"","summary":""}'
+            . "\nหมายเหตุ: ใส่ข้อมูลที่อ่านเห็นจริงจากภาพเท่านั้น หากอ่านไม่ชัดให้เว้นค่าว่าง \"\"";
+
+        foreach (['gemini-2.5-flash', 'gemini-flash-lite-latest'] as $model) {
+            try {
+                $response = Http::withoutVerifying()
+                    ->timeout(12)
+                    ->withHeaders(['Content-Type' => 'application/json'])
+                    ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
+                        'contents' => [[
+                            'role' => 'user',
+                            'parts' => [
+                                ['text' => $prompt],
+                                ['inline_data' => ['mime_type' => $imgData['mime_type'], 'data' => $imgData['data']]],
+                            ],
+                        ]],
+                        'generationConfig' => [
+                            'temperature' => 0.1,
+                            'maxOutputTokens' => 450,
+                        ],
+                    ]);
+
+                if (!$response->successful()) {
+                    continue;
+                }
+                $rawText = trim((string) ($response->json('candidates.0.content.parts.0.text') ?? ''));
+                $cleanedJson = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', $rawText);
+                $decoded = json_decode(trim((string) $cleanedJson), true);
+                if (!is_array($decoded)) {
+                    continue;
+                }
+
+                $details = array_filter([
+                    'is_slip' => (bool) ($decoded['is_slip'] ?? true),
+                    'bank_name' => trim((string) ($decoded['bank_name'] ?? '')),
+                    'amount' => trim((string) ($decoded['amount'] ?? '')),
+                    'fee' => trim((string) ($decoded['fee'] ?? '')),
+                    'paid_at' => trim((string) ($decoded['paid_at'] ?? '')),
+                    'sender_name' => trim((string) ($decoded['sender_name'] ?? '')),
+                    'sender_bank' => trim((string) ($decoded['sender_bank'] ?? '')),
+                    'sender_account' => trim((string) ($decoded['sender_account'] ?? '')),
+                    'receiver_name' => trim((string) ($decoded['receiver_name'] ?? '')),
+                    'receiver_bank' => trim((string) ($decoded['receiver_bank'] ?? '')),
+                    'receiver_account' => trim((string) ($decoded['receiver_account'] ?? '')),
+                    'ref_no' => trim((string) ($decoded['ref_no'] ?? '')),
+                    'summary' => trim((string) ($decoded['summary'] ?? '')),
+                ], fn ($v) => $v !== '' && $v !== null);
+
+                $meta['slip_details'] = $details;
+                if (Schema::hasColumn('chat_messages', 'meta_payload')) {
+                    $message->meta_payload = $meta;
+                    $message->save();
+                }
+
+                return [
+                    'ai_scanned' => true,
+                    'cached' => false,
+                    'slip_details' => $details,
+                    'meta_payload' => $meta,
+                    'message' => 'วิเคราะห์รายละเอียดสลิปสำเร็จเรียบร้อย',
+                ];
+            } catch (\Throwable $e) {
+                Log::warning("Gemini slip inspect error ({$model}): " . $e->getMessage());
+            }
+        }
+
+        return [
+            'ai_scanned' => false,
+            'slip_details' => null,
+            'meta_payload' => $meta,
+            'message' => 'บริการ AI ไม่สามารถวิเคราะห์ภาพสลิปนี้ได้ในขณะนี้',
+        ];
+    }
+
+    /**
+     * Detect Meta incoming bank-slip/payment confirmation text (e.g. "Mazlan Nazmeefaris ส่งการชำระเงินจำนวน ฿200.00").
+     */
+    public function classifyMetaPaymentSlipEvent(?string $text): ?array
+    {
+        $clean = trim((string) $text);
+        if ($clean === '') {
+            return null;
+        }
+
+        if (preg_match('/^(?<payer>.+?)\s*(?:ส่งการชำระเงินจำนวน|โอนเงินจำนวน|โอนเงินเข้าบัญชีจำนวน|sent a payment of|paid you)\s*(?:฿|THB)?\s*(?<amt>[0-9,]+(?:\.[0-9]{1,2})?)/iu', $clean, $m)) {
+            $payer = trim((string) ($m['payer'] ?? ''));
+            $amt = trim((string) ($m['amt'] ?? ''));
+            return [
+                'card_type' => 'bank_slip_verified',
+                'title' => 'ตรวจสอบยืนยันสลิปธนาคารแล้ว',
+                'payer' => $payer !== '' ? $payer : null,
+                'amount' => $amt !== '' ? $amt : null,
+                'method' => 'สลิปโอนเงินธนาคาร',
+                'raw_text' => $clean,
+                'message' => 'ตรวจสอบยืนยันสลิปธนาคารแล้ว · ' . ($payer !== '' ? "{$payer} " : '') . 'โอนเงินจำนวน ฿' . $amt,
+            ];
+        }
+
+        if (preg_match('/ตรวจสอบยืนยันสลิปธนาคารแล้ว|bank\s*slip\s*verified/iu', $clean)) {
+            $amt = '';
+            if (preg_match('/(?:฿|THB|จำนวน)\s*([0-9,]+(?:\.[0-9]{1,2})?)/iu', $clean, $am)) {
+                $amt = trim($am[1]);
+            }
+            $payer = '';
+            if (preg_match('/(?:ตรวจสอบยืนยันสลิปธนาคารแล้ว\s*·?\s*)(.+?)\s*(?:โอนเงินจำนวน|โอน|จำนวน)/iu', $clean, $pm)) {
+                $payer = trim($pm[1]);
+            }
+            return [
+                'card_type' => 'bank_slip_verified',
+                'title' => 'ตรวจสอบยืนยันสลิปธนาคารแล้ว',
+                'payer' => $payer !== '' ? $payer : null,
+                'amount' => $amt !== '' ? $amt : null,
+                'method' => 'สลิปโอนเงินธนาคาร',
+                'raw_text' => $clean,
+                'message' => $clean,
+            ];
+        }
+
+        return null;
+    }
+
+    /**
      * Detect Meta system/activity notices (auto transfer notices, lead events, label changes, missed calls)
      * so they render as centered system logs instead of blue shop reply bubbles.
      */
@@ -932,8 +1156,28 @@ class OmnichannelChatService
         $fileName = trim((string) ($att0['name'] ?? ''));
         $isUnsupported = !empty($m['is_unsupported']);
 
-        // System notice detection when there is plain system text without media
+        // System notice & bank slip payment event detection when there is plain text without media
         if ($mText !== '' && empty($imgUrl) && empty($videoUrl) && empty($fileUrl)) {
+            $slipEvent = $this->classifyMetaPaymentSlipEvent($mText);
+            if ($slipEvent) {
+                $slipImg = !empty($context['nearby_slip_image']) ? (string) $context['nearby_slip_image'] : null;
+                return [
+                    'message_type' => 'slip_card',
+                    'message' => $slipEvent['message'],
+                    'image_url' => null,
+                    'meta_payload' => array_filter([
+                        'card_type' => 'bank_slip_verified',
+                        'title' => $slipEvent['title'],
+                        'payer' => $slipEvent['payer'],
+                        'amount' => $slipEvent['amount'],
+                        'method' => $slipEvent['method'],
+                        'slip_image' => $slipImg,
+                        'raw_text' => $slipEvent['raw_text'],
+                    ]),
+                    'preview_text' => 'สลิปธนาคาร ฿' . ($slipEvent['amount'] ?: 'ยืนยันแล้ว'),
+                ];
+            }
+
             $notice = $this->classifyMetaSystemNotice($mText);
             if ($notice) {
                 return [
@@ -971,7 +1215,51 @@ class OmnichannelChatService
         }
         $blobText = implode(' ', $structSegments);
 
+        $hasNearbySlip = !empty($context['has_nearby_slip_payment']);
         $hasNearbyTransfer = !empty($context['has_nearby_transfer']);
+        $looksLikeSlipCard = ($hasNearbySlip && $mText === '' && empty($imgUrl) && empty($videoUrl) && empty($fileUrl))
+            || (bool) preg_match('/ตรวจสอบยืนยันสลิป|bank\s*slip|สลิปธนาคาร|โอนเงินสำเร็จ|ส่งการชำระเงินจำนวน|sent a payment/iu', $blobText);
+
+        if ($looksLikeSlipCard && ($mText === '' || $cardTitle !== '' || $isUnsupported)) {
+            $payer = trim((string) ($context['nearby_slip_payer'] ?? ($m['from']['name'] ?? '')));
+            $amount = trim((string) ($context['nearby_slip_amount'] ?? ''));
+            if ($amount === '' && preg_match('/(?:฿|THB|จำนวนเงิน|ยอดโอน)\s*([0-9,]+(?:\.[0-9]{1,2})?)/iu', $blobText, $am)) {
+                $amount = trim($am[1]);
+            }
+            $refNo = '';
+            if (preg_match('/(?:เลขที่รายการ|ref(?:erence)?\.?|รหัสอ้างอิง)\s*[:#]?\s*([A-Za-z0-9]{8,28})/iu', $blobText, $rm)) {
+                $refNo = trim($rm[1]);
+            }
+            $bankName = '';
+            if (preg_match('/(กสิกรไทย|K\+|KBank|ไทยพาณิชย์|SCB|กรุงไทย|KTB|กรุงเทพ|BBL|กรุงศรี|BAY|ออมสิน|GSB|TTB)/iu', $blobText, $bm)) {
+                $bankName = trim($bm[1]);
+            }
+            $slipImg = $imgUrl ?: (!empty($context['nearby_slip_image']) ? (string) $context['nearby_slip_image'] : null);
+
+            return [
+                'message_type' => 'slip_card',
+                'message' => 'ตรวจสอบยืนยันสลิปธนาคารแล้ว' . ($amount !== '' ? " · ฿{$amount}" : ''),
+                'image_url' => null,
+                'meta_payload' => array_filter([
+                    'card_type' => 'bank_slip_verified',
+                    'title' => $cardTitle !== '' ? $cardTitle : 'ตรวจสอบยืนยันสลิปธนาคารแล้ว',
+                    'payer' => $payer !== '' ? $payer : null,
+                    'amount' => $amount !== '' ? $amount : null,
+                    'bank_name' => $bankName !== '' ? $bankName : null,
+                    'ref_no' => $refNo !== '' ? $refNo : null,
+                    'method' => 'สลิปโอนเงินธนาคาร',
+                    'subtitle' => $cardSubtitle !== '' ? $cardSubtitle : null,
+                    'link' => $cardLink !== '' ? $cardLink : null,
+                    'slip_image' => $slipImg,
+                    'is_unsupported' => $isUnsupported ?: null,
+                    'note' => empty($slipImg)
+                        ? 'Meta API ส่งการ์ดสลิปยืนยันการโอนมาเป็นโหมดพิเศษ (กด "ดูรายละเอียด" หรือเปิด Meta Business Suite เพื่อดูภาพสลิปแนบในกล่องนี้)'
+                        : 'จับคู่ภาพสลิปในแชทนี้ให้อัตโนมัติแล้ว กด "ดูรายละเอียด" เพื่อสแกนข้อมูลสลิปได้เลย',
+                ]),
+                'preview_text' => 'สลิปธนาคาร ฿' . ($amount ?: 'ยืนยันแล้ว'),
+            ];
+        }
+
         $looksLikeTransfer = ($hasNearbyTransfer && $mText === '' && empty($imgUrl) && empty($videoUrl) && empty($fileUrl))
             || (bool) preg_match('/promptpay|พร้อมเพย์|transfer request|คำขอให้โอน|ส่งคำขอให้โอน|payment request/iu', $blobText);
 
@@ -1112,9 +1400,67 @@ class OmnichannelChatService
     }
 
     /**
+     * Normalize all messages of a thread together so payment/slip confirmations and transfer notices
+     * automatically correlate with nearby legacy/unsupported Facebook cards before rendering.
+     */
+    public function presentThreadMessages($messages, ?string $pageName = null, ?string $channel = null)
+    {
+        $collection = collect($messages);
+        $slipEvents = [];
+        $transferEvents = [];
+        $imageRows = [];
+
+        foreach ($collection as $item) {
+            $msgText = trim((string) ($item->message ?? ''));
+            $mType = trim((string) ($item->message_type ?? 'text')) ?: 'text';
+            $ts = $item->created_at ? $item->created_at->timestamp : 0;
+
+            if (!empty($item->image_url)) {
+                $imageRows[] = [
+                    'id' => $item->id,
+                    'ts' => $ts,
+                    'url' => (string) $item->image_url,
+                ];
+            }
+
+            if ($mType === 'slip_card' || ($msgText !== '' && ($slipParsed = $this->classifyMetaPaymentSlipEvent($msgText)))) {
+                $meta = is_array($item->meta_payload ?? null) ? $item->meta_payload : [];
+                $slipEvents[] = [
+                    'ts' => $ts,
+                    'payer' => $meta['payer'] ?? ($slipParsed['payer'] ?? ($item->customer_name ?? null)),
+                    'amount' => $meta['amount'] ?? ($slipParsed['amount'] ?? null),
+                ];
+            }
+
+            if ($mType === 'transfer_card' || preg_match('/transfer request|คำขอให้โอน|ระบบ Messenger สร้างคำขอโอน/iu', $msgText)) {
+                $transferEvents[] = ['ts' => $ts];
+            }
+        }
+
+        return $collection->map(function ($m) use ($pageName, $channel, $slipEvents, $transferEvents, $imageRows) {
+            $ts = $m->created_at ? $m->created_at->timestamp : 0;
+            $nearestImg = null;
+            $bestImgDiff = PHP_INT_MAX;
+            foreach ($imageRows as $ir) {
+                $diff = abs($ir['ts'] - $ts);
+                if ($diff <= 900 && $diff < $bestImgDiff) {
+                    $bestImgDiff = $diff;
+                    $nearestImg = $ir['url'];
+                }
+            }
+
+            return $this->presentChatMessage($m, $pageName, $channel, [
+                'slip_events' => $slipEvents,
+                'transfer_events' => $transferEvents,
+                'nearest_image' => $nearestImg,
+            ]);
+        })->values();
+    }
+
+    /**
      * Normalize any ChatMessage row (including legacy pre-migration Meta rows) into consistent UI data.
      */
-    public function presentChatMessage(ChatMessage $m, ?string $pageName = null, ?string $channel = null): array
+    public function presentChatMessage(ChatMessage $m, ?string $pageName = null, ?string $channel = null, array $threadContext = []): array
     {
         $arr = $m->toArray();
         $appTz = config('app.timezone', 'Asia/Bangkok') ?: 'Asia/Bangkok';
@@ -1128,9 +1474,23 @@ class OmnichannelChatService
             ? $arr['meta_payload']
             : (is_string($arr['meta_payload'] ?? null) ? json_decode($arr['meta_payload'], true) : null);
 
-        if ($msgType === 'text' && empty($arr['image_url']) && !empty($arr['message'])) {
-            $sysNotice = $this->classifyMetaSystemNotice((string) $arr['message']);
-            if ($sysNotice) {
+        $rawMsg = trim((string) ($arr['message'] ?? ''));
+        $ts = $m->created_at ? $m->created_at->timestamp : 0;
+
+        if ($msgType === 'text' && empty($arr['image_url']) && $rawMsg !== '') {
+            if ($slipEvent = $this->classifyMetaPaymentSlipEvent($rawMsg)) {
+                $msgType = 'slip_card';
+                $arr['message'] = $slipEvent['message'];
+                $metaPayload = array_filter(array_merge($metaPayload ?? [], [
+                    'card_type' => 'bank_slip_verified',
+                    'title' => $slipEvent['title'],
+                    'payer' => $slipEvent['payer'],
+                    'amount' => $slipEvent['amount'],
+                    'method' => $slipEvent['method'],
+                    'slip_image' => $metaPayload['slip_image'] ?? ($threadContext['nearest_image'] ?? null),
+                    'raw_text' => $rawMsg,
+                ]));
+            } elseif ($sysNotice = $this->classifyMetaSystemNotice($rawMsg)) {
                 $msgType = 'system';
                 $arr['message'] = $sysNotice['message'];
                 $metaPayload = array_filter(array_merge($metaPayload ?? [], [
@@ -1138,14 +1498,69 @@ class OmnichannelChatService
                     'raw_text' => $m->message,
                     'sub_text' => $sysNotice['sub_text'],
                 ]));
-            } elseif (trim((string) $arr['message']) === '[ข้อความจาก Facebook]') {
-                $msgType = 'attachment';
-                $arr['message'] = '[การ์ดหรือสื่อพิเศษจาก Facebook (กดซิงค์แชทล่าสุดเพื่อดึงรายละเอียด)]';
-                $metaPayload = $metaPayload ?: [
-                    'card_type' => 'unsupported',
-                    'note' => 'กด "ซิงค์แชทล่าสุด" เพื่อดึงฟิลด์ล่าสุดหรือดูรายละเอียดใน Meta Business Suite',
-                ];
             }
+        }
+
+        // Upgrade legacy or generic unsupported cards if paired in the same thread with a slip/transfer confirmation
+        $isLegacyOrUnsupported = ($rawMsg === '[ข้อความจาก Facebook]'
+            || str_starts_with($rawMsg, '[การ์ดหรือสื่อพิเศษจาก')
+            || $rawMsg === '[สื่อแนบจาก Facebook]');
+
+        if ($isLegacyOrUnsupported && $msgType !== 'slip_card' && $msgType !== 'transfer_card') {
+            $matchedSlip = null;
+            foreach ($threadContext['slip_events'] ?? [] as $ev) {
+                if (abs(($ev['ts'] ?? 0) - $ts) <= 900) {
+                    $matchedSlip = $ev;
+                    break;
+                }
+            }
+
+            if ($matchedSlip) {
+                $amt = (string) ($matchedSlip['amount'] ?? '');
+                $payer = (string) ($matchedSlip['payer'] ?? ($arr['customer_name'] ?? ''));
+                $msgType = 'slip_card';
+                $arr['message'] = 'ตรวจสอบยืนยันสลิปธนาคารแล้ว' . ($amt !== '' ? " · ฿{$amt}" : '');
+                $metaPayload = array_filter([
+                    'card_type' => 'bank_slip_verified',
+                    'title' => 'ตรวจสอบยืนยันสลิปธนาคารแล้ว',
+                    'payer' => $payer !== '' ? $payer : null,
+                    'amount' => $amt !== '' ? $amt : null,
+                    'method' => 'สลิปโอนเงินธนาคาร',
+                    'slip_image' => $threadContext['nearest_image'] ?? null,
+                    'note' => !empty($threadContext['nearest_image'])
+                        ? 'จับคู่ภาพสลิปในแชทนี้ให้อัตโนมัติแล้ว กด "ดูรายละเอียด" เพื่อสแกนข้อมูลสลิปได้เลย'
+                        : 'Meta API ส่งการ์ดสลิปยืนยันการโอนเป็นโหมดพิเศษ (ดูรายละเอียดสลิปหรือภาพเต็มได้ใน Meta Business Suite)',
+                ]);
+            } else {
+                $matchedTransfer = false;
+                foreach ($threadContext['transfer_events'] ?? [] as $ev) {
+                    if (abs(($ev['ts'] ?? 0) - $ts) <= 900) {
+                        $matchedTransfer = true;
+                        break;
+                    }
+                }
+                if ($matchedTransfer) {
+                    $msgType = 'transfer_card';
+                    $arr['message'] = 'ส่งคำขอให้โอนแล้ว · PromptPay';
+                    $metaPayload = [
+                        'card_type' => 'promptpay_transfer',
+                        'title' => 'ส่งคำขอให้โอนแล้ว',
+                        'method' => 'PromptPay',
+                        'note' => 'Meta API ไม่ส่งเลขบัญชีส่วนตัวในข้อความอัตโนมัติ (ตรวจสอบเลขบัญชีเต็มได้ใน Meta Business Suite)',
+                    ];
+                } elseif ($rawMsg === '[ข้อความจาก Facebook]') {
+                    $msgType = 'attachment';
+                    $arr['message'] = '[การ์ดหรือสื่อพิเศษจาก Facebook (กดซิงค์แชทล่าสุดเพื่อดึงรายละเอียด)]';
+                    $metaPayload = $metaPayload ?: [
+                        'card_type' => 'unsupported',
+                        'note' => 'กด "ซิงค์แชทล่าสุด" เพื่อดึงฟิลด์ล่าสุดหรือดูรายละเอียดใน Meta Business Suite',
+                    ];
+                }
+            }
+        }
+
+        if ($msgType === 'slip_card' && empty($metaPayload['slip_image']) && !empty($threadContext['nearest_image'])) {
+            $metaPayload['slip_image'] = $threadContext['nearest_image'];
         }
 
         $effChannel = strtolower(trim((string) ($channel ?? ($arr['channel'] ?? 'web')))) ?: 'web';
