@@ -319,12 +319,26 @@
                                         @endif
                                     </div>
 
-                                    <!-- Bottom Row: Brand App Icon + Origin Platform Name + Queue Pill -->
+                                    <!-- Bottom Row: Brand/Page Profile Icon + Page/Origin Name + Queue Pill -->
                                     <div class="flex items-center flex-wrap gap-1 mt-1.5">
-                                        <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold max-w-full">
-                                            {!! $channelBrandTile($th['channel'], 'w-4 h-4 rounded-[4px]', 'w-2.5 h-2.5') !!}
-                                            <span class="truncate">มาจาก {{ $cMeta['label'] }}@if(!empty($th['page_name'])) <span class="text-[#0A66C2]">· {{ $th['page_name'] }}</span>@endif</span>
-                                        </span>
+                                        @if(!empty($th['page_name']))
+                                            <span class="inline-flex items-center gap-1.5 pl-0.5 pr-2.5 py-0.5 rounded-full bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold max-w-full">
+                                                @if(!empty($th['page_avatar']))
+                                                    <img src="{{ $th['page_avatar'] }}" alt="{{ $th['page_name'] }}"
+                                                         onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
+                                                         class="w-4 h-4 rounded-full object-cover border border-white shrink-0">
+                                                    <span style="display:none">{!! $channelBrandTile($th['channel'], 'w-4 h-4 rounded-full', 'w-2.5 h-2.5') !!}</span>
+                                                @else
+                                                    {!! $channelBrandTile($th['channel'], 'w-4 h-4 rounded-full', 'w-2.5 h-2.5') !!}
+                                                @endif
+                                                <span class="truncate">{{ $th['page_name'] }}</span>
+                                            </span>
+                                        @else
+                                            <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold max-w-full">
+                                                {!! $channelBrandTile($th['channel'], 'w-4 h-4 rounded-[4px]', 'w-2.5 h-2.5') !!}
+                                                <span class="truncate">มาจาก {{ $cMeta['label'] }}</span>
+                                            </span>
+                                        @endif
                                         @if(!empty($th['queue_number']))
                                             <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-bold">คิว {{ $th['queue_number'] }}</span>
                                         @endif
@@ -358,9 +372,18 @@
                                     <h2 id="omni-active-customer-name" class="text-[14px] font-bold text-slate-900 truncate">
                                         {{ $activeThread['customer_name'] ?? 'เลือกห้องสนทนา' }}
                                     </h2>
-                                    <span id="omni-active-source-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F0F2F5] text-slate-700 border border-slate-200/80 shrink-0">
-                                        {!! $channelIconSvg($activeThread['channel'] ?? 'web', 'w-3.5 h-3.5') !!}
-                                        <span>มาจาก: {{ $actMeta['label'] }}</span>
+                                    <span id="omni-active-source-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F0F2F5] text-slate-700 border border-slate-200/80 shrink-0">
+                                        @if(!empty($activeThread['page_name']))
+                                            @if(!empty($activeThread['page_avatar']))
+                                                <img src="{{ $activeThread['page_avatar'] }}" alt="{{ $activeThread['page_name'] }}" class="w-4 h-4 rounded-full object-cover shrink-0">
+                                            @else
+                                                {!! $channelIconSvg($activeThread['channel'] ?? 'facebook', 'w-3.5 h-3.5') !!}
+                                            @endif
+                                            <span>{{ $activeThread['page_name'] }}</span>
+                                        @else
+                                            {!! $channelIconSvg($activeThread['channel'] ?? 'web', 'w-3.5 h-3.5') !!}
+                                            <span>มาจาก: {{ $actMeta['label'] }}</span>
+                                        @endif
                                     </span>
                                 </div>
                                 <div id="omni-active-sub" class="text-[11px] text-slate-500 font-mono truncate">
@@ -823,8 +846,15 @@
 
                 const badgeEl = document.getElementById('omni-active-source-badge');
                 if (badgeEl && data.channel_meta) {
-                    badgeEl.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F0F2F5] text-slate-700 border border-slate-200/80 shrink-0';
-                    badgeEl.innerHTML = `${iconSvg}<span>มาจาก: ${escHtml(chLabel)}</span>`;
+                    badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F0F2F5] text-slate-700 border border-slate-200/80 shrink-0';
+                    if (data.page_name) {
+                        const pageImg = data.page_avatar
+                            ? `<img src="${escHtml(data.page_avatar)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0">`
+                            : iconSvg;
+                        badgeEl.innerHTML = `${pageImg}<span>${escHtml(data.page_name)}</span>`;
+                    } else {
+                        badgeEl.innerHTML = `${iconSvg}<span>มาจาก: ${escHtml(chLabel)}</span>`;
+                    }
                 }
 
                 const replyInput = document.getElementById('omni-reply-input');

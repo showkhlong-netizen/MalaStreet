@@ -540,12 +540,14 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('status.fb_connected_page_ids', ['page_111', 'page_biz_ptn']);
 
-        // Connect Hub UI shows wide layout + Page profile avatars
+        // Connect Hub UI shows wide layout + Page profile avatars, and thread pill shows ONLY Page avatar + Page name
         $this->actingAs($this->adminUser)->get('/omnichannel-chat?open_integrations=1')
             ->assertStatus(200)
             ->assertSee('max-w-5xl', false)
             ->assertSee('https://example.com/p1.png', false)
-            ->assertSee('https://example.com/ptn.png', false);
+            ->assertSee('https://example.com/ptn.png', false)
+            ->assertSee('หม่าล่าสตรีท สาขา 1')
+            ->assertDontSee('มาจาก Facebook Page · หม่าล่าสตรีท สาขา 1');
 
         // Inbound webhook for page_111 stores page_id metadata and routes reply via page_tok_111
         $this->postJson('/webhooks/chat/meta', [

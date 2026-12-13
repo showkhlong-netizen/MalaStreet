@@ -273,12 +273,26 @@
                                 @endif
                             </div>
 
-                            <!-- Bottom Row: Brand App Icon + Origin Platform Name + Queue Pill -->
+                            <!-- Bottom Row: Brand/Page Profile Icon + Page/Origin Name + Queue Pill -->
                             <div class="flex items-center flex-wrap gap-1 mt-1.5">
-                                <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold max-w-full">
-                                    {!! $channelBrandTile($chKey, 'w-4 h-4 rounded-[4px]', 'w-2.5 h-2.5') !!}
-                                    <span class="truncate">มาจาก {{ $chMeta['label'] }}@if(!empty($t['page_name'])) <span class="text-[#0A66C2]">· {{ $t['page_name'] }}</span>@endif</span>
-                                </span>
+                                @if(!empty($t['page_name']))
+                                    <span class="inline-flex items-center gap-1.5 pl-0.5 pr-2.5 py-0.5 rounded-full bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold max-w-full">
+                                        @if(!empty($t['page_avatar']))
+                                            <img src="{{ $t['page_avatar'] }}" alt="{{ $t['page_name'] }}"
+                                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
+                                                 class="w-4 h-4 rounded-full object-cover border border-white shrink-0">
+                                            <span style="display:none">{!! $channelBrandTile($chKey, 'w-4 h-4 rounded-full', 'w-2.5 h-2.5') !!}</span>
+                                        @else
+                                            {!! $channelBrandTile($chKey, 'w-4 h-4 rounded-full', 'w-2.5 h-2.5') !!}
+                                        @endif
+                                        <span class="truncate">{{ $t['page_name'] }}</span>
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold max-w-full">
+                                        {!! $channelBrandTile($chKey, 'w-4 h-4 rounded-[4px]', 'w-2.5 h-2.5') !!}
+                                        <span class="truncate">มาจาก {{ $chMeta['label'] }}</span>
+                                    </span>
+                                @endif
                                 @if(!empty($t['queue_number']))
                                     <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-bold">คิว {{ $t['queue_number'] }}</span>
                                 @endif

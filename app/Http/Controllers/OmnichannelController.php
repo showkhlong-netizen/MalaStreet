@@ -87,6 +87,16 @@ class OmnichannelController extends Controller
         }
 
         if ($hasSocialTbl) {
+            $metaPagesRaw = json_decode((string) Setting::get('omnichannel_meta_pages_cache', '[]'), true);
+            $metaPagesById = [];
+            if (is_array($metaPagesRaw)) {
+                foreach ($metaPagesRaw as $mp) {
+                    if (!empty($mp['id'])) {
+                        $metaPagesById[(string) $mp['id']] = $mp;
+                    }
+                }
+            }
+
             $socialRows = SocialConversation::with('linkedOrder.items')
                 ->orderByDesc('last_message_at')
                 ->orderByDesc('id')
@@ -120,6 +130,10 @@ class OmnichannelController extends Controller
                 $meta = SocialConversation::getChannelMeta($sc->channel);
                 $lastAt = $sc->last_message_at ?: $sc->updated_at;
                 $isRecent = $lastAt && $lastAt->gt(now()->subHours(12));
+                $pageId = trim((string) ($sc->metadata['page_id'] ?? ''));
+                $cachedPage = $pageId !== '' ? ($metaPagesById[$pageId] ?? null) : null;
+                $pageName = trim((string) ($sc->metadata['page_name'] ?? ($cachedPage['name'] ?? '')));
+                $pageAvatar = trim((string) ($sc->metadata['page_avatar'] ?? ($cachedPage['avatar'] ?? '')));
 
                 $threads->push([
                     'thread_type' => 'social',
@@ -130,8 +144,9 @@ class OmnichannelController extends Controller
                     'order_id' => $sc->linked_order_id,
                     'queue_number' => $sc->linkedOrder?->queue_number,
                     'external_order_id' => $sc->metadata['external_order_id'] ?? null,
-                    'page_id' => $sc->metadata['page_id'] ?? null,
-                    'page_name' => $sc->metadata['page_name'] ?? null,
+                    'page_id' => $pageId !== '' ? $pageId : null,
+                    'page_name' => $pageName !== '' ? $pageName : null,
+                    'page_avatar' => $pageAvatar !== '' ? $pageAvatar : null,
                     'channel' => $sc->channel,
                     'channel_meta' => $meta,
                     'customer_name' => $sc->customer_name ?: ($meta['label'] . ' User'),
@@ -386,11 +401,29 @@ class OmnichannelController extends Controller
         $messages = $this->fetchMessagesForThread($threadKey, $orderNo);
         $this->markThreadRead($threadKey, $orderNo);
 
+        $pageId = trim((string) ($social?->metadata['page_id'] ?? ''));
+        $pageName = trim((string) ($social?->metadata['page_name'] ?? ''));
+        $pageAvatar = trim((string) ($social?->metadata['page_avatar'] ?? ''));
+        if ($pageId !== '' && $pageAvatar === '') {
+            $metaPagesRaw = json_decode((string) Setting::get('omnichannel_meta_pages_cache', '[]'), true) ?: [];
+            foreach ($metaPagesRaw as $mp) {
+                if ((string) ($mp['id'] ?? '') === $pageId) {
+                    $pageAvatar = trim((string) ($mp['avatar'] ?? ''));
+                    if ($pageName === '') {
+                        $pageName = trim((string) ($mp['name'] ?? ''));
+                    }
+                    break;
+                }
+            }
+        }
+
         return response()->json([
             'success' => true,
             'thread_key' => $threadKey,
             'channel' => $social?->channel ?? (($order && !empty($order->external_platform)) ? $order->external_platform : 'web'),
             'channel_meta' => SocialConversation::getChannelMeta($social?->channel ?? (($order && !empty($order->external_platform)) ? $order->external_platform : 'web')),
+            'page_name' => $pageName !== '' ? $pageName : null,
+            'page_avatar' => $pageAvatar !== '' ? $pageAvatar : null,
             'order' => $order,
             'messages' => $messages,
         ]);
@@ -1270,6 +1303,7 @@ class OmnichannelController extends Controller
             }
             $pageId = (string) ($page['id'] ?? $pid);
             $pageName = (string) ($page['name'] ?? 'Facebook Page');
+            $pageAvatar = trim((string) ($page['avatar'] ?? ''));
             $pageToken = (string) $page['access_token'];
 
             try {
@@ -1335,11 +1369,12 @@ class OmnichannelController extends Controller
                     $sc->channel = 'facebook';
                     $sc->external_user_id = $customerId;
                     $sc->customer_name = $customerName;
-                    $sc->metadata = array_merge($sc->metadata ?? [], [
+                    $sc->metadata = array_filter(array_merge($sc->metadata ?? [], [
                         'page_id' => $pageId,
                         'page_name' => $pageName,
+                        'page_avatar' => $pageAvatar !== '' ? $pageAvatar : null,
                         'fb_conversation_id' => $conv['id'] ?? null,
-                    ]);
+                    ]));
                     if (!$sc->exists) {
                         $sc->is_ai_enabled = true;
                     }
@@ -1686,6 +1721,7 @@ class OmnichannelController extends Controller
                     $meta = array_filter([
                         'page_id' => $matchedPage['id'] ?? ($entryPageId !== '' ? $entryPageId : null),
                         'page_name' => $matchedPage['name'] ?? null,
+                        'page_avatar' => $matchedPage['avatar'] ?? null,
                     ]);
 
                     $this->chatService->ingestInboundSocialMessage([
