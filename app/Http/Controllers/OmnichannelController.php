@@ -259,15 +259,24 @@ class OmnichannelController extends Controller
         $tiktokClientKey = self::resolveTiktokClientKey();
         $tiktokClientSecret = self::resolveTiktokClientSecret();
         $metaPages = json_decode((string) Setting::get('omnichannel_meta_pages_cache', '[]'), true);
+        $connectedPageIds = json_decode((string) Setting::get('omnichannel_fb_connected_page_ids', '[]'), true);
+        if (!is_array($connectedPageIds)) {
+            $connectedPageIds = [];
+        }
+        $primaryPageId = trim((string) Setting::get('omnichannel_fb_page_id', ''));
+        if (empty($connectedPageIds) && $primaryPageId !== '') {
+            $connectedPageIds = [$primaryPageId];
+        }
 
         return [
             'line_configured' => !empty(Setting::get('omnichannel_line_channel_token')),
             'line_channel_id' => trim((string) Setting::get('omnichannel_line_channel_id', '')),
             'line_has_secret' => !empty(Setting::get('omnichannel_line_channel_secret')),
             'fb_configured' => !empty(Setting::get('omnichannel_fb_page_token')),
-            'fb_page_id' => trim((string) Setting::get('omnichannel_fb_page_id', '')),
+            'fb_page_id' => $primaryPageId,
             'fb_page_name' => trim((string) Setting::get('omnichannel_fb_page_name', '')),
             'fb_page_avatar' => trim((string) Setting::get('omnichannel_fb_page_avatar', '')),
+            'fb_connected_page_ids' => array_values(array_unique(array_filter(array_map('strval', $connectedPageIds)))),
             'ig_configured' => !empty(Setting::get('omnichannel_ig_access_token')) || !empty(Setting::get('omnichannel_fb_page_token')),
             'ig_account_id' => trim((string) Setting::get('omnichannel_ig_account_id', '')),
             'ig_username' => trim((string) Setting::get('omnichannel_ig_username', '')),
@@ -442,7 +451,9 @@ class OmnichannelController extends Controller
                 $channel,
                 $social->external_user_id,
                 $validated['message'] ?? null,
-                $validated['image_url'] ?? null
+                $validated['image_url'] ?? null,
+                null,
+                $social->metadata['page_id'] ?? null
             );
         }
 
@@ -748,21 +759,43 @@ class OmnichannelController extends Controller
                 $userToken = (string) $longRes->json('access_token');
             }
 
-            $pagesRes = Http::withoutVerifying()->timeout(12)->get("https://graph.facebook.com/{$graphVersion}/me/accounts", [
-                'fields' => 'id,name,access_token,picture{url},instagram_business_account{id,username,profile_picture_url}',
+            $rawPages = [];
+            $fieldsToFetch = 'id,name,access_token,picture{url},instagram_business_account{id,username,profile_picture_url}';
+            $nextUrl = "https://graph.facebook.com/{$graphVersion}/me/accounts";
+            $nextParams = [
+                'fields' => $fieldsToFetch,
+                'limit' => 100,
                 'access_token' => $userToken,
-            ]);
+            ];
 
-            if (!$pagesRes->successful()) {
-                // Retry without instagram_business_account in case the token was granted for Page/Messenger scopes only.
-                $pagesRes = Http::withoutVerifying()->timeout(12)->get("https://graph.facebook.com/{$graphVersion}/me/accounts", [
-                    'fields' => 'id,name,access_token,picture{url}',
-                    'access_token' => $userToken,
-                ]);
+            for ($pageFetchCount = 0; $pageFetchCount < 5 && $nextUrl; $pageFetchCount++) {
+                $pagesRes = Http::withoutVerifying()->timeout(12)->get($nextUrl, $nextParams);
+                if (!$pagesRes->successful() && $pageFetchCount === 0) {
+                    // Retry without instagram_business_account in case token only includes Page/Messenger scopes.
+                    $nextParams['fields'] = 'id,name,access_token,picture{url}';
+                    $pagesRes = Http::withoutVerifying()->timeout(12)->get($nextUrl, $nextParams);
+                }
+
+                if (!$pagesRes->successful()) {
+                    if ($pageFetchCount === 0) {
+                        return redirect()->route($returnTo, ['open_integrations' => 1])
+                            ->with('oauth_error', 'ไม่พบเพจ Facebook ที่คุณเป็นแอดมิน หรือยังไม่ได้อนุญาตสิทธิ์เข้าถึงเพจ');
+                    }
+                    break;
+                }
+
+                $batch = $pagesRes->json('data') ?: [];
+                if (is_array($batch)) {
+                    foreach ($batch as $item) {
+                        $rawPages[] = $item;
+                    }
+                }
+
+                $nextUrl = $pagesRes->json('paging.next');
+                $nextParams = []; // Full cursor query is already embedded in paging.next
             }
 
-            $rawPages = $pagesRes->json('data') ?: [];
-            if (!$pagesRes->successful() || !is_array($rawPages) || count($rawPages) === 0) {
+            if (empty($rawPages)) {
                 return redirect()->route($returnTo, ['open_integrations' => 1])
                     ->with('oauth_error', 'ไม่พบเพจ Facebook ที่คุณเป็นแอดมิน หรือยังไม่ได้อนุญาตสิทธิ์เข้าถึงเพจ');
             }
@@ -796,11 +829,15 @@ class OmnichannelController extends Controller
             Setting::set('omnichannel_meta_pages_cache', json_encode($publicPages, JSON_UNESCAPED_UNICODE), 'omnichannel');
             Setting::set('omnichannel_meta_pages_tokens', json_encode($fullPages, JSON_UNESCAPED_UNICODE), 'omnichannel');
 
-            // Auto-connect the first Page immediately (if multiple pages, user can switch in 1 click).
-            $firstPage = reset($fullPages);
-            $subscribed = $this->activateMetaPageConnection($firstPage);
+            // Preserve already-connected pages that exist in the refreshed list, or default to the first page.
+            $existingIds = json_decode((string) Setting::get('omnichannel_fb_connected_page_ids', '[]'), true);
+            $validExisting = is_array($existingIds) ? array_values(array_filter($existingIds, fn ($id) => isset($fullPages[(string) $id]))) : [];
+            $targetIds = !empty($validExisting) ? $validExisting : [(string) array_key_first($fullPages)];
 
-            $pageLabel = $firstPage['name'] . (!empty($firstPage['ig_username']) ? ' + IG @' . $firstPage['ig_username'] : '');
+            $subscribed = $this->syncConnectedMetaPages($targetIds, $fullPages);
+
+            $connectedNames = array_map(fn ($id) => $fullPages[$id]['name'] ?? $id, $targetIds);
+            $pageLabel = implode(', ', $connectedNames);
             $subNote = $subscribed ? ' และเปิดรับ Webhook อัตโนมัติแล้ว' : ' (อย่าลืมเปิดรับ Webhook ใน Meta App Dashboard)';
 
             AuditLog::record('omnichannel', 'update', "เชื่อมต่อ Meta OAuth สำเร็จ: {$pageLabel}", 'omnichannel_meta');
@@ -826,8 +863,8 @@ class OmnichannelController extends Controller
             return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลเพจที่เลือก กรุณากดเชื่อมต่อด้วย Facebook ใหม่'], 404);
         }
 
+        $subscribed = $this->syncConnectedMetaPages([$pageId], $fullPages);
         $page = $fullPages[$pageId];
-        $subscribed = $this->activateMetaPageConnection($page);
         $pageLabel = $page['name'] . (!empty($page['ig_username']) ? ' + IG @' . $page['ig_username'] : '');
 
         AuditLog::record('omnichannel', 'update', "สลับเพจ Meta ที่เชื่อมต่อเป็น {$pageLabel}", 'omnichannel_meta');
@@ -835,6 +872,45 @@ class OmnichannelController extends Controller
         return response()->json([
             'success' => true,
             'message' => "สลับไปใช้เพจ {$pageLabel} แล้ว" . ($subscribed ? ' พร้อมซิงค์ Webhook อัตโนมัติ' : ''),
+            'status' => self::getIntegrationStatusSummary(),
+        ]);
+    }
+
+    /**
+     * Toggle a Facebook Page / IG Business account ON/OFF so multiple branches can stay connected simultaneously.
+     */
+    public function metaTogglePage(Request $request): JsonResponse
+    {
+        $pageId = trim((string) $request->input('page_id', ''));
+        $fullPages = json_decode((string) Setting::get('omnichannel_meta_pages_tokens', '{}'), true) ?: [];
+
+        if ($pageId === '' || !isset($fullPages[$pageId])) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลเพจที่เลือก กรุณากดเชื่อมต่อด้วย Facebook ใหม่'], 404);
+        }
+
+        $connectedIds = json_decode((string) Setting::get('omnichannel_fb_connected_page_ids', '[]'), true);
+        if (!is_array($connectedIds) || empty($connectedIds)) {
+            $primaryId = trim((string) Setting::get('omnichannel_fb_page_id', ''));
+            $connectedIds = $primaryId !== '' ? [$primaryId] : [];
+        }
+        $connectedIds = array_values(array_unique(array_filter(array_map('strval', $connectedIds))));
+
+        if (in_array($pageId, $connectedIds, true)) {
+            $connectedIds = array_values(array_filter($connectedIds, fn ($id) => $id !== $pageId));
+        } else {
+            $connectedIds[] = $pageId;
+        }
+
+        $validIds = array_values(array_filter($connectedIds, fn ($id) => isset($fullPages[$id])));
+        $subscribed = $this->syncConnectedMetaPages($validIds, $fullPages);
+
+        AuditLog::record('omnichannel', 'update', 'อัปเดตรายการเพจ Meta ที่เชื่อมต่อพร้อมกัน (' . count($validIds) . ' เพจ)', 'omnichannel_meta');
+
+        return response()->json([
+            'success' => true,
+            'message' => count($validIds) > 0
+                ? 'เชื่อมต่ออยู่ทั้งหมด ' . count($validIds) . ' เพจ' . ($subscribed ? ' (Webhook ซิงค์อัตโนมัติ)' : '')
+                : 'ปิดการเชื่อมต่อเพจทั้งหมดแล้ว',
             'status' => self::getIntegrationStatusSummary(),
         ]);
     }
@@ -974,6 +1050,7 @@ class OmnichannelController extends Controller
                 Setting::set('omnichannel_ig_account_id', '', 'omnichannel');
                 Setting::set('omnichannel_ig_username', '', 'omnichannel');
                 Setting::set('omnichannel_meta_webhook_subscribed', '0', 'omnichannel');
+                Setting::set('omnichannel_fb_connected_page_ids', '[]', 'omnichannel');
                 Setting::set('omnichannel_meta_pages_cache', '[]', 'omnichannel');
                 Setting::set('omnichannel_meta_pages_tokens', '{}', 'omnichannel');
             }
@@ -1000,7 +1077,54 @@ class OmnichannelController extends Controller
         ]);
     }
 
-    private function activateMetaPageConnection(array $page): bool
+    private function syncConnectedMetaPages(array $pageIds, array $fullPages): bool
+    {
+        $cleanIds = array_values(array_filter(array_map('strval', $pageIds), fn ($id) => isset($fullPages[$id])));
+        Setting::set('omnichannel_fb_connected_page_ids', json_encode($cleanIds, JSON_UNESCAPED_UNICODE), 'omnichannel');
+
+        if (empty($cleanIds)) {
+            Setting::set('omnichannel_fb_page_token', '', 'omnichannel');
+            Setting::set('omnichannel_fb_page_id', '', 'omnichannel');
+            Setting::set('omnichannel_fb_page_name', '', 'omnichannel');
+            Setting::set('omnichannel_fb_page_avatar', '', 'omnichannel');
+            Setting::set('omnichannel_ig_access_token', '', 'omnichannel');
+            Setting::set('omnichannel_ig_account_id', '', 'omnichannel');
+            Setting::set('omnichannel_ig_username', '', 'omnichannel');
+            Setting::set('omnichannel_meta_webhook_subscribed', '0', 'omnichannel');
+            return false;
+        }
+
+        $primary = $fullPages[$cleanIds[0]];
+        Setting::set('omnichannel_fb_page_token', (string) ($primary['access_token'] ?? ''), 'omnichannel');
+        Setting::set('omnichannel_fb_page_id', (string) ($primary['id'] ?? ''), 'omnichannel');
+        $names = array_values(array_filter(array_map(fn ($id) => $fullPages[$id]['name'] ?? '', $cleanIds)));
+        Setting::set('omnichannel_fb_page_name', implode(', ', $names), 'omnichannel');
+        Setting::set('omnichannel_fb_page_avatar', (string) ($primary['avatar'] ?? ''), 'omnichannel');
+
+        $firstIgPage = null;
+        foreach ($cleanIds as $cid) {
+            if (!empty($fullPages[$cid]['ig_id'])) {
+                $firstIgPage = $fullPages[$cid];
+                break;
+            }
+        }
+        Setting::set('omnichannel_ig_account_id', (string) ($firstIgPage['ig_id'] ?? ''), 'omnichannel');
+        $igUsernames = array_values(array_filter(array_map(fn ($id) => $fullPages[$id]['ig_username'] ?? '', $cleanIds)));
+        Setting::set('omnichannel_ig_username', implode(', @', $igUsernames), 'omnichannel');
+        Setting::set('omnichannel_ig_access_token', $firstIgPage ? (string) ($firstIgPage['access_token'] ?? '') : '', 'omnichannel');
+
+        $allSubscribed = true;
+        foreach ($cleanIds as $cid) {
+            if (!$this->subscribeSingleMetaPageWebhook($fullPages[$cid])) {
+                $allSubscribed = false;
+            }
+        }
+
+        Setting::set('omnichannel_meta_webhook_subscribed', $allSubscribed ? '1' : '0', 'omnichannel');
+        return $allSubscribed;
+    }
+
+    private function subscribeSingleMetaPageWebhook(array $page): bool
     {
         $pageId = trim((string) ($page['id'] ?? ''));
         $pageToken = trim((string) ($page['access_token'] ?? ''));
@@ -1008,31 +1132,17 @@ class OmnichannelController extends Controller
             return false;
         }
 
-        Setting::set('omnichannel_fb_page_token', $pageToken, 'omnichannel');
-        Setting::set('omnichannel_fb_page_id', $pageId, 'omnichannel');
-        Setting::set('omnichannel_fb_page_name', (string) ($page['name'] ?? ''), 'omnichannel');
-        Setting::set('omnichannel_fb_page_avatar', (string) ($page['avatar'] ?? ''), 'omnichannel');
-
-        $igId = trim((string) ($page['ig_id'] ?? ''));
-        $igUsername = trim((string) ($page['ig_username'] ?? ''));
-        Setting::set('omnichannel_ig_account_id', $igId, 'omnichannel');
-        Setting::set('omnichannel_ig_username', $igUsername, 'omnichannel');
-        Setting::set('omnichannel_ig_access_token', $igId !== '' ? $pageToken : '', 'omnichannel');
-
-        $subscribed = false;
         try {
             $graphVersion = self::resolveMetaGraphVersion();
             $subRes = Http::withoutVerifying()->timeout(10)->post("https://graph.facebook.com/{$graphVersion}/{$pageId}/subscribed_apps", [
                 'subscribed_fields' => 'messages,messaging_postbacks,message_reactions,messaging_seen',
                 'access_token' => $pageToken,
             ]);
-            $subscribed = $subRes->successful() && (bool) ($subRes->json('success') ?? true);
+            return $subRes->successful() && (bool) ($subRes->json('success') ?? true);
         } catch (\Throwable $e) {
             Log::warning("Meta subscribed_apps failed for page {$pageId}: " . $e->getMessage());
+            return false;
         }
-
-        Setting::set('omnichannel_meta_webhook_subscribed', $subscribed ? '1' : '0', 'omnichannel');
-        return $subscribed;
     }
 
     private function buildSignedOAuthState(string $provider, string $returnTo, Request $request): string
@@ -1237,8 +1347,21 @@ class OmnichannelController extends Controller
         $entries = $request->input('entry', []);
         $processed = 0;
 
+        $fullPages = json_decode((string) Setting::get('omnichannel_meta_pages_tokens', '{}'), true) ?: [];
+
         if (is_array($entries)) {
             foreach ($entries as $entry) {
+                $entryPageId = trim((string) ($entry['id'] ?? ''));
+                $matchedPage = $entryPageId !== '' ? ($fullPages[$entryPageId] ?? null) : null;
+                if (!$matchedPage && $entryPageId !== '') {
+                    foreach ($fullPages as $candidatePage) {
+                        if (($candidatePage['ig_id'] ?? '') === $entryPageId) {
+                            $matchedPage = $candidatePage;
+                            break;
+                        }
+                    }
+                }
+
                 $messaging = $entry['messaging'] ?? [];
                 foreach ($messaging as $event) {
                     if (!isset($event['message']) || !empty($event['message']['is_echo'])) {
@@ -1251,6 +1374,11 @@ class OmnichannelController extends Controller
                         $text = '[ข้อความแนบสื่อจาก ' . strtoupper($channel) . ']';
                     }
 
+                    $meta = array_filter([
+                        'page_id' => $matchedPage['id'] ?? ($entryPageId !== '' ? $entryPageId : null),
+                        'page_name' => $matchedPage['name'] ?? null,
+                    ]);
+
                     $this->chatService->ingestInboundSocialMessage([
                         'channel' => $channel,
                         'external_user_id' => $senderId,
@@ -1258,6 +1386,7 @@ class OmnichannelController extends Controller
                         'message' => $text,
                         'image_url' => $imgUrl,
                         'external_message_id' => (string) ($event['message']['mid'] ?? ''),
+                        'metadata' => $meta,
                     ]);
                     $processed++;
                 }

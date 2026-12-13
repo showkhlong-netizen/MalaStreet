@@ -91,6 +91,7 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
     Route::get('/omnichannel-chat/oauth/meta/redirect', [OmnichannelController::class, 'metaOAuthRedirect'])->name('omnichannel.oauth.meta.redirect');
     Route::get('/omnichannel-chat/oauth/meta/callback', [OmnichannelController::class, 'metaOAuthCallback'])->name('omnichannel.oauth.meta.callback');
     Route::post('/omnichannel-chat/oauth/meta/select-page', [OmnichannelController::class, 'metaSelectPage'])->name('omnichannel.oauth.meta.select_page');
+    Route::post('/omnichannel-chat/oauth/meta/toggle-page', [OmnichannelController::class, 'metaTogglePage'])->name('omnichannel.oauth.meta.toggle_page');
     Route::get('/omnichannel-chat/oauth/tiktok/redirect', [OmnichannelController::class, 'tiktokOAuthRedirect'])->name('omnichannel.oauth.tiktok.redirect');
     Route::get('/omnichannel-chat/oauth/tiktok/callback', [OmnichannelController::class, 'tiktokOAuthCallback'])->name('omnichannel.oauth.tiktok.callback');
     Route::post('/omnichannel-chat/oauth/disconnect', [OmnichannelController::class, 'disconnectChannelOAuth'])->name('omnichannel.oauth.disconnect');

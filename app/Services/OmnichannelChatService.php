@@ -415,7 +415,14 @@ class OmnichannelChatService
                 $conversation->last_message_at = Carbon::now();
                 $conversation->save();
 
-                $dispatchResult = $this->dispatchOutboundMessage($channel, $externalUserId, $replyText, null, $replyToken);
+                $dispatchResult = $this->dispatchOutboundMessage(
+                    $channel,
+                    $externalUserId,
+                    $replyText,
+                    null,
+                    $replyToken,
+                    $conversation->metadata['page_id'] ?? null
+                );
             }
         }
 
@@ -435,7 +442,8 @@ class OmnichannelChatService
         string $recipientId,
         ?string $messageText,
         ?string $imageUrl = null,
-        ?string $replyToken = null
+        ?string $replyToken = null,
+        ?string $pageId = null
     ): array {
         $ch = strtolower(trim($channel));
         if ($ch === 'web' || in_array($ch, ['grabfood', 'shopeefood', 'lineman'], true)) {
@@ -490,9 +498,18 @@ class OmnichannelChatService
             }
 
             if ($ch === 'facebook' || $ch === 'instagram') {
-                $token = $ch === 'instagram'
-                    ? trim((string) (Setting::get('omnichannel_ig_access_token', '') ?: Setting::get('omnichannel_fb_page_token', '')))
-                    : trim((string) Setting::get('omnichannel_fb_page_token', ''));
+                $token = '';
+                if (!empty($pageId)) {
+                    $pagesTokens = json_decode((string) Setting::get('omnichannel_meta_pages_tokens', '{}'), true);
+                    if (is_array($pagesTokens) && !empty($pagesTokens[$pageId]['access_token'])) {
+                        $token = trim((string) $pagesTokens[$pageId]['access_token']);
+                    }
+                }
+                if ($token === '') {
+                    $token = $ch === 'instagram'
+                        ? trim((string) (Setting::get('omnichannel_ig_access_token', '') ?: Setting::get('omnichannel_fb_page_token', '')))
+                        : trim((string) Setting::get('omnichannel_fb_page_token', ''));
+                }
 
                 if ($token === '' || $recipientId === '' || str_starts_with($recipientId, 'sim_')) {
                     return ['dispatched' => false, 'reason' => 'missing_meta_token_or_recipient'];

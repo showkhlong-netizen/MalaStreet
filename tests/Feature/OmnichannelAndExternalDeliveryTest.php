@@ -456,6 +456,31 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertJsonPath('status.ig_username', 'malastreet.branch2');
         $this->assertEquals('page_tok_222', Setting::get('omnichannel_fb_page_token'));
 
+        // Toggle สาขา 1 ON as well so BOTH branches stay connected simultaneously
+        $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/oauth/meta/toggle-page', ['page_id' => 'page_111'])
+            ->assertStatus(200)
+            ->assertJsonPath('status.fb_connected_page_ids', ['page_222', 'page_111']);
+
+        // Inbound webhook for page_111 stores page_id metadata and routes reply via page_tok_111
+        $this->postJson('/webhooks/chat/meta', [
+            'object' => 'page',
+            'entry' => [[
+                'id' => 'page_111',
+                'messaging' => [[
+                    'sender' => ['id' => 'fb_cust_branch1'],
+                    'message' => ['mid' => 'm_b1_1', 'text' => 'สอบถามสาขา 1 ครับ'],
+                ]],
+            ]],
+        ])->assertStatus(200)->assertJsonPath('processed', 1);
+
+        $b1Conv = SocialConversation::where('thread_key', 'facebook:fb_cust_branch1')->first();
+        $this->assertEquals('page_111', $b1Conv?->metadata['page_id'] ?? null);
+        Http::assertSent(function ($request) {
+            return str_contains($request->url(), 'access_token=page_tok_111')
+                && ($request->data()['recipient']['id'] ?? '') === 'fb_cust_branch1';
+        });
+
         // 3. TikTok OAuth Redirect + Callback
         $ttRedir = $this->actingAs($this->adminUser)
             ->get('/pos/omnichannel-chat/oauth/tiktok/redirect?return_to=kitchen');

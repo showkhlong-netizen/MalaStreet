@@ -87,19 +87,31 @@
                     </div>
                 </div>
 
-                @if(!empty($iStat['meta_pages']) && count($iStat['meta_pages']) > 1)
-                    <div class="pt-2 border-t border-slate-100 space-y-1.5">
-                        <div class="text-[11px] font-bold text-slate-600">สลับเพจ Facebook / Instagram ที่พบจากบัญชีของคุณ:</div>
-                        <div class="flex flex-wrap gap-1.5">
+                @if(!empty($iStat['meta_pages']) && count($iStat['meta_pages']) > 0)
+                    @php $connectedPageIds = $iStat['fb_connected_page_ids'] ?? []; @endphp
+                    <div class="pt-2 border-t border-slate-100 space-y-2">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="text-[11px] font-bold text-slate-700">
+                                เลือกเพจ Facebook / Instagram ที่ต้องการเชื่อมต่อ (<span class="text-[#0A66C2]">คลิกเลือกได้หลายสาขาพร้อมกัน</span> · พบ {{ count($iStat['meta_pages']) }} เพจ)
+                            </div>
+                            @if(count($iStat['meta_pages']) > 5)
+                                <input type="text" id="meta-page-filter-input" oninput="filterMetaPagePills(this.value)"
+                                       placeholder="🔍 ค้นหาชื่อเพจ..."
+                                       class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] w-full sm:w-48 focus:outline-none focus:border-[#0A66C2]">
+                            @endif
+                        </div>
+                        <div id="meta-pages-pill-list" class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto pr-1">
                             @foreach($iStat['meta_pages'] as $mp)
-                                @php $isCurPage = ($iStat['fb_page_id'] ?? '') === ($mp['id'] ?? ''); @endphp
-                                <button type="button" onclick="selectMetaOAuthPage('{{ $mp['id'] }}')"
-                                        class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition {{ $isCurPage ? 'bg-[#EBF5FF] border-[#0A66C2] text-[#0A66C2]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50' }}">
+                                @php $isCurPage = in_array((string) ($mp['id'] ?? ''), $connectedPageIds, true) || (($iStat['fb_page_id'] ?? '') === ($mp['id'] ?? '') && empty($connectedPageIds)); @endphp
+                                <button type="button"
+                                        data-page-name="{{ mb_strtolower($mp['name'] . ' ' . ($mp['ig_username'] ?? ''), 'UTF-8') }}"
+                                        onclick="toggleMetaOAuthPage('{{ $mp['id'] }}', this)"
+                                        class="meta-page-pill px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition {{ $isCurPage ? 'bg-[#EBF5FF] border-[#0A66C2] text-[#0A66C2]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50' }}">
+                                    <span>{{ $isCurPage ? '✓' : '+' }}</span>
                                     <span>{{ $mp['name'] }}</span>
                                     @if(!empty($mp['ig_username']))
                                         <span class="text-pink-600">(@{{ $mp['ig_username'] }})</span>
                                     @endif
-                                    @if($isCurPage)<span>✓</span>@endif
                                 </button>
                             @endforeach
                         </div>
@@ -418,6 +430,41 @@
             showOAuthFeedback('เกิดข้อผิดพลาดในการเชื่อมต่อ LINE API', true);
         } finally {
             if (btn) { btn.disabled = false; btn.textContent = '⚡ ออก LINE Token อัตโนมัติ'; }
+        }
+    }
+
+    function filterMetaPagePills(q) {
+        const needle = (q || '').trim().toLowerCase();
+        document.querySelectorAll('.meta-page-pill').forEach((btn) => {
+            const hay = btn.dataset.pageName || '';
+            btn.classList.toggle('hidden', needle !== '' && !hay.includes(needle));
+        });
+    }
+
+    async function toggleMetaOAuthPage(pageId, btn) {
+        if (btn) btn.style.opacity = '0.6';
+        try {
+            const res = await fetch("{{ route('pos.omnichannel.oauth.meta.toggle_page') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({ page_id: pageId }),
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                const url = new URL(window.location.href);
+                url.searchParams.set('open_integrations', '1');
+                window.location.href = url.toString();
+            } else {
+                showOAuthFeedback(data.message || 'อัปเดตเพจไม่สำเร็จ', true);
+            }
+        } catch (err) {
+            showOAuthFeedback('เกิดข้อผิดพลาดในการเชื่อมต่อเพจ', true);
+        } finally {
+            if (btn) btn.style.opacity = '1';
         }
     }
 

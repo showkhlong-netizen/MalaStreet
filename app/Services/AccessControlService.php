@@ -621,6 +621,7 @@ class AccessControlService
             'pos.omnichannel.oauth.meta.redirect'     => ['key' => 'kitchen.queue.view', 'alt_key' => 'pos.orders.view', 'label' => 'เชื่อมต่อ Facebook/IG OAuth'],
             'pos.omnichannel.oauth.meta.callback'     => ['key' => 'kitchen.queue.view', 'alt_key' => 'pos.orders.view', 'label' => 'รับสิทธิ์ Facebook/IG OAuth'],
             'pos.omnichannel.oauth.meta.select_page'  => ['key' => 'kitchen.queue.view', 'alt_key' => 'pos.orders.view', 'label' => 'เลือกเพจ Facebook/IG'],
+            'pos.omnichannel.oauth.meta.toggle_page'  => ['key' => 'kitchen.queue.view', 'alt_key' => 'pos.orders.view', 'label' => 'เปิด/ปิดหลายเพจ Facebook/IG'],
             'pos.omnichannel.oauth.tiktok.redirect'   => ['key' => 'kitchen.queue.view', 'alt_key' => 'pos.orders.view', 'label' => 'เชื่อมต่อ TikTok OAuth'],
             'pos.omnichannel.oauth.tiktok.callback'   => ['key' => 'kitchen.queue.view', 'alt_key' => 'pos.orders.view', 'label' => 'รับสิทธิ์ TikTok OAuth'],
             'pos.omnichannel.oauth.disconnect'        => ['key' => 'kitchen.queue.view', 'alt_key' => 'pos.orders.view', 'label' => 'ยกเลิกเชื่อมต่อโซเชียล'],
