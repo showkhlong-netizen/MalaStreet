@@ -395,6 +395,20 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
                     ],
                 ],
             ], 200),
+            'https://graph.facebook.com/*/me/businesses*' => Http::response([
+                'data' => [[
+                    'id' => 'biz_999',
+                    'name' => 'เช่ากล้องโปร ปัตตานี',
+                    'owned_pages' => [
+                        'data' => [[
+                            'id' => 'page_biz_ptn',
+                            'name' => 'เช่ากล้องโปร ปัตตานี',
+                            'access_token' => 'page_tok_biz_ptn',
+                            'picture' => ['data' => ['url' => 'https://example.com/ptn.png']],
+                        ]],
+                    ],
+                ]],
+            ], 200),
             'https://graph.facebook.com/*/subscribed_apps' => Http::response(['success' => true], 200),
             'https://open.tiktokapis.com/v2/oauth/token/' => Http::response([
                 'access_token' => 'tt_acc_tok_999',
@@ -435,6 +449,11 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('oauth_error');
 
+        $bizRedir = $this->actingAs($this->adminUser)
+            ->get('/pos/omnichannel-chat/oauth/meta/redirect?return_to=kitchen&include_business=1');
+        $bizRedir->assertStatus(302);
+        $this->assertStringContainsString('business_management', (string) $bizRedir->headers->get('Location'));
+
         // Simulate concurrent polling wiping out session state before Meta redirects back
         session()->forget(['omni_meta_oauth_state', 'omni_meta_return_to']);
 
@@ -447,6 +466,7 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $this->assertEquals('หม่าล่าสตรีท สาขา 1', Setting::get('omnichannel_fb_page_name'));
         $this->assertEquals('malastreet.bkk', Setting::get('omnichannel_ig_username'));
         $this->assertEquals('1', Setting::get('omnichannel_meta_webhook_subscribed'));
+        $this->assertStringContainsString('เช่ากล้องโปร ปัตตานี', (string) Setting::get('omnichannel_meta_pages_cache'));
 
         // Switch active Page to สาขา 2
         $this->actingAs($this->adminUser)

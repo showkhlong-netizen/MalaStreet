@@ -78,6 +78,12 @@
                             <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-1.56 19.88v-6.96H7.9v-2.9h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.1 0 2.24.2 2.24.2v2.46H15.2c-1.24 0-1.63.77-1.63 1.56v1.89h2.78l-.44 2.9h-2.34v6.96A10 10 0 0012 2z"/></svg>
                             <span>{{ !empty($iStat['fb_configured']) ? 'เชื่อมเพจใหม่ (OAuth)' : 'เชื่อมต่อด้วย Facebook / IG' }}</span>
                         </a>
+                        <a href="{{ route('pos.omnichannel.oauth.meta.redirect', ['return_to' => $oauthReturnTarget, 'include_business' => 1]) }}"
+                           id="btn-oauth-connect-meta-business"
+                           class="px-3 py-2 rounded-xl bg-[#EBF5FF] hover:bg-[#DCEEFF] text-[#0A66C2] border border-[#BDDDFC] text-xs font-extrabold inline-flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap"
+                           title="ดึงเพจที่อยู่ในพอร์ตโฟลิโอธุรกิจ (Business Portfolio)">
+                            <span>🏢 ดึงเพจพอร์ตโฟลิโอธุรกิจ</span>
+                        </a>
                         @if(!empty($iStat['fb_configured']) || !empty($iStat['ig_configured']))
                             <button type="button" onclick="disconnectSocialOAuth('meta')"
                                     class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer">

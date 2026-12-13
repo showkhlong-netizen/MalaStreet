@@ -688,11 +688,16 @@ class OmnichannelController extends Controller
         if ($configId !== '') {
             $params['config_id'] = $configId;
         } else {
-            // Default to Page/Messenger scopes accepted by Meta Business apps; add IG scopes when explicitly requested.
-            $includeIg = $request->boolean('include_ig', false);
-            $params['scope'] = $includeIg
-                ? 'pages_show_list,pages_messaging,pages_manage_metadata,instagram_basic,instagram_manage_messages'
-                : 'pages_show_list,pages_messaging,pages_manage_metadata';
+            // Default to Page/Messenger scopes accepted by Meta Business apps; optionally include Business Portfolio / IG scopes.
+            $scopes = ['pages_show_list', 'pages_messaging', 'pages_manage_metadata'];
+            if ($request->boolean('include_business', false)) {
+                $scopes[] = 'business_management';
+            }
+            if ($request->boolean('include_ig', false)) {
+                $scopes[] = 'instagram_basic';
+                $scopes[] = 'instagram_manage_messages';
+            }
+            $params['scope'] = implode(',', $scopes);
         }
         $query = http_build_query($params);
 
@@ -795,6 +800,34 @@ class OmnichannelController extends Controller
                 $nextParams = []; // Full cursor query is already embedded in paging.next
             }
 
+            // Also attempt to fetch Pages inside Business Portfolios when business_management permission was granted.
+            try {
+                $bizRes = Http::withoutVerifying()->timeout(10)->get("https://graph.facebook.com/{$graphVersion}/me/businesses", [
+                    'fields' => 'id,name,owned_pages.limit(100){id,name,access_token,picture{url},instagram_business_account{id,username,profile_picture_url}},client_pages.limit(100){id,name,access_token,picture{url},instagram_business_account{id,username,profile_picture_url}}',
+                    'limit' => 50,
+                    'access_token' => $userToken,
+                ]);
+                if (!$bizRes->successful()) {
+                    $bizRes = Http::withoutVerifying()->timeout(10)->get("https://graph.facebook.com/{$graphVersion}/me/businesses", [
+                        'fields' => 'id,name,owned_pages.limit(100){id,name,access_token,picture{url}},client_pages.limit(100){id,name,access_token,picture{url}}',
+                        'limit' => 50,
+                        'access_token' => $userToken,
+                    ]);
+                }
+                if ($bizRes->successful()) {
+                    foreach (($bizRes->json('data') ?: []) as $biz) {
+                        $bizName = trim((string) ($biz['name'] ?? ''));
+                        foreach (['owned_pages', 'client_pages'] as $edge) {
+                            foreach (($biz[$edge]['data'] ?? []) as $bp) {
+                                $bp['_portfolio_name'] = $bizName;
+                                $rawPages[] = $bp;
+                            }
+                        }
+                    }
+                }
+            } catch (\Throwable $ignored) {
+            }
+
             if (empty($rawPages)) {
                 return redirect()->route($returnTo, ['open_integrations' => 1])
                     ->with('oauth_error', 'ไม่พบเพจ Facebook ที่คุณเป็นแอดมิน หรือยังไม่ได้อนุญาตสิทธิ์เข้าถึงเพจ');
@@ -802,18 +835,21 @@ class OmnichannelController extends Controller
 
             $fullPages = [];
             $publicPages = [];
+            $seenPageIds = [];
             foreach ($rawPages as $p) {
                 $pageId = trim((string) ($p['id'] ?? ''));
                 $pageToken = trim((string) ($p['access_token'] ?? ''));
-                if ($pageId === '' || $pageToken === '') {
+                if ($pageId === '' || $pageToken === '' || isset($seenPageIds[$pageId])) {
                     continue;
                 }
+                $seenPageIds[$pageId] = true;
                 $igAcc = is_array($p['instagram_business_account'] ?? null) ? $p['instagram_business_account'] : [];
                 $avatar = (string) ($p['picture']['data']['url'] ?? '');
                 $entry = [
                     'id' => $pageId,
                     'name' => trim((string) ($p['name'] ?? 'Facebook Page')),
                     'avatar' => $avatar,
+                    'portfolio' => trim((string) ($p['_portfolio_name'] ?? '')),
                     'ig_id' => trim((string) ($igAcc['id'] ?? '')),
                     'ig_username' => trim((string) ($igAcc['username'] ?? '')),
                 ];
