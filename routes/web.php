@@ -84,6 +84,8 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
     Route::get('/omnichannel-chat/messages', [OmnichannelController::class, 'messagesJson'])->name('omnichannel.messages');
     Route::delete('/omnichannel-chat/messages/{message}', [OmnichannelController::class, 'deleteMessage'])->name('omnichannel.messages.delete');
     Route::post('/omnichannel-chat/messages/{message}/inspect-slip', [OmnichannelController::class, 'inspectSlipMessage'])->name('omnichannel.messages.inspect_slip');
+    Route::post('/omnichannel-chat/messages/{message}/inspect-file', [OmnichannelController::class, 'inspectFileMessage'])->name('omnichannel.messages.inspect_file');
+    Route::get('/omnichannel-chat/messages/{message}/media', [OmnichannelController::class, 'streamMessageMedia'])->name('omnichannel.messages.media');
     Route::post('/omnichannel-chat/send', [OmnichannelController::class, 'sendReply'])->name('omnichannel.send');
     Route::post('/omnichannel-chat/ai-suggest', [OmnichannelController::class, 'aiSuggestReply'])->name('omnichannel.ai_suggest');
     Route::post('/omnichannel-chat/create-order', [OmnichannelController::class, 'createOrderFromChat'])->name('omnichannel.create_order');

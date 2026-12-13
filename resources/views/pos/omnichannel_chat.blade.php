@@ -14,6 +14,16 @@
     <style>
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        #omni-right-panel {
+            transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+        }
+        #omni-right-panel[data-collapsed="true"] {
+            width: 0 !important;
+            border-left-width: 0 !important;
+            transform: translateX(100%) !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
     </style>
 </head>
 <body class="h-screen bg-[#EEF2F6] text-slate-900 flex overflow-hidden font-prompt selection:bg-[#0A66C2] selection:text-white">
@@ -64,6 +74,17 @@
         ];
 
         $actMeta = $activeThread ? $activeThread['channel_meta'] : \App\Models\SocialConversation::getChannelMeta('web');
+
+        $renderCustomerAvatar = function (?string $avatarUrl, ?string $name, string $sizeCls = 'w-10 h-10 text-sm'): string {
+            $cleanUrl = trim((string) $avatarUrl);
+            $cleanName = trim((string) $name) ?: 'ลูกค้า';
+            $initial = e(mb_substr($cleanName, 0, 1));
+            $fallback = '<div style="' . ($cleanUrl !== '' ? 'display:none' : '') . '" class="' . $sizeCls . ' rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0">' . $initial . '</div>';
+            if ($cleanUrl !== '') {
+                return '<img src="' . e($cleanUrl) . '" alt="' . e($cleanName) . '" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';" class="' . $sizeCls . ' rounded-full object-cover border border-slate-200/80 shrink-0 bg-slate-100">' . $fallback;
+            }
+            return $fallback;
+        };
     @endphp
 
     <!-- LEFT VERTICAL NAV RAIL (Meta Business Suite Sidebar Style - Single-Color Icons) -->
@@ -160,6 +181,11 @@
                     <span>เชื่อมต่อโซเชียล (OAuth)</span>
                 </button>
 
+                <span id="omni-live-sync-pill" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <span id="omni-live-sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="omni-live-sync-label">อัปเดตอัตโนมัติ</span>
+                </span>
+
                 <button type="button" onclick="syncRealMetaConversations(this)" id="btn-sync-meta-chats"
                     class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 shadow-2xs text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap">
                     <svg class="w-4 h-4 stroke-current text-[#1877F2]" fill="none" stroke-width="2" viewBox="0 0 24 24">
@@ -216,7 +242,7 @@
                         {!! $channelIconSvg($pt['key'], 'w-4 h-4') !!}
                         <span>{{ $pt['label'] }}</span>
                         @if($unr > 0 && $pt['key'] !== 'all')
-                            <span class="px-1.5 py-0.2 rounded-full bg-[#B91C1C] text-white text-[10px] font-extrabold leading-tight">{{ $unr > 9 ? '9+' : $unr }}</span>
+                            <span class="omni-plat-unread px-1.5 py-0.2 rounded-full bg-[#B91C1C] text-white text-[10px] font-extrabold leading-tight">{{ $unr > 9 ? '9+' : $unr }}</span>
                         @else
                             <span class="omni-plat-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold {{ $isTabActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500' }}">{{ $cnt }}</span>
                         @endif
@@ -225,7 +251,7 @@
             </div>
 
             <!-- 3-COLUMN INBOX BODY -->
-            <div class="flex-1 min-h-0 flex overflow-hidden">
+            <div class="flex-1 min-h-0 flex overflow-hidden relative">
 
                 <!-- COLUMN 1: THREAD SEARCH, FILTERS & INBOX LIST -->
                 <aside class="w-full md:w-[320px] xl:w-[350px] bg-white border-r border-slate-200 flex flex-col min-h-0 shrink-0">
@@ -241,7 +267,7 @@
                                     placeholder="ค้นหาชื่อ, คิว, แพลตฟอร์ม..."
                                     class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#F0F2F5] focus:bg-white border border-transparent focus:border-[#0A66C2] text-xs text-slate-800 placeholder-slate-500 focus:outline-none transition">
                             </div>
-                            <button type="button" onclick="window.location.reload()"
+                            <button type="button" onclick="refreshOmnichannelLive(true)" title="รีเฟรชรายการแชทล่าสุด"
                                 class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11.5px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0">
                                 <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M7 12h10m-7 6h4"/>
@@ -289,11 +315,9 @@
                                 data-search="{{ mb_strtolower(($th['customer_name'] ?? '') . ' ' . ($th['queue_number'] ?? '') . ' ' . ($th['external_order_id'] ?? '') . ' ' . ($cMeta['label'] ?? '') . ' ' . ($th['last_message'] ?? ''), 'UTF-8') }}"
                                 class="omni-thread-row w-full text-left px-3.5 py-3 hover:bg-slate-50 transition-all flex items-start gap-3 cursor-pointer {{ $isSelected ? 'bg-[#EBF5FF]/70 border-r-[3px] border-r-[#0A66C2]' : '' }}">
 
-                                <!-- Round Avatar + Brand Rounded-Square App Icon -->
+                                <!-- Round Customer Profile Avatar + Brand Rounded-Square App Icon -->
                                 <div class="relative shrink-0 mt-0.5">
-                                    <div class="w-10 h-10 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm">
-                                        {{ mb_substr($th['customer_name'] ?: 'ล', 0, 1) }}
-                                    </div>
+                                    {!! $renderCustomerAvatar($th['customer_avatar'] ?? null, $th['customer_name'] ?? 'ลูกค้า', 'w-10 h-10 text-sm') !!}
                                     <span class="absolute -bottom-0.5 -right-0.5 ring-2 ring-white rounded-[6px]" title="มาจาก {{ $cMeta['label'] }}">
                                         {!! $channelBrandTile($th['channel'], 'w-[18px] h-[18px] rounded-[5px]', 'w-3 h-3') !!}
                                     </span>
@@ -364,8 +388,8 @@
                     <!-- Active Conversation Header -->
                     <div class="bg-white px-5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-9 h-9 rounded-full bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0" id="omni-active-avatar">
-                                {{ $activeThread ? mb_substr($activeThread['customer_name'] ?: 'ล', 0, 1) : 'ล' }}
+                            <div class="shrink-0 flex items-center" id="omni-active-avatar-wrap">
+                                {!! $renderCustomerAvatar($activeThread['customer_avatar'] ?? null, $activeThread['customer_name'] ?? 'ลูกค้า', 'w-9 h-9 text-xs') !!}
                             </div>
                             <div class="min-w-0">
                                 <div class="flex items-center gap-2 flex-wrap">
@@ -407,11 +431,125 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/>
                                 </svg>
                             </button>
+                            <button type="button" id="btn-toggle-omni-right-panel" onclick="toggleOmniRightPanel()" title="สไลด์เปิด/ปิดแถบข้อมูลและสร้างคำสั่งซื้อ"
+                                class="h-8 px-2 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-800 inline-flex items-center gap-1 text-[11px] font-bold cursor-pointer transition-colors">
+                                <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                                    <rect x="3" y="4" width="18" height="16" rx="2"/>
+                                    <path stroke-linecap="round" d="M15 4v16"/>
+                                </svg>
+                                <span id="btn-toggle-omni-right-label" class="hidden sm:inline">พับแถบขวา</span>
+                            </button>
                         </div>
                     </div>
 
                     <!-- Messages Stream (Single click = show time · Double click = message actions) -->
-                    <div id="omni-messages-stream" class="flex-1 overflow-y-auto px-5 py-4 space-y-3 bg-white">
+                    <div id="omni-messages-stream" class="flex-1 overflow-y-auto overflow-x-hidden px-5 py-4 space-y-3 bg-white">
+                        @php
+                            $mediaProxyTpl = route('pos.omnichannel.messages.media', ['message' => '__MSG_ID__']);
+                            $formatBubbleTextHtml = function (string $text, bool $isLightBubble = true): string {
+                                if ($text === '') return '';
+                                $linkCls = $isLightBubble
+                                    ? 'underline text-[#0A66C2] hover:text-[#084d94] break-all [overflow-wrap:anywhere] whitespace-normal font-medium'
+                                    : 'underline text-white hover:text-slate-100 break-all [overflow-wrap:anywhere] whitespace-normal font-medium';
+                                $parts = preg_split('/(https?:\/\/[^\s<>"\']+)/iu', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+                                if (!is_array($parts)) {
+                                    return e($text);
+                                }
+                                $out = '';
+                                foreach ($parts as $i => $part) {
+                                    if ($part === '') continue;
+                                    if ($i % 2 === 1) {
+                                        $safeUrl = e($part);
+                                        $out .= '<a href="' . $safeUrl . '" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="' . $linkCls . '">' . $safeUrl . '</a>';
+                                    } else {
+                                        $out .= e($part);
+                                    }
+                                }
+                                return $out;
+                            };
+                            $renderBubbleAttachments = function (array $mMeta, string $mType, $mId, string $primaryImg, bool $isLightBubble = true) use ($mediaProxyTpl): string {
+                                $atts = is_array($mMeta['attachments'] ?? null) ? $mMeta['attachments'] : [];
+                                if (empty($atts)) {
+                                    $singleUrl = trim((string) ($mMeta['file_url'] ?? $mMeta['video_url'] ?? $mMeta['audio_url'] ?? ''));
+                                    if ($singleUrl !== '') {
+                                        $fname = trim((string) ($mMeta['file_name'] ?? 'ไฟล์แนบ'));
+                                        $ext = strtoupper(trim((string) ($mMeta['ext'] ?? pathinfo((string) (parse_url($singleUrl, PHP_URL_PATH) ?: $fname), PATHINFO_EXTENSION))));
+                                        $kind = !empty($mMeta['video_url']) ? 'video' : (!empty($mMeta['audio_url']) ? 'audio' : 'file');
+                                        $atts[] = array_filter([
+                                            'kind' => $kind,
+                                            'url' => $singleUrl,
+                                            'file_name' => $fname,
+                                            'ext' => $ext ?: strtoupper($kind),
+                                            'size_label' => $mMeta['size_label'] ?? null,
+                                        ]);
+                                    }
+                                }
+
+                                $hasId = $mId !== '' && $mId !== null;
+                                $proxyBase = $hasId ? str_replace('__MSG_ID__', rawurlencode((string) $mId), $mediaProxyTpl) : '';
+                                $hasAiSummary = !empty($mMeta['file_summary']) && is_array($mMeta['file_summary']);
+                                $html = '';
+
+                                foreach ($atts as $idx => $att) {
+                                    if (!is_array($att)) continue;
+                                    $kind = strtolower((string) ($att['kind'] ?? 'file'));
+                                    $rawUrl = trim((string) ($att['url'] ?? ''));
+                                    if ($rawUrl === '') continue;
+                                    if ($kind === 'image' && $primaryImg !== '' && $rawUrl === $primaryImg) {
+                                        continue;
+                                    }
+
+                                    $streamUrl = $hasId ? ($proxyBase . '?idx=' . (int) $idx) : $rawUrl;
+                                    $dlUrl = $hasId ? ($proxyBase . '?idx=' . (int) $idx . '&download=1') : $rawUrl;
+                                    $fName = trim((string) ($att['file_name'] ?? 'ไฟล์แนบ')) ?: 'ไฟล์แนบ';
+                                    $ext = strtoupper(trim((string) ($att['ext'] ?? pathinfo((string) (parse_url($rawUrl, PHP_URL_PATH) ?: $fName), PATHINFO_EXTENSION))));
+                                    if ($ext === '') $ext = strtoupper($kind === 'file' ? 'FILE' : $kind);
+                                    $sizeLbl = trim((string) ($att['size_label'] ?? ($mMeta['size_label'] ?? '')));
+                                    $metaLine = trim(($sizeLbl !== '' ? $sizeLbl . ' · ' : '') . $ext);
+
+                                    if ($kind === 'image') {
+                                        $html .= '<img src="' . e($rawUrl) . '" alt="img" onclick="openMediaViewerModal(this.closest(\'.omni-msg-item\'), ' . (int) $idx . ', event)" class="mt-2 rounded-xl max-h-52 object-cover cursor-zoom-in hover:brightness-95 transition">';
+                                    } elseif ($kind === 'video') {
+                                        $html .= '<div onclick="event.stopPropagation()" class="mt-2 rounded-xl overflow-hidden border border-slate-200/90 bg-slate-950 text-white">'
+                                            . '<video controls playsinline preload="metadata" src="' . e($streamUrl) . '" class="max-h-56 w-full bg-black"></video>'
+                                            . '<div class="px-2.5 py-1.5 bg-slate-900 flex items-center justify-between gap-2 text-[11px]">'
+                                            . '<span class="truncate text-slate-200">' . e($fName) . ($sizeLbl !== '' ? ' · ' . e($sizeLbl) : '') . '</span>'
+                                            . '<button type="button" onclick="openMediaViewerModal(this.closest(\'.omni-msg-item\'), ' . (int) $idx . ', event)" class="shrink-0 font-bold text-white hover:underline cursor-pointer">ขยาย ↗</button>'
+                                            . '</div></div>';
+                                    } elseif ($kind === 'audio') {
+                                        $html .= '<div onclick="event.stopPropagation()" class="mt-2 rounded-xl bg-white border border-slate-200/90 p-2.5 text-slate-900 min-w-[230px]">'
+                                            . '<div class="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 mb-1.5">'
+                                            . '<span class="truncate">🔊 ' . e($fName) . '</span>'
+                                            . '<span class="text-slate-400 shrink-0">' . e($metaLine) . '</span>'
+                                            . '</div>'
+                                            . '<audio controls preload="metadata" src="' . e($streamUrl) . '" class="w-full h-8"></audio>'
+                                            . '</div>';
+                                    } else {
+                                        $aiBadge = $hasAiSummary ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9.5px] font-bold">✓ AI อ่านแล้ว</span>' : '';
+                                        $html .= '<div onclick="event.stopPropagation()" class="mt-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 p-2.5 flex items-center gap-2.5 text-slate-900 w-full max-w-full min-w-0 shadow-2xs">'
+                                            . '<div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 font-extrabold text-[10px] text-slate-800">' . e(substr($ext, 0, 4)) . '</div>'
+                                            . '<div class="min-w-0 flex-1">'
+                                            . '<div class="text-[12.5px] font-bold text-slate-900 break-words [overflow-wrap:anywhere] leading-snug">' . e($fName) . '</div>'
+                                            . '<div class="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-500 mt-0.5"><span>' . e($metaLine) . '</span>' . $aiBadge . '</div>'
+                                            . '</div>'
+                                            . '<div class="flex items-center gap-1 shrink-0">'
+                                            . '<button type="button" onclick="openMediaViewerModal(this.closest(\'.omni-msg-item\'), ' . (int) $idx . ', event)" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10.5px] font-bold cursor-pointer transition">เปิดอ่าน</button>'
+                                            . '<a href="' . e($dlUrl) . '" target="_blank" rel="noopener" title="ดาวน์โหลดไฟล์" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold">↓</a>'
+                                            . '</div></div>';
+                                    }
+                                }
+
+                                if (!empty($mMeta['link'])) {
+                                    $linkColor = $isLightBubble ? 'text-[#0A66C2] hover:text-[#084d94]' : 'text-white hover:text-slate-100';
+                                    $html .= '<a href="' . e((string) $mMeta['link']) . '" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-1.5 block text-[11.5px] font-bold underline ' . $linkColor . ' break-all [overflow-wrap:anywhere] whitespace-normal leading-snug">' . e((string) $mMeta['link']) . ' ↗</a>';
+                                }
+                                if (!empty($mMeta['note']) && $mType === 'attachment') {
+                                    $html .= '<div class="mt-1 text-[10.5px] text-slate-500 break-words [overflow-wrap:anywhere]">' . e((string) $mMeta['note']) . '</div>';
+                                }
+
+                                return $html;
+                            };
+                        @endphp
                         @foreach(($presentedMessages ?? $messages) as $rawItem)
                             @php
                                 $mArr = is_array($rawItem)
@@ -428,6 +566,7 @@
                                 $mImg = (string) ($mArr['image_url'] ?? '');
                                 $mType = (string) ($mArr['message_type'] ?? 'text');
                                 $mMeta = is_array($mArr['meta_payload'] ?? null) ? $mArr['meta_payload'] : [];
+                                $mCustAvatar = (string) ($mArr['customer_avatar'] ?? ($activeThread['customer_avatar'] ?? ''));
                                 $mTimeHm = (string) ($mArr['time_hm'] ?? '');
                                 $mTimeFull = (string) ($mArr['time_full'] ?? $mTimeHm);
                                 $mMetaJson = json_encode($mMeta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
@@ -447,7 +586,7 @@
                                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
                                          ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)"
                                          title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
-                                         class="omni-msg-bubble max-w-[85%] rounded-2xl px-3.5 py-1.5 text-center bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80 text-[11.5px] text-slate-600 cursor-pointer transition select-text">
+                                         class="omni-msg-bubble max-w-[85%] min-w-0 break-words [overflow-wrap:anywhere] rounded-2xl px-3.5 py-1.5 text-center bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80 text-[11.5px] text-slate-600 cursor-pointer transition select-text">
                                         <div>{{ $mText }}</div>
                                         @if(!empty($mMeta['sub_text']))
                                             <div class="text-[10px] text-slate-400 mt-0.5">{{ $mMeta['sub_text'] }}</div>
@@ -473,8 +612,8 @@
                                      data-msg-time-hm="{{ $mTimeHm }}"
                                      data-msg-time-full="{{ $mTimeFull }}">
                                     @if($mSender !== 'shop')
-                                        <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">
-                                            {{ mb_substr($mSenderDisplay ?: 'ล', 0, 1) }}
+                                        <div class="shrink-0 mb-4 flex items-center">
+                                            {!! $renderCustomerAvatar($mCustAvatar, $mSenderDisplay ?: 'ลูกค้า', 'w-7 h-7 text-[11px]') !!}
                                         </div>
                                         <div class="flex flex-col items-start max-w-[82%]">
                                     @endif
@@ -531,8 +670,8 @@
                                      data-msg-time-hm="{{ $mTimeHm }}"
                                      data-msg-time-full="{{ $mTimeFull }}">
                                     @if($mSender !== 'shop')
-                                        <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">
-                                            {{ mb_substr($mSenderDisplay ?: 'ล', 0, 1) }}
+                                        <div class="shrink-0 mb-4 flex items-center">
+                                            {!! $renderCustomerAvatar($mCustAvatar, $mSenderDisplay ?: 'ลูกค้า', 'w-7 h-7 text-[11px]') !!}
                                         </div>
                                         <div class="flex flex-col items-start max-w-[75%]">
                                     @endif
@@ -580,24 +719,19 @@
                                      data-msg-meta="{{ $mMetaJson }}"
                                      data-msg-time-hm="{{ $mTimeHm }}"
                                      data-msg-time-full="{{ $mTimeFull }}">
+                                    @php
+                                        $shopIsLight = $mType === 'attachment';
+                                    @endphp
                                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
                                          ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)"
                                          title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
-                                         class="omni-msg-bubble max-w-[75%] {{ $mType === 'attachment' ? 'bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-slate-900' : 'bg-[#0084FF] hover:brightness-95 text-white shadow-2xs' }} rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
+                                         class="omni-msg-bubble max-w-[75%] min-w-0 {{ $shopIsLight ? 'bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-slate-900' : 'bg-[#0084FF] hover:brightness-95 text-white shadow-2xs' }} rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
                                         @if($mText !== '')
-                                            <div class="whitespace-pre-line">{{ $mText }}</div>
+                                            <div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">{!! $formatBubbleTextHtml($mText, $shopIsLight) !!}</div>
                                         @endif
-                                        @if(!empty($mMeta['file_url']))
-                                            <a href="{{ $mMeta['file_url'] }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-bold underline">เปิดไฟล์: {{ $mMeta['file_name'] ?? 'ไฟล์แนบ' }} ↗</a>
-                                        @endif
-                                        @if(!empty($mMeta['link']))
-                                            <a href="{{ $mMeta['link'] }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-1.5 block text-[11.5px] font-bold underline truncate">{{ $mMeta['link'] }} ↗</a>
-                                        @endif
-                                        @if(!empty($mMeta['note']) && $mType === 'attachment')
-                                            <div class="mt-1 text-[10.5px] text-slate-500">{{ $mMeta['note'] }}</div>
-                                        @endif
+                                        {!! $renderBubbleAttachments($mMeta, $mType, $mId, $mImg, $shopIsLight) !!}
                                         @if($mImg !== '')
-                                            <img src="{{ $mImg }}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">
+                                            <img src="{{ $mImg }}" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), 0, event)" class="mt-2 rounded-xl max-h-52 object-cover cursor-zoom-in hover:brightness-95 transition">
                                         @endif
                                     </div>
                                     <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
@@ -616,28 +750,20 @@
                                      data-msg-meta="{{ $mMetaJson }}"
                                      data-msg-time-hm="{{ $mTimeHm }}"
                                      data-msg-time-full="{{ $mTimeFull }}">
-                                    <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">
-                                        {{ mb_substr($mSenderDisplay ?: 'ล', 0, 1) }}
+                                    <div class="shrink-0 mb-4 flex items-center">
+                                        {!! $renderCustomerAvatar($mCustAvatar, $mSenderDisplay ?: 'ลูกค้า', 'w-7 h-7 text-[11px]') !!}
                                     </div>
-                                    <div class="flex flex-col items-start max-w-[75%]">
+                                    <div class="flex flex-col items-start max-w-[75%] min-w-0">
                                         <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
                                              ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)"
                                              title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
-                                             class="omni-msg-bubble bg-[#F0F2F5] hover:bg-slate-200/80 text-slate-900 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
+                                             class="omni-msg-bubble max-w-full min-w-0 bg-[#F0F2F5] hover:bg-slate-200/80 text-slate-900 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
                                             @if($mText !== '')
-                                                <div class="whitespace-pre-line">{{ $mText }}</div>
+                                                <div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">{!! $formatBubbleTextHtml($mText, true) !!}</div>
                                             @endif
-                                            @if(!empty($mMeta['file_url']))
-                                                <a href="{{ $mMeta['file_url'] }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-bold underline">เปิดไฟล์: {{ $mMeta['file_name'] ?? 'ไฟล์แนบ' }} ↗</a>
-                                            @endif
-                                            @if(!empty($mMeta['link']))
-                                                <a href="{{ $mMeta['link'] }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-1.5 block text-[11.5px] font-bold underline truncate">{{ $mMeta['link'] }} ↗</a>
-                                            @endif
-                                            @if(!empty($mMeta['note']) && $mType === 'attachment')
-                                                <div class="mt-1 text-[10.5px] text-slate-500">{{ $mMeta['note'] }}</div>
-                                            @endif
+                                            {!! $renderBubbleAttachments($mMeta, $mType, $mId, $mImg, true) !!}
                                             @if($mImg !== '')
-                                                <img src="{{ $mImg }}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">
+                                                <img src="{{ $mImg }}" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), 0, event)" class="mt-2 rounded-xl max-h-52 object-cover cursor-zoom-in hover:brightness-95 transition">
                                                 @if(!empty($mMeta['slip_details']['amount']) || !empty($mMeta['slip_details']['ref_no']))
                                                     <button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)"
                                                             class="w-full mt-2 py-1.5 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-left flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800 cursor-pointer transition">
@@ -720,25 +846,35 @@
                     </div>
                 </main>
 
-                <!-- COLUMN 3: PANCAKE-STYLE 2-TAB ORDER CREATION & CUSTOMER INFO PANEL -->
-                <aside class="hidden lg:flex w-[320px] xl:w-[345px] bg-white border-l border-slate-200 flex-col min-h-0 shrink-0">
-                    <!-- Top 2 Tabs: ข้อมูล | สร้างคำสั่งซื้อ -->
-                    <div class="grid grid-cols-2 border-b border-slate-200 bg-white shrink-0">
-                        <button type="button" id="omni-rtab-info" onclick="switchRightPanelTab('info')"
-                            class="py-2.5 text-[12.5px] font-bold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition cursor-pointer">
-                            ข้อมูล
-                        </button>
-                        <button type="button" id="omni-rtab-order" onclick="switchRightPanelTab('order')"
-                            class="py-2.5 text-[12.5px] font-bold text-[#0A66C2] border-b-2 border-[#0A66C2] transition cursor-pointer">
-                            สร้างคำสั่งซื้อ
+                <!-- COLUMN 3: PANCAKE-STYLE SLIDEABLE 2-TAB ORDER CREATION & CUSTOMER INFO PANEL -->
+                <aside id="omni-right-panel" data-collapsed="false"
+                    class="fixed inset-y-0 right-0 z-40 lg:static w-[320px] xl:w-[345px] bg-white border-l border-slate-200 flex flex-col min-h-0 shrink-0 overflow-hidden shadow-2xl lg:shadow-none">
+                    <div class="w-[320px] xl:w-[345px] h-full flex flex-col min-h-0 shrink-0 bg-white">
+                    <!-- Top 2 Tabs: ข้อมูล | สร้างคำสั่งซื้อ + Collapse Slide Button -->
+                    <div class="flex items-stretch border-b border-slate-200 bg-white shrink-0">
+                        <div class="grid grid-cols-2 flex-1 min-w-0">
+                            <button type="button" id="omni-rtab-info" onclick="switchRightPanelTab('info')"
+                                class="py-2.5 text-[12.5px] font-bold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition cursor-pointer">
+                                ข้อมูล
+                            </button>
+                            <button type="button" id="omni-rtab-order" onclick="switchRightPanelTab('order')"
+                                class="py-2.5 text-[12.5px] font-bold text-[#0A66C2] border-b-2 border-[#0A66C2] transition cursor-pointer">
+                                สร้างคำสั่งซื้อ
+                            </button>
+                        </div>
+                        <button type="button" id="btn-collapse-omni-right" onclick="toggleOmniRightPanel(false)" title="สไลด์ปิดแถบขวา" aria-label="สไลด์ปิดแถบขวา"
+                            class="px-2.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 border-l border-slate-200/80 flex items-center justify-center cursor-pointer transition-colors shrink-0">
+                            <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+                            </svg>
                         </button>
                     </div>
 
                     <!-- TAB 1: ข้อมูล (Customer Profile & Active Order Card) -->
                     <div id="omni-rpnl-info" class="hidden flex-col flex-1 overflow-y-auto divide-y divide-slate-200/80">
                         <div class="p-4 flex items-center gap-3">
-                            <div class="w-11 h-11 rounded-full bg-slate-200 text-slate-700 font-bold text-base flex items-center justify-center shrink-0" id="omni-right-avatar">
-                                {{ $activeThread ? mb_substr($activeThread['customer_name'] ?: 'ล', 0, 1) : 'ล' }}
+                            <div class="shrink-0 flex items-center" id="omni-right-avatar-wrap">
+                                {!! $renderCustomerAvatar($activeThread['customer_avatar'] ?? null, $activeThread['customer_name'] ?? 'ลูกค้า', 'w-11 h-11 text-base') !!}
                             </div>
                             <div class="min-w-0">
                                 <h3 id="omni-right-customer-name" class="text-[14px] font-bold text-slate-900 truncate">
@@ -960,7 +1096,23 @@
                             </button>
                         </div>
                     </div>
+                    </div>
                 </aside>
+                <button type="button" id="omni-right-reopen-tab" onclick="toggleOmniRightPanel(true)"
+                    title="สไลด์เปิดแถบข้อมูลและสร้างคำสั่งซื้อ" aria-label="สไลด์เปิดแถบขวา"
+                    class="hidden absolute right-0 top-1/2 -translate-y-1/2 z-30 w-6 h-16 rounded-l-xl bg-white/95 hover:bg-slate-100 border border-r-0 border-slate-300 shadow-md text-slate-600 hover:text-slate-900 items-center justify-center cursor-pointer transition">
+                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7M19 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <script>
+                    try {
+                        const savedRight = localStorage.getItem('omni_right_panel_open');
+                        if (savedRight === '0' || (savedRight === null && window.innerWidth < 1024)) {
+                            document.getElementById('omni-right-panel')?.setAttribute('data-collapsed', 'true');
+                        }
+                    } catch (e) {}
+                </script>
             </div>
         </div>
     </div>
@@ -984,7 +1136,7 @@
             <div class="p-4 space-y-3">
                 <!-- Message Preview -->
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
-                    <div id="msg-act-preview" class="text-xs font-normal text-slate-800 whitespace-pre-line break-words max-h-28 overflow-y-auto">-</div>
+                    <div id="msg-act-preview" class="text-xs font-normal text-slate-800 whitespace-pre-line break-words [overflow-wrap:anywhere] max-h-28 overflow-y-auto">-</div>
                     <img id="msg-act-img" src="" alt="" class="hidden max-h-36 rounded-lg object-cover border border-slate-200">
                 </div>
 
@@ -1125,6 +1277,59 @@
         </div>
     </div>
 
+    <!-- Modal: Universal Media & Document Reader (PDF, JPG, PNG, MP4, MP3, Office Files + AI Summary) -->
+    <div id="omni-media-viewer-modal" onclick="if(event.target === this) closeMediaViewerModal()"
+         class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
+        <div class="w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div id="media-viewer-badge" class="w-9 h-9 rounded-full bg-slate-900 text-white font-extrabold text-[10px] flex items-center justify-center shrink-0">FILE</div>
+                    <div class="min-w-0">
+                        <h3 id="media-viewer-title" class="text-sm font-bold text-slate-900 truncate">ไฟล์แนบ</h3>
+                        <p id="media-viewer-subtitle" class="text-[11px] font-normal text-slate-500 truncate mt-0.5">-</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <a id="media-viewer-download" href="#" target="_blank" rel="noopener"
+                       class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11.5px] font-bold inline-flex items-center gap-1 transition">
+                        <span>↓ ดาวน์โหลด</span>
+                    </a>
+                    <button type="button" onclick="closeMediaViewerModal()" aria-label="ปิด"
+                            class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer">
+                        <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 space-y-3 max-h-[82vh] overflow-y-auto">
+                <div id="media-viewer-stage" class="rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center min-h-[180px]"></div>
+
+                <div id="media-viewer-ai-box" class="hidden rounded-xl border border-slate-200 bg-slate-50/90 p-3.5 space-y-2 text-[12px]">
+                    <div id="media-viewer-ai-warning" class="hidden rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-[11.5px] font-bold text-rose-700"></div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-slate-500">สรุปโดย AI</span>
+                        <span id="media-viewer-ai-type" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10.5px] font-bold text-slate-800">-</span>
+                    </div>
+                    <div id="media-viewer-ai-summary" class="text-[12.5px] text-slate-800 whitespace-pre-line leading-relaxed">-</div>
+                </div>
+
+                <p id="media-viewer-note" class="text-[11px] text-slate-500 leading-relaxed hidden"></p>
+
+                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button type="button" id="btn-media-ai-inspect" onclick="inspectFileWithAi()"
+                            class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition">
+                        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/></svg>
+                        <span>ให้ AI อ่าน / สรุปเนื้อหาไฟล์</span>
+                    </button>
+                    <a id="media-viewer-open-raw" href="#" target="_blank" rel="noopener"
+                       class="px-3.5 py-2.5 rounded-xl bg-[#F0F2F5] hover:bg-slate-200 text-slate-900 text-xs font-bold transition">
+                        เปิดเต็มหน้าจอ ↗
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     @include('pos.partials.omnichannel_connect_modal', [
         'integrationStatus' => $integrationStatus ?? [],
         'oauthReturnTo' => 'omnichannel',
@@ -1132,12 +1337,31 @@
 
     <script>
         const OMNI_CSRF = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+        const OMNI_MEDIA_URL_TPL = @json(route('pos.omnichannel.messages.media', ['message' => '__MSG_ID__']));
+        const OMNI_INSPECT_FILE_URL_TPL = @json(route('pos.omnichannel.messages.inspect_file', ['message' => '__MSG_ID__']));
         let currentOmniThreadKey = @json($activeThread['thread_key'] ?? '');
         let currentOmniChannel = @json($activeThread['channel'] ?? 'web');
         let currentOmniOrderNo = @json($activeThread['order_no'] ?? '');
         let currentOmniTabFilter = @json($selectedChannel ?? 'all');
         let currentOmniQuickFilter = 'all';
         let chatOrderCart = [];
+        let lastMessagesDigest = @json(collect($presentedMessages ?? [])->map(fn ($m) => ($m['id'] ?? '') . ':' . ($m['message_type'] ?? 'text') . ':' . mb_strlen((string) ($m['message'] ?? ''), 'UTF-8') . ':' . ($m['time_full'] ?? '') . ':' . (!empty($m['meta_payload']['slip_details']) ? '1' : '0') . ':' . (!empty($m['meta_payload']['file_summary']) ? '1' : '0') . ':' . (!empty($m['customer_avatar']) ? '1' : '0'))->implode('|'));
+        let lastThreadsDigest = @json(collect($threads ?? [])->map(fn ($t) => ($t['thread_key'] ?? '') . ':' . ($t['unread_count'] ?? 0) . ':' . ($t['sort_ts'] ?? 0) . ':' . mb_strlen((string) ($t['last_message'] ?? ''), 'UTF-8') . ':' . (!empty($t['customer_avatar']) ? '1' : '0'))->implode('|'));
+        let currentOmniCustomerAvatar = @json($activeThread['customer_avatar'] ?? '');
+        let isLivePollingBusy = false;
+        let isMetaBgSyncBusy = false;
+        const OMNI_META_CONNECTED = @json(!empty($integrationStatus['fb_configured']));
+
+        const CHANNEL_BRAND_BG = {
+            tiktok: 'bg-[#111827] text-white',
+            instagram: 'bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white',
+            facebook: 'bg-[#1877F2] text-white',
+            line: 'bg-[#06C755] text-white',
+            grabfood: 'bg-[#00B14F] text-white',
+            shopeefood: 'bg-[#EE4D2D] text-white',
+            lineman: 'bg-[#00B900] text-white',
+            web: 'bg-[#E50914] text-white',
+        };
 
         const CHANNEL_ICON_MAP = {
             web: '<svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M12 3a14.5 14.5 0 014 9 14.5 14.5 0 01-4 9 14.5 14.5 0 01-4-9 14.5 14.5 0 014-9z"/></svg>',
@@ -1220,11 +1444,13 @@
             }
         }
 
-        async function loadOmniThread(threadKey) {
+        async function loadOmniThread(threadKey, silent = false) {
             if (!threadKey) return;
+            const threadChanged = currentOmniThreadKey !== threadKey;
             currentOmniThreadKey = threadKey;
             try {
-                const res = await fetch(`{{ route('pos.omnichannel.messages') }}?thread_key=${encodeURIComponent(threadKey)}`, {
+                const res = await fetch(`{{ route('pos.omnichannel.messages') }}?thread_key=${encodeURIComponent(threadKey)}${silent ? '&silent=1' : ''}`, {
+                    cache: 'no-store',
                     headers: { 'Accept': 'application/json' }
                 });
                 const data = await res.json();
@@ -1233,6 +1459,7 @@
                 currentOmniChannel = data.channel || 'web';
                 currentOmniOrderNo = data.order?.order_no || '';
                 currentOmniPageName = data.page_name || '';
+                currentOmniCustomerAvatar = data.customer_avatar || '';
                 const chLabel = data.channel_meta?.label || 'เว็บร้านค้า';
                 const iconSvg = CHANNEL_ICON_MAP[currentOmniChannel] || CHANNEL_ICON_MAP.web;
 
@@ -1271,37 +1498,200 @@
                     aboutPhoneEl.textContent = data.order?.customer_phone || data.order?.ip_address || 'ไม่ได้ระบุเบอร์/IP';
                 }
 
+                const msgs = data.messages || [];
+                const nextDigest = msgs.map((m) => `${m.id || ''}:${m.message_type || 'text'}:${Array.from(String(m.message || '')).length}:${m.time_full || ''}:${m.meta_payload?.slip_details ? '1' : '0'}:${m.meta_payload?.file_summary ? '1' : '0'}:${m.customer_avatar ? '1' : '0'}`).join('|');
                 const stream = document.getElementById('omni-messages-stream');
-                if (stream) {
-                    stream.innerHTML = (data.messages || []).map((m) => buildOmniMessageHtml(m)).join('');
-                    stream.scrollTop = stream.scrollHeight;
+                if (stream && (!silent || threadChanged || nextDigest !== lastMessagesDigest)) {
+                    const wasNearBottom = (stream.scrollHeight - stream.scrollTop - stream.clientHeight) < 90;
+                    const prevScrollTop = stream.scrollTop;
+                    stream.innerHTML = msgs.map((m) => buildOmniMessageHtml(m)).join('');
+                    lastMessagesDigest = nextDigest;
+                    if (!silent || threadChanged || wasNearBottom) {
+                        stream.scrollTop = stream.scrollHeight;
+                    } else {
+                        stream.scrollTop = prevScrollTop;
+                    }
                 }
+
+                const activeName = data.customer_name || document.querySelector(`.omni-thread-row[data-thread-key="${CSS.escape(threadKey)}"] .omni-row-name`)?.textContent || 'ลูกค้า';
+                ['omni-active-customer-name', 'omni-right-customer-name'].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = activeName;
+                });
+                const activeAvaWrap = document.getElementById('omni-active-avatar-wrap');
+                if (activeAvaWrap) activeAvaWrap.innerHTML = buildCustomerAvatarHtml(currentOmniCustomerAvatar, activeName, 'w-9 h-9 text-xs');
+                const rightAvaWrap = document.getElementById('omni-right-avatar-wrap');
+                if (rightAvaWrap) rightAvaWrap.innerHTML = buildCustomerAvatarHtml(currentOmniCustomerAvatar, activeName, 'w-11 h-11 text-base');
+                const subEl = document.getElementById('omni-active-sub');
+                if (subEl) subEl.textContent = currentOmniOrderNo || threadKey;
+                const rightCh = document.getElementById('omni-right-channel-label');
+                if (rightCh) rightCh.textContent = `มาจาก ${chLabel}`;
+                const aboutCh = document.getElementById('omni-about-channel');
+                if (aboutCh) aboutCh.textContent = chLabel;
 
                 document.querySelectorAll('.omni-thread-row').forEach((r) => {
                     const isSel = r.dataset.threadKey === threadKey;
                     r.classList.toggle('bg-[#EBF5FF]/70', isSel);
                     r.classList.toggle('border-r-[3px]', isSel);
                     r.classList.toggle('border-r-[#0A66C2]', isSel);
-                    if (isSel) {
-                        const rowName = r.querySelector('.omni-row-name')?.textContent || 'ลูกค้า';
-                        const initial = rowName.trim().slice(0, 1) || 'ล';
-                        ['omni-active-customer-name', 'omni-right-customer-name'].forEach((id) => {
-                            const el = document.getElementById(id);
-                            if (el) el.textContent = rowName;
-                        });
-                        ['omni-active-avatar', 'omni-right-avatar'].forEach((id) => {
-                            const el = document.getElementById(id);
-                            if (el) el.textContent = initial;
-                        });
-                        const subEl = document.getElementById('omni-active-sub');
-                        if (subEl) subEl.textContent = currentOmniOrderNo || threadKey;
-                        const rightCh = document.getElementById('omni-right-channel-label');
-                        if (rightCh) rightCh.textContent = `มาจาก ${chLabel}`;
-                        const aboutCh = document.getElementById('omni-about-channel');
-                        if (aboutCh) aboutCh.textContent = chLabel;
-                    }
                 });
             } catch (e) {}
+        }
+
+        function buildCustomerAvatarHtml(avatarUrl, name, sizeCls = 'w-10 h-10 text-sm') {
+            const cleanName = String(name || 'ลูกค้า').trim() || 'ลูกค้า';
+            const initial = escHtml(cleanName.slice(0, 1));
+            const url = String(avatarUrl || '').trim();
+            const fallback = `<div style="${url ? 'display:none' : ''}" class="${sizeCls} rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0">${initial}</div>`;
+            if (url) {
+                return `<img src="${escHtml(url)}" alt="${escHtml(cleanName)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="${sizeCls} rounded-full object-cover border border-slate-200/80 shrink-0 bg-slate-100">${fallback}`;
+            }
+            return fallback;
+        }
+
+        function buildBrandTileHtml(channel, boxCls = 'w-[18px] h-[18px] rounded-[5px]', iconCls = 'w-3 h-3') {
+            const ch = (channel || 'web').toLowerCase();
+            const bg = CHANNEL_BRAND_BG[ch] || CHANNEL_BRAND_BG.web;
+            const icon = ch === 'facebook'
+                ? `<svg class="${iconCls} fill-current shrink-0" viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-1.56 19.88v-6.96H7.9v-2.9h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.1 0 2.24.2 2.24.2v2.46H15.2c-1.24 0-1.63.77-1.63 1.56v1.89h2.78l-.44 2.9h-2.34v6.96A10 10 0 0012 2z"/></svg>`
+                : (CHANNEL_ICON_MAP[ch] || CHANNEL_ICON_MAP.web).replace('w-3.5 h-3.5', iconCls);
+            return `<span class="inline-flex items-center justify-center shrink-0 ${boxCls} ${bg} shadow-2xs">${icon}</span>`;
+        }
+
+        function buildOmniThreadRowHtml(th) {
+            const ch = th.channel || 'web';
+            const cMeta = th.channel_meta || { label: ch };
+            const isSelected = th.thread_key === currentOmniThreadKey;
+            const hasUnread = Number(th.unread_count || 0) > 0;
+            const hasOrder = !!th.order_no;
+            const custName = th.customer_name || 'ลูกค้า';
+            const custInitial = custName.slice(0, 1) || 'ล';
+            const hay = `${custName} ${th.queue_number || ''} ${th.external_order_id || ''} ${cMeta.label || ''} ${th.last_message || ''}`.toLowerCase();
+
+            let originBadge = '';
+            if (th.page_name) {
+                const avatarHtml = th.page_avatar
+                    ? `<img src="${escHtml(th.page_avatar)}" alt="${escHtml(th.page_name)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';" class="w-4 h-4 rounded-full object-cover border border-white shrink-0"><span style="display:none">${buildBrandTileHtml(ch, 'w-4 h-4 rounded-full', 'w-2.5 h-2.5')}</span>`
+                    : buildBrandTileHtml(ch, 'w-4 h-4 rounded-full', 'w-2.5 h-2.5');
+                originBadge = `<span class="inline-flex items-center gap-1.5 pl-0.5 pr-2.5 py-0.5 rounded-full bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold max-w-full">${avatarHtml}<span class="truncate">${escHtml(th.page_name)}</span></span>`;
+            } else {
+                originBadge = `<span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold max-w-full">${buildBrandTileHtml(ch, 'w-4 h-4 rounded-[4px]', 'w-2.5 h-2.5')}<span class="truncate">มาจาก ${escHtml(cMeta.label)}</span></span>`;
+            }
+
+            return `<button type="button" onclick="loadOmniThread('${escHtml(th.thread_key)}')"
+                data-thread-key="${escHtml(th.thread_key)}"
+                data-channel="${escHtml(ch)}"
+                data-unread="${hasUnread ? '1' : '0'}"
+                data-has-order="${hasOrder ? '1' : '0'}"
+                data-search="${escHtml(hay)}"
+                class="omni-thread-row w-full text-left px-3.5 py-3 hover:bg-slate-50 transition-all flex items-start gap-3 cursor-pointer ${isSelected ? 'bg-[#EBF5FF]/70 border-r-[3px] border-r-[#0A66C2]' : ''}">
+                <div class="relative shrink-0 mt-0.5">
+                    ${buildCustomerAvatarHtml(th.customer_avatar, custName, 'w-10 h-10 text-sm')}
+                    <span class="absolute -bottom-0.5 -right-0.5 ring-2 ring-white rounded-[6px]" title="มาจาก ${escHtml(cMeta.label)}">${buildBrandTileHtml(ch, 'w-[18px] h-[18px] rounded-[5px]', 'w-3 h-3')}</span>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="omni-row-name text-[13px] font-bold text-slate-900 truncate">${escHtml(custName)}</span>
+                        <span class="text-[11px] text-slate-400 font-medium tabular-nums shrink-0">${escHtml(th.time_hm || '')}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 mt-0.5">
+                        <p class="text-[12px] ${hasUnread ? 'font-bold text-slate-900' : 'text-slate-600'} truncate">
+                            ${th.last_message_sender === 'shop' ? '<span class="text-slate-500 font-medium">คุณ: </span>' : ''}<span>${escHtml(th.last_message || '')}</span>
+                        </p>
+                        ${hasUnread ? `<span class="px-1.5 py-0.2 rounded-full bg-[#0A66C2] text-white text-[10px] font-bold shrink-0">${Number(th.unread_count)}</span>` : ''}
+                    </div>
+                    <div class="flex items-center flex-wrap gap-1 mt-1.5">
+                        ${originBadge}
+                        ${th.queue_number ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-bold">คิว ${escHtml(th.queue_number)}</span>` : ''}
+                        ${th.external_order_id ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 text-[10px] font-bold">#${escHtml(th.external_order_id)}</span>` : ''}
+                    </div>
+                </div>
+            </button>`;
+        }
+
+        function updatePlatformTabsCounts(counts, unread) {
+            if (!counts) return;
+            document.querySelectorAll('.omni-plat-tab').forEach((btn) => {
+                const key = btn.dataset.plat || 'all';
+                const cnt = Number(counts[key] || 0);
+                const unr = Number((unread && unread[key]) || 0);
+                let badgeEl = btn.querySelector('.omni-plat-unread, .omni-plat-count');
+                if (!badgeEl) return;
+                if (unr > 0 && key !== 'all') {
+                    badgeEl.className = 'omni-plat-unread px-1.5 py-0.2 rounded-full bg-[#B91C1C] text-white text-[10px] font-extrabold leading-tight';
+                    badgeEl.textContent = unr > 9 ? '9+' : String(unr);
+                } else {
+                    const act = key === currentOmniTabFilter;
+                    badgeEl.className = `omni-plat-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold ${act ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'}`;
+                    badgeEl.textContent = String(cnt);
+                }
+            });
+        }
+
+        async function refreshThreadsListSilently() {
+            try {
+                const res = await fetch(`{{ route('pos.omnichannel.threads') }}`, {
+                    cache: 'no-store',
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await res.json();
+                if (!data.success) return;
+
+                updatePlatformTabsCounts(data.counts, data.unread);
+                const threads = data.threads || [];
+                const nextThreadsDigest = threads.map((t) => `${t.thread_key || ''}:${t.unread_count || 0}:${t.sort_ts || 0}:${Array.from(String(t.last_message || '')).length}:${t.customer_avatar ? '1' : '0'}`).join('|');
+                const listEl = document.getElementById('omni-threads-list');
+                if (listEl && nextThreadsDigest !== lastThreadsDigest) {
+                    lastThreadsDigest = nextThreadsDigest;
+                    if (threads.length > 0) {
+                        listEl.innerHTML = threads.map((th) => buildOmniThreadRowHtml(th)).join('');
+                        if (!currentOmniThreadKey) {
+                            currentOmniThreadKey = threads[0].thread_key;
+                        }
+                        filterOmniThreads();
+                    }
+                }
+            } catch (e) {}
+        }
+
+        async function refreshOmnichannelLive(forceScroll = false) {
+            if (isLivePollingBusy) return;
+            isLivePollingBusy = true;
+            try {
+                await refreshThreadsListSilently();
+                if (currentOmniThreadKey) {
+                    await loadOmniThread(currentOmniThreadKey, !forceScroll);
+                }
+            } finally {
+                isLivePollingBusy = false;
+            }
+        }
+
+        async function runSilentMetaBackgroundSync() {
+            if (isMetaBgSyncBusy || document.hidden || !OMNI_META_CONNECTED) return;
+            isMetaBgSyncBusy = true;
+            const labelEl = document.getElementById('omni-live-sync-label');
+            try {
+                const res = await fetch("{{ route('pos.omnichannel.oauth.meta.sync') }}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': OMNI_CSRF, 'Accept': 'application/json' },
+                    body: JSON.stringify({ light: true }),
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    const hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+                    if (labelEl) {
+                        const newCnt = Number(data.sync?.messages || 0);
+                        labelEl.textContent = newCnt > 0 ? `อัปเดต ${hm} น. (+${newCnt})` : `อัปเดต ${hm} น.`;
+                    }
+                    if ((data.sync?.messages || 0) > 0 || (data.sync?.updated_messages || 0) > 0) {
+                        await refreshOmnichannelLive(false);
+                    }
+                }
+            } catch (e) {
+            } finally {
+                isMetaBgSyncBusy = false;
+            }
         }
 
         let currentOmniPageName = @json($activeThread['page_name'] ?? '');
@@ -1323,20 +1713,102 @@
             }
         }
 
-        function buildMetaExtrasHtml(meta, mType) {
-            if (!meta || typeof meta !== 'object') return '';
+        function formatBubbleTextHtml(text, isLightBubble = true) {
+            const raw = String(text || '');
+            if (!raw) return '';
+            const linkCls = isLightBubble
+                ? 'underline text-[#0A66C2] hover:text-[#084d94] break-all [overflow-wrap:anywhere] whitespace-normal font-medium'
+                : 'underline text-white hover:text-slate-100 break-all [overflow-wrap:anywhere] whitespace-normal font-medium';
+            const urlRe = /https?:\/\/[^\s<>"']+/gi;
             let out = '';
-            if (meta.video_url) {
-                out += `<video controls src="${escHtml(meta.video_url)}" onclick="event.stopPropagation()" class="mt-2 rounded-xl max-h-52 w-full bg-black"></video>`;
+            let lastIdx = 0;
+            let match;
+            while ((match = urlRe.exec(raw)) !== null) {
+                if (match.index > lastIdx) {
+                    out += escHtml(raw.slice(lastIdx, match.index));
+                }
+                const safeUrl = escHtml(match[0]);
+                out += `<a href="${safeUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="${linkCls}">${safeUrl}</a>`;
+                lastIdx = urlRe.lastIndex;
             }
-            if (meta.file_url) {
-                out += `<a href="${escHtml(meta.file_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-bold underline">เปิดไฟล์: ${escHtml(meta.file_name || 'ไฟล์แนบ')} ↗</a>`;
+            if (lastIdx < raw.length) {
+                out += escHtml(raw.slice(lastIdx));
             }
+            return out;
+        }
+
+        function buildMetaExtrasHtml(meta, mType, msgId = '', primaryImg = '', isLightBubble = true) {
+            if (!meta || typeof meta !== 'object') return '';
+            let atts = Array.isArray(meta.attachments) ? meta.attachments : [];
+            if (!atts.length) {
+                const singleUrl = String(meta.file_url || meta.video_url || meta.audio_url || '').trim();
+                if (singleUrl) {
+                    const fName = String(meta.file_name || 'ไฟล์แนบ').trim();
+                    const extFromPath = (singleUrl.split('?')[0].split('.').pop() || fName.split('.').pop() || '').toUpperCase();
+                    const kind = meta.video_url ? 'video' : (meta.audio_url ? 'audio' : 'file');
+                    atts = [{ kind, url: singleUrl, file_name: fName, ext: meta.ext || extFromPath || kind.toUpperCase(), size_label: meta.size_label || '' }];
+                }
+            }
+
+            const hasId = msgId !== '' && msgId !== null && msgId !== undefined;
+            const proxyBase = hasId ? OMNI_MEDIA_URL_TPL.replace('__MSG_ID__', encodeURIComponent(msgId)) : '';
+            const hasAiSummary = Boolean(meta.file_summary && typeof meta.file_summary === 'object');
+            let out = '';
+
+            atts.forEach((att, idx) => {
+                if (!att || typeof att !== 'object') return;
+                const kind = String(att.kind || 'file').toLowerCase();
+                const rawUrl = String(att.url || '').trim();
+                if (!rawUrl) return;
+                if (kind === 'image' && primaryImg && rawUrl === primaryImg) return;
+
+                const streamUrl = hasId ? `${proxyBase}?idx=${idx}` : rawUrl;
+                const dlUrl = hasId ? `${proxyBase}?idx=${idx}&download=1` : rawUrl;
+                const fName = String(att.file_name || 'ไฟล์แนบ').trim() || 'ไฟล์แนบ';
+                const extGuess = String(att.ext || rawUrl.split('?')[0].split('.').pop() || (fName.includes('.') ? fName.split('.').pop() : '') || (kind === 'file' ? 'FILE' : kind)).toUpperCase();
+                const sizeLbl = String(att.size_label || meta.size_label || '').trim();
+                const metaLine = [sizeLbl, extGuess].filter(Boolean).join(' · ');
+
+                if (kind === 'image') {
+                    out += `<img src="${escHtml(rawUrl)}" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), ${idx}, event)" class="mt-2 rounded-xl max-h-52 object-cover cursor-zoom-in hover:brightness-95 transition">`;
+                } else if (kind === 'video') {
+                    out += `<div onclick="event.stopPropagation()" class="mt-2 rounded-xl overflow-hidden border border-slate-200/90 bg-slate-950 text-white">
+                        <video controls playsinline preload="metadata" src="${escHtml(streamUrl)}" class="max-h-56 w-full bg-black"></video>
+                        <div class="px-2.5 py-1.5 bg-slate-900 flex items-center justify-between gap-2 text-[11px]">
+                            <span class="truncate text-slate-200">${escHtml(fName)}${sizeLbl ? ' · ' + escHtml(sizeLbl) : ''}</span>
+                            <button type="button" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), ${idx}, event)" class="shrink-0 font-bold text-white hover:underline cursor-pointer">ขยาย ↗</button>
+                        </div>
+                    </div>`;
+                } else if (kind === 'audio') {
+                    out += `<div onclick="event.stopPropagation()" class="mt-2 rounded-xl bg-white border border-slate-200/90 p-2.5 text-slate-900 min-w-[230px]">
+                        <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 mb-1.5">
+                            <span class="truncate">🔊 ${escHtml(fName)}</span>
+                            <span class="text-slate-400 shrink-0">${escHtml(metaLine)}</span>
+                        </div>
+                        <audio controls preload="metadata" src="${escHtml(streamUrl)}" class="w-full h-8"></audio>
+                    </div>`;
+                } else {
+                    const aiBadge = hasAiSummary ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9.5px] font-bold">✓ AI อ่านแล้ว</span>` : '';
+                    out += `<div onclick="event.stopPropagation()" class="mt-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 p-2.5 flex items-center gap-2.5 text-slate-900 w-full max-w-full min-w-0 shadow-2xs">
+                        <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 font-extrabold text-[10px] text-slate-800">${escHtml(extGuess.slice(0, 4))}</div>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[12.5px] font-bold text-slate-900 break-words [overflow-wrap:anywhere] leading-snug">${escHtml(fName)}</div>
+                            <div class="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-500 mt-0.5"><span>${escHtml(metaLine)}</span>${aiBadge}</div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), ${idx}, event)" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10.5px] font-bold cursor-pointer transition">เปิดอ่าน</button>
+                            <a href="${escHtml(dlUrl)}" target="_blank" rel="noopener" title="ดาวน์โหลดไฟล์" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold">↓</a>
+                        </div>
+                    </div>`;
+                }
+            });
+
             if (meta.link) {
-                out += `<a href="${escHtml(meta.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-1.5 block text-[11.5px] font-bold underline truncate">${escHtml(meta.link)} ↗</a>`;
+                const linkColor = isLightBubble ? 'text-[#0A66C2] hover:text-[#084d94]' : 'text-white hover:text-slate-100';
+                out += `<a href="${escHtml(meta.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-1.5 block text-[11.5px] font-bold underline ${linkColor} break-all [overflow-wrap:anywhere] whitespace-normal leading-snug">${escHtml(meta.link)} ↗</a>`;
             }
             if (meta.note && mType === 'attachment') {
-                out += `<div class="mt-1 text-[10.5px] text-slate-500">${escHtml(meta.note)}</div>`;
+                out += `<div class="mt-1 text-[10.5px] text-slate-500 break-words [overflow-wrap:anywhere]">${escHtml(meta.note)}</div>`;
             }
             return out;
         }
@@ -1354,7 +1826,7 @@
                     ? `<button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)" class="w-full mt-2 py-1.5 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-left flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800 cursor-pointer transition"><span>฿ ${meta.slip_details.amount ? 'สลิป ฿' + escHtml(meta.slip_details.amount) : 'รายละเอียดสลิป'}</span><span class="text-[#0A66C2]">ดูรายละเอียด ↗</span></button>`
                     : `<button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)" class="w-full mt-2 py-1.5 px-3 rounded-xl bg-white/85 hover:bg-white border border-slate-200 text-[11px] font-bold text-slate-700 text-center cursor-pointer transition">ดูรายละเอียด / ตรวจสลิป</button>`
             ) : '';
-            const imgHtml = m.image_url ? `<img src="${escHtml(m.image_url)}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">${m.sender !== 'shop' ? imgBtnHtml : ''}` : '';
+            const imgHtml = m.image_url ? `<img src="${escHtml(m.image_url)}" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), 0, event)" class="mt-2 rounded-xl max-h-52 object-cover cursor-zoom-in hover:brightness-95 transition">${m.sender !== 'shop' ? imgBtnHtml : ''}` : '';
             const senderDisplay = m.sender_display || (m.sender === 'shop' ? (m.sender_name || currentOmniPageName || (currentOmniChannel === 'web' ? 'ร้านหม่าล่าสตรีท' : 'แอดมินร้าน')) : (m.customer_name || 'ลูกค้า'));
             const dataAttrs = `data-msg-id="${escHtml(m.id || '')}" data-msg-type="${escHtml(mType)}" data-msg-sender="${escHtml(m.sender || 'customer')}" data-msg-name="${escHtml(mType === 'system' ? 'แจ้งเตือนระบบ Meta' : senderDisplay)}" data-msg-text="${escHtml(m.message || '')}" data-msg-image="${escHtml(slipPreviewImg || m.image_url || '')}" data-msg-meta="${escHtml(metaJsonStr)}" data-msg-time-hm="${escHtml(timeHm)}" data-msg-time-full="${escHtml(timeFull)}"`;
 
@@ -1362,7 +1834,7 @@
                 const subHtml = meta.sub_text ? `<div class="text-[10px] text-slate-400 mt-0.5">${escHtml(meta.sub_text)}</div>` : '';
                 return `<div class="omni-msg-item flex flex-col items-center py-1 group" ${dataAttrs}>
                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
-                         class="omni-msg-bubble max-w-[85%] rounded-2xl px-3.5 py-1.5 text-center bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80 text-[11.5px] text-slate-600 cursor-pointer transition select-text">
+                         class="omni-msg-bubble max-w-[85%] min-w-0 break-words [overflow-wrap:anywhere] rounded-2xl px-3.5 py-1.5 text-center bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80 text-[11.5px] text-slate-600 cursor-pointer transition select-text">
                         <div>${escHtml(m.message || '')}</div>${subHtml}
                     </div>
                     <span class="omni-msg-time hidden text-[10px] text-slate-500 font-semibold mt-1">${escHtml(timeFull)}</span>
@@ -1404,9 +1876,9 @@
                 if (isShop) {
                     return `<div class="omni-msg-item flex flex-col items-end group" ${dataAttrs}>${cardHtml}${footerHtml}</div>`;
                 }
-                const custInitial = escHtml((senderDisplay || 'ล').slice(0, 1));
+                const custAvatarUrl = m.customer_avatar || currentOmniCustomerAvatar || '';
                 return `<div class="omni-msg-item flex items-end gap-2 group" ${dataAttrs}>
-                    <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">${custInitial}</div>
+                    <div class="shrink-0 mb-4 flex items-center">${buildCustomerAvatarHtml(custAvatarUrl, senderDisplay, 'w-7 h-7 text-[11px]')}</div>
                     <div class="flex flex-col items-start max-w-[82%]">${cardHtml}${footerHtml}</div>
                 </div>`;
             }
@@ -1441,15 +1913,16 @@
                 if (isShop) {
                     return `<div class="omni-msg-item flex flex-col items-end group" ${dataAttrs}>${cardHtml}${footerHtml}</div>`;
                 }
-                const custInitial = escHtml((senderDisplay || 'ล').slice(0, 1));
+                const custAvatarUrl = m.customer_avatar || currentOmniCustomerAvatar || '';
                 return `<div class="omni-msg-item flex items-end gap-2 group" ${dataAttrs}>
-                    <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">${custInitial}</div>
+                    <div class="shrink-0 mb-4 flex items-center">${buildCustomerAvatarHtml(custAvatarUrl, senderDisplay, 'w-7 h-7 text-[11px]')}</div>
                     <div class="flex flex-col items-start max-w-[75%]">${cardHtml}${footerHtml}</div>
                 </div>`;
             }
 
-            const extrasHtml = buildMetaExtrasHtml(meta, mType);
-            const msgTextHtml = (m.message || '') !== '' ? `<div class="whitespace-pre-line">${escHtml(m.message || '')}</div>` : '';
+            const isLightBubble = (m.sender !== 'shop') || (mType === 'attachment');
+            const extrasHtml = buildMetaExtrasHtml(meta, mType, m.id || '', m.image_url || '', isLightBubble);
+            const msgTextHtml = (m.message || '') !== '' ? `<div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">${formatBubbleTextHtml(m.message || '', isLightBubble)}</div>` : '';
 
             if (m.sender === 'shop') {
                 const bubbleStyle = mType === 'attachment'
@@ -1457,7 +1930,7 @@
                     : 'bg-[#0084FF] hover:brightness-95 text-white shadow-2xs';
                 return `<div class="omni-msg-item flex flex-col items-end group" ${dataAttrs}>
                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
-                         class="omni-msg-bubble max-w-[75%] ${bubbleStyle} rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
+                         class="omni-msg-bubble max-w-[75%] min-w-0 ${bubbleStyle} rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
                         ${msgTextHtml}${extrasHtml}${imgHtml}
                     </div>
                     <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
@@ -1467,12 +1940,12 @@
                 </div>`;
             }
 
-            const custInitial = escHtml((senderDisplay || 'ล').slice(0, 1));
+            const custAvatarUrl = m.customer_avatar || currentOmniCustomerAvatar || '';
             return `<div class="omni-msg-item flex items-end gap-2 group" ${dataAttrs}>
-                <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">${custInitial}</div>
-                <div class="flex flex-col items-start max-w-[75%]">
+                <div class="shrink-0 mb-4 flex items-center">${buildCustomerAvatarHtml(custAvatarUrl, senderDisplay, 'w-7 h-7 text-[11px]')}</div>
+                <div class="flex flex-col items-start max-w-[75%] min-w-0">
                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
-                         class="omni-msg-bubble bg-[#F0F2F5] hover:bg-slate-200/80 text-slate-900 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
+                         class="omni-msg-bubble max-w-full min-w-0 bg-[#F0F2F5] hover:bg-slate-200/80 text-slate-900 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
                         ${msgTextHtml}${extrasHtml}${imgHtml}
                     </div>
                     <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
@@ -1699,6 +2172,176 @@
             addrEl?.focus();
         }
 
+        let activeMediaViewerCtx = null;
+
+        function resolveAttachmentForViewer(itemEl, idx) {
+            const meta = parseItemMeta(itemEl);
+            const atts = Array.isArray(meta.attachments) ? meta.attachments : [];
+            const rawImg = itemEl?.dataset?.msgImage || '';
+            if (atts[idx] && typeof atts[idx] === 'object') {
+                return { meta, att: atts[idx], idx };
+            }
+            const fallbackUrl = String(meta.file_url || meta.video_url || meta.audio_url || rawImg || '').trim();
+            if (!fallbackUrl) return null;
+            const fName = String(meta.file_name || (rawImg ? 'รูปภาพจากแชท' : 'ไฟล์แนบ'));
+            const ext = String(meta.ext || fallbackUrl.split('?')[0].split('.').pop() || (rawImg ? 'JPG' : 'FILE')).toUpperCase();
+            const kind = meta.video_url ? 'video' : (meta.audio_url ? 'audio' : (rawImg && !meta.file_url ? 'image' : 'file'));
+            return { meta, att: { kind, url: fallbackUrl, file_name: fName, ext, size_label: meta.size_label || '' }, idx: 0 };
+        }
+
+        function renderMediaViewerAiBox(summaryObj) {
+            const box = document.getElementById('media-viewer-ai-box');
+            const warnEl = document.getElementById('media-viewer-ai-warning');
+            const typeEl = document.getElementById('media-viewer-ai-type');
+            const txtEl = document.getElementById('media-viewer-ai-summary');
+            if (!box) return;
+            if (!summaryObj || typeof summaryObj !== 'object' || (!summaryObj.summary && !summaryObj.warning)) {
+                box.classList.add('hidden');
+                return;
+            }
+            box.classList.remove('hidden');
+            if (typeEl) typeEl.textContent = summaryObj.document_type || 'เอกสาร / ไฟล์แนบ';
+            if (txtEl) txtEl.textContent = summaryObj.summary || '-';
+            if (warnEl) {
+                if (summaryObj.warning) {
+                    warnEl.textContent = '⚠ คำเตือนความปลอดภัย: ' + summaryObj.warning;
+                    warnEl.classList.remove('hidden');
+                } else {
+                    warnEl.classList.add('hidden');
+                }
+            }
+        }
+
+        function openMediaViewerModal(itemEl, idx = 0, evt = null) {
+            if (evt) evt.stopPropagation();
+            if (!itemEl) return;
+            const resolved = resolveAttachmentForViewer(itemEl, Number(idx) || 0);
+            if (!resolved) return;
+
+            const { meta, att } = resolved;
+            const msgId = itemEl.dataset.msgId || '';
+            const rawUrl = String(att.url || '').trim();
+            const hasId = msgId !== '';
+            const proxyBase = hasId ? OMNI_MEDIA_URL_TPL.replace('__MSG_ID__', encodeURIComponent(msgId)) : '';
+            const streamUrl = hasId ? `${proxyBase}?idx=${resolved.idx}` : rawUrl;
+            const dlUrl = hasId ? `${proxyBase}?idx=${resolved.idx}&download=1` : rawUrl;
+            const kind = String(att.kind || 'file').toLowerCase();
+            const ext = String(att.ext || rawUrl.split('?')[0].split('.').pop() || 'FILE').toUpperCase();
+            const title = String(att.file_name || 'ไฟล์แนบ');
+            const sub = [att.size_label || meta.size_label || '', ext, itemEl.dataset.msgTimeFull || ''].filter(Boolean).join(' · ');
+
+            activeMediaViewerCtx = { itemEl, msgId, idx: resolved.idx, att, rawUrl };
+
+            const badge = document.getElementById('media-viewer-badge');
+            const titleEl = document.getElementById('media-viewer-title');
+            const subEl = document.getElementById('media-viewer-subtitle');
+            const dlEl = document.getElementById('media-viewer-download');
+            const rawEl = document.getElementById('media-viewer-open-raw');
+            const stage = document.getElementById('media-viewer-stage');
+            const noteEl = document.getElementById('media-viewer-note');
+            const aiBtn = document.getElementById('btn-media-ai-inspect');
+
+            if (badge) badge.textContent = ext.slice(0, 4);
+            if (titleEl) titleEl.textContent = title;
+            if (subEl) subEl.textContent = sub || '-';
+            if (dlEl) dlEl.href = dlUrl;
+            if (rawEl) rawEl.href = streamUrl;
+            if (noteEl) {
+                noteEl.textContent = '';
+                noteEl.classList.add('hidden');
+            }
+
+            if (stage) {
+                if (kind === 'image' || ['JPG', 'JPEG', 'PNG', 'GIF', 'WEBP'].includes(ext)) {
+                    stage.innerHTML = `<img src="${escHtml(streamUrl)}" onerror="this.onerror=null;this.src='${escHtml(rawUrl)}'" alt="${escHtml(title)}" class="w-full max-h-[58vh] object-contain mx-auto bg-slate-900/5">`;
+                } else if (kind === 'video' || ['MP4', 'MOV', 'WEBM', 'M4V'].includes(ext)) {
+                    stage.innerHTML = `<video controls playsinline autoplay src="${escHtml(streamUrl)}" class="w-full max-h-[58vh] bg-black"></video>`;
+                } else if (kind === 'audio' || ['MP3', 'M4A', 'OGG', 'WAV', 'AAC'].includes(ext)) {
+                    stage.innerHTML = `<div class="p-6 w-full"><audio controls src="${escHtml(streamUrl)}" class="w-full"></audio></div>`;
+                } else if (ext === 'PDF' || ext === 'TXT' || ext === 'CSV' || String(att.mime_type || '').includes('pdf') || String(att.mime_type || '').startsWith('text/')) {
+                    stage.innerHTML = `<iframe src="${escHtml(streamUrl)}" title="${escHtml(title)}" class="w-full h-[55vh] bg-white border-0"></iframe>`;
+                } else {
+                    stage.innerHTML = `<div class="p-8 text-center space-y-2">
+                        <div class="w-12 h-12 rounded-2xl bg-white border border-slate-200 mx-auto flex items-center justify-center font-black text-xs text-slate-800">${escHtml(ext.slice(0, 4))}</div>
+                        <div class="text-sm font-bold text-slate-900">${escHtml(title)}</div>
+                        <div class="text-xs text-slate-500">เบราว์เซอร์ไม่รองรับพรีวิวไฟล์ ${escHtml(ext)} โดยตรง กด "ดาวน์โหลด" เพื่อเปิดด้วยแอปในเครื่องได้เลย</div>
+                    </div>`;
+                }
+            }
+
+            const existingSummary = (meta.file_summary && (!meta.file_summary.url || meta.file_summary.url === rawUrl))
+                ? meta.file_summary
+                : null;
+            renderMediaViewerAiBox(existingSummary);
+
+            if (aiBtn) {
+                const canAiRead = ['PDF', 'JPG', 'JPEG', 'PNG', 'GIF', 'WEBP', 'TXT', 'CSV'].includes(ext)
+                    || kind === 'image'
+                    || String(att.mime_type || '').includes('pdf')
+                    || String(att.mime_type || '').startsWith('text/');
+                aiBtn.classList.toggle('hidden', !hasId || !canAiRead);
+            }
+
+            const modal = document.getElementById('omni-media-viewer-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeMediaViewerModal() {
+            const modal = document.getElementById('omni-media-viewer-modal');
+            const stage = document.getElementById('media-viewer-stage');
+            if (stage) stage.innerHTML = '';
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        async function inspectFileWithAi() {
+            if (!activeMediaViewerCtx || !activeMediaViewerCtx.msgId) return;
+            const btn = document.getElementById('btn-media-ai-inspect');
+            const span = btn?.querySelector('span');
+            const noteEl = document.getElementById('media-viewer-note');
+            if (btn) btn.disabled = true;
+            if (span) span.textContent = 'กำลังให้ AI อ่านและสรุปไฟล์...';
+
+            try {
+                const url = OMNI_INSPECT_FILE_URL_TPL.replace('__MSG_ID__', encodeURIComponent(activeMediaViewerCtx.msgId));
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': OMNI_CSRF, 'Accept': 'application/json' },
+                    body: JSON.stringify({ attachment_index: activeMediaViewerCtx.idx || 0 }),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    const updatedMeta = data.meta_payload || {};
+                    if (activeMediaViewerCtx.itemEl) {
+                        activeMediaViewerCtx.itemEl.dataset.msgMeta = JSON.stringify(updatedMeta);
+                    }
+                    if (data.file_summary) {
+                        renderMediaViewerAiBox(data.file_summary);
+                    }
+                    if (noteEl && data.message) {
+                        noteEl.textContent = data.message;
+                        noteEl.classList.remove('hidden');
+                    }
+                    if (data.ai_scanned && currentOmniThreadKey) {
+                        await loadOmniThread(currentOmniThreadKey);
+                    }
+                }
+            } catch (e) {
+                if (noteEl) {
+                    noteEl.textContent = 'เกิดข้อผิดพลาดระหว่างอ่านไฟล์ด้วย AI กรุณากดเปิดหรือดาวน์โหลดไฟล์โดยตรง';
+                    noteEl.classList.remove('hidden');
+                }
+            } finally {
+                if (btn) btn.disabled = false;
+                if (span) span.textContent = 'ให้ AI อ่าน / สรุปเนื้อหาไฟล์';
+            }
+        }
+
         function closeMessageActionModal() {
             const modal = document.getElementById('omni-msg-action-modal');
             if (modal) {
@@ -1836,8 +2479,22 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            syncOmniRightPanelUi();
             loadCustomQuickReplies();
             autoResizeReplyInput();
+            setTimeout(() => runSilentMetaBackgroundSync(), 1800);
+            setInterval(() => {
+                if (!document.hidden) refreshOmnichannelLive(false);
+            }, 5000);
+            setInterval(() => {
+                if (!document.hidden) runSilentMetaBackgroundSync();
+            }, 15000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    refreshOmnichannelLive(false);
+                    runSilentMetaBackgroundSync();
+                }
+            });
         });
 
         function autoResizeReplyInput() {
@@ -1924,11 +2581,56 @@
                         ? `ส่งออกไปที่ ${currentOmniChannel.toUpperCase()} สำเร็จ ✓`
                         : 'บันทึกข้อความเรียบร้อย';
                 }
-                await loadOmniThread(currentOmniThreadKey);
+                await refreshOmnichannelLive(true);
             }
         }
 
+        function syncOmniRightPanelUi() {
+            const panel = document.getElementById('omni-right-panel');
+            if (!panel) return;
+            const isCollapsed = panel.getAttribute('data-collapsed') === 'true';
+            panel.setAttribute('aria-hidden', isCollapsed ? 'true' : 'false');
+
+            const reopenTab = document.getElementById('omni-right-reopen-tab');
+            if (reopenTab) {
+                reopenTab.classList.toggle('hidden', !isCollapsed);
+                reopenTab.classList.toggle('flex', isCollapsed);
+            }
+
+            const btn = document.getElementById('btn-toggle-omni-right-panel');
+            const lbl = document.getElementById('btn-toggle-omni-right-label');
+            if (btn) {
+                btn.className = isCollapsed
+                    ? 'h-8 px-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 inline-flex items-center gap-1 text-[11px] font-bold cursor-pointer transition-colors'
+                    : 'h-8 px-2 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-800 inline-flex items-center gap-1 text-[11px] font-bold cursor-pointer transition-colors';
+            }
+            if (lbl) {
+                lbl.textContent = isCollapsed ? 'เปิดแถบขวา' : 'พับแถบขวา';
+            }
+        }
+
+        function setOmniRightPanelOpen(open, persist = true) {
+            const panel = document.getElementById('omni-right-panel');
+            if (!panel) return;
+            panel.setAttribute('data-collapsed', open ? 'false' : 'true');
+            syncOmniRightPanelUi();
+            if (persist) {
+                try {
+                    localStorage.setItem('omni_right_panel_open', open ? '1' : '0');
+                } catch (e) {}
+            }
+        }
+
+        function toggleOmniRightPanel(forceOpen = null) {
+            const panel = document.getElementById('omni-right-panel');
+            if (!panel) return;
+            const isCollapsed = panel.getAttribute('data-collapsed') === 'true';
+            const nextOpen = forceOpen === null ? isCollapsed : Boolean(forceOpen);
+            setOmniRightPanelOpen(nextOpen, true);
+        }
+
         function switchRightPanelTab(tab) {
+            setOmniRightPanelOpen(true, false);
             const isOrder = tab === 'order';
             document.getElementById('omni-rpnl-info')?.classList.toggle('hidden', isOrder);
             document.getElementById('omni-rpnl-info')?.classList.toggle('flex', !isOrder);
@@ -2114,6 +2816,7 @@
         async function syncRealMetaConversations(btn) {
             const targetBtn = btn || document.getElementById('btn-sync-meta-chats');
             const origHtml = targetBtn ? targetBtn.innerHTML : '';
+            const labelEl = document.getElementById('omni-live-sync-label');
             if (targetBtn) {
                 targetBtn.disabled = true;
                 targetBtn.innerHTML = '<span>⏳ กำลังดึงแชทจริง...</span>';
@@ -2122,12 +2825,17 @@
                 const res = await fetch("{{ route('pos.omnichannel.oauth.meta.sync') }}", {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': OMNI_CSRF, 'Accept': 'application/json' },
-                    body: JSON.stringify({}),
+                    body: JSON.stringify({ light: false }),
                 });
                 const data = await res.json();
-                alert(data.message || (res.ok ? 'ซิงค์แชทสำเร็จ' : 'ซิงค์แชทไม่สำเร็จ'));
                 if (res.ok && data.success) {
-                    window.location.reload();
+                    const hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+                    if (labelEl) labelEl.textContent = `ซิงค์ล่าสุด ${hm} น.`;
+                    const stEl = document.getElementById('omni-dispatch-status');
+                    if (stEl) stEl.textContent = data.message || 'ซิงค์เรียบร้อย';
+                    await refreshOmnichannelLive(true);
+                } else {
+                    alert(data.message || 'ซิงค์แชทไม่สำเร็จ');
                 }
             } catch (e) {
                 alert('เกิดข้อผิดพลาดระหว่างเชื่อมต่อ Facebook Graph API');

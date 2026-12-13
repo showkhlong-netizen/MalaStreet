@@ -484,14 +484,33 @@
                                 $timeStr = $msg->created_at ? $msg->created_at->timezone('Asia/Bangkok')->format('H:i') . ' น.' : '';
                             @endphp
 
+                            @php
+                                $formatKitchenMsgText = function (string $text, bool $isLight = true): string {
+                                    if ($text === '') return '';
+                                    $cls = $isLight ? 'underline text-[#0A66C2] break-all [overflow-wrap:anywhere]' : 'underline text-white break-all [overflow-wrap:anywhere]';
+                                    $parts = preg_split('/(https?:\/\/[^\s<>"\']+)/iu', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+                                    if (!is_array($parts)) return e($text);
+                                    $out = '';
+                                    foreach ($parts as $i => $p) {
+                                        if ($p === '') continue;
+                                        if ($i % 2 === 1) {
+                                            $u = e($p);
+                                            $out .= '<a href="' . $u . '" target="_blank" rel="noopener" class="' . $cls . '">' . $u . '</a>';
+                                        } else {
+                                            $out .= e($p);
+                                        }
+                                    }
+                                    return $out;
+                                };
+                            @endphp
                             @if($isShop)
-                                <div class="flex items-end justify-end gap-1.5 ml-auto max-w-[85%] animate-in fade-in slide-in-from-bottom-2 duration-150">
-                                    <div class="relative bg-[#D90012] text-white rounded-2xl rounded-tr-xs px-3.5 py-2 shadow-2xs bubble-tail-right text-[12.5px] leading-relaxed">
+                                <div class="flex items-end justify-end gap-1.5 ml-auto max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150">
+                                    <div class="relative min-w-0 max-w-full bg-[#D90012] text-white rounded-2xl rounded-tr-xs px-3.5 py-2 shadow-2xs bubble-tail-right text-[12.5px] leading-relaxed">
                                         <div class="text-[9.5px] font-black text-rose-200 mb-0.5 flex items-center justify-end gap-1">
                                             <span>คุณ (แอดมินร้านค้า)</span>
                                             <span>👨‍🍳</span>
                                         </div>
-                                        <div class="whitespace-pre-line">{{ $msg->message }}</div>
+                                        <div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">{!! $formatKitchenMsgText((string) $msg->message, false) !!}</div>
                                         @if($msg->image_url)
                                             <div class="mt-2 rounded-xl overflow-hidden border border-white/30 bg-black/20">
                                                 <img src="{{ $msg->image_url }}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('{{ $msg->image_url }}')">
@@ -504,9 +523,9 @@
                                     </div>
                                 </div>
                             @else
-                                <div class="flex items-start gap-2 max-w-[85%] animate-in fade-in slide-in-from-bottom-2 duration-150">
+                                <div class="flex items-start gap-2 max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150">
                                     <div class="w-7 h-7 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">👤</div>
-                                    <div class="relative bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/90 bubble-tail-left text-[12.5px] leading-relaxed">
+                                    <div class="relative min-w-0 max-w-full bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/90 bubble-tail-left text-[12.5px] leading-relaxed">
                                         <div class="flex items-center justify-between gap-2 mb-0.5">
                                             <span class="text-[10px] font-bold text-slate-900">{{ $msg->customer_name ?: 'ลูกค้า' }}</span>
                                             @if($msg->ip_address)
@@ -515,7 +534,7 @@
                                                 </span>
                                             @endif
                                         </div>
-                                        <div class="whitespace-pre-line text-slate-800 font-medium">{{ $msg->message }}</div>
+                                        <div class="whitespace-pre-line break-words [overflow-wrap:anywhere] text-slate-800 font-medium">{!! $formatKitchenMsgText((string) $msg->message, true) !!}</div>
                                         @if($msg->image_url)
                                             <div class="mt-2 rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
                                                 <img src="{{ $msg->image_url }}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('{{ $msg->image_url }}')">
@@ -965,6 +984,7 @@
             if (emptyState) emptyState.remove();
 
             appendAdminBubble(text, imageUrl);
+            if (typeof lastMessageCount === 'number') lastMessageCount++;
             scrollToBottom();
 
             try {
@@ -993,6 +1013,21 @@
             }
         }
 
+        function linkifyKitchenText(str, isLight = true) {
+            const raw = String(str || '');
+            const cls = isLight ? 'underline text-[#0A66C2] break-all [overflow-wrap:anywhere]' : 'underline text-white break-all [overflow-wrap:anywhere]';
+            const urlRe = /https?:\/\/[^\s<>"']+/gi;
+            let out = '', lastIdx = 0, m;
+            while ((m = urlRe.exec(raw)) !== null) {
+                if (m.index > lastIdx) out += escapeHtml(raw.slice(lastIdx, m.index));
+                const u = escapeHtml(m[0]);
+                out += `<a href="${u}" target="_blank" rel="noopener" class="${cls}">${u}</a>`;
+                lastIdx = urlRe.lastIndex;
+            }
+            if (lastIdx < raw.length) out += escapeHtml(raw.slice(lastIdx));
+            return out;
+        }
+
         function appendAdminBubble(text, imageUrl) {
             const list = document.getElementById('messages-list');
             const now = new Date();
@@ -1004,13 +1039,13 @@
             }
 
             const html = `
-                <div class="flex items-end justify-end gap-1.5 ml-auto max-w-[85%] animate-in fade-in slide-in-from-bottom-2 duration-150">
-                    <div class="relative bg-[#D90012] text-white rounded-2xl rounded-tr-xs px-3.5 py-2 shadow-2xs bubble-tail-right text-[12.5px] leading-relaxed">
+                <div class="flex items-end justify-end gap-1.5 ml-auto max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150">
+                    <div class="relative min-w-0 max-w-full bg-[#D90012] text-white rounded-2xl rounded-tr-xs px-3.5 py-2 shadow-2xs bubble-tail-right text-[12.5px] leading-relaxed">
                         <div class="text-[9.5px] font-black text-rose-200 mb-0.5 flex items-center justify-end gap-1">
                             <span>คุณ (แอดมินร้านค้า)</span>
                             <span>👨‍🍳</span>
                         </div>
-                        <div class="whitespace-pre-line">${escapeHtml(text)}</div>
+                        <div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">${linkifyKitchenText(text, false)}</div>
                         ${imgHtml}
                         <div class="text-[9px] text-white/70 text-right mt-1 font-mono flex items-center justify-end gap-1">
                             <span>${timeStr}</span>
@@ -1035,14 +1070,14 @@
             const ipBadge = ip ? `<span class="text-[8.5px] bg-slate-100 text-slate-500 font-mono px-1 rounded border border-slate-200">IP: ${escapeHtml(ip)}</span>` : '';
 
             const html = `
-                <div class="flex items-start gap-2 max-w-[85%] animate-in fade-in slide-in-from-bottom-2 duration-150">
+                <div class="flex items-start gap-2 max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150">
                     <div class="w-7 h-7 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">👤</div>
-                    <div class="relative bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/90 bubble-tail-left text-[12.5px] leading-relaxed">
+                    <div class="relative min-w-0 max-w-full bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/90 bubble-tail-left text-[12.5px] leading-relaxed">
                         <div class="flex items-center justify-between gap-2 mb-0.5">
                             <span class="text-[10px] font-bold text-slate-900">${escapeHtml(CUSTOMER_NAME)}</span>
                             ${ipBadge}
                         </div>
-                        <div class="whitespace-pre-line text-slate-800 font-medium">${escapeHtml(text)}</div>
+                        <div class="whitespace-pre-line break-words [overflow-wrap:anywhere] text-slate-800 font-medium">${linkifyKitchenText(text, true)}</div>
                         ${imgHtml}
                         <div class="text-[9px] text-slate-400 text-right mt-1 font-mono">${timeStr}</div>
                     </div>
@@ -1051,13 +1086,26 @@
             list.insertAdjacentHTML('beforeend', html);
         }
 
-        // 5. Poll New Messages from Server
+        // 5. Poll New Messages + Periodic Light Meta Background Sync
+        let kitchenPollTick = 0;
+        let isKitchenMetaSyncBusy = false;
         async function pollNewMessages() {
+            if (document.hidden) return;
+            kitchenPollTick++;
+            if (kitchenPollTick % 5 === 1 && !isKitchenMetaSyncBusy) {
+                isKitchenMetaSyncBusy = true;
+                fetch("{{ route('pos.omnichannel.oauth.meta.sync') }}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+                    body: JSON.stringify({ light: true }),
+                }).catch(() => {}).finally(() => { isKitchenMetaSyncBusy = false; });
+            }
+
             const tKey = ACTIVE_THREAD_KEY || ACTIVE_ORDER_NO;
             if (!tKey) return;
 
             try {
-                const response = await fetch(`{{ route('pos.omnichannel.messages') }}?thread_key=${encodeURIComponent(tKey)}`);
+                const response = await fetch(`{{ route('pos.omnichannel.messages') }}?thread_key=${encodeURIComponent(tKey)}&silent=1`, { cache: 'no-store' });
                 const data = await response.json();
 
                 if (data.success && data.messages) {
@@ -1066,6 +1114,8 @@
                         newMsgs.forEach(m => {
                             if (m.sender === 'customer') {
                                 appendCustomerBubble(m.message || '', m.image_url, m.ip_address);
+                            } else if (m.sender === 'shop' && (m.message_type || 'text') !== 'system') {
+                                appendAdminBubble(m.message || '', m.image_url);
                             }
                         });
                         lastMessageCount = data.messages.length;

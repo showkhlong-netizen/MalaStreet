@@ -319,10 +319,51 @@ class OmnichannelChatService
         $imageUrl = !empty($params['image_url']) ? trim((string) $params['image_url']) : null;
         $externalMessageId = !empty($params['external_message_id']) ? trim((string) $params['external_message_id']) : null;
         $replyToken = !empty($params['reply_token']) ? trim((string) $params['reply_token']) : null;
+        $senderSide = ($params['sender'] ?? 'customer') === 'shop' ? 'shop' : 'customer';
+        $msgType = (string) ($params['message_type'] ?? 'text');
+        $eventAt = $params['created_at'] ?? Carbon::now(config('app.timezone', 'Asia/Bangkok') ?: 'Asia/Bangkok');
         $linkedOrder = $params['order'] ?? null;
 
         if (!$linkedOrder && !empty($params['order_no'])) {
             $linkedOrder = Order::where('order_no', $params['order_no'])->first();
+        }
+
+        $hasExtCol = Schema::hasColumn('chat_messages', 'external_message_id');
+        if ($externalMessageId !== null && $hasExtCol) {
+            $dupMsg = ChatMessage::where('external_message_id', $externalMessageId)->first();
+            if ($dupMsg) {
+                $conv = SocialConversation::where('thread_key', $threadKey)->first();
+                return [
+                    'conversation' => $conv,
+                    'inbound_message' => $dupMsg,
+                    'bot_message' => null,
+                    'dispatch' => null,
+                    'deduplicated' => true,
+                ];
+            }
+        }
+
+        if ($senderSide === 'shop' && $messageText !== null) {
+            $recentMatch = ChatMessage::where('session_id', $threadKey)
+                ->where('sender', 'shop')
+                ->where('message', $messageText)
+                ->where('created_at', '>=', Carbon::now()->subSeconds(30))
+                ->latest('id')
+                ->first();
+            if ($recentMatch) {
+                if ($externalMessageId !== null && $hasExtCol && empty($recentMatch->external_message_id)) {
+                    $recentMatch->external_message_id = $externalMessageId;
+                    $recentMatch->save();
+                }
+                $conv = SocialConversation::where('thread_key', $threadKey)->first();
+                return [
+                    'conversation' => $conv,
+                    'inbound_message' => $recentMatch,
+                    'bot_message' => null,
+                    'dispatch' => null,
+                    'deduplicated' => true,
+                ];
+            }
         }
 
         $conversation = SocialConversation::firstOrNew(['thread_key' => $threadKey]);
@@ -341,10 +382,16 @@ class OmnichannelChatService
         if (!empty($params['metadata']) && is_array($params['metadata'])) {
             $conversation->metadata = array_merge($conversation->metadata ?? [], $params['metadata']);
         }
-        $conversation->last_message = $messageText ?: '[ส่งรูปภาพ]';
-        $conversation->last_message_sender = 'customer';
-        $conversation->last_message_at = Carbon::now();
-        $conversation->unread_count = (int) ($conversation->unread_count ?? 0) + 1;
+        if ($msgType !== 'system') {
+            $conversation->last_message = $messageText ?: '[ส่งรูปภาพ]';
+        }
+        $conversation->last_message_sender = $senderSide;
+        $conversation->last_message_at = $eventAt;
+        if ($senderSide === 'customer') {
+            $conversation->unread_count = (int) ($conversation->unread_count ?? 0) + 1;
+        } else {
+            $conversation->unread_count = 0;
+        }
         if (!$conversation->exists) {
             $conversation->is_ai_enabled = true;
         }
@@ -356,31 +403,37 @@ class OmnichannelChatService
             'order_no' => $linkedOrder?->order_no,
             'customer_name' => $conversation->customer_name,
             'customer_phone' => $conversation->customer_phone,
-            'sender' => 'customer',
+            'sender' => $senderSide,
             'message' => $messageText,
             'image_url' => $imageUrl,
-            'is_read' => false,
+            'is_read' => $senderSide === 'shop',
         ];
         if (Schema::hasColumn('chat_messages', 'channel')) {
             $msgData['channel'] = $channel;
             $msgData['channel_thread_id'] = $threadKey;
-            $msgData['sender_external_id'] = $externalUserId;
+            $msgData['sender_external_id'] = $senderSide === 'shop' ? ($conversation->metadata['page_id'] ?? $externalUserId) : $externalUserId;
             $msgData['external_message_id'] = $externalMessageId;
         }
         if (Schema::hasColumn('chat_messages', 'sender_name')) {
-            $msgData['sender_name'] = $conversation->customer_name;
-            $msgData['message_type'] = $params['message_type'] ?? 'text';
+            $defaultShopName = trim((string) ($conversation->metadata['page_name'] ?? '')) ?: 'แอดมินร้าน';
+            $msgData['sender_name'] = $senderSide === 'shop'
+                ? (trim((string) ($params['sender_name'] ?? '')) ?: $defaultShopName)
+                : $conversation->customer_name;
+            $msgData['message_type'] = $msgType;
             if (!empty($params['meta_payload'])) {
                 $msgData['meta_payload'] = $params['meta_payload'];
             }
         }
-        $inboundMsg = ChatMessage::create($msgData);
+        $inboundMsg = new ChatMessage($msgData);
+        $inboundMsg->created_at = $eventAt;
+        $inboundMsg->updated_at = $eventAt;
+        $inboundMsg->save();
 
         $botMsg = null;
         $dispatchResult = null;
         $aiGlobalEnabled = filter_var(Setting::get('chat_ai_auto_reply_enabled', '1'), FILTER_VALIDATE_BOOLEAN);
 
-        if ($aiGlobalEnabled && $conversation->is_ai_enabled && (!empty($messageText) || !empty($imageUrl))) {
+        if ($senderSide === 'customer' && $msgType !== 'system' && $aiGlobalEnabled && $conversation->is_ai_enabled && (!empty($messageText) || !empty($imageUrl))) {
             $replyText = $this->generateSmartReply(
                 $messageText,
                 $imageUrl,
@@ -425,6 +478,11 @@ class OmnichannelChatService
                     $replyToken,
                     $conversation->metadata['page_id'] ?? null
                 );
+
+                if (!empty($dispatchResult['external_message_id']) && $hasExtCol) {
+                    $botMsg->external_message_id = $dispatchResult['external_message_id'];
+                    $botMsg->save();
+                }
             }
         }
 
@@ -528,7 +586,12 @@ class OmnichannelChatService
                 $res = Http::withoutVerifying()->timeout(6)
                     ->post("https://graph.facebook.com/v21.0/me/messages?access_token={$token}", $payload);
 
-                return ['dispatched' => $res->successful(), 'status' => $res->status(), 'provider' => "meta_{$ch}"];
+                return [
+                    'dispatched' => $res->successful(),
+                    'status' => $res->status(),
+                    'provider' => "meta_{$ch}",
+                    'external_message_id' => trim((string) ($res->json('message_id') ?? '')) ?: null,
+                ];
             }
 
             if ($ch === 'tiktok') {
@@ -834,10 +897,282 @@ class OmnichannelChatService
     }
 
     /**
+     * Format byte counts cleanly matching Meta Business Suite (e.g., 161 KiB, 2.4 MiB).
+     */
+    public function formatBytesSize(?int $bytes): string
+    {
+        if (!$bytes || $bytes <= 0) {
+            return '';
+        }
+        if ($bytes < 1024) {
+            return $bytes . ' B';
+        }
+        if ($bytes < 1048576) {
+            return round($bytes / 1024) . ' KiB';
+        }
+        return number_format($bytes / 1048576, 1) . ' MiB';
+    }
+
+    /**
+     * SSRF-guarded loader for external Meta/LINE/UploadedMedia assets (images, PDFs, audio, video, text).
+     */
+    public function resolveSafeExternalMedia(string $url, bool $allowDocsAndVideo = false, int $maxBytes = 4000000): ?array
+    {
+        $cleanUrl = trim($url);
+        if ($cleanUrl === '') {
+            return null;
+        }
+
+        $parsedUrl = parse_url($cleanUrl);
+        $relPath = ltrim((string) ($parsedUrl['path'] ?? $cleanUrl), '/');
+        $localPath = public_path($relPath);
+
+        if (is_file($localPath) && filesize($localPath) > 0 && filesize($localPath) <= $maxBytes) {
+            $raw = (string) file_get_contents($localPath);
+            return [
+                'mime_type' => mime_content_type($localPath) ?: 'application/octet-stream',
+                'raw_bytes' => $raw,
+                'data' => base64_encode($raw),
+            ];
+        }
+
+        $mediaKey = str_starts_with($relPath, 'media/') ? substr($relPath, 6) : $relPath;
+        $mediaRecord = UploadedMedia::findByKey($mediaKey);
+        if ($mediaRecord && !empty($mediaRecord->data_base64)) {
+            $raw = base64_decode($mediaRecord->data_base64, true);
+            if ($raw !== false && strlen($raw) <= $maxBytes) {
+                return [
+                    'mime_type' => $mediaRecord->mime_type ?: 'image/jpeg',
+                    'raw_bytes' => $raw,
+                    'data' => $mediaRecord->data_base64,
+                ];
+            }
+        }
+
+        if (strtolower((string) ($parsedUrl['scheme'] ?? '')) !== 'https') {
+            return null;
+        }
+        $host = strtolower(trim((string) ($parsedUrl['host'] ?? '')));
+        if ($host === '' || $host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.internal')) {
+            return null;
+        }
+        $resolvedIp = filter_var($host, FILTER_VALIDATE_IP) ? $host : gethostbyname($host);
+        if (filter_var($resolvedIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_RES_RANGE) === false) {
+            return null;
+        }
+
+        try {
+            $res = Http::withoutVerifying()->timeout(10)->get($cleanUrl);
+            if (!$res->successful()) {
+                return null;
+            }
+            $body = $res->body();
+            if ($body === '' || strlen($body) > $maxBytes) {
+                return null;
+            }
+            $contentType = strtolower(trim(explode(';', (string) $res->header('Content-Type'))[0]));
+            if ($contentType === '' || $contentType === 'application/octet-stream') {
+                $pathLower = strtolower((string) ($parsedUrl['path'] ?? ''));
+                if (str_ends_with($pathLower, '.pdf')) {
+                    $contentType = 'application/pdf';
+                } elseif (preg_match('/\.(mp4|mov|webm)$/i', $pathLower)) {
+                    $contentType = 'video/mp4';
+                } elseif (preg_match('/\.(mp3|m4a|wav|ogg)$/i', $pathLower)) {
+                    $contentType = 'audio/mpeg';
+                } elseif (preg_match('/\.(png)$/i', $pathLower)) {
+                    $contentType = 'image/png';
+                } elseif (preg_match('/\.(jpe?g|webp|gif)$/i', $pathLower)) {
+                    $contentType = 'image/jpeg';
+                } elseif ($allowDocsAndVideo) {
+                    $contentType = 'application/octet-stream';
+                } else {
+                    $contentType = 'image/jpeg';
+                }
+            }
+
+            if (!$allowDocsAndVideo && !str_starts_with($contentType, 'image/')) {
+                return null;
+            }
+
+            return [
+                'mime_type' => $contentType,
+                'raw_bytes' => $body,
+                'data' => base64_encode($body),
+            ];
+        } catch (\Throwable $e) {
+            Log::info('Omnichannel external media fetch skipped: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Summarize/read PDF, text, or image attachments via Gemini Multimodal API and cache in meta_payload.
+     */
+    public function inspectDocumentOrMediaFile(ChatMessage $message, int $attachmentIndex = 0): array
+    {
+        $meta = is_array($message->meta_payload) ? $message->meta_payload : [];
+        $atts = is_array($meta['attachments'] ?? null) ? $meta['attachments'] : [];
+        $picked = $atts[$attachmentIndex] ?? null;
+        $targetUrl = trim((string) ($picked['url'] ?? ($meta['file_url'] ?? ($meta['video_url'] ?? ($meta['audio_url'] ?? ($message->image_url ?? ''))))));
+        $targetName = trim((string) ($picked['file_name'] ?? ($meta['file_name'] ?? 'ไฟล์แนบ')));
+
+        if ($targetUrl === '') {
+            return [
+                'ai_scanned' => false,
+                'file_summary' => null,
+                'meta_payload' => $meta,
+                'message' => 'ไม่พบลิงก์ไฟล์แนบสำหรับอ่านข้อมูล',
+            ];
+        }
+
+        if (!empty($meta['file_summary']) && is_array($meta['file_summary']) && ($meta['file_summary']['url'] ?? '') === $targetUrl) {
+            return [
+                'ai_scanned' => true,
+                'cached' => true,
+                'file_summary' => $meta['file_summary'],
+                'meta_payload' => $meta,
+                'message' => 'แสดงสรุปเนื้อหาไฟล์เรียบร้อยแล้ว',
+            ];
+        }
+
+        $media = $this->resolveSafeExternalMedia($targetUrl, true, 4000000);
+        if (!$media) {
+            return [
+                'ai_scanned' => false,
+                'file_summary' => null,
+                'meta_payload' => $meta,
+                'message' => 'ไม่สามารถดาวน์โหลดไฟล์จาก Meta CDN เพื่ออ่านได้ (ลิงก์อาจหมดอายุ หรือไฟล์ใหญ่เกิน 4 MB — กด "ซิงค์แชทล่าสุด" เพื่อรีเฟรชลิงก์)',
+            ];
+        }
+
+        $mime = strtolower((string) ($picked['mime_type'] ?? $media['mime_type']));
+        $isPlainText = str_starts_with($mime, 'text/') || preg_match('/\.(txt|csv|log|json)$/i', $targetName);
+
+        if ($isPlainText) {
+            $excerpt = mb_substr(trim((string) $media['raw_bytes']), 0, 2000, 'UTF-8');
+            $summaryObj = [
+                'url' => $targetUrl,
+                'document_type' => 'ไฟล์ข้อความ / ตาราง',
+                'summary' => $excerpt !== '' ? $excerpt : 'ไฟล์ข้อความว่างเปล่า',
+                'warning' => null,
+            ];
+            $meta['file_summary'] = $summaryObj;
+            if (Schema::hasColumn('chat_messages', 'meta_payload')) {
+                $message->meta_payload = $meta;
+                $message->save();
+            }
+            return [
+                'ai_scanned' => true,
+                'cached' => false,
+                'file_summary' => $summaryObj,
+                'meta_payload' => $meta,
+                'message' => 'อ่านเนื้อหาไฟล์ข้อความสำเร็จ',
+            ];
+        }
+
+        $apiKey = $this->resolveGeminiKey();
+        if (empty($apiKey)) {
+            return [
+                'ai_scanned' => false,
+                'file_summary' => null,
+                'meta_payload' => $meta,
+                'message' => 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY สำหรับให้ AI อ่านสรุป PDF/รูปภาพ (ยังเปิดดูหรือดาวน์โหลดไฟล์ได้ปกติ)',
+            ];
+        }
+
+        $supportedInline = str_starts_with($mime, 'image/')
+            || $mime === 'application/pdf'
+            || str_ends_with(strtolower($targetName), '.pdf');
+
+        if (!$supportedInline) {
+            return [
+                'ai_scanned' => false,
+                'file_summary' => null,
+                'meta_payload' => $meta,
+                'message' => "ไฟล์ชนิด {$mime} เปิดเล่นหรือดาวน์โหลดได้โดยตรง (AI รองรับอ่านเนื้อหาจาก PDF, JPG, PNG และ TXT)",
+            ];
+        }
+
+        $inlineMime = $mime === 'application/pdf' || str_ends_with(strtolower($targetName), '.pdf')
+            ? 'application/pdf'
+            : $mime;
+
+        $prompt = "อ่านและสรุปเนื้อหาจากไฟล์/เอกสารนี้ ({$targetName}) เป็นภาษาไทยกระชับเข้าใจง่ายสำหรับแอดมินร้านค้า "
+            . "และตรวจสอบด้วยว่ามีข้อความหลอกลวง/Phishing (เช่น แอบอ้างเป็น Meta Support ขอลิงก์ยืนยันบัญชี) หรือไม่ "
+            . "ตอบกลับเป็น JSON เท่านั้น:\n"
+            . '{"document_type":"ระบุประเภทเอกสาร เช่น บิล/สลิป/ใบเสนอราคา/จดหมายแจ้งเตือน","summary":"สรุปใจความสำคัญ 2-4 บรรทัด","warning":"ใส่คำเตือนถ้าพบความเสี่ยงสแปม/Phishing หรือเว้นว่างถ้าปลอดภัย"}';
+
+        foreach (['gemini-2.5-flash', 'gemini-flash-lite-latest'] as $model) {
+            try {
+                $response = Http::withoutVerifying()
+                    ->timeout(14)
+                    ->withHeaders(['Content-Type' => 'application/json'])
+                    ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
+                        'contents' => [[
+                            'role' => 'user',
+                            'parts' => [
+                                ['text' => $prompt],
+                                ['inline_data' => ['mime_type' => $inlineMime, 'data' => $media['data']]],
+                            ],
+                        ]],
+                        'generationConfig' => [
+                            'temperature' => 0.1,
+                            'maxOutputTokens' => 500,
+                        ],
+                    ]);
+
+                if (!$response->successful()) {
+                    continue;
+                }
+                $rawText = trim((string) ($response->json('candidates.0.content.parts.0.text') ?? ''));
+                $cleanedJson = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', $rawText);
+                $decoded = json_decode(trim((string) $cleanedJson), true);
+                if (!is_array($decoded)) {
+                    continue;
+                }
+
+                $summaryObj = array_filter([
+                    'url' => $targetUrl,
+                    'document_type' => trim((string) ($decoded['document_type'] ?? 'เอกสาร/สื่อแนบ')),
+                    'summary' => trim((string) ($decoded['summary'] ?? '')),
+                    'warning' => trim((string) ($decoded['warning'] ?? '')),
+                ], fn ($v) => $v !== '' && $v !== null);
+
+                $meta['file_summary'] = $summaryObj;
+                if (Schema::hasColumn('chat_messages', 'meta_payload')) {
+                    $message->meta_payload = $meta;
+                    $message->save();
+                }
+
+                return [
+                    'ai_scanned' => true,
+                    'cached' => false,
+                    'file_summary' => $summaryObj,
+                    'meta_payload' => $meta,
+                    'message' => 'AI อ่านสรุปไฟล์เรียบร้อยแล้ว',
+                ];
+            } catch (\Throwable $e) {
+                Log::warning("Gemini file inspect error ({$model}): " . $e->getMessage());
+            }
+        }
+
+        return [
+            'ai_scanned' => false,
+            'file_summary' => null,
+            'meta_payload' => $meta,
+            'message' => 'ไม่สามารถประมวลผลเนื้อหาไฟล์ด้วย AI ได้ในขณะนี้ กรุณากดเปิดไฟล์ดูโดยตรง',
+        ];
+    }
+
+    /**
      * Load a chat image cleanly into base64 (local files, UploadedMedia, or SSRF-guarded HTTPS remote URLs).
      */
     public function resolveSafeExternalImage(string $imageUrl): ?array
     {
+        $resolved = $this->resolveSafeExternalMedia($imageUrl, false, 4000000);
+        if ($resolved) {
+            return $resolved;
+        }
         $cleanUrl = trim($imageUrl);
         if ($cleanUrl === '') {
             return null;
@@ -1123,6 +1458,88 @@ class OmnichannelChatService
      * Parse raw Meta Graph API message payload (message text, attachments, generic_template, shares,
      * sticker, is_unsupported, and nearby PromptPay/transfer notices) into rich display structure.
      */
+    /**
+     * Normalize a single Meta Graph attachment into typed media descriptor (image, video, audio, file).
+     */
+    private function classifyGraphAttachment(array $att): ?array
+    {
+        $mime = strtolower(trim((string) ($att['mime_type'] ?? '')));
+        $name = trim((string) ($att['name'] ?? ''));
+        $size = !empty($att['size']) ? (int) $att['size'] : null;
+        $sizeLabel = $this->formatBytesSize($size);
+        $ext = '';
+        if ($name !== '' && str_contains($name, '.')) {
+            $ext = strtoupper(pathinfo($name, PATHINFO_EXTENSION));
+        } elseif ($mime !== '' && str_contains($mime, '/')) {
+            $sub = strtoupper(explode('/', $mime)[1] ?? '');
+            if ($sub !== '' && $sub !== 'OCTET-STREAM') {
+                $ext = $sub === 'JPEG' ? 'JPG' : $sub;
+            }
+        }
+
+        $imgUrl = $att['image_data']['animated_gif_url']
+            ?? $att['image_data']['url']
+            ?? $att['image_data']['preview_url']
+            ?? null;
+        if (!empty($imgUrl) || (!empty($att['file_url']) && (str_starts_with($mime, 'image/') || preg_match('/\.(jpe?g|png|gif|webp)$/i', $name)))) {
+            return array_filter([
+                'kind' => 'image',
+                'url' => $imgUrl ?: ($att['file_url'] ?? null),
+                'file_name' => $name ?: 'รูปภาพ',
+                'ext' => $ext ?: 'IMAGE',
+                'mime_type' => $mime ?: 'image/jpeg',
+                'size' => $size,
+                'size_label' => $sizeLabel ?: null,
+                'is_sticker' => !empty($att['image_data']['render_as_sticker']) ?: null,
+            ]);
+        }
+
+        $videoUrl = $att['video_data']['url']
+            ?? $att['video_data']['src']
+            ?? ((!empty($att['file_url']) && (str_starts_with($mime, 'video/') || preg_match('/\.(mp4|mov|webm|m4v)$/i', $name))) ? $att['file_url'] : null);
+        if (!empty($videoUrl)) {
+            return array_filter([
+                'kind' => 'video',
+                'url' => $videoUrl,
+                'file_name' => $name ?: 'วิดีโอ.mp4',
+                'ext' => $ext ?: 'MP4',
+                'mime_type' => $mime ?: 'video/mp4',
+                'size' => $size,
+                'size_label' => $sizeLabel ?: null,
+            ]);
+        }
+
+        if (!empty($att['file_url']) && (str_starts_with($mime, 'audio/') || preg_match('/\.(mp3|m4a|ogg|wav|aac)$/i', $name))) {
+            return array_filter([
+                'kind' => 'audio',
+                'url' => $att['file_url'],
+                'file_name' => $name ?: 'ไฟล์เสียง',
+                'ext' => $ext ?: 'AUDIO',
+                'mime_type' => $mime ?: 'audio/mpeg',
+                'size' => $size,
+                'size_label' => $sizeLabel ?: null,
+            ]);
+        }
+
+        if (!empty($att['file_url'])) {
+            return array_filter([
+                'kind' => 'file',
+                'url' => $att['file_url'],
+                'file_name' => $name ?: 'เอกสารแนบ',
+                'ext' => $ext ?: 'FILE',
+                'mime_type' => $mime ?: null,
+                'size' => $size,
+                'size_label' => $sizeLabel ?: null,
+            ]);
+        }
+
+        return null;
+    }
+
+    /**
+     * Parse raw Meta Graph API message payload (message text, multi-attachments, generic_template, shares,
+     * sticker, is_unsupported, and nearby PromptPay/transfer notices) into rich display structure.
+     */
     public function parseMetaGraphMessage(array $m, array $context = []): array
     {
         $mText = trim((string) ($m['message'] ?? ''));
@@ -1135,29 +1552,41 @@ class OmnichannelChatService
             ? $tmpl['elements'][0]
             : (is_array($tmpl[0] ?? null) ? $tmpl[0] : $tmpl);
 
+        $normalizedAtts = [];
+        foreach ($attachments as $rawAtt) {
+            if (!is_array($rawAtt)) continue;
+            if ($item = $this->classifyGraphAttachment($rawAtt)) {
+                $normalizedAtts[] = $item;
+            }
+        }
+
         $mime = strtolower(trim((string) ($att0['mime_type'] ?? '')));
         $stickerUrl = trim((string) ($m['sticker'] ?? ''));
 
-        $imgUrl = $att0['image_data']['animated_gif_url']
-            ?? $att0['image_data']['url']
-            ?? $att0['image_data']['preview_url']
+        $primaryImage = null;
+        $primaryVideo = null;
+        $primaryAudio = null;
+        $primaryFile = null;
+        foreach ($normalizedAtts as $na) {
+            if ($na['kind'] === 'image' && !$primaryImage) $primaryImage = $na;
+            elseif ($na['kind'] === 'video' && !$primaryVideo) $primaryVideo = $na;
+            elseif ($na['kind'] === 'audio' && !$primaryAudio) $primaryAudio = $na;
+            elseif ($na['kind'] === 'file' && !$primaryFile) $primaryFile = $na;
+        }
+
+        $imgUrl = $primaryImage['url']
             ?? ($stickerUrl !== '' ? $stickerUrl : null)
             ?? ($tmplEl0['image_url'] ?? null)
             ?? ($share0['picture'] ?? null);
-        if (empty($imgUrl) && !empty($att0['file_url']) && str_starts_with($mime, 'image/')) {
-            $imgUrl = $att0['file_url'];
-        }
-
-        $isSticker = !empty($att0['image_data']['render_as_sticker']) || $stickerUrl !== '';
-        $videoUrl = $att0['video_data']['url']
-            ?? $att0['video_data']['src']
-            ?? (str_starts_with($mime, 'video/') ? ($att0['file_url'] ?? null) : null);
-        $fileUrl = (empty($imgUrl) && empty($videoUrl)) ? ($att0['file_url'] ?? null) : null;
-        $fileName = trim((string) ($att0['name'] ?? ''));
+        $isSticker = !empty($primaryImage['is_sticker']) || $stickerUrl !== '';
+        $videoUrl = $primaryVideo['url'] ?? null;
+        $audioUrl = $primaryAudio['url'] ?? null;
+        $fileUrl = $primaryFile['url'] ?? null;
+        $fileName = trim((string) ($primaryFile['file_name'] ?? $primaryVideo['file_name'] ?? $primaryAudio['file_name'] ?? $att0['name'] ?? ''));
         $isUnsupported = !empty($m['is_unsupported']);
 
         // System notice & bank slip payment event detection when there is plain text without media
-        if ($mText !== '' && empty($imgUrl) && empty($videoUrl) && empty($fileUrl)) {
+        if ($mText !== '' && empty($imgUrl) && empty($videoUrl) && empty($audioUrl) && empty($fileUrl)) {
             $slipEvent = $this->classifyMetaPaymentSlipEvent($mText);
             if ($slipEvent) {
                 $slipImg = !empty($context['nearby_slip_image']) ? (string) $context['nearby_slip_image'] : null;
@@ -1215,9 +1644,10 @@ class OmnichannelChatService
         }
         $blobText = implode(' ', $structSegments);
 
+        $hasAnyMedia = !empty($imgUrl) || !empty($videoUrl) || !empty($audioUrl) || !empty($fileUrl);
         $hasNearbySlip = !empty($context['has_nearby_slip_payment']);
         $hasNearbyTransfer = !empty($context['has_nearby_transfer']);
-        $looksLikeSlipCard = ($hasNearbySlip && $mText === '' && empty($imgUrl) && empty($videoUrl) && empty($fileUrl))
+        $looksLikeSlipCard = ($hasNearbySlip && $mText === '' && !$hasAnyMedia)
             || (bool) preg_match('/ตรวจสอบยืนยันสลิป|bank\s*slip|สลิปธนาคาร|โอนเงินสำเร็จ|ส่งการชำระเงินจำนวน|sent a payment/iu', $blobText);
 
         if ($looksLikeSlipCard && ($mText === '' || $cardTitle !== '' || $isUnsupported)) {
@@ -1260,7 +1690,7 @@ class OmnichannelChatService
             ];
         }
 
-        $looksLikeTransfer = ($hasNearbyTransfer && $mText === '' && empty($imgUrl) && empty($videoUrl) && empty($fileUrl))
+        $looksLikeTransfer = ($hasNearbyTransfer && $mText === '' && !$hasAnyMedia)
             || (bool) preg_match('/promptpay|พร้อมเพย์|transfer request|คำขอให้โอน|ส่งคำขอให้โอน|payment request/iu', $blobText);
 
         if ($looksLikeTransfer && ($mText === '' || $cardTitle !== '' || $isUnsupported)) {
@@ -1307,61 +1737,105 @@ class OmnichannelChatService
         }
 
         if ($mText !== '') {
-            $shareMeta = ($cardTitle !== '' || $cardLink !== '' || $cardSubtitle !== '')
-                ? array_filter([
-                    'card_type' => 'share_card',
-                    'title' => $cardTitle ?: null,
-                    'subtitle' => $cardSubtitle ?: null,
-                    'description' => $cardDesc ?: null,
-                    'link' => $cardLink ?: null,
-                ])
-                : null;
+            $extraMeta = array_filter([
+                'card_type' => ($cardTitle !== '' || $cardLink !== '' || $cardSubtitle !== '') ? 'share_card' : null,
+                'title' => $cardTitle ?: null,
+                'subtitle' => $cardSubtitle ?: null,
+                'description' => $cardDesc ?: null,
+                'link' => $cardLink ?: null,
+                'file_url' => $fileUrl ?: null,
+                'file_name' => $fileUrl ? $fileName : null,
+                'ext' => $primaryFile['ext'] ?? null,
+                'size' => $primaryFile['size'] ?? null,
+                'size_label' => $primaryFile['size_label'] ?? null,
+                'video_url' => $videoUrl ?: null,
+                'audio_url' => $audioUrl ?: null,
+                'attachments' => !empty($normalizedAtts) ? $normalizedAtts : null,
+            ]);
 
             return [
                 'message_type' => 'text',
                 'message' => $mText,
                 'image_url' => $imgUrl ?: null,
-                'meta_payload' => $shareMeta,
+                'meta_payload' => !empty($extraMeta) ? $extraMeta : null,
                 'preview_text' => $mText,
             ];
         }
 
         if ($imgUrl) {
+            $imgMeta = array_filter([
+                'card_type' => $isSticker ? 'sticker' : (count($normalizedAtts) > 1 ? 'gallery' : null),
+                'is_sticker' => $isSticker ? true : null,
+                'file_name' => $primaryFile['file_name'] ?? ($primaryImage['file_name'] ?? null),
+                'ext' => $primaryFile['ext'] ?? ($primaryImage['ext'] ?? null),
+                'size' => $primaryImage['size'] ?? null,
+                'size_label' => $primaryImage['size_label'] ?? null,
+                'file_url' => $fileUrl ?: null,
+                'video_url' => $videoUrl ?: null,
+                'audio_url' => $audioUrl ?: null,
+                'attachments' => !empty($normalizedAtts) ? $normalizedAtts : null,
+            ]);
             return [
                 'message_type' => $isSticker ? 'attachment' : 'text',
                 'message' => $isSticker ? '[สติกเกอร์]' : '',
                 'image_url' => $imgUrl,
-                'meta_payload' => $isSticker ? ['card_type' => 'sticker', 'is_sticker' => true] : null,
-                'preview_text' => $isSticker ? '[ส่งสติกเกอร์]' : '[ส่งรูปภาพ]',
+                'meta_payload' => !empty($imgMeta) ? $imgMeta : null,
+                'preview_text' => $isSticker ? '[ส่งสติกเกอร์]' : (count($normalizedAtts) > 1 ? '[ส่งรูปภาพ ' . count($normalizedAtts) . ' รูป]' : '[ส่งรูปภาพ]'),
             ];
         }
 
         if ($videoUrl) {
             return [
                 'message_type' => 'attachment',
-                'message' => '[วิดีโอแนบ]',
+                'message' => $primaryVideo['file_name'] ?? '[วิดีโอแนบ]',
                 'image_url' => null,
                 'meta_payload' => array_filter([
                     'card_type' => 'video',
                     'video_url' => $videoUrl,
-                    'file_name' => $fileName ?: 'วิดีโอ',
-                    'mime_type' => $mime ?: null,
+                    'file_name' => $primaryVideo['file_name'] ?? 'วิดีโอ.mp4',
+                    'ext' => $primaryVideo['ext'] ?? 'MP4',
+                    'mime_type' => $primaryVideo['mime_type'] ?? 'video/mp4',
+                    'size' => $primaryVideo['size'] ?? null,
+                    'size_label' => $primaryVideo['size_label'] ?? null,
+                    'attachments' => $normalizedAtts,
                 ]),
                 'preview_text' => '[ส่งวิดีโอ]',
+            ];
+        }
+
+        if ($audioUrl) {
+            return [
+                'message_type' => 'attachment',
+                'message' => $primaryAudio['file_name'] ?? '[ข้อความเสียง]',
+                'image_url' => null,
+                'meta_payload' => array_filter([
+                    'card_type' => 'audio',
+                    'audio_url' => $audioUrl,
+                    'file_name' => $primaryAudio['file_name'] ?? 'ไฟล์เสียง',
+                    'ext' => $primaryAudio['ext'] ?? 'AUDIO',
+                    'mime_type' => $primaryAudio['mime_type'] ?? 'audio/mpeg',
+                    'size' => $primaryAudio['size'] ?? null,
+                    'size_label' => $primaryAudio['size_label'] ?? null,
+                    'attachments' => $normalizedAtts,
+                ]),
+                'preview_text' => '[ส่งไฟล์เสียง]',
             ];
         }
 
         if ($fileUrl) {
             return [
                 'message_type' => 'attachment',
-                'message' => '[ไฟล์แนบ: ' . ($fileName ?: 'เอกสาร') . ']',
+                'message' => $fileName ?: '[ไฟล์แนบเอกสาร]',
                 'image_url' => null,
                 'meta_payload' => array_filter([
                     'card_type' => 'file',
                     'file_url' => $fileUrl,
-                    'file_name' => $fileName ?: 'เอกสาร',
-                    'mime_type' => $mime ?: null,
-                    'size' => $att0['size'] ?? null,
+                    'file_name' => $fileName ?: 'เอกสารแนบ',
+                    'ext' => $primaryFile['ext'] ?? 'FILE',
+                    'mime_type' => $primaryFile['mime_type'] ?? ($mime ?: null),
+                    'size' => $primaryFile['size'] ?? ($att0['size'] ?? null),
+                    'size_label' => $primaryFile['size_label'] ?? null,
+                    'attachments' => $normalizedAtts,
                 ]),
                 'preview_text' => '[ส่งไฟล์: ' . ($fileName ?: 'เอกสาร') . ']',
             ];
@@ -1403,7 +1877,7 @@ class OmnichannelChatService
      * Normalize all messages of a thread together so payment/slip confirmations and transfer notices
      * automatically correlate with nearby legacy/unsupported Facebook cards before rendering.
      */
-    public function presentThreadMessages($messages, ?string $pageName = null, ?string $channel = null)
+    public function presentThreadMessages($messages, ?string $pageName = null, ?string $channel = null, ?string $customerAvatar = null)
     {
         $collection = collect($messages);
         $slipEvents = [];
@@ -1437,7 +1911,7 @@ class OmnichannelChatService
             }
         }
 
-        return $collection->map(function ($m) use ($pageName, $channel, $slipEvents, $transferEvents, $imageRows) {
+        return $collection->map(function ($m) use ($pageName, $channel, $customerAvatar, $slipEvents, $transferEvents, $imageRows) {
             $ts = $m->created_at ? $m->created_at->timestamp : 0;
             $nearestImg = null;
             $bestImgDiff = PHP_INT_MAX;
@@ -1453,6 +1927,7 @@ class OmnichannelChatService
                 'slip_events' => $slipEvents,
                 'transfer_events' => $transferEvents,
                 'nearest_image' => $nearestImg,
+                'customer_avatar' => $customerAvatar,
             ]);
         })->values();
     }
@@ -1563,6 +2038,34 @@ class OmnichannelChatService
             $metaPayload['slip_image'] = $threadContext['nearest_image'];
         }
 
+        // Ensure legacy/single attachment rows always expose normalized attachments[], ext, and size_label
+        $fallbackAttUrl = trim((string) ($metaPayload['file_url'] ?? $metaPayload['video_url'] ?? $metaPayload['audio_url'] ?? ''));
+        if ($fallbackAttUrl !== '' && empty($metaPayload['attachments'])) {
+            $fallbackName = trim((string) ($metaPayload['file_name'] ?? 'ไฟล์แนบ'));
+            if ($fallbackName === 'ไฟล์แนบ' && preg_match('/\[(?:ไฟล์แนบ|วิดีโอ|ไฟล์เสียง):\s*([^\]]+)\]/u', $rawMsg, $fm)) {
+                $fallbackName = trim($fm[1]);
+            }
+            $ext = strtoupper(trim((string) ($metaPayload['ext'] ?? pathinfo((string) (parse_url($fallbackAttUrl, PHP_URL_PATH) ?: $fallbackName), PATHINFO_EXTENSION))));
+            $kind = !empty($metaPayload['video_url']) ? 'video' : (!empty($metaPayload['audio_url']) ? 'audio' : 'file');
+            if ($kind === 'file' && in_array($ext, ['MP4', 'MOV', 'WEBM', 'M4V'], true)) {
+                $kind = 'video';
+            } elseif ($kind === 'file' && in_array($ext, ['MP3', 'M4A', 'OGG', 'WAV', 'AAC'], true)) {
+                $kind = 'audio';
+            }
+            $metaPayload['ext'] = $ext !== '' ? $ext : ($kind === 'video' ? 'MP4' : ($kind === 'audio' ? 'MP3' : 'FILE'));
+            if (empty($metaPayload['size_label']) && !empty($metaPayload['size'])) {
+                $metaPayload['size_label'] = $this->formatBytesSize((int) $metaPayload['size']);
+            }
+            $metaPayload['attachments'] = [array_filter([
+                'kind' => $kind,
+                'url' => $fallbackAttUrl,
+                'file_name' => $fallbackName,
+                'ext' => $metaPayload['ext'],
+                'size' => $metaPayload['size'] ?? null,
+                'size_label' => $metaPayload['size_label'] ?? null,
+            ])];
+        }
+
         $effChannel = strtolower(trim((string) ($channel ?? ($arr['channel'] ?? 'web')))) ?: 'web';
         $cleanPage = trim((string) ($pageName ?? ''));
         $rawSenderName = trim((string) ($arr['sender_name'] ?? ''));
@@ -1578,6 +2081,7 @@ class OmnichannelChatService
         $arr['message_type'] = $msgType;
         $arr['meta_payload'] = $metaPayload;
         $arr['sender_display'] = $senderDisplay;
+        $arr['customer_avatar'] = !empty($threadContext['customer_avatar']) ? (string) $threadContext['customer_avatar'] : null;
 
         return $arr;
     }

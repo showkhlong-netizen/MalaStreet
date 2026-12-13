@@ -618,6 +618,8 @@ class AccessControlService
             'pos.omnichannel.chat'             => ['key' => 'kitchen.queue.view',      'alt_key' => 'pos.orders.view', 'label' => 'ศูนย์รวมแชททุกแพลตฟอร์ม'],
             'pos.omnichannel.messages.delete'       => ['key' => 'kitchen.queue.view', 'alt_key' => 'pos.orders.edit', 'label' => 'ลบข้อความในกล่องข้อความ'],
             'pos.omnichannel.messages.inspect_slip' => ['key' => 'kitchen.queue.view', 'alt_key' => 'pos.orders.edit', 'label' => 'ตรวจสอบรายละเอียดสลิปในแชท'],
+            'pos.omnichannel.messages.inspect_file' => ['key' => 'kitchen.queue.view', 'alt_key' => 'pos.orders.view', 'label' => 'ให้ AI อ่านไฟล์แนบในแชท'],
+            'pos.omnichannel.messages.media'        => ['key' => 'kitchen.queue.view', 'alt_key' => 'pos.orders.view', 'label' => 'เปิดดู/ดาวน์โหลดไฟล์แนบในแชท'],
             'pos.omnichannel.integrations.save'       => ['key' => 'kitchen.queue.view', 'alt_key' => 'pos.orders.view', 'label' => 'ตั้งค่าเชื่อมต่อโซเชียล'],
             'pos.omnichannel.integrations.line_token' => ['key' => 'kitchen.queue.view', 'alt_key' => 'pos.orders.view', 'label' => 'ออก Token LINE OA'],
             'pos.omnichannel.oauth.meta.redirect'     => ['key' => 'kitchen.queue.view', 'alt_key' => 'pos.orders.view', 'label' => 'เชื่อมต่อ Facebook/IG OAuth'],

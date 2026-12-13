@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\SocialConversation;
+use App\Models\UploadedMedia;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -938,5 +939,369 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
 
         $slipImgMsg->refresh();
         $this->assertEquals('016347124851CTF00512', $slipImgMsg->meta_payload['slip_details']['ref_no'] ?? null);
+    }
+
+    public function test_auto_live_polling_light_sync_throttling_and_meta_webhook_is_echo(): void
+    {
+        Setting::set('omnichannel_fb_connected_page_ids', json_encode(['page_auto_1']), 'omnichannel');
+        Setting::set('omnichannel_fb_page_id', 'page_auto_1', 'omnichannel');
+        Setting::set('omnichannel_fb_page_name', 'เช่ากล้องโปร อัตโนมัติ', 'omnichannel');
+        Setting::set('omnichannel_fb_page_token', 'tok_auto_1', 'omnichannel');
+        Setting::set('omnichannel_meta_pages_tokens', json_encode([
+            'page_auto_1' => [
+                'id' => 'page_auto_1',
+                'name' => 'เช่ากล้องโปร อัตโนมัติ',
+                'access_token' => 'tok_auto_1',
+                'avatar' => 'https://example.com/auto.png',
+            ],
+        ]), 'omnichannel');
+
+        // 1. UI renders auto-live polling & silent Meta background sync widgets
+        $this->actingAs($this->adminUser)->get('/omnichannel-chat')
+            ->assertStatus(200)
+            ->assertSee('omni-live-sync-pill', false)
+            ->assertSee('อัปเดตอัตโนมัติ')
+            ->assertSee('runSilentMetaBackgroundSync', false)
+            ->assertSee('refreshOmnichannelLive', false);
+
+        // 2. Meta Webhook is_echo event (admin replies from phone/Business Suite) records cleanly as shop message
+        $this->postJson('/webhooks/chat/meta', [
+            'object' => 'page',
+            'entry' => [[
+                'id' => 'page_auto_1',
+                'messaging' => [
+                    [
+                        'sender' => ['id' => 'cust_echo_55'],
+                        'recipient' => ['id' => 'page_auto_1'],
+                        'timestamp' => 1797154000000,
+                        'message' => ['mid' => 'mid_cust_1', 'text' => 'มีเลนส์ 85mm ไหมครับ'],
+                    ],
+                    [
+                        'sender' => ['id' => 'page_auto_1'],
+                        'recipient' => ['id' => 'cust_echo_55'],
+                        'timestamp' => 1797154005000,
+                        'message' => ['mid' => 'mid_echo_shop_1', 'is_echo' => true, 'text' => 'มีครับ พร้อมให้เช่าได้เลย'],
+                    ],
+                ],
+            ]],
+        ])->assertStatus(200)->assertJsonPath('processed', 2);
+
+        $this->assertDatabaseHas('chat_messages', [
+            'channel_thread_id' => 'facebook:cust_echo_55',
+            'sender' => 'shop',
+            'external_message_id' => 'mid_echo_shop_1',
+            'message' => 'มีครับ พร้อมให้เช่าได้เลย',
+        ]);
+
+        // Duplicate echo callback with same mid is deduplicated without adding duplicate rows
+        $this->postJson('/webhooks/chat/meta', [
+            'object' => 'page',
+            'entry' => [[
+                'id' => 'page_auto_1',
+                'messaging' => [[
+                    'sender' => ['id' => 'page_auto_1'],
+                    'recipient' => ['id' => 'cust_echo_55'],
+                    'message' => ['mid' => 'mid_echo_shop_1', 'is_echo' => true, 'text' => 'มีครับ พร้อมให้เช่าได้เลย'],
+                ]],
+            ]],
+        ])->assertStatus(200);
+        $this->assertEquals(1, ChatMessage::where('external_message_id', 'mid_echo_shop_1')->count());
+
+        // 3. Background silent read (?silent=1) does NOT accidentally clear unread status
+        $conv = SocialConversation::where('thread_key', 'facebook:cust_echo_55')->first();
+        $conv->unread_count = 3;
+        $conv->save();
+
+        $this->actingAs($this->adminUser)
+            ->getJson('/pos/omnichannel-chat/messages?thread_key=' . urlencode('facebook:cust_echo_55') . '&silent=1')
+            ->assertStatus(200);
+        $conv->refresh();
+        $this->assertEquals(3, $conv->unread_count);
+
+        // 4. Light background sync works, fetches customer profile_pic, renders it across UI, & throttles duplicate hits
+        Http::fake([
+            'https://graph.facebook.com/*/page_auto_1/conversations*' => Http::response([
+                'data' => [[
+                    'id' => 't_auto_1',
+                    'updated_time' => '2026-12-13T09:40:00+0000',
+                    'unread_count' => 0,
+                    'participants' => [
+                        'data' => [
+                            ['id' => 'page_auto_1', 'name' => 'เช่ากล้องโปร อัตโนมัติ'],
+                            ['id' => 'cust_echo_55', 'name' => 'คุณต้น เช่าเลนส์'],
+                        ],
+                    ],
+                    'messages' => [
+                        'data' => [[
+                            'id' => 'mid_light_new_1',
+                            'message' => 'รับพรุ่งนี้เช้าครับ',
+                            'created_time' => '2026-12-13T09:40:00+0000',
+                            'from' => ['id' => 'cust_echo_55', 'name' => 'คุณต้น เช่าเลนส์'],
+                        ]],
+                    ],
+                ]],
+            ], 200),
+            'https://graph.facebook.com/*/cust_echo_55*' => Http::response([
+                'id' => 'cust_echo_55',
+                'name' => 'คุณต้น เช่าเลนส์',
+                'profile_pic' => 'https://example.com/cust-ton.jpg',
+            ], 200),
+            'https://api.line.me/v2/bot/profile/U_LINE_PIC_1' => Http::response([
+                'userId' => 'U_LINE_PIC_1',
+                'displayName' => 'คุณนิด LINE',
+                'pictureUrl' => 'https://example.com/line-nid.jpg',
+            ], 200),
+        ]);
+
+        $light1 = $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/oauth/meta/sync-conversations', ['light' => true]);
+        $light1->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('light', true)
+            ->assertJsonPath('sync.messages', 1);
+
+        $conv->refresh();
+        $this->assertEquals('https://example.com/cust-ton.jpg', $conv->metadata['customer_avatar'] ?? null);
+
+        $this->actingAs($this->adminUser)
+            ->getJson('/pos/omnichannel-chat/threads')
+            ->assertStatus(200)
+            ->assertJsonFragment(['customer_avatar' => 'https://example.com/cust-ton.jpg']);
+
+        $this->actingAs($this->adminUser)
+            ->getJson('/pos/omnichannel-chat/messages?thread_key=' . urlencode('facebook:cust_echo_55'))
+            ->assertStatus(200)
+            ->assertJsonPath('customer_avatar', 'https://example.com/cust-ton.jpg');
+
+        $this->actingAs($this->adminUser)
+            ->get('/omnichannel-chat?thread=' . urlencode('facebook:cust_echo_55'))
+            ->assertStatus(200)
+            ->assertSee('https://example.com/cust-ton.jpg', false);
+
+        // LINE Webhook resolves displayName & pictureUrl automatically
+        Setting::set('omnichannel_line_channel_token', 'line-tok-pic-1', 'omnichannel');
+        Setting::set('omnichannel_line_channel_secret', '', 'omnichannel');
+        $this->postJson('/webhooks/chat/line', [
+            'events' => [[
+                'type' => 'message',
+                'replyToken' => 'rt_pic_1',
+                'source' => ['userId' => 'U_LINE_PIC_1'],
+                'message' => ['id' => 'ml_pic_1', 'type' => 'text', 'text' => 'สวัสดีค่ะ'],
+            ]],
+        ])->assertStatus(200)->assertJsonPath('processed', 1);
+
+        $lineConv = SocialConversation::where('thread_key', 'line:U_LINE_PIC_1')->first();
+        $this->assertEquals('คุณนิด LINE', $lineConv?->customer_name);
+        $this->assertEquals('https://example.com/line-nid.jpg', $lineConv?->metadata['customer_avatar'] ?? null);
+
+        // Immediate second light sync call within cooldown is throttled cleanly without hitting Meta again
+        $light2 = $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/oauth/meta/sync-conversations', ['light' => true]);
+        $light2->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('throttled', true);
+    }
+
+    public function test_old_thread_timestamp_healing_and_meta_pdf_mp4_png_media_reader(): void
+    {
+        config(['services.gemini.key' => 'test-gemini-media-key']);
+
+        Setting::set('omnichannel_fb_connected_page_ids', json_encode(['page_old_1']), 'omnichannel');
+        Setting::set('omnichannel_meta_pages_tokens', json_encode([
+            'page_old_1' => [
+                'id' => 'page_old_1',
+                'name' => 'เช่ากล้องโปร ปัตตานี',
+                'access_token' => 'tok_old_1',
+            ],
+        ]), 'omnichannel');
+
+        $storedPdfUrl = UploadedMedia::storeBytes('test_support_feb.pdf', '%PDF-1.4 sample phishing test content', 'application/pdf');
+
+        // Seed an old Meta conversation whose DB row still holds wrong UTC time (04:20 instead of 11:20 Bangkok)
+        $sc = SocialConversation::create([
+            'thread_key' => 'facebook:psid_maryse_old',
+            'channel' => 'facebook',
+            'external_user_id' => 'psid_maryse_old',
+            'customer_name' => 'Maryse Lesire',
+            'last_message' => 'เรียนผู้ใช้งาน...',
+            'last_message_sender' => 'customer',
+            'last_message_at' => '2026-02-22 04:20:00',
+            'unread_count' => 1,
+            'metadata' => [
+                'page_id' => 'page_old_1',
+                'page_name' => 'เช่ากล้องโปร ปัตตานี',
+                'fb_conversation_id' => 't_old_feb_22',
+                'customer_avatar' => 'https://example.com/maryse.jpg',
+            ],
+        ]);
+
+        $wrongUtcRow = new ChatMessage([
+            'session_id' => 'facebook:psid_maryse_old',
+            'customer_name' => 'Maryse Lesire',
+            'sender' => 'customer',
+            'message' => 'เรียนผู้ใช้งาน (เวลาเก่า UTC)',
+            'channel' => 'facebook',
+            'channel_thread_id' => 'facebook:psid_maryse_old',
+            'external_message_id' => 'mid_old_text_1',
+            'is_read' => false,
+        ]);
+        $wrongUtcRow->created_at = '2026-02-22 04:20:00';
+        $wrongUtcRow->updated_at = '2026-02-22 04:20:00';
+        $wrongUtcRow->save();
+
+        Http::fake([
+            'https://graph.facebook.com/*/t_old_feb_22/messages*' => Http::response([
+                'data' => [
+                    [
+                        'id' => 'mid_old_media_multi',
+                        'created_time' => '2026-02-22T04:22:00+0000',
+                        'from' => ['id' => 'psid_maryse_old', 'name' => 'Maryse Lesire'],
+                        'message' => '',
+                        'attachments' => [
+                            'data' => [
+                                [
+                                    'id' => 'att_vid_1',
+                                    'name' => 'camera_demo.mp4',
+                                    'mime_type' => 'video/mp4',
+                                    'size' => 1048576,
+                                    'video_data' => ['url' => 'https://cdn.fbsbx.com/demo/camera_demo.mp4'],
+                                ],
+                                [
+                                    'id' => 'att_png_1',
+                                    'name' => 'slip_photo.png',
+                                    'mime_type' => 'image/png',
+                                    'size' => 51200,
+                                    'image_data' => ['url' => 'https://cdn.fbsbx.com/demo/slip_photo.png'],
+                                ],
+                            ],
+                        ],
+                    ],
+                    [
+                        'id' => 'mid_old_pdf_1',
+                        'created_time' => '2026-02-22T04:21:00+0000',
+                        'from' => ['id' => 'psid_maryse_old', 'name' => 'Maryse Lesire'],
+                        'message' => '',
+                        'attachments' => [
+                            'data' => [[
+                                'id' => 'att_pdf_1',
+                                'name' => 'กล่องจดหมายฝ่ายสนับสนุน.pdf',
+                                'mime_type' => 'application/pdf',
+                                'size' => 164864,
+                                'file_url' => $storedPdfUrl,
+                            ]],
+                        ],
+                    ],
+                    [
+                        'id' => 'mid_old_text_1',
+                        'created_time' => '2026-02-22T04:20:00+0000',
+                        'from' => ['id' => 'psid_maryse_old', 'name' => 'Maryse Lesire'],
+                        'message' => 'เรียนผู้ใช้งาน โปรดตรวจสอบเอกสารแนบ',
+                    ],
+                ],
+            ], 200),
+            'https://generativelanguage.googleapis.com/v1beta/models/*' => Http::response([
+                'candidates' => [[
+                    'content' => [
+                        'parts' => [[
+                            'text' => json_encode([
+                                'document_type' => 'เอกสารแอบอ้างสนับสนุน (Phishing)',
+                                'summary' => 'เนื้อหาใน PDF อ้างว่าเป็นทีมสนับสนุน Meta แจ้งเตือนละเมิดลิขสิทธิ์และให้คลิกลิงก์',
+                                'warning' => 'ระวังสแปม/Phishing แอบอ้าง Meta Support ห้ามกรอกรหัสผ่านในลิงก์จากเอกสารนี้',
+                            ], JSON_UNESCAPED_UNICODE),
+                        ]],
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        // 1. Opening old thread heals wrong UTC timestamps (04:20 UTC -> 11:20 Bangkok) & imports PDF/MP4/PNG metadata
+        $res = $this->actingAs($this->adminUser)
+            ->getJson('/pos/omnichannel-chat/messages?thread_key=' . urlencode('facebook:psid_maryse_old'));
+        $res->assertStatus(200)
+            ->assertJsonFragment(['time_full' => '22/02/2026 11:20 น.'])
+            ->assertJsonFragment(['file_name' => 'กล่องจดหมายฝ่ายสนับสนุน.pdf', 'size_label' => '161 KiB', 'ext' => 'PDF'])
+            ->assertJsonFragment(['video_url' => 'https://cdn.fbsbx.com/demo/camera_demo.mp4']);
+
+        $pdfMsg = ChatMessage::where('external_message_id', 'mid_old_pdf_1')->first();
+        $this->assertNotNull($pdfMsg);
+        $this->assertEquals('22/02/2026 11:21 น.', $pdfMsg->created_at?->timezone('Asia/Bangkok')->format('d/m/Y H:i') . ' น.');
+
+        // 2. Omnichannel Blade page renders healed Bangkok timestamp, PDF card size, MP4 filename, & media viewer modal
+        $this->actingAs($this->adminUser)
+            ->get('/omnichannel-chat?thread=' . urlencode('facebook:psid_maryse_old'))
+            ->assertStatus(200)
+            ->assertSee('22/02/2026 11:20 น.')
+            ->assertSee('กล่องจดหมายฝ่ายสนับสนุน.pdf')
+            ->assertSee('161 KiB')
+            ->assertSee('camera_demo.mp4')
+            ->assertSee('omni-media-viewer-modal', false);
+
+        // 3. Same-origin media streaming endpoint serves PDF inline with safe nosniff header
+        $streamRes = $this->actingAs($this->adminUser)
+            ->get("/pos/omnichannel-chat/messages/{$pdfMsg->id}/media?idx=0");
+        $streamRes->assertStatus(200)
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertStringContainsString('%PDF-1.4 sample phishing test content', $streamRes->getContent());
+
+        // 4. AI Document Reader inspects PDF and flags phishing risk cleanly
+        $aiRes = $this->actingAs($this->adminUser)
+            ->postJson("/pos/omnichannel-chat/messages/{$pdfMsg->id}/inspect-file", ['attachment_index' => 0]);
+        $aiRes->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('ai_scanned', true)
+            ->assertJsonPath('file_summary.document_type', 'เอกสารแอบอ้างสนับสนุน (Phishing)');
+        $this->assertStringContainsString('Phishing', (string) $aiRes->json('file_summary.warning'));
+
+        // 5. Meta Webhook multi-attachment payload handles MP4 + JPG cleanly
+        $this->postJson('/webhooks/chat/meta', [
+            'object' => 'page',
+            'entry' => [[
+                'id' => 'page_old_1',
+                'messaging' => [[
+                    'sender' => ['id' => 'psid_maryse_old'],
+                    'recipient' => ['id' => 'page_old_1'],
+                    'timestamp' => 1797155600000,
+                    'message' => [
+                        'mid' => 'mid_hook_multi_1',
+                        'text' => 'ส่งคลิปกับรูปภาพมาให้ตรวจครับ',
+                        'attachments' => [
+                            ['type' => 'video', 'payload' => ['url' => 'https://cdn.fbsbx.com/hook/lens_check.mp4']],
+                            ['type' => 'image', 'payload' => ['url' => 'https://cdn.fbsbx.com/hook/box_photo.jpg']],
+                        ],
+                    ],
+                ]],
+            ]],
+        ])->assertStatus(200)->assertJsonPath('processed', 1);
+
+        $hookMsg = ChatMessage::where('external_message_id', 'mid_hook_multi_1')->first();
+        $this->assertNotNull($hookMsg);
+        $this->assertEquals('https://cdn.fbsbx.com/hook/lens_check.mp4', $hookMsg->meta_payload['video_url'] ?? null);
+        $this->assertEquals('https://cdn.fbsbx.com/hook/box_photo.jpg', $hookMsg->image_url);
+
+        // 6. Long URLs inside text or meta_payload.link wrap across multiple lines cleanly without truncating or corrupting href
+        $longFbRedirectUrl = 'https://l.facebook.com/l.php?u=https%3A%2F%2Fs.shopee.co.th%2FAAHHITUOsp&h=AUCftbFm9Qu7OB3yi0ZyzTcygw4JTLongTokenValue1234567890';
+        $longUrlMsg = ChatMessage::create([
+            'session_id' => 'facebook:psid_maryse_old',
+            'customer_name' => 'Maryse Lesire',
+            'sender' => 'customer',
+            'message' => 'https://s.shopee.co.th/AAHHITUOsp',
+            'channel' => 'facebook',
+            'channel_thread_id' => 'facebook:psid_maryse_old',
+            'message_type' => 'text',
+            'meta_payload' => ['link' => $longFbRedirectUrl],
+        ]);
+
+        $viewWithUrl = $this->actingAs($this->adminUser)
+            ->get('/omnichannel-chat?thread=' . urlencode('facebook:psid_maryse_old'));
+        $viewWithUrl->assertStatus(200)
+            ->assertSee('https://s.shopee.co.th/AAHHITUOsp', false)
+            ->assertSee('break-all [overflow-wrap:anywhere] whitespace-normal', false)
+            ->assertSee(e($longFbRedirectUrl), false)
+            ->assertSee('omni-right-panel', false)
+            ->assertSee('btn-toggle-omni-right-panel', false)
+            ->assertSee('omni-right-reopen-tab', false)
+            ->assertSee('toggleOmniRightPanel', false);
+        $this->assertStringNotContainsString('underline truncate', $viewWithUrl->getContent());
     }
 }

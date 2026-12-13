@@ -618,7 +618,11 @@
             const data = await res.json();
             showOAuthFeedback(data.message || (res.ok ? 'ซิงค์เรียบร้อย' : 'ซิงค์ไม่สำเร็จ'), !(res.ok && data.success));
             if (res.ok && data.success && (data.sync?.conversations || 0) > 0 && window.location.pathname.includes('omnichannel-chat')) {
-                setTimeout(() => window.location.reload(), 1200);
+                if (typeof window.refreshOmnichannelLive === 'function') {
+                    window.refreshOmnichannelLive(true);
+                } else {
+                    setTimeout(() => window.location.reload(), 1200);
+                }
             }
         } catch (err) {
             showOAuthFeedback('เกิดข้อผิดพลาดในการซิงค์แชท', true);
