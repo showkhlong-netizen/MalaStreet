@@ -123,7 +123,7 @@
                                     class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[10.5px] text-slate-800">
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div>
                                 <label class="text-[10.5px] font-bold text-slate-700 block mb-1">Meta App ID</label>
                                 <input type="text" id="cfg-meta-app-id" value="{{ $iStat['meta_app_id'] ?? '' }}" placeholder="เช่น 123456789012345"
@@ -137,6 +137,11 @@
                             <div>
                                 <label class="text-[10.5px] font-bold text-slate-700 block mb-1">Meta Verify Token (สำหรับยืนยัน Webhook)</label>
                                 <input type="text" id="cfg-meta-verify" value="{{ $iStat['meta_verify_token'] ?? '' }}"
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs">
+                            </div>
+                            <div>
+                                <label class="text-[10.5px] font-bold text-slate-700 block mb-1">Meta Login Config ID (ไม่บังคับ · ใช้รวม IG ใน OAuth)</label>
+                                <input type="text" id="cfg-meta-config-id" value="{{ $iStat['meta_config_id'] ?? '' }}" placeholder="นำมาจากเมนู การกำหนดค่า (ถ้าสร้างไว้)"
                                     class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs">
                             </div>
                         </div>
@@ -349,6 +354,7 @@
         const payload = {
             omnichannel_meta_verify_token: document.getElementById('cfg-meta-verify')?.value || '',
             omnichannel_meta_app_id: document.getElementById('cfg-meta-app-id')?.value?.trim() || '',
+            omnichannel_meta_config_id: document.getElementById('cfg-meta-config-id')?.value?.trim() || '',
             omnichannel_tiktok_client_key: document.getElementById('cfg-tiktok-client-key')?.value?.trim() || '',
             omnichannel_line_channel_id: document.getElementById('cfg-line-channel-id')?.value?.trim() || '',
         };

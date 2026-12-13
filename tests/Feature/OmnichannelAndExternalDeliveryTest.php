@@ -335,6 +335,14 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
 
     public function test_social_oauth_connect_flows_for_meta_tiktok_line_and_disconnect(): void
     {
+        config([
+            'services.meta.app_id' => '',
+            'services.meta.app_secret' => '',
+            'services.meta.config_id' => '',
+            'services.tiktok.client_key' => '',
+            'services.tiktok.client_secret' => '',
+        ]);
+
         // 0. Both KDS and Omnichannel pages render 1-click OAuth UI
         $this->actingAs($this->adminUser)->get('/pos/kitchen')
             ->assertStatus(200)
@@ -406,9 +414,20 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $metaRedir = $this->actingAs($this->adminUser)
             ->get('/pos/omnichannel-chat/oauth/meta/redirect?return_to=omnichannel');
         $metaRedir->assertStatus(302);
-        $this->assertStringContainsString('https://www.facebook.com/', $metaRedir->headers->get('Location'));
+        $metaLoc = (string) $metaRedir->headers->get('Location');
+        $this->assertStringContainsString('https://www.facebook.com/', $metaLoc);
+        $this->assertStringContainsString('pages_messaging', $metaLoc);
+        $this->assertStringNotContainsString('instagram_basic', $metaLoc);
         $metaState = session('omni_meta_oauth_state');
         $this->assertNotEmpty($metaState);
+
+        // With config_id configured, Meta Business Login sends config_id instead of conflicting scope list
+        Setting::set('omnichannel_meta_config_id', 'cfg_998877', 'omnichannel');
+        $cfgRedir = $this->actingAs($this->adminUser)
+            ->get('/pos/omnichannel-chat/oauth/meta/redirect?return_to=kitchen');
+        $cfgRedir->assertStatus(302);
+        $this->assertStringContainsString('config_id=cfg_998877', (string) $cfgRedir->headers->get('Location'));
+        Setting::set('omnichannel_meta_config_id', '', 'omnichannel');
 
         // Tampered state must be rejected cleanly
         $this->actingAs($this->adminUser)

@@ -223,6 +223,11 @@ class OmnichannelController extends Controller
         return trim((string) (Setting::get('omnichannel_meta_app_secret') ?: config('services.meta.app_secret', '')));
     }
 
+    public static function resolveMetaConfigId(): string
+    {
+        return trim((string) (Setting::get('omnichannel_meta_config_id') ?: config('services.meta.config_id', '')));
+    }
+
     public static function resolveMetaGraphVersion(): string
     {
         $ver = trim((string) config('services.meta.graph_version', 'v21.0'));
@@ -250,6 +255,7 @@ class OmnichannelController extends Controller
 
         $metaAppId = self::resolveMetaAppId();
         $metaAppSecret = self::resolveMetaAppSecret();
+        $metaConfigId = self::resolveMetaConfigId();
         $tiktokClientKey = self::resolveTiktokClientKey();
         $tiktokClientSecret = self::resolveTiktokClientSecret();
         $metaPages = json_decode((string) Setting::get('omnichannel_meta_pages_cache', '[]'), true);
@@ -267,6 +273,7 @@ class OmnichannelController extends Controller
             'ig_username' => trim((string) Setting::get('omnichannel_ig_username', '')),
             'meta_app_configured' => $metaAppId !== '' && $metaAppSecret !== '',
             'meta_app_id' => $metaAppId,
+            'meta_config_id' => $metaConfigId,
             'meta_has_secret' => $metaAppSecret !== '',
             'meta_webhook_subscribed' => filter_var(Setting::get('omnichannel_meta_webhook_subscribed', '0'), FILTER_VALIDATE_BOOLEAN),
             'meta_pages' => is_array($metaPages) ? $metaPages : [],
@@ -574,6 +581,7 @@ class OmnichannelController extends Controller
             'omnichannel_meta_verify_token',
             'omnichannel_meta_app_id',
             'omnichannel_meta_app_secret',
+            'omnichannel_meta_config_id',
             'omnichannel_tiktok_client_key',
             'omnichannel_tiktok_client_secret',
         ];
@@ -659,13 +667,23 @@ class OmnichannelController extends Controller
         $request->session()->put('omni_meta_return_to', $returnTo);
 
         $graphVersion = self::resolveMetaGraphVersion();
-        $query = http_build_query([
+        $configId = self::resolveMetaConfigId();
+        $params = [
             'client_id' => $appId,
             'redirect_uri' => route('pos.omnichannel.oauth.meta.callback'),
             'state' => $state,
             'response_type' => 'code',
-            'scope' => 'pages_show_list,pages_messaging,pages_manage_metadata,instagram_basic,instagram_manage_messages',
-        ]);
+        ];
+        if ($configId !== '') {
+            $params['config_id'] = $configId;
+        } else {
+            // Default to Page/Messenger scopes accepted by Meta Business apps; add IG scopes when explicitly requested.
+            $includeIg = $request->boolean('include_ig', false);
+            $params['scope'] = $includeIg
+                ? 'pages_show_list,pages_messaging,pages_manage_metadata,instagram_basic,instagram_manage_messages'
+                : 'pages_show_list,pages_messaging,pages_manage_metadata';
+        }
+        $query = http_build_query($params);
 
         return redirect()->away("https://www.facebook.com/{$graphVersion}/dialog/oauth?{$query}");
     }
@@ -734,6 +752,14 @@ class OmnichannelController extends Controller
                 'fields' => 'id,name,access_token,picture{url},instagram_business_account{id,username,profile_picture_url}',
                 'access_token' => $userToken,
             ]);
+
+            if (!$pagesRes->successful()) {
+                // Retry without instagram_business_account in case the token was granted for Page/Messenger scopes only.
+                $pagesRes = Http::withoutVerifying()->timeout(12)->get("https://graph.facebook.com/{$graphVersion}/me/accounts", [
+                    'fields' => 'id,name,access_token,picture{url}',
+                    'access_token' => $userToken,
+                ]);
+            }
 
             $rawPages = $pagesRes->json('data') ?: [];
             if (!$pagesRes->successful() || !is_array($rawPages) || count($rawPages) === 0) {
