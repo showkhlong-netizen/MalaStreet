@@ -121,10 +121,10 @@
 
         <!-- Bottom Rail Controls -->
         <div class="flex flex-col items-center gap-2 w-full px-1.5">
-            <button type="button" onclick="openSimModal()" title="ทดสอบรับแชทโซเชียล / Delivery"
+            <button type="button" onclick="syncRealMetaConversations(this)" title="ซิงค์ข้อความจริงจากเพจ Facebook"
                class="w-9 h-9 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer">
                 <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.5L5.2 17.6A2 2 0 007 20.5h10a2 2 0 001.8-2.9L14 8.5V3" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
             </button>
             <button type="button" onclick="toggleGlobalAiSwitch()" title="สลับเปิด/ปิด AI ตอบแชทอัตโนมัติ"
@@ -160,12 +160,12 @@
                     <span>เชื่อมต่อโซเชียล (OAuth)</span>
                 </button>
 
-                <button type="button" onclick="openSimModal()"
+                <button type="button" onclick="syncRealMetaConversations(this)" id="btn-sync-meta-chats"
                     class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 shadow-2xs text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap">
-                    <svg class="w-4 h-4 stroke-current text-slate-700" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.5L5.2 17.6A2 2 0 007 20.5h10a2 2 0 001.8-2.9L14 8.5V3" />
+                    <svg class="w-4 h-4 stroke-current text-[#1877F2]" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
-                    <span>ทดสอบรับแชทโซเชียล / Delivery</span>
+                    <span>ซิงค์แชทจาก Facebook</span>
                 </button>
 
                 <button type="button" onclick="toggleGlobalAiSwitch()" id="omni-ai-switch-btn"
@@ -321,9 +321,9 @@
 
                                     <!-- Bottom Row: Brand App Icon + Origin Platform Name + Queue Pill -->
                                     <div class="flex items-center flex-wrap gap-1 mt-1.5">
-                                        <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold">
+                                        <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold max-w-full">
                                             {!! $channelBrandTile($th['channel'], 'w-4 h-4 rounded-[4px]', 'w-2.5 h-2.5') !!}
-                                            <span>มาจาก {{ $cMeta['label'] }}</span>
+                                            <span class="truncate">มาจาก {{ $cMeta['label'] }}@if(!empty($th['page_name'])) <span class="text-[#0A66C2]">· {{ $th['page_name'] }}</span>@endif</span>
                                         </span>
                                         @if(!empty($th['queue_number']))
                                             <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-bold">คิว {{ $th['queue_number'] }}</span>
@@ -336,7 +336,7 @@
                             </button>
                         @empty
                             <div class="p-10 text-center text-xs text-slate-400">
-                                ยังไม่มีแชทเข้ามา กดปุ่ม "ทดสอบรับแชทโซเชียล / Delivery" ด้านบนเพื่อทดลองได้ทันที
+                                ยังไม่มีแชทเข้ามา กดปุ่ม "ซิงค์แชทจาก Facebook" ด้านบนเพื่อดึงข้อความจริงจากเพจที่เชื่อมต่อ
                             </div>
                         @endforelse
                         <div id="omni-threads-empty-filtered" class="hidden p-10 text-center text-xs text-slate-400">
@@ -707,89 +707,6 @@
                         </div>
                     </div>
                 </aside>
-            </div>
-        </div>
-    </div>
-
-    <!-- SIMULATOR MODAL FOR TESTING MULTI-PLATFORM CHATS -->
-    <div id="omni-sim-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4"
-         onclick="if(event.target === this) closeSimModal()">
-        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3 text-xs border border-slate-200">
-            <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold text-slate-900">ทดสอบรับข้อความเข้าจากแพลตฟอร์มต่างๆ</h3>
-                <button type="button" onclick="closeSimModal()" class="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 font-bold cursor-pointer flex items-center justify-center">✕</button>
-            </div>
-            <div class="relative">
-                <label class="font-bold text-slate-700 block mb-1.5">เลือกแพลตฟอร์มที่มา</label>
-                <input type="hidden" id="sim-channel" value="instagram">
-
-                <!-- Trigger Pill (Matches Top Chip in Image 2) -->
-                <button type="button" id="sim-channel-trigger" onclick="toggleSimChannelDropdown()"
-                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-between gap-2 cursor-pointer transition">
-                    <span id="sim-channel-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-[#D62976] via-[#C13584] to-[#962FBF] text-white text-[11.5px] font-bold shadow-2xs">
-                        {!! $channelIconSvg('instagram', 'w-3.5 h-3.5') !!}
-                        <span>Instagram (ไอจี)</span>
-                    </span>
-                    <svg class="w-4 h-4 text-slate-400 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </button>
-
-                <!-- Custom Brand Card Dropdown (Matches Image 2 Card Stack) -->
-                <div id="sim-channel-dropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 z-50 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2.5 space-y-2 max-h-[340px] overflow-y-auto">
-                    @php
-                        $simPlatforms = [
-                            ['key' => 'instagram', 'name' => 'Instagram (ไอจี)', 'sub' => 'Instagram DM & Stories', 'cls' => 'bg-gradient-to-r from-[#D62976] via-[#C13584] to-[#962FBF]'],
-                            ['key' => 'shopeefood', 'name' => 'ShopeeFood', 'sub' => 'แชท & ออเดอร์ ShopeeFood', 'cls' => 'bg-[#EE4D2D]'],
-                            ['key' => 'grabfood', 'name' => 'GrabFood', 'sub' => 'แชท & ออเดอร์ GrabFood', 'cls' => 'bg-[#00B14F]'],
-                            ['key' => 'lineman', 'name' => 'LINE MAN', 'sub' => 'แชท & ออเดอร์ LINE MAN', 'cls' => 'bg-[#00B900]'],
-                            ['key' => 'line', 'name' => 'LINE OA', 'sub' => 'ข้อความ LINE Official', 'cls' => 'bg-[#06C755]'],
-                            ['key' => 'facebook', 'name' => 'Facebook Page', 'sub' => 'Messenger & แฟนเพจร้าน', 'cls' => 'bg-[#1877F2]'],
-                            ['key' => 'tiktok', 'name' => 'TikTok DM', 'sub' => 'ข้อความ TikTok วิดีโอสั้น', 'cls' => 'bg-[#111827]'],
-                        ];
-                    @endphp
-                    @foreach($simPlatforms as $sp)
-                        @php $isSelSim = $sp['key'] === 'instagram'; @endphp
-                        <button type="button" data-sim-key="{{ $sp['key'] }}" data-sim-name="{{ $sp['name'] }}" data-sim-cls="{{ $sp['cls'] }}"
-                            onclick="selectSimChannelOption('{{ $sp['key'] }}')"
-                            class="sim-plat-card w-full px-3.5 py-2.5 rounded-xl {{ $sp['cls'] }} text-white flex items-center justify-between gap-3 shadow-xs hover:brightness-105 transition cursor-pointer text-left">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <span class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
-                                    {!! $channelIconSvg($sp['key'], 'w-4 h-4 text-white') !!}
-                                </span>
-                                <div class="min-w-0 leading-tight">
-                                    <div class="text-[13px] font-extrabold truncate">{{ $sp['name'] }}</div>
-                                    <div class="text-[11px] text-white/85 truncate mt-0.5">{{ $sp['sub'] }}</div>
-                                </div>
-                            </div>
-                            <span class="sim-plat-check w-5 h-5 rounded-full bg-white text-slate-900 flex items-center justify-center shrink-0 shadow-2xs {{ $isSelSim ? '' : 'opacity-40' }}">
-                                <svg class="w-3 h-3 stroke-current" fill="none" stroke-width="2.8" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                                </svg>
-                            </span>
-                        </button>
-                    @endforeach
-                    <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
-                        <span class="text-slate-500">กดเพื่อเลือกแพลตฟอร์มจำลอง</span>
-                        <button type="button" onclick="closeSimChannelDropdown()" class="px-3 py-1.5 rounded-lg bg-[#0A66C2] text-white font-bold cursor-pointer">เสร็จสิ้น</button>
-                    </div>
-                </div>
-            </div>
-            <div>
-                <label class="font-bold text-slate-700 block mb-1">ชื่อลูกค้า / ผู้ทัก</label>
-                <input type="text" id="sim-name" value="คุณพลอย (IG)" class="w-full px-3 py-2 rounded-lg border border-slate-200 font-semibold">
-            </div>
-            <div>
-                <label class="font-bold text-slate-700 block mb-1">เลขออเดอร์ (ถ้ามี เช่น SF-8821)</label>
-                <input type="text" id="sim-ext-id" placeholder="SF-8821 (ไม่บังคับ)" class="w-full px-3 py-2 rounded-lg border border-slate-200 font-mono">
-            </div>
-            <div>
-                <label class="font-bold text-slate-700 block mb-1">ข้อความจากลูกค้า</label>
-                <textarea id="sim-message" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-200">สอบถามครับ ร้านเปิดกี่โมง และมีหมูสามชั้นเหลือไหมครับ</textarea>
-            </div>
-            <div class="flex justify-end gap-2 pt-1">
-                <button type="button" onclick="closeSimModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 font-bold cursor-pointer">ยกเลิก</button>
-                <button type="button" onclick="submitSimulatedChat()" class="px-4 py-2 rounded-lg bg-[#0A66C2] hover:bg-[#0052A3] text-white font-bold cursor-pointer">ส่งจำลองข้อความเข้า</button>
             </div>
         </div>
     </div>
@@ -1220,59 +1137,31 @@
             }
         }
 
-        function openSimModal() {
-            document.getElementById('omni-sim-modal').classList.remove('hidden');
-            document.getElementById('omni-sim-modal').classList.add('flex');
-        }
-        function closeSimModal() {
-            closeSimChannelDropdown();
-            document.getElementById('omni-sim-modal').classList.add('hidden');
-            document.getElementById('omni-sim-modal').classList.remove('flex');
-        }
-        function toggleSimChannelDropdown() {
-            document.getElementById('sim-channel-dropdown')?.classList.toggle('hidden');
-        }
-        function closeSimChannelDropdown() {
-            document.getElementById('sim-channel-dropdown')?.classList.add('hidden');
-        }
-        function selectSimChannelOption(key) {
-            const input = document.getElementById('sim-channel');
-            if (input) input.value = key;
-
-            const pill = document.getElementById('sim-channel-pill');
-            const selectedBtn = document.querySelector(`.sim-plat-card[data-sim-key="${key}"]`);
-            if (pill && selectedBtn) {
-                const name = selectedBtn.dataset.simName || key;
-                const cls = selectedBtn.dataset.simCls || 'bg-[#0A66C2]';
-                const svg = CHANNEL_ICON_MAP[key] || CHANNEL_ICON_MAP.web;
-                pill.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${cls} text-white text-[11.5px] font-bold shadow-2xs`;
-                pill.innerHTML = `${svg}<span>${escHtml(name)}</span>`;
+        async function syncRealMetaConversations(btn) {
+            const targetBtn = btn || document.getElementById('btn-sync-meta-chats');
+            const origHtml = targetBtn ? targetBtn.innerHTML : '';
+            if (targetBtn) {
+                targetBtn.disabled = true;
+                targetBtn.innerHTML = '<span>⏳ กำลังดึงแชทจริง...</span>';
             }
-
-            document.querySelectorAll('.sim-plat-card').forEach((card) => {
-                const isSel = card.dataset.simKey === key;
-                const chk = card.querySelector('.sim-plat-check');
-                if (chk) {
-                    chk.classList.toggle('opacity-40', !isSel);
+            try {
+                const res = await fetch("{{ route('pos.omnichannel.oauth.meta.sync') }}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': OMNI_CSRF, 'Accept': 'application/json' },
+                    body: JSON.stringify({}),
+                });
+                const data = await res.json();
+                alert(data.message || (res.ok ? 'ซิงค์แชทสำเร็จ' : 'ซิงค์แชทไม่สำเร็จ'));
+                if (res.ok && data.success) {
+                    window.location.reload();
                 }
-            });
-            closeSimChannelDropdown();
-        }
-        async function submitSimulatedChat() {
-            const res = await fetch("{{ route('pos.omnichannel.simulate') }}", {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': OMNI_CSRF, 'Accept': 'application/json' },
-                body: JSON.stringify({
-                    channel: document.getElementById('sim-channel').value,
-                    customer_name: document.getElementById('sim-name').value,
-                    external_order_id: document.getElementById('sim-ext-id').value,
-                    message: document.getElementById('sim-message').value,
-                }),
-            });
-            const data = await res.json();
-            if (res.ok && data.success) {
-                closeSimModal();
-                window.location.href = `{{ route('kitchen.omnichannel_chat') }}?thread=${encodeURIComponent(data.thread_key)}`;
+            } catch (e) {
+                alert('เกิดข้อผิดพลาดระหว่างเชื่อมต่อ Facebook Graph API');
+            } finally {
+                if (targetBtn && origHtml) {
+                    targetBtn.disabled = false;
+                    targetBtn.innerHTML = origHtml;
+                }
             }
         }
 

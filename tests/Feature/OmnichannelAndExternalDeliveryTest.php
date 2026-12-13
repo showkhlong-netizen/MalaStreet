@@ -352,7 +352,10 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
 
         $this->actingAs($this->adminUser)->get('/omnichannel-chat')
             ->assertStatus(200)
-            ->assertSee('เชื่อมต่อโซเชียล (OAuth)');
+            ->assertSee('เชื่อมต่อโซเชียล (OAuth)')
+            ->assertSee('ซิงค์แชทจาก Facebook')
+            ->assertDontSee('omni-sim-modal', false)
+            ->assertDontSee('ทดสอบรับแชทโซเชียล / Delivery');
 
         // 1. Meta OAuth without App ID/Secret redirects cleanly with error flash
         $missingRes = $this->actingAs($this->adminUser)
@@ -410,6 +413,35 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
                 ]],
             ], 200),
             'https://graph.facebook.com/*/subscribed_apps' => Http::response(['success' => true], 200),
+            'https://graph.facebook.com/*/conversations*' => Http::response([
+                'data' => [[
+                    'id' => 't_real_901',
+                    'updated_time' => '2026-12-13T12:50:00+0700',
+                    'unread_count' => 2,
+                    'participants' => [
+                        'data' => [
+                            ['id' => 'page_111', 'name' => 'หม่าล่าสตรีท สาขา 1'],
+                            ['id' => 'psid_real_777', 'name' => 'คุณกิตติ เช่ากล้อง'],
+                        ],
+                    ],
+                    'messages' => [
+                        'data' => [
+                            [
+                                'id' => 'm_fb_real_2',
+                                'message' => 'ยังมีกล้องว่างวันพรุ่งนี้ไหมครับ',
+                                'created_time' => '2026-12-13T12:50:00+0700',
+                                'from' => ['id' => 'psid_real_777', 'name' => 'คุณกิตติ เช่ากล้อง'],
+                            ],
+                            [
+                                'id' => 'm_fb_real_1',
+                                'message' => 'สวัสดีครับ',
+                                'created_time' => '2026-12-13T12:49:00+0700',
+                                'from' => ['id' => 'psid_real_777', 'name' => 'คุณกิตติ เช่ากล้อง'],
+                            ],
+                        ],
+                    ],
+                ]],
+            ], 200),
             'https://open.tiktokapis.com/v2/oauth/token/' => Http::response([
                 'access_token' => 'tt_acc_tok_999',
                 'refresh_token' => 'tt_ref_tok_999',
@@ -475,6 +507,26 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertJsonPath('status.fb_page_name', 'หม่าล่าสตรีท สาขา 2')
             ->assertJsonPath('status.ig_username', 'malastreet.branch2');
         $this->assertEquals('page_tok_222', Setting::get('omnichannel_fb_page_token'));
+
+        // Historical Facebook conversations should have been synced automatically without AI reply spam
+        $this->assertDatabaseHas('social_conversations', [
+            'thread_key' => 'facebook:psid_real_777',
+            'customer_name' => 'คุณกิตติ เช่ากล้อง',
+            'unread_count' => 2,
+        ]);
+        $this->assertDatabaseHas('chat_messages', [
+            'external_message_id' => 'm_fb_real_2',
+            'message' => 'ยังมีกล้องว่างวันพรุ่งนี้ไหมครับ',
+            'sender' => 'customer',
+        ]);
+        $this->assertEquals(2, ChatMessage::where('channel_thread_id', 'facebook:psid_real_777')->count());
+
+        // On-demand Sync endpoint deduplicates existing messages cleanly
+        $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/oauth/meta/sync-conversations')
+            ->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('sync.messages', 0);
 
         // Toggle สาขา 1 ON as well so BOTH branches stay connected simultaneously
         $this->actingAs($this->adminUser)

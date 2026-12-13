@@ -130,6 +130,8 @@ class OmnichannelController extends Controller
                     'order_id' => $sc->linked_order_id,
                     'queue_number' => $sc->linkedOrder?->queue_number,
                     'external_order_id' => $sc->metadata['external_order_id'] ?? null,
+                    'page_id' => $sc->metadata['page_id'] ?? null,
+                    'page_name' => $sc->metadata['page_name'] ?? null,
                     'channel' => $sc->channel,
                     'channel_meta' => $meta,
                     'customer_name' => $sc->customer_name ?: ($meta['label'] . ' User'),
@@ -200,6 +202,7 @@ class OmnichannelController extends Controller
                     $t['customer_phone'] ?? '',
                     $t['ip_address'] ?? '',
                     $t['last_message'] ?? '',
+                    $t['page_name'] ?? '',
                     $t['channel_meta']['label'] ?? '',
                 ]), 'UTF-8');
                 return str_contains($hay, $q);
@@ -871,15 +874,19 @@ class OmnichannelController extends Controller
             $targetIds = !empty($validExisting) ? $validExisting : [(string) array_key_first($fullPages)];
 
             $subscribed = $this->syncConnectedMetaPages($targetIds, $fullPages);
+            $syncStats = $this->syncMetaPageConversations($targetIds, $fullPages);
 
             $connectedNames = array_map(fn ($id) => $fullPages[$id]['name'] ?? $id, $targetIds);
             $pageLabel = implode(', ', $connectedNames);
-            $subNote = $subscribed ? ' และเปิดรับ Webhook อัตโนมัติแล้ว' : ' (อย่าลืมเปิดรับ Webhook ใน Meta App Dashboard)';
+            $subNote = $subscribed ? ' และเปิดรับ Webhook อัตโนมัติแล้ว' : '';
+            $syncNote = $syncStats['conversations'] > 0
+                ? " · ดึงแชทจริงเข้ามา {$syncStats['conversations']} ห้อง ({$syncStats['messages']} ข้อความ)"
+                : '';
 
             AuditLog::record('omnichannel', 'update', "เชื่อมต่อ Meta OAuth สำเร็จ: {$pageLabel}", 'omnichannel_meta');
 
             return redirect()->route($returnTo, ['open_integrations' => 1, 'oauth_connected' => 'meta'])
-                ->with('oauth_success', "เชื่อมต่อเพจ {$pageLabel}{$subNote}");
+                ->with('oauth_success', "เชื่อมต่อเพจ {$pageLabel}{$subNote}{$syncNote}");
         } catch (\Throwable $e) {
             Log::warning('Meta OAuth callback failed: ' . $e->getMessage());
             return redirect()->route($returnTo, ['open_integrations' => 1])
@@ -900,6 +907,7 @@ class OmnichannelController extends Controller
         }
 
         $subscribed = $this->syncConnectedMetaPages([$pageId], $fullPages);
+        $syncStats = $this->syncMetaPageConversations([$pageId], $fullPages);
         $page = $fullPages[$pageId];
         $pageLabel = $page['name'] . (!empty($page['ig_username']) ? ' + IG @' . $page['ig_username'] : '');
 
@@ -907,7 +915,10 @@ class OmnichannelController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => "สลับไปใช้เพจ {$pageLabel} แล้ว" . ($subscribed ? ' พร้อมซิงค์ Webhook อัตโนมัติ' : ''),
+            'message' => "สลับไปใช้เพจ {$pageLabel} แล้ว"
+                . ($syncStats['conversations'] > 0 ? " (ซิงค์แชทเข้ามา {$syncStats['conversations']} ห้อง)" : '')
+                . ($subscribed ? ' พร้อมซิงค์ Webhook อัตโนมัติ' : ''),
+            'sync' => $syncStats,
             'status' => self::getIntegrationStatusSummary(),
         ]);
     }
@@ -950,15 +961,81 @@ class OmnichannelController extends Controller
         }
 
         $subscribed = $this->syncConnectedMetaPages($validIds, $fullPages);
+        $syncStats = !empty($validIds) ? $this->syncMetaPageConversations($validIds, $fullPages) : ['conversations' => 0, 'messages' => 0, 'errors' => []];
 
         AuditLog::record('omnichannel', 'update', 'อัปเดตรายการเพจ Meta ที่เชื่อมต่อพร้อมกัน (' . count($validIds) . ' เพจ)', 'omnichannel_meta');
 
+        $msg = count($validIds) > 0
+            ? 'เชื่อมต่ออยู่ทั้งหมด ' . count($validIds) . ' เพจ'
+                . ($syncStats['conversations'] > 0 ? " · ดึงแชทจริง {$syncStats['conversations']} ห้อง ({$syncStats['messages']} ข้อความ)" : '')
+                . ($subscribed ? ' · Webhook ซิงค์อัตโนมัติ' : '')
+            : 'ปิดการเชื่อมต่อเพจทั้งหมดแล้ว';
+
+        if (!empty($syncStats['errors']) && $syncStats['conversations'] === 0) {
+            $msg .= ' · หมายเหตุจาก Meta: ' . $syncStats['errors'][0];
+        }
+
         return response()->json([
             'success' => true,
-            'message' => count($validIds) > 0
-                ? 'เชื่อมต่ออยู่ทั้งหมด ' . count($validIds) . ' เพจ' . ($subscribed ? ' (Webhook ซิงค์อัตโนมัติ)' : '')
-                : 'ปิดการเชื่อมต่อเพจทั้งหมดแล้ว',
+            'message' => $msg,
+            'sync' => $syncStats,
             'status' => self::getIntegrationStatusSummary(),
+        ]);
+    }
+
+    /**
+     * Pull real conversations & messages on demand from all connected Meta Pages (and linked IG accounts).
+     */
+    public function syncMetaConversations(Request $request): JsonResponse
+    {
+        $fullPages = json_decode((string) Setting::get('omnichannel_meta_pages_tokens', '{}'), true) ?: [];
+        $connectedIds = json_decode((string) Setting::get('omnichannel_fb_connected_page_ids', '[]'), true);
+        if (!is_array($connectedIds) || empty($connectedIds)) {
+            $primaryId = trim((string) Setting::get('omnichannel_fb_page_id', ''));
+            $connectedIds = $primaryId !== '' ? [$primaryId] : [];
+        }
+        $connectedIds = array_values(array_unique(array_filter(array_map('strval', $connectedIds))));
+
+        // Fallback to manual FB Page Token if connected via manual paste instead of OAuth
+        if (empty($fullPages) && !empty(Setting::get('omnichannel_fb_page_token'))) {
+            $manualToken = trim((string) Setting::get('omnichannel_fb_page_token'));
+            $fullPages = ['me' => [
+                'id' => trim((string) Setting::get('omnichannel_fb_page_id', '')) ?: 'me',
+                'name' => trim((string) Setting::get('omnichannel_fb_page_name', '')) ?: 'Facebook Page',
+                'access_token' => $manualToken,
+            ]];
+            $connectedIds = ['me'];
+        }
+
+        if (empty($connectedIds) || empty($fullPages)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'กรุณากดเชื่อมต่อ Facebook Page ในปุ่ม "เชื่อมต่อโซเชียล (OAuth)" ก่อนซิงค์ข้อความครับ',
+            ], 422);
+        }
+
+        $stats = $this->syncMetaPageConversations($connectedIds, $fullPages, 25);
+
+        if ($stats['conversations'] === 0 && !empty($stats['errors'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ซิงค์จาก Facebook ไม่สำเร็จ: ' . implode(' | ', $stats['errors']),
+                'sync' => $stats,
+            ], 422);
+        }
+
+        $msg = $stats['conversations'] > 0
+            ? "ซิงค์แชทจริงจาก Facebook สำเร็จ {$stats['conversations']} ห้อง ({$stats['messages']} ข้อความใหม่)"
+            : 'ซิงค์เรียบร้อยแล้ว (ยังไม่พบห้องแชทใหม่ในเพจที่เลือก หรือแอปยังไม่ได้รับสิทธิ์อ่านแชทลูกค้าจาก Meta)';
+
+        if (!empty($stats['errors'])) {
+            $msg .= ' · คำเตือน: ' . $stats['errors'][0];
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $msg,
+            'sync' => $stats,
         ]);
     }
 
@@ -1169,6 +1246,169 @@ class OmnichannelController extends Controller
 
         Setting::set('omnichannel_meta_webhook_subscribed', $allSubscribed ? '1' : '0', 'omnichannel');
         return $allSubscribed;
+    }
+
+    /**
+     * Fetch recent real conversations & messages from connected Meta Page(s) into SocialConversation & ChatMessage
+     * without triggering AI auto-replies on historical backfill.
+     */
+    private function syncMetaPageConversations(array $pageIds, array $fullPages, int $limit = 15): array
+    {
+        $summary = ['conversations' => 0, 'messages' => 0, 'errors' => []];
+        if (!Schema::hasTable('social_conversations') || !Schema::hasTable('chat_messages')) {
+            return $summary;
+        }
+
+        $graphVersion = self::resolveMetaGraphVersion();
+        $hasChannelCol = Schema::hasColumn('chat_messages', 'channel');
+        $hasExtMsgCol = Schema::hasColumn('chat_messages', 'external_message_id');
+
+        foreach ($pageIds as $pid) {
+            $page = $fullPages[(string) $pid] ?? null;
+            if (!$page || empty($page['access_token'])) {
+                continue;
+            }
+            $pageId = (string) ($page['id'] ?? $pid);
+            $pageName = (string) ($page['name'] ?? 'Facebook Page');
+            $pageToken = (string) $page['access_token'];
+
+            try {
+                $res = Http::withoutVerifying()->timeout(12)->get("https://graph.facebook.com/{$graphVersion}/{$pageId}/conversations", [
+                    'fields' => 'id,updated_time,unread_count,participants,messages.limit(12){id,message,created_time,from,attachments{image_data,mime_type,file_url}}',
+                    'limit' => $limit,
+                    'access_token' => $pageToken,
+                ]);
+
+                if (!$res->successful()) {
+                    $errJson = $res->json('error') ?: [];
+                    $errMsg = trim((string) ($errJson['message'] ?? ('HTTP ' . $res->status())));
+                    $summary['errors'][] = "{$pageName}: {$errMsg}";
+                    Log::warning("Meta conversations sync failed for {$pageName} ({$pageId}): {$errMsg}");
+                    continue;
+                }
+
+                $conversations = $res->json('data') ?: [];
+                if (!is_array($conversations)) {
+                    continue;
+                }
+
+                foreach ($conversations as $conv) {
+                    $rawMsgs = $conv['messages']['data'] ?? [];
+                    if (!is_array($rawMsgs) || empty($rawMsgs)) {
+                        continue;
+                    }
+
+                    $customerId = '';
+                    $customerName = '';
+                    foreach (($conv['participants']['data'] ?? []) as $part) {
+                        $partId = trim((string) ($part['id'] ?? ''));
+                        if ($partId !== '' && $partId !== $pageId) {
+                            $customerId = $partId;
+                            $customerName = trim((string) ($part['name'] ?? ''));
+                            break;
+                        }
+                    }
+
+                    if ($customerId === '') {
+                        foreach ($rawMsgs as $rm) {
+                            $fid = trim((string) ($rm['from']['id'] ?? ''));
+                            if ($fid !== '' && $fid !== $pageId) {
+                                $customerId = $fid;
+                                $customerName = trim((string) ($rm['from']['name'] ?? ''));
+                                break;
+                            }
+                        }
+                    }
+
+                    if ($customerId === '') {
+                        $customerId = trim((string) ($conv['id'] ?? ''));
+                    }
+                    if ($customerId === '') {
+                        continue;
+                    }
+                    if ($customerName === '') {
+                        $customerName = 'ลูกค้า FB (' . substr($customerId, -5) . ')';
+                    }
+
+                    $threadKey = "facebook:{$customerId}";
+                    $sc = SocialConversation::firstOrNew(['thread_key' => $threadKey]);
+                    $sc->channel = 'facebook';
+                    $sc->external_user_id = $customerId;
+                    $sc->customer_name = $customerName;
+                    $sc->metadata = array_merge($sc->metadata ?? [], [
+                        'page_id' => $pageId,
+                        'page_name' => $pageName,
+                        'fb_conversation_id' => $conv['id'] ?? null,
+                    ]);
+                    if (!$sc->exists) {
+                        $sc->is_ai_enabled = true;
+                    }
+
+                    $orderedMsgs = array_reverse($rawMsgs);
+                    $lastMsgText = $sc->last_message;
+                    $lastMsgSender = $sc->last_message_sender ?: 'customer';
+                    $lastMsgAt = $sc->last_message_at;
+
+                    foreach ($orderedMsgs as $m) {
+                        $extMsgId = trim((string) ($m['id'] ?? ''));
+                        $fromId = trim((string) ($m['from']['id'] ?? ''));
+                        $sender = ($fromId === $pageId) ? 'shop' : 'customer';
+                        $mText = trim((string) ($m['message'] ?? ''));
+                        $att0 = $m['attachments']['data'][0] ?? [];
+                        $imgUrl = $att0['image_data']['url'] ?? ($att0['file_url'] ?? null);
+                        if ($mText === '' && empty($imgUrl)) {
+                            $mText = '[ข้อความจาก Facebook]';
+                        }
+
+                        $createdAt = !empty($m['created_time']) ? Carbon::parse($m['created_time']) : Carbon::now();
+                        $lastMsgText = $mText ?: '[ส่งรูปภาพ]';
+                        $lastMsgSender = $sender;
+                        $lastMsgAt = $createdAt;
+
+                        if ($extMsgId !== '' && $hasExtMsgCol && ChatMessage::where('external_message_id', $extMsgId)->exists()) {
+                            continue;
+                        }
+
+                        $msgData = [
+                            'session_id' => $threadKey,
+                            'order_id' => $sc->linked_order_id,
+                            'order_no' => $sc->linked_order_no,
+                            'customer_name' => $customerName,
+                            'customer_phone' => $sc->customer_phone,
+                            'sender' => $sender,
+                            'message' => $mText,
+                            'image_url' => $imgUrl,
+                            'is_read' => $sender === 'shop',
+                        ];
+                        if ($hasChannelCol) {
+                            $msgData['channel'] = 'facebook';
+                            $msgData['channel_thread_id'] = $threadKey;
+                            $msgData['sender_external_id'] = $sender === 'shop' ? $pageId : $customerId;
+                            $msgData['external_message_id'] = $extMsgId ?: null;
+                        }
+
+                        $row = new ChatMessage($msgData);
+                        $row->created_at = $createdAt;
+                        $row->updated_at = $createdAt;
+                        $row->save();
+                        $summary['messages']++;
+                    }
+
+                    $sc->last_message = $lastMsgText ?: 'ข้อความจาก Facebook';
+                    $sc->last_message_sender = $lastMsgSender;
+                    $sc->last_message_at = $lastMsgAt ?: (!empty($conv['updated_time']) ? Carbon::parse($conv['updated_time']) : Carbon::now());
+                    $fbUnread = (int) ($conv['unread_count'] ?? 0);
+                    $sc->unread_count = max((int) ($sc->unread_count ?? 0), $fbUnread);
+                    $sc->save();
+                    $summary['conversations']++;
+                }
+            } catch (\Throwable $e) {
+                $summary['errors'][] = "{$pageName}: " . $e->getMessage();
+                Log::warning("Meta sync conversations exception ({$pageId}): " . $e->getMessage());
+            }
+        }
+
+        return $summary;
     }
 
     private function subscribeSingleMetaPageWebhook(array $page): bool
@@ -1421,6 +1661,28 @@ class OmnichannelController extends Controller
                         $text = '[ข้อความแนบสื่อจาก ' . strtoupper($channel) . ']';
                     }
 
+                    $fallbackName = ($channel === 'instagram' ? 'ลูกค้า IG (' : 'ลูกค้า FB (') . substr($senderId, -5) . ')';
+                    $existingConv = Schema::hasTable('social_conversations')
+                        ? SocialConversation::where('thread_key', "{$channel}:{$senderId}")->first()
+                        : null;
+                    $resolvedName = $existingConv?->customer_name;
+                    if (empty($resolvedName) || str_starts_with($resolvedName, 'ลูกค้า FB (') || str_starts_with($resolvedName, 'ลูกค้า IG (')) {
+                        $tok = trim((string) ($matchedPage['access_token'] ?? Setting::get('omnichannel_fb_page_token', '')));
+                        if ($tok !== '' && $senderId !== 'meta_user' && !str_starts_with($senderId, 'sim_')) {
+                            try {
+                                $profRes = Http::withoutVerifying()->timeout(3)->get('https://graph.facebook.com/' . self::resolveMetaGraphVersion() . "/{$senderId}", [
+                                    'fields' => 'name,first_name,last_name,username',
+                                    'access_token' => $tok,
+                                ]);
+                                $profName = trim((string) ($profRes->json('name') ?? $profRes->json('username') ?? ''));
+                                if ($profName !== '') {
+                                    $resolvedName = $profName;
+                                }
+                            } catch (\Throwable $ignored) {
+                            }
+                        }
+                    }
+
                     $meta = array_filter([
                         'page_id' => $matchedPage['id'] ?? ($entryPageId !== '' ? $entryPageId : null),
                         'page_name' => $matchedPage['name'] ?? null,
@@ -1429,7 +1691,7 @@ class OmnichannelController extends Controller
                     $this->chatService->ingestInboundSocialMessage([
                         'channel' => $channel,
                         'external_user_id' => $senderId,
-                        'customer_name' => ($channel === 'instagram' ? 'ลูกค้า IG (' : 'ลูกค้า FB (') . substr($senderId, -5) . ')',
+                        'customer_name' => $resolvedName ?: $fallbackName,
                         'message' => $text,
                         'image_url' => $imgUrl,
                         'external_message_id' => (string) ($event['message']['mid'] ?? ''),

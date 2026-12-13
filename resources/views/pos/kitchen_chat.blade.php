@@ -275,9 +275,9 @@
 
                             <!-- Bottom Row: Brand App Icon + Origin Platform Name + Queue Pill -->
                             <div class="flex items-center flex-wrap gap-1 mt-1.5">
-                                <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold">
+                                <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold max-w-full">
                                     {!! $channelBrandTile($chKey, 'w-4 h-4 rounded-[4px]', 'w-2.5 h-2.5') !!}
-                                    <span>มาจาก {{ $chMeta['label'] }}</span>
+                                    <span class="truncate">มาจาก {{ $chMeta['label'] }}@if(!empty($t['page_name'])) <span class="text-[#0A66C2]">· {{ $t['page_name'] }}</span>@endif</span>
                                 </span>
                                 @if(!empty($t['queue_number']))
                                     <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-bold">คิว {{ $t['queue_number'] }}</span>

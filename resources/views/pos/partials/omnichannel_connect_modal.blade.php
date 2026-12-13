@@ -87,6 +87,10 @@
                             <span>🏢 ดึงเพจพอร์ตโฟลิโอธุรกิจ</span>
                         </a>
                         @if(!empty($iStat['fb_configured']) || !empty($iStat['ig_configured']))
+                            <button type="button" onclick="syncMetaConversationsInModal(this)"
+                                    class="px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold cursor-pointer whitespace-nowrap">
+                                🔄 ซิงค์แชทล่าสุด
+                            </button>
                             <button type="button" onclick="disconnectSocialOAuth('meta')"
                                     class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer">
                                 ยกเลิกเชื่อมต่อ
@@ -529,6 +533,31 @@
             if (seq === metaPageSyncSeq) {
                 showOAuthFeedback('เกิดข้อผิดพลาดในการเชื่อมต่อเพจ', true);
             }
+        }
+    }
+
+    async function syncMetaConversationsInModal(btn) {
+        const orig = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังซิงค์...'; }
+        try {
+            const res = await fetch("{{ route('pos.omnichannel.oauth.meta.sync') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({}),
+            });
+            const data = await res.json();
+            showOAuthFeedback(data.message || (res.ok ? 'ซิงค์เรียบร้อย' : 'ซิงค์ไม่สำเร็จ'), !(res.ok && data.success));
+            if (res.ok && data.success && (data.sync?.conversations || 0) > 0 && window.location.pathname.includes('omnichannel-chat')) {
+                setTimeout(() => window.location.reload(), 1200);
+            }
+        } catch (err) {
+            showOAuthFeedback('เกิดข้อผิดพลาดในการซิงค์แชท', true);
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = orig; }
         }
     }
 
