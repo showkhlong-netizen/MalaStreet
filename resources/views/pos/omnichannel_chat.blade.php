@@ -526,6 +526,7 @@
                                 $hasAiSummary = !empty($mMeta['file_summary']) && is_array($mMeta['file_summary']);
                                 $imageEntries = [];
                                 $seenPrimary = false;
+                                $hasNonImage = !empty($mMeta['link']) || !empty($mMeta['note']) || !empty($mMeta['is_sticker']);
                                 $otherHtml = '';
 
                                 foreach ($atts as $idx => $att) {
@@ -533,6 +534,9 @@
                                     $kind = strtolower((string) ($att['kind'] ?? 'file'));
                                     $rawUrl = trim((string) ($att['url'] ?? ''));
                                     if ($rawUrl === '') continue;
+                                    if ($kind !== 'image') {
+                                        $hasNonImage = true;
+                                    }
 
                                     $streamUrl = $hasId ? ($proxyBase . '?idx=' . (int) $idx) : $rawUrl;
                                     $dlUrl = $hasId ? ($proxyBase . '?idx=' . (int) $idx . '&download=1') : $rawUrl;
@@ -594,9 +598,10 @@
                                 }
 
                                 if (count($imageEntries) >= 2) {
-                                    $gridHtml = '<div class="grid grid-cols-2 gap-1.5 mt-2 w-[264px] max-w-full">';
+                                    $gridMargin = $otherHtml !== '' ? 'mt-2 ' : '';
+                                    $gridHtml = '<div class="grid grid-cols-2 gap-0.5 ' . $gridMargin . 'w-[272px] max-w-full rounded-2xl overflow-hidden bg-white">';
                                     foreach ($imageEntries as $ie) {
-                                        $gridHtml .= '<button type="button" class="omni-album-tile aspect-square w-full overflow-hidden rounded-xl bg-slate-200/70 border border-slate-200/80 block cursor-zoom-in relative group/img" '
+                                        $gridHtml .= '<button type="button" class="omni-album-tile aspect-square w-full overflow-hidden bg-slate-100 block cursor-zoom-in relative group/img" '
                                             . 'data-msg-id="' . e((string) $mId) . '" data-att-idx="' . (int) $ie['idx'] . '" data-url="' . e($ie['url']) . '" '
                                             . 'data-title="' . e($ie['file_name']) . '" data-ext="' . e($ie['ext']) . '" data-size-label="' . e($ie['size_label']) . '" data-mime="' . e($ie['mime_type']) . '" '
                                             . 'onclick="openAlbumTileViewer(this, event)">'
@@ -618,6 +623,7 @@
                                 $singleImgIdx = (count($imageEntries) === 1) ? (int) $imageEntries[0]['idx'] : 0;
                                 return [
                                     'html' => $otherHtml,
+                                    'has_non_image' => $hasNonImage,
                                     'has_multi_images' => count($imageEntries) >= 2,
                                     'single_img_url' => (count($imageEntries) === 1) ? $imageEntries[0]['url'] : '',
                                     'single_img_idx' => $singleImgIdx,
@@ -732,11 +738,11 @@
                                     @endif
                                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
                                          title="คลิก 1 ครั้งดูเวลา · คลิกที่รูปเพื่อดูขนาดเต็ม · ดับเบิลคลิกที่รูปเพื่อจัดการ"
-                                         class="omni-msg-bubble {{ $gSender === 'shop' ? 'bg-[#0084FF]/10 border border-[#0084FF]/25' : 'bg-[#F0F2F5] border border-slate-200/80' }} rounded-2xl p-2 cursor-pointer transition">
-                                        <div class="grid grid-cols-2 gap-1.5 w-[272px] max-w-full">
+                                         class="omni-msg-bubble bg-transparent p-0 cursor-pointer transition">
+                                        <div class="grid grid-cols-2 gap-0.5 w-[272px] max-w-full rounded-2xl overflow-hidden bg-white">
                                             @foreach($albumTiles as $t)
                                                 <button type="button"
-                                                    class="omni-album-tile aspect-square w-full overflow-hidden rounded-xl bg-white border border-slate-200/80 block cursor-zoom-in relative group/img"
+                                                    class="omni-album-tile aspect-square w-full overflow-hidden bg-slate-100 block cursor-zoom-in relative group/img"
                                                     data-msg-id="{{ $t['msg_id'] }}"
                                                     data-att-idx="{{ $t['att_idx'] }}"
                                                     data-url="{{ $t['url'] }}"
@@ -927,17 +933,23 @@
                                     @php
                                         $shopIsLight = $mType === 'attachment';
                                         $shopAttData = $renderBubbleAttachments($mMeta, $mType, $mId, $mImg, $shopIsLight);
+                                        $shopHasPhotos = $shopAttData['has_multi_images'] || $shopAttData['single_img_url'] !== '';
+                                        $shopPurePhoto = ($mText === '') && !$shopAttData['has_non_image'] && $shopHasPhotos;
+                                        $shopSplitPhoto = ($mText !== '') && !$shopAttData['has_non_image'] && $shopHasPhotos;
+                                        $shopPillCls = $shopIsLight
+                                            ? 'bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-slate-900'
+                                            : 'bg-[#0084FF] hover:brightness-95 text-white shadow-2xs';
                                     @endphp
                                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
                                          ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)"
                                          title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
-                                         class="omni-msg-bubble max-w-[75%] min-w-0 {{ $shopIsLight ? 'bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-slate-900' : 'bg-[#0084FF] hover:brightness-95 text-white shadow-2xs' }} rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
+                                         class="omni-msg-bubble max-w-[75%] min-w-0 {{ ($shopPurePhoto || $shopSplitPhoto) ? 'bg-transparent p-0 flex flex-col items-end gap-1.5' : $shopPillCls . ' rounded-2xl px-4 py-2.5' }} text-[13px] leading-relaxed cursor-pointer transition select-text">
                                         @if($mText !== '')
-                                            <div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">{!! $formatBubbleTextHtml($mText, $shopIsLight) !!}</div>
+                                            <div class="{{ $shopSplitPhoto ? $shopPillCls . ' rounded-2xl px-4 py-2.5 max-w-full ' : '' }}whitespace-pre-line break-words [overflow-wrap:anywhere]">{!! $formatBubbleTextHtml($mText, $shopIsLight) !!}</div>
                                         @endif
                                         {!! $shopAttData['html'] !!}
                                         @if(!$shopAttData['has_multi_images'] && $shopAttData['single_img_url'] !== '')
-                                            <img src="{{ $shopAttData['single_img_url'] }}" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), {{ $shopAttData['single_img_idx'] }}, event)" class="mt-2 rounded-xl max-h-60 max-w-full object-cover cursor-zoom-in hover:brightness-95 transition">
+                                            <img src="{{ $shopAttData['single_img_url'] }}" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), {{ $shopAttData['single_img_idx'] }}, event)" class="{{ ($shopPurePhoto || $shopSplitPhoto) ? 'rounded-2xl shadow-2xs' : 'mt-2 rounded-xl' }} max-h-60 max-w-full object-cover cursor-zoom-in hover:brightness-95 transition">
                                         @endif
                                     </div>
                                     <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
@@ -961,27 +973,31 @@
                                     </div>
                                     @php
                                         $custAttData = $renderBubbleAttachments($mMeta, $mType, $mId, $mImg, true);
+                                        $custHasPhotos = $custAttData['has_multi_images'] || $custAttData['single_img_url'] !== '';
+                                        $custPurePhoto = ($mText === '') && !$custAttData['has_non_image'] && $custHasPhotos;
+                                        $custSplitPhoto = ($mText !== '') && !$custAttData['has_non_image'] && $custHasPhotos;
+                                        $custPillCls = 'bg-[#F0F2F5] hover:bg-slate-200/80 text-slate-900';
                                     @endphp
                                     <div class="flex flex-col items-start max-w-[75%] min-w-0">
                                         <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
                                              ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)"
                                              title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
-                                             class="omni-msg-bubble max-w-full min-w-0 bg-[#F0F2F5] hover:bg-slate-200/80 text-slate-900 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
+                                             class="omni-msg-bubble max-w-full min-w-0 {{ ($custPurePhoto || $custSplitPhoto) ? 'bg-transparent p-0 flex flex-col items-start gap-1.5' : $custPillCls . ' rounded-2xl px-4 py-2.5' }} text-[13px] leading-relaxed cursor-pointer transition select-text">
                                             @if($mText !== '')
-                                                <div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">{!! $formatBubbleTextHtml($mText, true) !!}</div>
+                                                <div class="{{ $custSplitPhoto ? $custPillCls . ' rounded-2xl px-4 py-2.5 max-w-full ' : '' }}whitespace-pre-line break-words [overflow-wrap:anywhere]">{!! $formatBubbleTextHtml($mText, true) !!}</div>
                                             @endif
                                             {!! $custAttData['html'] !!}
                                             @if(!$custAttData['has_multi_images'] && $custAttData['single_img_url'] !== '')
-                                                <img src="{{ $custAttData['single_img_url'] }}" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), {{ $custAttData['single_img_idx'] }}, event)" class="mt-2 rounded-xl max-h-60 max-w-full object-cover cursor-zoom-in hover:brightness-95 transition">
+                                                <img src="{{ $custAttData['single_img_url'] }}" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), {{ $custAttData['single_img_idx'] }}, event)" class="{{ ($custPurePhoto || $custSplitPhoto) ? 'rounded-2xl shadow-2xs' : 'mt-2 rounded-xl' }} max-h-60 max-w-full object-cover cursor-zoom-in hover:brightness-95 transition">
                                                 @if(!empty($mMeta['slip_details']['amount']) || !empty($mMeta['slip_details']['ref_no']))
                                                     <button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)"
-                                                            class="w-full mt-2 py-1.5 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-left flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800 cursor-pointer transition">
+                                                            class="w-full {{ ($custPurePhoto || $custSplitPhoto) ? '' : 'mt-2 ' }}py-1.5 px-3 rounded-xl bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-left flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800 cursor-pointer transition">
                                                         <span>฿ {{ !empty($mMeta['slip_details']['amount']) ? 'สลิป ฿' . $mMeta['slip_details']['amount'] : 'รายละเอียดสลิป' }}</span>
                                                         <span class="text-[#0A66C2]">ดูรายละเอียด ↗</span>
                                                     </button>
                                                 @else
                                                     <button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)"
-                                                            class="w-full mt-2 py-1.5 px-3 rounded-xl bg-white/85 hover:bg-white border border-slate-200 text-[11px] font-bold text-slate-700 text-center cursor-pointer transition">
+                                                            class="w-full {{ ($custPurePhoto || $custSplitPhoto) ? '' : 'mt-2 ' }}py-1.5 px-3 rounded-xl bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-[11px] font-bold text-slate-700 text-center cursor-pointer transition">
                                                         ดูรายละเอียด / ตรวจสลิป
                                                     </button>
                                                 @endif
@@ -2049,6 +2065,7 @@
             if (!meta || typeof meta !== 'object') {
                 return {
                     html: '',
+                    hasNonImage: false,
                     hasMultiImages: false,
                     singleImgUrl: primaryImg || '',
                     singleImgIdx: 0,
@@ -2070,6 +2087,7 @@
             const hasAiSummary = Boolean(meta.file_summary && typeof meta.file_summary === 'object');
             const imageEntries = [];
             let seenPrimary = false;
+            let hasNonImage = Boolean(meta.link || meta.note || meta.is_sticker);
             let out = '';
 
             atts.forEach((att, idx) => {
@@ -2077,6 +2095,7 @@
                 const kind = String(att.kind || 'file').toLowerCase();
                 const rawUrl = String(att.url || '').trim();
                 if (!rawUrl) return;
+                if (kind !== 'image') hasNonImage = true;
 
                 const streamUrl = hasId ? `${proxyBase}?idx=${idx}` : rawUrl;
                 const dlUrl = hasId ? `${proxyBase}?idx=${idx}&download=1` : rawUrl;
@@ -2139,9 +2158,10 @@
             }
 
             if (imageEntries.length >= 2) {
-                let gridHtml = '<div class="grid grid-cols-2 gap-1.5 mt-2 w-[264px] max-w-full">';
+                const gridMargin = out !== '' ? 'mt-2 ' : '';
+                let gridHtml = `<div class="grid grid-cols-2 gap-0.5 ${gridMargin}w-[272px] max-w-full rounded-2xl overflow-hidden bg-white">`;
                 imageEntries.forEach((ie) => {
-                    gridHtml += `<button type="button" class="omni-album-tile aspect-square w-full overflow-hidden rounded-xl bg-slate-200/70 border border-slate-200/80 block cursor-zoom-in relative group/img"
+                    gridHtml += `<button type="button" class="omni-album-tile aspect-square w-full overflow-hidden bg-slate-100 block cursor-zoom-in relative group/img"
                         data-msg-id="${escHtml(msgId)}" data-att-idx="${ie.idx}" data-url="${escHtml(ie.url)}"
                         data-title="${escHtml(ie.file_name)}" data-ext="${escHtml(ie.ext)}" data-size-label="${escHtml(ie.size_label)}" data-mime="${escHtml(ie.mime_type)}"
                         onclick="openAlbumTileViewer(this, event)">
@@ -2162,6 +2182,7 @@
 
             return {
                 html: out,
+                hasNonImage,
                 hasMultiImages: imageEntries.length >= 2,
                 singleImgUrl: imageEntries.length === 1 ? imageEntries[0].url : '',
                 singleImgIdx: imageEntries.length === 1 ? imageEntries[0].idx : 0,
@@ -2255,7 +2276,7 @@
                     });
 
                     const gridTilesHtml = tiles.map((t) => `<button type="button"
-                        class="omni-album-tile aspect-square w-full overflow-hidden rounded-xl bg-white border border-slate-200/80 block cursor-zoom-in relative group/img"
+                        class="omni-album-tile aspect-square w-full overflow-hidden bg-slate-100 block cursor-zoom-in relative group/img"
                         data-msg-id="${escHtml(t.msgId)}" data-att-idx="${t.attIdx}" data-url="${escHtml(t.url)}"
                         data-title="${escHtml(t.fileName)}" data-ext="${escHtml(t.ext)}" data-size-label="${escHtml(t.sizeLabel)}"
                         data-mime="${escHtml(t.mimeType)}" data-time-full="${escHtml(t.timeFull)}" data-meta="${escHtml(t.metaJson)}"
@@ -2263,8 +2284,7 @@
                         <img src="${escHtml(t.url)}" alt="img" class="w-full h-full object-cover group-hover/img:scale-105 transition duration-200">
                     </button>`).join('');
 
-                    const bubbleBg = gSender === 'shop' ? 'bg-[#0084FF]/10 border border-[#0084FF]/25' : 'bg-[#F0F2F5] border border-slate-200/80';
-                    const bubbleHtml = `<div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิกที่รูปเพื่อดูขนาดเต็ม · ดับเบิลคลิกที่รูปเพื่อจัดการ" class="omni-msg-bubble ${bubbleBg} rounded-2xl p-2 cursor-pointer transition"><div class="grid grid-cols-2 gap-1.5 w-[272px] max-w-full">${gridTilesHtml}</div></div>`;
+                    const bubbleHtml = `<div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิกที่รูปเพื่อดูขนาดเต็ม · ดับเบิลคลิกที่รูปเพื่อจัดการ" class="omni-msg-bubble bg-transparent p-0 cursor-pointer transition"><div class="grid grid-cols-2 gap-0.5 w-[272px] max-w-full rounded-2xl overflow-hidden bg-white">${gridTilesHtml}</div></div>`;
                     const footerHtml = `<div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1"><span>${escHtml(gSender === 'shop' ? 'ส่งโดย ' + senderDisplay : senderDisplay)} · ${tiles.length} รูป</span><span class="omni-msg-time hidden text-slate-600 font-semibold">· ${escHtml(gTimeFull)}</span></div>`;
                     const grpAttrs = `data-msg-id="${escHtml(lastM.id || '')}" data-msg-type="album" data-msg-sender="${escHtml(gSender)}" data-msg-name="${escHtml(senderDisplay)}" data-msg-text="" data-msg-image="${escHtml(tiles[0]?.url || '')}" data-msg-meta="{}" data-msg-time-hm="${escHtml(lastFormatted.hm || '')}" data-msg-time-full="${escHtml(gTimeFull)}"`;
 
@@ -2286,12 +2306,6 @@
             const meta = (m.meta_payload && typeof m.meta_payload === 'object') ? m.meta_payload : {};
             const metaJsonStr = JSON.stringify(meta);
             const slipPreviewImg = meta.slip_image || m.image_url || '';
-            const imgBtnHtml = m.image_url ? (
-                (meta.slip_details && (meta.slip_details.amount || meta.slip_details.ref_no))
-                    ? `<button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)" class="w-full mt-2 py-1.5 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-left flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800 cursor-pointer transition"><span>฿ ${meta.slip_details.amount ? 'สลิป ฿' + escHtml(meta.slip_details.amount) : 'รายละเอียดสลิป'}</span><span class="text-[#0A66C2]">ดูรายละเอียด ↗</span></button>`
-                    : `<button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)" class="w-full mt-2 py-1.5 px-3 rounded-xl bg-white/85 hover:bg-white border border-slate-200 text-[11px] font-bold text-slate-700 text-center cursor-pointer transition">ดูรายละเอียด / ตรวจสลิป</button>`
-            ) : '';
-            const imgHtml = m.image_url ? `<img src="${escHtml(m.image_url)}" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), 0, event)" class="mt-2 rounded-xl max-h-52 object-cover cursor-zoom-in hover:brightness-95 transition">${m.sender !== 'shop' ? imgBtnHtml : ''}` : '';
             const senderDisplay = m.sender_display || (m.sender === 'shop' ? (m.sender_name || currentOmniPageName || (currentOmniChannel === 'web' ? 'ร้านหม่าล่าสตรีท' : 'แอดมินร้าน')) : (m.customer_name || 'ลูกค้า'));
             const dataAttrs = `data-msg-id="${escHtml(m.id || '')}" data-msg-type="${escHtml(mType)}" data-msg-sender="${escHtml(m.sender || 'customer')}" data-msg-name="${escHtml(mType === 'system' ? 'แจ้งเตือนระบบ Meta' : senderDisplay)}" data-msg-text="${escHtml(m.message || '')}" data-msg-image="${escHtml(slipPreviewImg || m.image_url || '')}" data-msg-meta="${escHtml(metaJsonStr)}" data-msg-time-hm="${escHtml(timeHm)}" data-msg-time-full="${escHtml(timeFull)}"`;
 
@@ -2387,18 +2401,32 @@
 
             const isLightBubble = (m.sender !== 'shop') || (mType === 'attachment');
             const attData = buildMetaExtrasHtml(meta, mType, m.id || '', m.image_url || '', isLightBubble);
-            const msgTextHtml = (m.message || '') !== '' ? `<div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">${formatBubbleTextHtml(m.message || '', isLightBubble)}</div>` : '';
+            const hasText = (m.message || '') !== '';
+            const hasPhotos = attData.hasMultiImages || Boolean(attData.singleImgUrl);
+            const isPurePhoto = !hasText && !attData.hasNonImage && hasPhotos;
+            const isSplitPhoto = hasText && !attData.hasNonImage && hasPhotos;
+            const imgBtnHtml = m.image_url ? (
+                (meta.slip_details && (meta.slip_details.amount || meta.slip_details.ref_no))
+                    ? `<button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)" class="w-full ${(isPurePhoto || isSplitPhoto) ? '' : 'mt-2 '}py-1.5 px-3 rounded-xl bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-left flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800 cursor-pointer transition"><span>฿ ${meta.slip_details.amount ? 'สลิป ฿' + escHtml(meta.slip_details.amount) : 'รายละเอียดสลิป'}</span><span class="text-[#0A66C2]">ดูรายละเอียด ↗</span></button>`
+                    : `<button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)" class="w-full ${(isPurePhoto || isSplitPhoto) ? '' : 'mt-2 '}py-1.5 px-3 rounded-xl bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-[11px] font-bold text-slate-700 text-center cursor-pointer transition">ดูรายละเอียด / ตรวจสลิป</button>`
+            ) : '';
             const singleImgHtml = (!attData.hasMultiImages && attData.singleImgUrl)
-                ? `<img src="${escHtml(attData.singleImgUrl)}" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), ${attData.singleImgIdx}, event)" class="mt-2 rounded-xl max-h-60 max-w-full object-cover cursor-zoom-in hover:brightness-95 transition">${m.sender !== 'shop' ? imgBtnHtml : ''}`
+                ? `<img src="${escHtml(attData.singleImgUrl)}" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), ${attData.singleImgIdx}, event)" class="${(isPurePhoto || isSplitPhoto) ? 'rounded-2xl shadow-2xs' : 'mt-2 rounded-xl'} max-h-60 max-w-full object-cover cursor-zoom-in hover:brightness-95 transition">${m.sender !== 'shop' ? imgBtnHtml : ''}`
                 : '';
 
             if (m.sender === 'shop') {
-                const bubbleStyle = mType === 'attachment'
+                const pillCls = mType === 'attachment'
                     ? 'bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-slate-900'
                     : 'bg-[#0084FF] hover:brightness-95 text-white shadow-2xs';
+                const bubbleCls = (isPurePhoto || isSplitPhoto)
+                    ? 'bg-transparent p-0 flex flex-col items-end gap-1.5'
+                    : `${pillCls} rounded-2xl px-4 py-2.5`;
+                const msgTextHtml = hasText
+                    ? `<div class="${isSplitPhoto ? `${pillCls} rounded-2xl px-4 py-2.5 max-w-full ` : ''}whitespace-pre-line break-words [overflow-wrap:anywhere]">${formatBubbleTextHtml(m.message || '', isLightBubble)}</div>`
+                    : '';
                 return `<div class="omni-msg-item flex flex-col items-end group" ${dataAttrs}>
                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
-                         class="omni-msg-bubble max-w-[75%] min-w-0 ${bubbleStyle} rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
+                         class="omni-msg-bubble max-w-[75%] min-w-0 ${bubbleCls} text-[13px] leading-relaxed cursor-pointer transition select-text">
                         ${msgTextHtml}${attData.html}${singleImgHtml}
                     </div>
                     <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
@@ -2408,13 +2436,20 @@
                 </div>`;
             }
 
+            const custPillCls = 'bg-[#F0F2F5] hover:bg-slate-200/80 text-slate-900';
+            const custBubbleCls = (isPurePhoto || isSplitPhoto)
+                ? 'bg-transparent p-0 flex flex-col items-start gap-1.5'
+                : `${custPillCls} rounded-2xl px-4 py-2.5`;
+            const custTextHtml = hasText
+                ? `<div class="${isSplitPhoto ? `${custPillCls} rounded-2xl px-4 py-2.5 max-w-full ` : ''}whitespace-pre-line break-words [overflow-wrap:anywhere]">${formatBubbleTextHtml(m.message || '', isLightBubble)}</div>`
+                : '';
             const custAvatarUrl = m.customer_avatar || currentOmniCustomerAvatar || '';
             return `<div class="omni-msg-item flex items-end gap-2 group" ${dataAttrs}>
                 <div class="shrink-0 mb-4 flex items-center">${buildCustomerAvatarHtml(custAvatarUrl, senderDisplay, 'w-7 h-7 text-[11px]')}</div>
                 <div class="flex flex-col items-start max-w-[75%] min-w-0">
                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
-                         class="omni-msg-bubble max-w-full min-w-0 bg-[#F0F2F5] hover:bg-slate-200/80 text-slate-900 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
-                        ${msgTextHtml}${attData.html}${singleImgHtml}
+                         class="omni-msg-bubble max-w-full min-w-0 ${custBubbleCls} text-[13px] leading-relaxed cursor-pointer transition select-text">
+                        ${custTextHtml}${attData.html}${singleImgHtml}
                     </div>
                     <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
                         <span>${escHtml(senderDisplay)}</span>

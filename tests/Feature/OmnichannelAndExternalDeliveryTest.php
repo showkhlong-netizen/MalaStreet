@@ -1337,7 +1337,9 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->get('/omnichannel-chat?thread=' . urlencode('facebook:psid_maryse_old'));
         $viewAlbum->assertStatus(200)
             ->assertSee('omni-album-group', false)
-            ->assertSee('grid grid-cols-2 gap-1.5', false)
+            ->assertSee('grid grid-cols-2 gap-0.5', false)
+            ->assertSee('bg-transparent p-0', false)
+            ->assertDontSee('bg-[#0084FF]/10', false)
             ->assertSee('aspect-square', false)
             ->assertSee('3 รูป')
             ->assertSee('btn-media-prev', false)
