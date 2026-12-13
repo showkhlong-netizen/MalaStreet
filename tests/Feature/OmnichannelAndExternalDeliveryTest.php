@@ -482,6 +482,12 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('status.fb_connected_page_ids', ['page_222', 'page_111']);
 
+        // Rapid multi-select via explicit page_ids array (used by instant no-reload pill UI)
+        $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/oauth/meta/toggle-page', ['page_ids' => ['page_111', 'page_biz_ptn']])
+            ->assertStatus(200)
+            ->assertJsonPath('status.fb_connected_page_ids', ['page_111', 'page_biz_ptn']);
+
         // Inbound webhook for page_111 stores page_id metadata and routes reply via page_tok_111
         $this->postJson('/webhooks/chat/meta', [
             'object' => 'page',

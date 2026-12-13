@@ -917,27 +917,38 @@ class OmnichannelController extends Controller
      */
     public function metaTogglePage(Request $request): JsonResponse
     {
-        $pageId = trim((string) $request->input('page_id', ''));
         $fullPages = json_decode((string) Setting::get('omnichannel_meta_pages_tokens', '{}'), true) ?: [];
-
-        if ($pageId === '' || !isset($fullPages[$pageId])) {
+        if (empty($fullPages)) {
             return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลเพจที่เลือก กรุณากดเชื่อมต่อด้วย Facebook ใหม่'], 404);
         }
 
-        $connectedIds = json_decode((string) Setting::get('omnichannel_fb_connected_page_ids', '[]'), true);
-        if (!is_array($connectedIds) || empty($connectedIds)) {
-            $primaryId = trim((string) Setting::get('omnichannel_fb_page_id', ''));
-            $connectedIds = $primaryId !== '' ? [$primaryId] : [];
-        }
-        $connectedIds = array_values(array_unique(array_filter(array_map('strval', $connectedIds))));
-
-        if (in_array($pageId, $connectedIds, true)) {
-            $connectedIds = array_values(array_filter($connectedIds, fn ($id) => $id !== $pageId));
+        if ($request->has('page_ids') && is_array($request->input('page_ids'))) {
+            $validIds = array_values(array_unique(array_filter(
+                array_map('strval', $request->input('page_ids')),
+                fn ($id) => isset($fullPages[$id])
+            )));
         } else {
-            $connectedIds[] = $pageId;
+            $pageId = trim((string) $request->input('page_id', ''));
+            if ($pageId === '' || !isset($fullPages[$pageId])) {
+                return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลเพจที่เลือก กรุณากดเชื่อมต่อด้วย Facebook ใหม่'], 404);
+            }
+
+            $connectedIds = json_decode((string) Setting::get('omnichannel_fb_connected_page_ids', '[]'), true);
+            if (!is_array($connectedIds) || empty($connectedIds)) {
+                $primaryId = trim((string) Setting::get('omnichannel_fb_page_id', ''));
+                $connectedIds = $primaryId !== '' ? [$primaryId] : [];
+            }
+            $connectedIds = array_values(array_unique(array_filter(array_map('strval', $connectedIds))));
+
+            if (in_array($pageId, $connectedIds, true)) {
+                $connectedIds = array_values(array_filter($connectedIds, fn ($id) => $id !== $pageId));
+            } else {
+                $connectedIds[] = $pageId;
+            }
+
+            $validIds = array_values(array_filter($connectedIds, fn ($id) => isset($fullPages[$id])));
         }
 
-        $validIds = array_values(array_filter($connectedIds, fn ($id) => isset($fullPages[$id])));
         $subscribed = $this->syncConnectedMetaPages($validIds, $fullPages);
 
         AuditLog::record('omnichannel', 'update', 'อัปเดตรายการเพจ Meta ที่เชื่อมต่อพร้อมกัน (' . count($validIds) . ' เพจ)', 'omnichannel_meta');

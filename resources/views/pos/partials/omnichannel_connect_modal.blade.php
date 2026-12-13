@@ -47,39 +47,41 @@
                         <div class="min-w-0">
                             <div class="flex items-center gap-2 flex-wrap">
                                 <h4 class="text-sm font-black text-slate-900">Facebook Page & Instagram</h4>
-                                @if(!empty($iStat['fb_configured']))
-                                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">● เชื่อมต่อแล้ว</span>
-                                @else
-                                    <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-bold">ยังไม่เชื่อมต่อ</span>
-                                @endif
+                                <span id="meta-status-pill" class="px-2 py-0.5 rounded-full border text-[10px] {{ !empty($iStat['fb_configured']) ? 'bg-emerald-50 text-emerald-700 border-emerald-200 font-extrabold' : 'bg-slate-100 text-slate-500 border-slate-200 font-bold' }}">
+                                    {{ !empty($iStat['fb_configured']) ? '● เชื่อมต่อแล้ว' : 'ยังไม่เชื่อมต่อ' }}
+                                </span>
                                 @if(!empty($iStat['meta_webhook_subscribed']))
-                                    <span class="px-2 py-0.5 rounded-full bg-blue-50 text-[#0A66C2] border border-blue-200 text-[10px] font-bold">Webhook ซิงค์อัตโนมัติ</span>
+                                    <span id="meta-webhook-pill" class="px-2 py-0.5 rounded-full bg-blue-50 text-[#0A66C2] border border-blue-200 text-[10px] font-bold">Webhook ซิงค์อัตโนมัติ</span>
+                                @else
+                                    <span id="meta-webhook-pill" class="hidden px-2 py-0.5 rounded-full bg-blue-50 text-[#0A66C2] border border-blue-200 text-[10px] font-bold">Webhook ซิงค์อัตโนมัติ</span>
                                 @endif
                             </div>
-                            @if(!empty($iStat['fb_page_name']) || !empty($iStat['ig_username']))
-                                <p class="text-[11px] text-slate-600 mt-0.5 truncate">
+                            <p id="meta-connected-summary" class="text-[11px] text-slate-600 mt-0.5 truncate">
+                                @if(!empty($iStat['fb_page_name']) || !empty($iStat['ig_username']))
                                     @if(!empty($iStat['fb_page_name']))
                                         เพจ: <strong class="text-slate-900">{{ $iStat['fb_page_name'] }}</strong>
                                     @endif
                                     @if(!empty($iStat['ig_username']))
                                         <span class="ml-1.5 text-pink-700 font-bold">· IG: @{{ $iStat['ig_username'] }}</span>
                                     @endif
-                                </p>
-                            @else
-                                <p class="text-[11px] text-slate-500 mt-0.5">กดล็อกอินครั้งเดียวเพื่อดึงเพจ Facebook, บัญชี Instagram และเปิดรับ Webhook อัตโนมัติ</p>
-                            @endif
+                                @else
+                                    กดล็อกอินครั้งเดียวเพื่อดึงเพจ Facebook, บัญชี Instagram และเปิดรับ Webhook อัตโนมัติ
+                                @endif
+                            </p>
                         </div>
                     </div>
 
                     <div class="flex items-center gap-2 shrink-0 flex-wrap">
                         <a href="{{ route('pos.omnichannel.oauth.meta.redirect', ['return_to' => $oauthReturnTarget]) }}"
                            id="btn-oauth-connect-meta"
+                           onclick="this.style.opacity='0.8'; this.innerHTML='⏳ กำลังเชื่อมต่อไปยัง Meta...'"
                            class="px-3.5 py-2 rounded-xl bg-[#1877F2] hover:bg-[#1565D8] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition active:scale-95 whitespace-nowrap">
                             <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-1.56 19.88v-6.96H7.9v-2.9h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.1 0 2.24.2 2.24.2v2.46H15.2c-1.24 0-1.63.77-1.63 1.56v1.89h2.78l-.44 2.9h-2.34v6.96A10 10 0 0012 2z"/></svg>
                             <span>{{ !empty($iStat['fb_configured']) ? 'เชื่อมเพจใหม่ (OAuth)' : 'เชื่อมต่อด้วย Facebook / IG' }}</span>
                         </a>
                         <a href="{{ route('pos.omnichannel.oauth.meta.redirect', ['return_to' => $oauthReturnTarget, 'include_business' => 1]) }}"
                            id="btn-oauth-connect-meta-business"
+                           onclick="this.style.opacity='0.8'; this.innerHTML='⏳ กำลังดึงพอร์ตโฟลิโอ...'"
                            class="px-3 py-2 rounded-xl bg-[#EBF5FF] hover:bg-[#DCEEFF] text-[#0A66C2] border border-[#BDDDFC] text-xs font-extrabold inline-flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap"
                            title="ดึงเพจที่อยู่ในพอร์ตโฟลิโอธุรกิจ (Business Portfolio)">
                             <span>🏢 ดึงเพจพอร์ตโฟลิโอธุรกิจ</span>
@@ -110,10 +112,12 @@
                             @foreach($iStat['meta_pages'] as $mp)
                                 @php $isCurPage = in_array((string) ($mp['id'] ?? ''), $connectedPageIds, true) || (($iStat['fb_page_id'] ?? '') === ($mp['id'] ?? '') && empty($connectedPageIds)); @endphp
                                 <button type="button"
-                                        data-page-name="{{ mb_strtolower($mp['name'] . ' ' . ($mp['ig_username'] ?? ''), 'UTF-8') }}"
+                                        data-page-id="{{ $mp['id'] }}"
+                                        data-selected="{{ $isCurPage ? '1' : '0' }}"
+                                        data-page-name="{{ mb_strtolower($mp['name'] . ' ' . ($mp['ig_username'] ?? '') . ' ' . ($mp['portfolio'] ?? ''), 'UTF-8') }}"
                                         onclick="toggleMetaOAuthPage('{{ $mp['id'] }}', this)"
                                         class="meta-page-pill px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition {{ $isCurPage ? 'bg-[#EBF5FF] border-[#0A66C2] text-[#0A66C2]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50' }}">
-                                    <span>{{ $isCurPage ? '✓' : '+' }}</span>
+                                    <span class="meta-pill-mark">{{ $isCurPage ? '✓' : '+' }}</span>
                                     <span>{{ $mp['name'] }}</span>
                                     @if(!empty($mp['ig_username']))
                                         <span class="text-pink-600">(@{{ $mp['ig_username'] }})</span>
@@ -443,12 +447,66 @@
         const needle = (q || '').trim().toLowerCase();
         document.querySelectorAll('.meta-page-pill').forEach((btn) => {
             const hay = btn.dataset.pageName || '';
-            btn.classList.toggle('hidden', needle !== '' && !hay.includes(needle));
+            const show = needle === '' || hay.includes(needle);
+            btn.style.display = show ? 'inline-flex' : 'none';
         });
     }
 
+    let metaPageSyncSeq = 0;
+
+    function applyMetaPillVisual(btn, selected) {
+        btn.dataset.selected = selected ? '1' : '0';
+        const mark = btn.querySelector('.meta-pill-mark');
+        if (mark) mark.textContent = selected ? '✓' : '+';
+        btn.className = 'meta-page-pill px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition ' +
+            (selected ? 'bg-[#EBF5FF] border-[#0A66C2] text-[#0A66C2]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50');
+    }
+
+    function updateMetaConnectedHeaderUI(status) {
+        const pill = document.getElementById('meta-status-pill');
+        const wh = document.getElementById('meta-webhook-pill');
+        const summary = document.getElementById('meta-connected-summary');
+        const fbOn = !!(status && status.fb_configured);
+
+        if (pill) {
+            pill.textContent = fbOn ? '● เชื่อมต่อแล้ว' : 'ยังไม่เชื่อมต่อ';
+            pill.className = 'px-2 py-0.5 rounded-full border text-[10px] ' +
+                (fbOn ? 'bg-emerald-50 text-emerald-700 border-emerald-200 font-extrabold' : 'bg-slate-100 text-slate-500 border-slate-200 font-bold');
+        }
+        if (wh) {
+            wh.classList.toggle('hidden', !(status && status.meta_webhook_subscribed));
+        }
+        if (summary) {
+            if (status && (status.fb_page_name || status.ig_username)) {
+                let html = '';
+                if (status.fb_page_name) {
+                    const esc = String(status.fb_page_name).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+                    html += `เพจ: <strong class="text-slate-900">${esc}</strong>`;
+                }
+                if (status.ig_username) {
+                    const escIg = String(status.ig_username).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+                    html += `<span class="ml-1.5 text-pink-700 font-bold">· IG: @${escIg}</span>`;
+                }
+                summary.innerHTML = html;
+            } else {
+                summary.textContent = 'กดล็อกอินครั้งเดียวเพื่อดึงเพจ Facebook, บัญชี Instagram และเปิดรับ Webhook อัตโนมัติ';
+            }
+        }
+    }
+
     async function toggleMetaOAuthPage(pageId, btn) {
-        if (btn) btn.style.opacity = '0.6';
+        if (btn) {
+            const nextSel = btn.dataset.selected !== '1';
+            applyMetaPillVisual(btn, nextSel);
+        }
+
+        const selectedIds = Array.from(document.querySelectorAll('.meta-page-pill[data-selected="1"]'))
+            .map((el) => el.dataset.pageId)
+            .filter(Boolean);
+
+        const seq = ++metaPageSyncSeq;
+        showOAuthFeedback(`กำลังบันทึกการเชื่อมต่อ ${selectedIds.length} เพจ...`);
+
         try {
             const res = await fetch("{{ route('pos.omnichannel.oauth.meta.toggle_page') }}", {
                 method: 'POST',
@@ -457,20 +515,20 @@
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
                     'Accept': 'application/json',
                 },
-                body: JSON.stringify({ page_id: pageId }),
+                body: JSON.stringify({ page_ids: selectedIds }),
             });
             const data = await res.json();
+            if (seq !== metaPageSyncSeq) return; // Ignore stale response when user clicks rapidly
             if (res.ok && data.success) {
-                const url = new URL(window.location.href);
-                url.searchParams.set('open_integrations', '1');
-                window.location.href = url.toString();
+                updateMetaConnectedHeaderUI(data.status || {});
+                showOAuthFeedback(data.message || 'บันทึกเพจเรียบร้อยแล้ว');
             } else {
                 showOAuthFeedback(data.message || 'อัปเดตเพจไม่สำเร็จ', true);
             }
         } catch (err) {
-            showOAuthFeedback('เกิดข้อผิดพลาดในการเชื่อมต่อเพจ', true);
-        } finally {
-            if (btn) btn.style.opacity = '1';
+            if (seq === metaPageSyncSeq) {
+                showOAuthFeedback('เกิดข้อผิดพลาดในการเชื่อมต่อเพจ', true);
+            }
         }
     }
 
