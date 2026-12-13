@@ -600,4 +600,86 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $this->actingAs($this->adminUser)->postJson('/pos/omnichannel-chat/oauth/disconnect', ['channel' => 'line'])
             ->assertStatus(200)->assertJsonPath('status.line_configured', false);
     }
+
+    public function test_omnichannel_message_click_timestamps_and_delete_ai_focus_actions(): void
+    {
+        $threadKey = 'facebook:psid_click_999';
+
+        $conv = SocialConversation::create([
+            'thread_key' => $threadKey,
+            'channel' => 'facebook',
+            'external_user_id' => 'psid_click_999',
+            'customer_name' => 'คุณต้น FB',
+            'last_message' => 'ข้อความล่าสุด 2',
+            'last_message_sender' => 'customer',
+            'last_message_at' => now()->subMinute(),
+            'unread_count' => 1,
+            'metadata' => ['page_id' => 'page_111', 'page_name' => 'เช่ากล้องโปร ปัตตานี'],
+        ]);
+
+        $msg1 = ChatMessage::create([
+            'session_id' => $threadKey,
+            'customer_name' => 'คุณต้น FB',
+            'sender' => 'customer',
+            'message' => 'ร้านเปิดกี่โมงครับ',
+            'channel' => 'facebook',
+            'channel_thread_id' => $threadKey,
+            'is_read' => true,
+            'created_at' => now()->subMinutes(5),
+            'updated_at' => now()->subMinutes(5),
+        ]);
+
+        $msg2 = ChatMessage::create([
+            'session_id' => $threadKey,
+            'customer_name' => 'คุณต้น FB',
+            'sender' => 'customer',
+            'message' => 'ข้อความล่าสุด 2',
+            'channel' => 'facebook',
+            'channel_thread_id' => $threadKey,
+            'is_read' => false,
+            'created_at' => now()->subMinute(),
+            'updated_at' => now()->subMinute(),
+        ]);
+
+        // 1. Inbox UI renders click-to-toggle timestamp + double-click monochrome message action modal
+        $this->actingAs($this->adminUser)->get('/omnichannel-chat?thread=' . urlencode($threadKey))
+            ->assertStatus(200)
+            ->assertSee('omni-msg-action-modal', false)
+            ->assertSee('omni-msg-time', false)
+            ->assertSee('openMessageActionModal', false)
+            ->assertSee('ลบข้อความนี้')
+            ->assertSee('คัดลอกข้อความ');
+
+        // 2. messagesJson returns formatted Bangkok time_hm and time_full for each message
+        $msgRes = $this->actingAs($this->adminUser)
+            ->getJson('/pos/omnichannel-chat/messages?thread_key=' . urlencode($threadKey));
+        $msgRes->assertStatus(200)
+            ->assertJsonPath('success', true);
+        $this->assertNotEmpty($msgRes->json('messages.0.time_hm'));
+        $this->assertNotEmpty($msgRes->json('messages.0.time_full'));
+        $this->assertStringContainsString('น.', (string) $msgRes->json('messages.0.time_full'));
+
+        // 3. AI Suggest accepts focus_message for drafting a reply from double-click menu
+        $aiRes = $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/ai-suggest', [
+                'thread_key' => $threadKey,
+                'focus_message' => 'ร้านเปิดกี่โมงครับ',
+            ]);
+        $aiRes->assertStatus(200)
+            ->assertJsonPath('success', true);
+        $this->assertNotEmpty($aiRes->json('suggestion'));
+
+        // 4. Deleting the latest message deletes it from DB and refreshes SocialConversation.last_message
+        $this->actingAs($this->adminUser)
+            ->deleteJson('/pos/omnichannel-chat/messages/' . $msg2->id)
+            ->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('deleted_id', $msg2->id);
+
+        $this->assertDatabaseMissing('chat_messages', ['id' => $msg2->id]);
+        $this->assertDatabaseHas('chat_messages', ['id' => $msg1->id]);
+
+        $conv->refresh();
+        $this->assertEquals('ร้านเปิดกี่โมงครับ', $conv->last_message);
+    }
 }

@@ -410,36 +410,64 @@
                         </div>
                     </div>
 
-                    <!-- Messages Stream -->
+                    <!-- Messages Stream (Single click = show time · Double click = message actions) -->
                     <div id="omni-messages-stream" class="flex-1 overflow-y-auto px-5 py-4 space-y-3 bg-white">
                         @foreach($messages as $msg)
+                            @php
+                                $mDt = $msg->created_at ? $msg->created_at->timezone('Asia/Bangkok') : null;
+                                $mTimeHm = $mDt ? $mDt->format('H:i') . ' น.' : '';
+                                $mTimeFull = $mDt ? $mDt->format('d/m/Y H:i') . ' น.' : '';
+                                $mSenderName = $msg->sender === 'shop' ? 'ร้านหม่าล่าสตรีท' : ($msg->customer_name ?: 'ลูกค้า');
+                            @endphp
                             @if($msg->sender === 'shop')
-                                <div class="flex flex-col items-end">
-                                    <div class="max-w-[75%] bg-[#0084FF] text-white rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed shadow-2xs">
+                                <div class="omni-msg-item flex flex-col items-end group"
+                                     data-msg-id="{{ $msg->id }}"
+                                     data-msg-sender="shop"
+                                     data-msg-name="ร้านหม่าล่าสตรีท"
+                                     data-msg-text="{{ $msg->message ?? '' }}"
+                                     data-msg-image="{{ $msg->image_url ?? '' }}"
+                                     data-msg-time-hm="{{ $mTimeHm }}"
+                                     data-msg-time-full="{{ $mTimeFull }}">
+                                    <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
+                                         ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)"
+                                         title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
+                                         class="omni-msg-bubble max-w-[75%] bg-[#0084FF] hover:brightness-95 text-white rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed shadow-2xs cursor-pointer transition select-text">
                                         <div class="whitespace-pre-line">{{ $msg->message }}</div>
                                         @if($msg->image_url)
                                             <img src="{{ $msg->image_url }}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">
                                         @endif
                                     </div>
-                                    <span class="text-[10.5px] text-slate-400 mt-1 px-1">
-                                        ส่งโดย ร้านหม่าล่าสตรีท · {{ $msg->created_at ? $msg->created_at->timezone('Asia/Bangkok')->format('H:i') : '' }}
-                                    </span>
+                                    <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
+                                        <span>ส่งโดย ร้านหม่าล่าสตรีท</span>
+                                        <span class="omni-msg-time hidden text-slate-600 font-semibold">· {{ $mTimeFull ?: $mTimeHm }}</span>
+                                    </div>
                                 </div>
                             @else
-                                <div class="flex items-end gap-2">
+                                <div class="omni-msg-item flex items-end gap-2 group"
+                                     data-msg-id="{{ $msg->id }}"
+                                     data-msg-sender="customer"
+                                     data-msg-name="{{ $mSenderName }}"
+                                     data-msg-text="{{ $msg->message ?? '' }}"
+                                     data-msg-image="{{ $msg->image_url ?? '' }}"
+                                     data-msg-time-hm="{{ $mTimeHm }}"
+                                     data-msg-time-full="{{ $mTimeFull }}">
                                     <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">
                                         {{ mb_substr($msg->customer_name ?: 'ล', 0, 1) }}
                                     </div>
                                     <div class="flex flex-col items-start max-w-[75%]">
-                                        <div class="bg-[#F0F2F5] text-slate-900 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed">
+                                        <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
+                                             ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)"
+                                             title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
+                                             class="omni-msg-bubble bg-[#F0F2F5] hover:bg-slate-200/80 text-slate-900 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
                                             <div class="whitespace-pre-line">{{ $msg->message }}</div>
                                             @if($msg->image_url)
                                                 <img src="{{ $msg->image_url }}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">
                                             @endif
                                         </div>
-                                        <span class="text-[10.5px] text-slate-400 mt-1 px-1">
-                                            {{ $msg->customer_name ?: 'ลูกค้า' }} · {{ $msg->created_at ? $msg->created_at->timezone('Asia/Bangkok')->format('H:i') : '' }}
-                                        </span>
+                                        <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
+                                            <span>{{ $msg->customer_name ?: 'ลูกค้า' }}</span>
+                                            <span class="omni-msg-time hidden text-slate-600 font-semibold">· {{ $mTimeFull ?: $mTimeHm }}</span>
+                                        </div>
                                     </div>
                                 </div>
                             @endif
@@ -448,8 +476,20 @@
 
                     <!-- Suggested Reply & Composer Box (Meta Business Suite Bottom Style) -->
                     <div class="bg-white border-t border-slate-200 px-4 pt-2.5 pb-3 space-y-2 shrink-0">
+                        <!-- Reply Quote Banner (Shown when user chooses ตอบกลับ from message modal) -->
+                        <div id="omni-reply-quote-bar" class="hidden items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-[11.5px]">
+                            <div class="min-w-0 flex items-center gap-2">
+                                <span class="w-1 h-6 rounded-full bg-slate-900 shrink-0"></span>
+                                <div class="min-w-0 leading-tight">
+                                    <div id="omni-reply-quote-who" class="font-bold text-slate-900 text-[11px] truncate">ตอบกลับข้อความ</div>
+                                    <div id="omni-reply-quote-text" class="text-slate-600 truncate"></div>
+                                </div>
+                            </div>
+                            <button type="button" onclick="clearReplyQuote()" class="w-6 h-6 rounded-lg hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer shrink-0">✕</button>
+                        </div>
+
                         <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <span class="text-[11px] font-semibold text-slate-500">ข้อความตอบกลับที่แนะนำ · คลิกเพื่อแทรก</span>
+                            <span class="text-[11px] font-semibold text-slate-500">ข้อความตอบกลับที่แนะนำ · กดข้อความ 1 ครั้งดูเวลา / 2 ครั้งตั้งค่า</span>
                             <button type="button" onclick="suggestAiDraftForActive()" id="btn-omni-ai-draft"
                                 class="px-2.5 py-1 rounded-lg bg-[#EBF5FF] hover:bg-[#DCEEFF] text-[#0A66C2] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors">
                                 <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
@@ -459,7 +499,7 @@
                             </button>
                         </div>
 
-                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                        <div id="omni-quick-replies-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                             <button type="button" onclick="fillReplyPreset('สวัสดีครับ ทางร้านกำลังย่างให้ใหม่อยู่นะครับ')"
                                 class="shrink-0 px-2.5 py-1 rounded-lg bg-[#F0F2F5] hover:bg-slate-200 text-slate-700 text-[11.5px] font-medium cursor-pointer transition-colors">
                                 กำลังย่างให้ครับ
@@ -734,6 +774,89 @@
         </div>
     </div>
 
+    <!-- MESSAGE SETTINGS / ACTION MODAL (Opened on Double-Click / Double-Tap) -->
+    <div id="omni-msg-action-modal"
+         class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4"
+         onclick="if(event.target === this) closeMessageActionModal()">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden text-xs">
+            <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-slate-900">จัดการข้อความแชท</h3>
+                    <p id="msg-act-meta" class="text-[11px] font-normal text-slate-500 truncate mt-0.5">-</p>
+                </div>
+                <button type="button" onclick="closeMessageActionModal()" aria-label="ปิด"
+                        class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer shrink-0">
+                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="p-4 space-y-3">
+                <!-- Message Preview -->
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                    <div id="msg-act-preview" class="text-xs font-normal text-slate-800 whitespace-pre-line break-words max-h-28 overflow-y-auto">-</div>
+                    <img id="msg-act-img" src="" alt="" class="hidden max-h-36 rounded-lg object-cover border border-slate-200">
+                </div>
+
+                <!-- Action Buttons Grid (Monochrome Single-Color Icons) -->
+                <div class="space-y-1.5">
+                    <button type="button" onclick="actionReplyToSelectedMsg()"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-left flex items-center gap-3 cursor-pointer transition">
+                        <svg class="w-4 h-4 stroke-current text-slate-700 shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a6 6 0 016 6v2M3 10l5-5m-5 5l5 5"/></svg>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-slate-900">ตอบกลับ / อ้างอิงข้อความนี้</div>
+                            <div class="text-[10.5px] font-normal text-slate-500">แนบข้อความนี้เหนือช่องพิมพ์เพื่อตอบเจาะจง</div>
+                        </div>
+                    </button>
+
+                    <button type="button" onclick="actionCopySelectedMsg()"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-left flex items-center gap-3 cursor-pointer transition">
+                        <svg class="w-4 h-4 stroke-current text-slate-700 shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-slate-900">คัดลอกข้อความ</div>
+                            <div class="text-[10.5px] font-normal text-slate-500">คัดลอกเนื้อหาข้อความลงคลิปบอร์ด</div>
+                        </div>
+                    </button>
+
+                    <button type="button" onclick="actionUseMsgAsOrderNote()"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-left flex items-center gap-3 cursor-pointer transition">
+                        <svg class="w-4 h-4 stroke-current text-slate-700 shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-slate-900">ส่งต่อไปใส่หมายเหตุ / ที่อยู่ออเดอร์</div>
+                            <div class="text-[10.5px] font-normal text-slate-500">คัดลอกไปใส่แท็บสร้างคำสั่งซื้อด้านขวาอัตโนมัติ</div>
+                        </div>
+                    </button>
+
+                    <button type="button" onclick="actionAiSuggestFromMsg()"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-left flex items-center gap-3 cursor-pointer transition">
+                        <svg class="w-4 h-4 stroke-current text-slate-700 shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/></svg>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-slate-900">ให้ AI ช่วยร่างคำตอบให้ข้อความนี้</div>
+                            <div class="text-[10.5px] font-normal text-slate-500">วิเคราะห์คำถามนี้แล้วร่างคำตอบลงช่องพิมพ์ทันที</div>
+                        </div>
+                    </button>
+
+                    <button type="button" onclick="actionSaveMsgAsQuickReply()"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-left flex items-center gap-3 cursor-pointer transition">
+                        <svg class="w-4 h-4 stroke-current text-slate-700 shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-slate-900">บันทึกเป็นข้อความตอบด่วน</div>
+                            <div class="text-[10.5px] font-normal text-slate-500">เพิ่มปุ่มลัดไว้เหนือช่องพิมพ์เพื่อใช้ส่งซ้ำได้ตลอด</div>
+                        </div>
+                    </button>
+
+                    <button type="button" id="btn-msg-act-delete" onclick="actionDeleteSelectedMsg()"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-left flex items-center gap-3 cursor-pointer transition">
+                        <svg class="w-4 h-4 stroke-current text-rose-600 shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-9 0h10"/></svg>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-rose-700">ลบข้อความนี้</div>
+                            <div class="text-[10.5px] font-normal text-rose-500">ลบออกจากประวัติห้องแชทในระบบ MalaStreet</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     @include('pos.partials.omnichannel_connect_modal', [
         'integrationStatus' => $integrationStatus ?? [],
         'oauthReturnTo' => 'omnichannel',
@@ -881,27 +1004,7 @@
 
                 const stream = document.getElementById('omni-messages-stream');
                 if (stream) {
-                    stream.innerHTML = (data.messages || []).map((m) => {
-                        const imgHtml = m.image_url ? `<img src="${escHtml(m.image_url)}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">` : '';
-                        if (m.sender === 'shop') {
-                            return `<div class="flex flex-col items-end">
-                                <div class="max-w-[75%] bg-[#0084FF] text-white rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed shadow-2xs">
-                                    <div class="whitespace-pre-line">${escHtml(m.message || '')}</div>${imgHtml}
-                                </div>
-                                <span class="text-[10.5px] text-slate-400 mt-1 px-1">ส่งโดย ร้านหม่าล่าสตรีท</span>
-                            </div>`;
-                        }
-                        const custInitial = escHtml((m.customer_name || 'ล').slice(0, 1));
-                        return `<div class="flex items-end gap-2">
-                            <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">${custInitial}</div>
-                            <div class="flex flex-col items-start max-w-[75%]">
-                                <div class="bg-[#F0F2F5] text-slate-900 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed">
-                                    <div class="whitespace-pre-line">${escHtml(m.message || '')}</div>${imgHtml}
-                                </div>
-                                <span class="text-[10.5px] text-slate-400 mt-1 px-1">${escHtml(m.customer_name || 'ลูกค้า')}</span>
-                            </div>
-                        </div>`;
-                    }).join('');
+                    stream.innerHTML = (data.messages || []).map((m) => buildOmniMessageHtml(m)).join('');
                     stream.scrollTop = stream.scrollHeight;
                 }
 
@@ -932,19 +1035,277 @@
             } catch (e) {}
         }
 
+        let activeModalMsg = null;
+        let activeReplyQuote = null;
+        let lastMsgTapAt = 0;
+        let lastMsgTapId = null;
+
+        function formatBkkMsgTime(isoStr) {
+            if (!isoStr) return { hm: '', full: '' };
+            try {
+                const d = new Date(isoStr);
+                if (isNaN(d.getTime())) return { hm: '', full: '' };
+                const hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false }).format(d) + ' น.';
+                const datePart = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+                return { hm, full: `${datePart} ${hm}` };
+            } catch (e) {
+                return { hm: '', full: '' };
+            }
+        }
+
+        function buildOmniMessageHtml(m) {
+            const formatted = (!m.time_full && m.created_at) ? formatBkkMsgTime(m.created_at) : { hm: m.time_hm || '', full: m.time_full || '' };
+            const timeHm = formatted.hm || '';
+            const timeFull = formatted.full || timeHm;
+            const imgHtml = m.image_url ? `<img src="${escHtml(m.image_url)}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">` : '';
+            const senderName = m.sender === 'shop' ? 'ร้านหม่าล่าสตรีท' : (m.customer_name || 'ลูกค้า');
+            const dataAttrs = `data-msg-id="${escHtml(m.id || '')}" data-msg-sender="${escHtml(m.sender || 'customer')}" data-msg-name="${escHtml(senderName)}" data-msg-text="${escHtml(m.message || '')}" data-msg-image="${escHtml(m.image_url || '')}" data-msg-time-hm="${escHtml(timeHm)}" data-msg-time-full="${escHtml(timeFull)}"`;
+
+            if (m.sender === 'shop') {
+                return `<div class="omni-msg-item flex flex-col items-end group" ${dataAttrs}>
+                    <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
+                         class="omni-msg-bubble max-w-[75%] bg-[#0084FF] hover:brightness-95 text-white rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed shadow-2xs cursor-pointer transition select-text">
+                        <div class="whitespace-pre-line">${escHtml(m.message || '')}</div>${imgHtml}
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
+                        <span>ส่งโดย ร้านหม่าล่าสตรีท</span>
+                        <span class="omni-msg-time hidden text-slate-600 font-semibold">· ${escHtml(timeFull)}</span>
+                    </div>
+                </div>`;
+            }
+
+            const custInitial = escHtml((senderName || 'ล').slice(0, 1));
+            return `<div class="omni-msg-item flex items-end gap-2 group" ${dataAttrs}>
+                <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">${custInitial}</div>
+                <div class="flex flex-col items-start max-w-[75%]">
+                    <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
+                         class="omni-msg-bubble bg-[#F0F2F5] hover:bg-slate-200/80 text-slate-900 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
+                        <div class="whitespace-pre-line">${escHtml(m.message || '')}</div>${imgHtml}
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
+                        <span>${escHtml(senderName)}</span>
+                        <span class="omni-msg-time hidden text-slate-600 font-semibold">· ${escHtml(timeFull)}</span>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function handleMsgBubbleClick(itemEl, evt) {
+            if (!itemEl) return;
+            const now = Date.now();
+            const msgId = itemEl.dataset.msgId || '';
+            const timeEl = itemEl.querySelector('.omni-msg-time');
+
+            // Detect double-click / fast double-tap reliably on both desktop and touchscreens
+            if (lastMsgTapId === msgId && (now - lastMsgTapAt) < 330) {
+                lastMsgTapAt = 0;
+                lastMsgTapId = null;
+                if (timeEl) timeEl.classList.remove('hidden');
+                openMessageActionModal(itemEl, evt);
+                return;
+            }
+            lastMsgTapAt = now;
+            lastMsgTapId = msgId;
+
+            if (timeEl) {
+                timeEl.classList.toggle('hidden');
+            }
+        }
+
+        function openMessageActionModal(itemEl, evt) {
+            if (evt) evt.stopPropagation();
+            if (!itemEl) return;
+            const timeEl = itemEl.querySelector('.omni-msg-time');
+            if (timeEl) timeEl.classList.remove('hidden');
+
+            activeModalMsg = {
+                id: itemEl.dataset.msgId || '',
+                sender: itemEl.dataset.msgSender || 'customer',
+                name: itemEl.dataset.msgName || 'ลูกค้า',
+                text: itemEl.dataset.msgText || '',
+                image: itemEl.dataset.msgImage || '',
+                timeFull: itemEl.dataset.msgTimeFull || itemEl.dataset.msgTimeHm || '-',
+                el: itemEl,
+            };
+
+            const metaEl = document.getElementById('msg-act-meta');
+            const prevEl = document.getElementById('msg-act-preview');
+            const imgEl = document.getElementById('msg-act-img');
+            const delBtn = document.getElementById('btn-msg-act-delete');
+
+            if (metaEl) metaEl.textContent = `${activeModalMsg.name} · ${activeModalMsg.timeFull}`;
+            if (prevEl) prevEl.textContent = activeModalMsg.text || (activeModalMsg.image ? '[รูปภาพแนบ]' : '[ข้อความ]');
+            if (imgEl) {
+                if (activeModalMsg.image) {
+                    imgEl.src = activeModalMsg.image;
+                    imgEl.classList.remove('hidden');
+                } else {
+                    imgEl.classList.add('hidden');
+                    imgEl.src = '';
+                }
+            }
+            if (delBtn) delBtn.classList.toggle('hidden', !activeModalMsg.id);
+
+            const modal = document.getElementById('omni-msg-action-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeMessageActionModal() {
+            const modal = document.getElementById('omni-msg-action-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function actionReplyToSelectedMsg() {
+            if (!activeModalMsg) return;
+            activeReplyQuote = {
+                name: activeModalMsg.name,
+                text: activeModalMsg.text || '[รูปภาพ]',
+            };
+            const bar = document.getElementById('omni-reply-quote-bar');
+            const whoEl = document.getElementById('omni-reply-quote-who');
+            const txtEl = document.getElementById('omni-reply-quote-text');
+            if (whoEl) whoEl.textContent = `ตอบกลับ ${activeReplyQuote.name}`;
+            if (txtEl) txtEl.textContent = activeReplyQuote.text;
+            if (bar) {
+                bar.classList.remove('hidden');
+                bar.classList.add('flex');
+            }
+            closeMessageActionModal();
+            document.getElementById('omni-reply-input')?.focus();
+        }
+
+        function clearReplyQuote() {
+            activeReplyQuote = null;
+            const bar = document.getElementById('omni-reply-quote-bar');
+            if (bar) {
+                bar.classList.add('hidden');
+                bar.classList.remove('flex');
+            }
+        }
+
+        async function actionCopySelectedMsg() {
+            if (!activeModalMsg) return;
+            const txt = activeModalMsg.text || activeModalMsg.image || '';
+            try {
+                await navigator.clipboard.writeText(txt);
+            } catch (e) {
+                const ta = document.createElement('textarea');
+                ta.value = txt;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+            }
+            const stEl = document.getElementById('omni-dispatch-status');
+            if (stEl) stEl.textContent = 'คัดลอกข้อความแล้ว';
+            closeMessageActionModal();
+        }
+
+        function actionUseMsgAsOrderNote() {
+            if (!activeModalMsg) return;
+            const addrEl = document.getElementById('ord-cust-address');
+            if (addrEl) {
+                const prev = addrEl.value.trim();
+                addrEl.value = prev ? `${prev} · ${activeModalMsg.text}` : activeModalMsg.text;
+            }
+            switchRightPanelTab('order');
+            closeMessageActionModal();
+            addrEl?.focus();
+        }
+
+        async function actionAiSuggestFromMsg() {
+            if (!activeModalMsg) return;
+            const focusMsg = activeModalMsg.text || '';
+            closeMessageActionModal();
+            await suggestAiDraftForActive(focusMsg);
+        }
+
+        function loadCustomQuickReplies() {
+            const bar = document.getElementById('omni-quick-replies-bar');
+            if (!bar) return;
+            try {
+                const saved = JSON.parse(localStorage.getItem('omni_custom_quick_replies') || '[]');
+                if (!Array.isArray(saved)) return;
+                bar.querySelectorAll('.omni-custom-qreply').forEach((el) => el.remove());
+                saved.forEach((txt) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'omni-custom-qreply shrink-0 px-2.5 py-1 rounded-lg bg-slate-900/5 border border-slate-200 hover:bg-slate-200 text-slate-800 text-[11.5px] font-medium cursor-pointer transition-colors';
+                    btn.textContent = txt.length > 28 ? txt.slice(0, 28) + '...' : txt;
+                    btn.onclick = () => fillReplyPreset(txt);
+                    bar.appendChild(btn);
+                });
+            } catch (e) {}
+        }
+
+        function actionSaveMsgAsQuickReply() {
+            if (!activeModalMsg || !activeModalMsg.text) return;
+            try {
+                const saved = JSON.parse(localStorage.getItem('omni_custom_quick_replies') || '[]');
+                const arr = Array.isArray(saved) ? saved : [];
+                if (!arr.includes(activeModalMsg.text)) {
+                    arr.unshift(activeModalMsg.text);
+                    localStorage.setItem('omni_custom_quick_replies', JSON.stringify(arr.slice(0, 10)));
+                }
+                loadCustomQuickReplies();
+                const stEl = document.getElementById('omni-dispatch-status');
+                if (stEl) stEl.textContent = 'บันทึกเป็นข้อความตอบด่วนแล้ว';
+            } catch (e) {}
+            closeMessageActionModal();
+        }
+
+        async function actionDeleteSelectedMsg() {
+            if (!activeModalMsg || !activeModalMsg.id) return;
+            if (!confirm('ยืนยันลบข้อความนี้ออกจากประวัติห้องแชทในระบบใช่ไหม?')) return;
+            const targetId = activeModalMsg.id;
+            const delBtn = document.getElementById('btn-msg-act-delete');
+            if (delBtn) delBtn.style.opacity = '0.5';
+
+            try {
+                const res = await fetch(`{{ url('/pos/omnichannel-chat/messages') }}/${encodeURIComponent(targetId)}`, {
+                    method: 'DELETE',
+                    headers: { 'X-CSRF-TOKEN': OMNI_CSRF, 'Accept': 'application/json' },
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    activeModalMsg.el?.remove();
+                    const stEl = document.getElementById('omni-dispatch-status');
+                    if (stEl) stEl.textContent = 'ลบข้อความเรียบร้อยแล้ว';
+                    closeMessageActionModal();
+                    await loadOmniThread(currentOmniThreadKey);
+                } else {
+                    alert(data.message || 'ลบข้อความไม่สำเร็จ');
+                }
+            } catch (e) {
+                alert('เกิดข้อผิดพลาดระหว่างลบข้อความ');
+            } finally {
+                if (delBtn) delBtn.style.opacity = '1';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadCustomQuickReplies);
+
         function fillReplyPreset(text) {
             const inp = document.getElementById('omni-reply-input');
             if (inp) { inp.value = text; inp.focus(); }
         }
 
-        async function suggestAiDraftForActive() {
+        async function suggestAiDraftForActive(focusMessage = '') {
             const btn = document.getElementById('btn-omni-ai-draft');
             if (btn) { btn.disabled = true; btn.querySelector('span')?.textContent && (btn.querySelector('span').textContent = 'กำลังคิดคำตอบ...'); }
             try {
+                const payload = { thread_key: currentOmniThreadKey, order_no: currentOmniOrderNo };
+                if (focusMessage) payload.focus_message = focusMessage;
                 const res = await fetch("{{ route('pos.omnichannel.ai_suggest') }}", {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': OMNI_CSRF, 'Accept': 'application/json' },
-                    body: JSON.stringify({ thread_key: currentOmniThreadKey, order_no: currentOmniOrderNo }),
+                    body: JSON.stringify(payload),
                 });
                 const data = await res.json();
                 if (data.success && data.suggestion) {
@@ -958,9 +1319,13 @@
         async function submitOmniReply(e) {
             e.preventDefault();
             const inp = document.getElementById('omni-reply-input');
-            const text = (inp?.value || '').trim();
-            if (!text || !currentOmniThreadKey) return;
+            const rawText = (inp?.value || '').trim();
+            if (!rawText || !currentOmniThreadKey) return;
+            const text = activeReplyQuote
+                ? `↩ "${activeReplyQuote.text.slice(0, 80)}"\n${rawText}`
+                : rawText;
             inp.value = '';
+            clearReplyQuote();
 
             const res = await fetch("{{ route('pos.omnichannel.send') }}", {
                 method: 'POST',

@@ -398,7 +398,13 @@ class OmnichannelController extends Controller
         $orderNo = $social?->linked_order_no ?: (!str_contains($threadKey, ':') ? $threadKey : null);
         $order = $orderNo ? Order::with('items')->where('order_no', $orderNo)->first() : null;
 
-        $messages = $this->fetchMessagesForThread($threadKey, $orderNo);
+        $messages = $this->fetchMessagesForThread($threadKey, $orderNo)->map(function ($m) {
+            $arr = $m->toArray();
+            $dt = $m->created_at ? $m->created_at->timezone('Asia/Bangkok') : null;
+            $arr['time_hm'] = $dt ? $dt->format('H:i') . ' น.' : '';
+            $arr['time_full'] = $dt ? $dt->format('d/m/Y H:i') . ' น.' : '';
+            return $arr;
+        });
         $this->markThreadRead($threadKey, $orderNo);
 
         $pageId = trim((string) ($social?->metadata['page_id'] ?? ''));
@@ -501,6 +507,41 @@ class OmnichannelController extends Controller
     }
 
     /**
+     * Delete a specific message from chat history and refresh thread preview.
+     */
+    public function deleteMessage(Request $request, ChatMessage $message): JsonResponse
+    {
+        $threadKey = (string) ($message->channel_thread_id ?: $message->order_no ?: $message->session_id);
+        $orderNo = $message->order_no;
+        $deletedId = $message->id;
+        $message->delete();
+
+        if ($threadKey !== '' && Schema::hasTable('social_conversations')) {
+            $sc = SocialConversation::where('thread_key', $threadKey)->first();
+            if ($sc) {
+                $latest = $this->fetchMessagesForThread($threadKey, $orderNo)->last();
+                if ($latest) {
+                    $sc->last_message = $latest->message ?: '[ส่งรูปภาพ]';
+                    $sc->last_message_sender = $latest->sender ?: 'customer';
+                    $sc->last_message_at = $latest->created_at ?: Carbon::now();
+                } else {
+                    $sc->last_message = 'ไม่มีข้อความ';
+                    $sc->last_message_sender = 'shop';
+                }
+                $sc->save();
+            }
+        }
+
+        AuditLog::record('omnichannel', 'delete', "ลบข้อความแชท #{$deletedId} ในห้อง {$threadKey}", 'chat_message', 'chat_message', $deletedId);
+
+        return response()->json([
+            'success' => true,
+            'deleted_id' => $deletedId,
+            'message' => 'ลบข้อความออกจากระบบเรียบร้อยแล้ว',
+        ]);
+    }
+
+    /**
      * AI Draft suggestion for active thread without auto-sending.
      */
     public function aiSuggestReply(Request $request): JsonResponse
@@ -513,12 +554,13 @@ class OmnichannelController extends Controller
         $order = $orderNo ? Order::where('order_no', $orderNo)->first() : null;
         $channel = $social?->channel ?? $order?->external_platform ?? 'web';
 
+        $focusText = trim((string) $request->input('focus_message', ''));
         $msgs = $this->fetchMessagesForThread($threadKey, $orderNo);
         $lastCustomerMsg = $msgs->where('sender', 'customer')->last();
 
         $suggestion = $this->chatService->generateSmartReply(
-            $lastCustomerMsg?->message ?: 'สวัสดีครับ',
-            $lastCustomerMsg?->image_url,
+            $focusText !== '' ? $focusText : ($lastCustomerMsg?->message ?: 'สวัสดีครับ'),
+            $focusText !== '' ? null : $lastCustomerMsg?->image_url,
             $order,
             $threadKey ?: ($orderNo ?: 'draft'),
             null,
