@@ -957,12 +957,24 @@ class OmnichannelChatService
             return null;
         }
         $resolvedIp = filter_var($host, FILTER_VALIDATE_IP) ? $host : gethostbyname($host);
-        if (filter_var($resolvedIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_RES_RANGE) === false) {
+        if (filter_var($resolvedIp, FILTER_VALIDATE_IP) === false && function_exists('dns_get_record')) {
+            $recs = @dns_get_record($host, DNS_A | DNS_AAAA);
+            if (is_array($recs) && !empty($recs)) {
+                $resolvedIp = (string) ($recs[0]['ip'] ?? $recs[0]['ipv6'] ?? '');
+            }
+        }
+        if ($resolvedIp === '' || filter_var($resolvedIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_RES_RANGE) === false) {
             return null;
         }
 
         try {
-            $res = Http::withoutVerifying()->timeout(10)->get($cleanUrl);
+            $res = Http::withoutVerifying()
+                ->timeout(10)
+                ->withHeaders([
+                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+                    'Accept' => '*/*',
+                ])
+                ->get($cleanUrl);
             if (!$res->successful()) {
                 return null;
             }

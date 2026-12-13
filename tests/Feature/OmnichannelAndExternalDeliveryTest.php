@@ -1303,5 +1303,59 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertSee('omni-right-reopen-tab', false)
             ->assertSee('toggleOmniRightPanel', false);
         $this->assertStringNotContainsString('underline truncate', $viewWithUrl->getContent());
+
+        // 7. Consecutive multi-photo messages group into a 2-column 1:1 square grid while modal viewer renders natural uncropped aspect ratio
+        foreach (['album1.jpg', 'album2.jpg', 'album3.jpg'] as $idx => $fname) {
+            $pm = new ChatMessage([
+                'session_id' => 'facebook:psid_maryse_old',
+                'customer_name' => 'Maryse Lesire',
+                'sender' => 'customer',
+                'message' => '',
+                'image_url' => "https://example.com/{$fname}",
+                'channel' => 'facebook',
+                'channel_thread_id' => 'facebook:psid_maryse_old',
+                'message_type' => 'text',
+                'meta_payload' => [
+                    'file_name' => $fname,
+                    'ext' => 'JPG',
+                    'size_label' => '112 KiB',
+                    'attachments' => [[
+                        'kind' => 'image',
+                        'url' => "https://example.com/{$fname}",
+                        'file_name' => $fname,
+                        'ext' => 'JPG',
+                        'size_label' => '112 KiB',
+                    ]],
+                ],
+            ]);
+            $pm->created_at = '2026-12-13 17:25:0' . $idx;
+            $pm->updated_at = '2026-12-13 17:25:0' . $idx;
+            $pm->save();
+        }
+
+        $viewAlbum = $this->actingAs($this->adminUser)
+            ->get('/omnichannel-chat?thread=' . urlencode('facebook:psid_maryse_old'));
+        $viewAlbum->assertStatus(200)
+            ->assertSee('omni-album-group', false)
+            ->assertSee('grid grid-cols-2 gap-1.5', false)
+            ->assertSee('aspect-square', false)
+            ->assertSee('3 รูป')
+            ->assertSee('btn-media-prev', false)
+            ->assertSee('btn-media-next', false)
+            ->assertSee('img.src = rawUrl || streamUrl', false)
+            ->assertSee('max-h-[68vh] object-contain', false)
+            ->assertSee('omni-all-cycle-btn', false)
+            ->assertSee('omni-all-switch-pips', false)
+            ->assertSee('cycleOmniAllSwitch', false)
+            ->assertSee('โซเชียลทั้งหมด')
+            ->assertSee('เดลิเวอรี่ทั้งหมด');
+
+        // 8. Threads endpoint returns combined social + delivery counts and supports ?channel=social filter
+        $socialFilterRes = $this->actingAs($this->adminUser)
+            ->getJson('/pos/omnichannel-chat/threads?channel=social');
+        $socialFilterRes->assertStatus(200)
+            ->assertJsonPath('success', true);
+        $this->assertArrayHasKey('social', $socialFilterRes->json('counts') ?? []);
+        $this->assertGreaterThanOrEqual(1, (int) ($socialFilterRes->json('counts.social') ?? 0));
     }
 }

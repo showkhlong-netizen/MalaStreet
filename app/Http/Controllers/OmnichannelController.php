@@ -179,6 +179,7 @@ class OmnichannelController extends Controller
             'facebook' => 0,
             'instagram' => 0,
             'tiktok' => 0,
+            'social' => 0,
             'delivery' => 0,
             'grabfood' => 0,
             'shopeefood' => 0,
@@ -194,6 +195,10 @@ class OmnichannelController extends Controller
                 $channelCounts[$ch]++;
                 $channelUnread[$ch] += $u;
             }
+            if (in_array($ch, ['line', 'facebook', 'instagram', 'tiktok'], true)) {
+                $channelCounts['social']++;
+                $channelUnread['social'] += $u;
+            }
             if (in_array($ch, ['grabfood', 'shopeefood', 'lineman'], true)) {
                 $channelCounts['delivery']++;
                 $channelUnread['delivery'] += $u;
@@ -204,6 +209,8 @@ class OmnichannelController extends Controller
         if ($channelFilter && $channelFilter !== 'all') {
             if ($channelFilter === 'delivery') {
                 $filtered = $filtered->filter(fn ($t) => in_array($t['channel'], ['grabfood', 'shopeefood', 'lineman'], true));
+            } elseif ($channelFilter === 'social') {
+                $filtered = $filtered->filter(fn ($t) => in_array($t['channel'], ['line', 'facebook', 'instagram', 'tiktok'], true));
             } else {
                 $filtered = $filtered->filter(fn ($t) => $t['channel'] === $channelFilter);
             }
