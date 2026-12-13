@@ -410,6 +410,15 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $metaState = session('omni_meta_oauth_state');
         $this->assertNotEmpty($metaState);
 
+        // Tampered state must be rejected cleanly
+        $this->actingAs($this->adminUser)
+            ->get('/pos/omnichannel-chat/oauth/meta/callback?code=auth_code_1&state=tampered.state')
+            ->assertRedirect()
+            ->assertSessionHas('oauth_error');
+
+        // Simulate concurrent polling wiping out session state before Meta redirects back
+        session()->forget(['omni_meta_oauth_state', 'omni_meta_return_to']);
+
         $metaCb = $this->actingAs($this->adminUser)
             ->get('/pos/omnichannel-chat/oauth/meta/callback?code=auth_code_1&state=' . urlencode($metaState));
         $metaCb->assertRedirect();

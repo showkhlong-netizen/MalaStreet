@@ -654,7 +654,7 @@ class OmnichannelController extends Controller
                 ->with('oauth_error', 'ยังไม่ได้ใส่ Meta App ID และ App Secret กรุณากรอกในส่วน "ตั้งค่า Meta App" แล้วกดบันทึกก่อนครับ');
         }
 
-        $state = Str::random(40);
+        $state = $this->buildSignedOAuthState('meta', $returnTo, $request);
         $request->session()->put('omni_meta_oauth_state', $state);
         $request->session()->put('omni_meta_return_to', $returnTo);
 
@@ -675,9 +675,11 @@ class OmnichannelController extends Controller
      */
     public function metaOAuthCallback(Request $request): RedirectResponse
     {
-        $returnTo = $this->resolveOAuthReturnRoute($request->session()->pull('omni_meta_return_to'));
+        $sessionReturnTo = $request->session()->pull('omni_meta_return_to');
         $expectedState = (string) $request->session()->pull('omni_meta_oauth_state', '');
         $incomingState = (string) $request->query('state', '');
+        $verifiedState = $this->verifyOAuthState('meta', $incomingState, $expectedState, $request);
+        $returnTo = $this->resolveOAuthReturnRoute($verifiedState['r'] ?? $sessionReturnTo);
 
         if ($request->filled('error')) {
             $desc = (string) ($request->query('error_description') ?: $request->query('error_reason') ?: $request->query('error'));
@@ -685,7 +687,7 @@ class OmnichannelController extends Controller
                 ->with('oauth_error', 'ยกเลิกหรือเชื่อมต่อ Facebook / Instagram ไม่สำเร็จ: ' . $desc);
         }
 
-        if ($expectedState === '' || $incomingState === '' || !hash_equals($expectedState, $incomingState)) {
+        if ($verifiedState === null) {
             return redirect()->route($returnTo, ['open_integrations' => 1])
                 ->with('oauth_error', 'OAuth state ไม่ถูกต้องหรือหมดอายุ กรุณากดเชื่อมต่อใหม่อีกครั้ง');
         }
@@ -825,7 +827,7 @@ class OmnichannelController extends Controller
                 ->with('oauth_error', 'ยังไม่ได้ใส่ TikTok Client Key และ Client Secret กรุณากรอกในส่วน "ตั้งค่า TikTok App" แล้วกดบันทึกก่อนครับ');
         }
 
-        $state = Str::random(40);
+        $state = $this->buildSignedOAuthState('tiktok', $returnTo, $request);
         $request->session()->put('omni_tiktok_oauth_state', $state);
         $request->session()->put('omni_tiktok_return_to', $returnTo);
 
@@ -845,9 +847,11 @@ class OmnichannelController extends Controller
      */
     public function tiktokOAuthCallback(Request $request): RedirectResponse
     {
-        $returnTo = $this->resolveOAuthReturnRoute($request->session()->pull('omni_tiktok_return_to'));
+        $sessionReturnTo = $request->session()->pull('omni_tiktok_return_to');
         $expectedState = (string) $request->session()->pull('omni_tiktok_oauth_state', '');
         $incomingState = (string) $request->query('state', '');
+        $verifiedState = $this->verifyOAuthState('tiktok', $incomingState, $expectedState, $request);
+        $returnTo = $this->resolveOAuthReturnRoute($verifiedState['r'] ?? $sessionReturnTo);
 
         if ($request->filled('error')) {
             $desc = (string) ($request->query('error_description') ?: $request->query('error'));
@@ -855,7 +859,7 @@ class OmnichannelController extends Controller
                 ->with('oauth_error', 'ยกเลิกหรือเชื่อมต่อ TikTok ไม่สำเร็จ: ' . $desc);
         }
 
-        if ($expectedState === '' || $incomingState === '' || !hash_equals($expectedState, $incomingState)) {
+        if ($verifiedState === null) {
             return redirect()->route($returnTo, ['open_integrations' => 1])
                 ->with('oauth_error', 'TikTok OAuth state ไม่ถูกต้องหรือหมดอายุ กรุณากดเชื่อมต่อใหม่');
         }
@@ -1005,9 +1009,58 @@ class OmnichannelController extends Controller
         return $subscribed;
     }
 
+    private function buildSignedOAuthState(string $provider, string $returnTo, Request $request): string
+    {
+        $payload = json_encode([
+            'p' => $provider,
+            'r' => $returnTo,
+            'u' => (int) ($request->user()?->id ?? 0),
+            'n' => Str::random(16),
+            'e' => Carbon::now()->addMinutes(20)->timestamp,
+        ], JSON_UNESCAPED_SLASHES);
+
+        $encoded = rtrim(strtr(base64_encode((string) $payload), '+/', '-_'), '=');
+        $sig = hash_hmac('sha256', $encoded, (string) config('app.key', 'malastreet-fallback-key'));
+        return $encoded . '.' . $sig;
+    }
+
+    private function verifyOAuthState(string $provider, string $incomingState, ?string $sessionState, Request $request): ?array
+    {
+        if ($incomingState === '') {
+            return null;
+        }
+
+        if (str_contains($incomingState, '.')) {
+            [$encoded, $sig] = explode('.', $incomingState, 2);
+            $expectedSig = hash_hmac('sha256', $encoded, (string) config('app.key', 'malastreet-fallback-key'));
+            if ($encoded !== '' && $sig !== '' && hash_equals($expectedSig, $sig)) {
+                $padLen = (4 - (strlen($encoded) % 4)) % 4;
+                $decoded = json_decode((string) base64_decode(strtr($encoded, '-_', '+/') . str_repeat('=', $padLen), true), true);
+                $uid = (int) ($request->user()?->id ?? -1);
+                if (
+                    is_array($decoded)
+                    && ($decoded['p'] ?? '') === $provider
+                    && (int) ($decoded['u'] ?? -2) === $uid
+                    && (int) ($decoded['e'] ?? 0) >= Carbon::now()->timestamp
+                ) {
+                    return $decoded;
+                }
+            }
+        }
+
+        if (!empty($sessionState) && hash_equals($sessionState, $incomingState)) {
+            return ['p' => $provider, 'r' => null];
+        }
+
+        return null;
+    }
+
     private function resolveOAuthReturnRoute(?string $target): string
     {
-        return $target === 'omnichannel' ? 'pos.omnichannel.chat' : 'pos.kitchen';
+        if ($target === 'pos.omnichannel.chat' || $target === 'omnichannel') {
+            return 'pos.omnichannel.chat';
+        }
+        return 'pos.kitchen';
     }
 
     /**
