@@ -412,60 +412,163 @@
 
                     <!-- Messages Stream (Single click = show time · Double click = message actions) -->
                     <div id="omni-messages-stream" class="flex-1 overflow-y-auto px-5 py-4 space-y-3 bg-white">
-                        @foreach($messages as $msg)
+                        @foreach(($presentedMessages ?? $messages) as $rawItem)
                             @php
-                                $mDt = $msg->created_at ? $msg->created_at->timezone('Asia/Bangkok') : null;
-                                $mTimeHm = $mDt ? $mDt->format('H:i') . ' น.' : '';
-                                $mTimeFull = $mDt ? $mDt->format('d/m/Y H:i') . ' น.' : '';
-                                $mSenderName = $msg->sender === 'shop' ? 'ร้านหม่าล่าสตรีท' : ($msg->customer_name ?: 'ลูกค้า');
+                                $mArr = is_array($rawItem)
+                                    ? $rawItem
+                                    : app(\App\Services\OmnichannelChatService::class)->presentChatMessage(
+                                        $rawItem,
+                                        $activeThread['page_name'] ?? null,
+                                        $activeThread['channel'] ?? 'web'
+                                    );
+                                $mId = $mArr['id'] ?? '';
+                                $mSender = $mArr['sender'] ?? 'customer';
+                                $mSenderDisplay = $mArr['sender_display'] ?? ($mSender === 'shop' ? ($activeThread['page_name'] ?? 'แอดมินร้าน') : 'ลูกค้า');
+                                $mText = (string) ($mArr['message'] ?? '');
+                                $mImg = (string) ($mArr['image_url'] ?? '');
+                                $mType = (string) ($mArr['message_type'] ?? 'text');
+                                $mMeta = is_array($mArr['meta_payload'] ?? null) ? $mArr['meta_payload'] : [];
+                                $mTimeHm = (string) ($mArr['time_hm'] ?? '');
+                                $mTimeFull = (string) ($mArr['time_full'] ?? $mTimeHm);
                             @endphp
-                            @if($msg->sender === 'shop')
-                                <div class="omni-msg-item flex flex-col items-end group"
-                                     data-msg-id="{{ $msg->id }}"
-                                     data-msg-sender="shop"
-                                     data-msg-name="ร้านหม่าล่าสตรีท"
-                                     data-msg-text="{{ $msg->message ?? '' }}"
-                                     data-msg-image="{{ $msg->image_url ?? '' }}"
+
+                            @if($mType === 'system')
+                                <div class="omni-msg-item flex flex-col items-center py-1 group"
+                                     data-msg-id="{{ $mId }}"
+                                     data-msg-sender="{{ $mSender }}"
+                                     data-msg-name="แจ้งเตือนระบบ Meta"
+                                     data-msg-text="{{ $mText }}"
+                                     data-msg-image=""
                                      data-msg-time-hm="{{ $mTimeHm }}"
                                      data-msg-time-full="{{ $mTimeFull }}">
                                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
                                          ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)"
                                          title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
-                                         class="omni-msg-bubble max-w-[75%] bg-[#0084FF] hover:brightness-95 text-white rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed shadow-2xs cursor-pointer transition select-text">
-                                        <div class="whitespace-pre-line">{{ $msg->message }}</div>
-                                        @if($msg->image_url)
-                                            <img src="{{ $msg->image_url }}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">
+                                         class="omni-msg-bubble max-w-[85%] rounded-2xl px-3.5 py-1.5 text-center bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80 text-[11.5px] text-slate-600 cursor-pointer transition select-text">
+                                        <div>{{ $mText }}</div>
+                                        @if(!empty($mMeta['sub_text']))
+                                            <div class="text-[10px] text-slate-400 mt-0.5">{{ $mMeta['sub_text'] }}</div>
+                                        @endif
+                                    </div>
+                                    <span class="omni-msg-time hidden text-[10px] text-slate-500 font-semibold mt-1">{{ $mTimeFull ?: $mTimeHm }}</span>
+                                </div>
+                            @elseif($mType === 'transfer_card')
+                                <div class="omni-msg-item flex {{ $mSender === 'shop' ? 'flex-col items-end' : 'items-end gap-2' }} group"
+                                     data-msg-id="{{ $mId }}"
+                                     data-msg-sender="{{ $mSender }}"
+                                     data-msg-name="{{ $mSenderDisplay }}"
+                                     data-msg-text="{{ $mText }}"
+                                     data-msg-image="{{ $mImg }}"
+                                     data-msg-time-hm="{{ $mTimeHm }}"
+                                     data-msg-time-full="{{ $mTimeFull }}">
+                                    @if($mSender !== 'shop')
+                                        <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">
+                                            {{ mb_substr($mSenderDisplay ?: 'ล', 0, 1) }}
+                                        </div>
+                                        <div class="flex flex-col items-start max-w-[75%]">
+                                    @endif
+                                    <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
+                                         ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)"
+                                         title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
+                                         class="omni-msg-bubble w-[280px] max-w-full bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-slate-900 rounded-2xl p-3.5 cursor-pointer transition select-text">
+                                        <div class="flex items-start gap-2.5">
+                                            <div class="w-9 h-9 rounded-full bg-white border border-slate-200 text-slate-900 font-black text-sm flex items-center justify-center shrink-0">฿</div>
+                                            <div class="min-w-0">
+                                                <div class="text-[13px] font-bold text-slate-900 leading-snug">{{ $mMeta['title'] ?? 'ส่งคำขอให้โอนแล้ว' }}</div>
+                                                <div class="text-[12px] text-slate-600">{{ $mMeta['method'] ?? 'PromptPay' }}</div>
+                                                @if(!empty($mMeta['account_number']))
+                                                    <div class="text-[12px] font-bold text-slate-900 mt-0.5">เลขบัญชี {{ $mMeta['account_number'] }}</div>
+                                                @endif
+                                                @if(!empty($mMeta['amount']))
+                                                    <div class="text-[12px] font-bold text-slate-900 mt-0.5">ยอดโอน ฿{{ $mMeta['amount'] }}</div>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        @if(empty($mMeta['account_number']) && !empty($mMeta['note']))
+                                            <div class="mt-2 text-[10.5px] text-slate-500 leading-snug">{{ $mMeta['note'] }}</div>
+                                        @endif
+                                        <div class="mt-2.5 pt-2 border-t border-slate-200/90 flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                                            <span>คำขอโอนเงิน Messenger</span>
+                                            <span class="text-slate-900 font-bold">{{ $mMeta['method'] ?? 'PromptPay' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
+                                        <span>{{ $mSender === 'shop' ? 'ส่งโดย ' . $mSenderDisplay : $mSenderDisplay }}</span>
+                                        <span class="omni-msg-time hidden text-slate-600 font-semibold">· {{ $mTimeFull ?: $mTimeHm }}</span>
+                                    </div>
+                                    @if($mSender !== 'shop')
+                                        </div>
+                                    @endif
+                                </div>
+                            @elseif($mSender === 'shop')
+                                <div class="omni-msg-item flex flex-col items-end group"
+                                     data-msg-id="{{ $mId }}"
+                                     data-msg-sender="shop"
+                                     data-msg-name="{{ $mSenderDisplay }}"
+                                     data-msg-text="{{ $mText }}"
+                                     data-msg-image="{{ $mImg }}"
+                                     data-msg-time-hm="{{ $mTimeHm }}"
+                                     data-msg-time-full="{{ $mTimeFull }}">
+                                    <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
+                                         ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)"
+                                         title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
+                                         class="omni-msg-bubble max-w-[75%] {{ $mType === 'attachment' ? 'bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-slate-900' : 'bg-[#0084FF] hover:brightness-95 text-white shadow-2xs' }} rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
+                                        @if($mText !== '')
+                                            <div class="whitespace-pre-line">{{ $mText }}</div>
+                                        @endif
+                                        @if(!empty($mMeta['file_url']))
+                                            <a href="{{ $mMeta['file_url'] }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-bold underline">เปิดไฟล์: {{ $mMeta['file_name'] ?? 'ไฟล์แนบ' }} ↗</a>
+                                        @endif
+                                        @if(!empty($mMeta['link']))
+                                            <a href="{{ $mMeta['link'] }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-1.5 block text-[11.5px] font-bold underline truncate">{{ $mMeta['link'] }} ↗</a>
+                                        @endif
+                                        @if(!empty($mMeta['note']) && $mType === 'attachment')
+                                            <div class="mt-1 text-[10.5px] text-slate-500">{{ $mMeta['note'] }}</div>
+                                        @endif
+                                        @if($mImg !== '')
+                                            <img src="{{ $mImg }}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">
                                         @endif
                                     </div>
                                     <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
-                                        <span>ส่งโดย ร้านหม่าล่าสตรีท</span>
+                                        <span>ส่งโดย {{ $mSenderDisplay }}</span>
                                         <span class="omni-msg-time hidden text-slate-600 font-semibold">· {{ $mTimeFull ?: $mTimeHm }}</span>
                                     </div>
                                 </div>
                             @else
                                 <div class="omni-msg-item flex items-end gap-2 group"
-                                     data-msg-id="{{ $msg->id }}"
+                                     data-msg-id="{{ $mId }}"
                                      data-msg-sender="customer"
-                                     data-msg-name="{{ $mSenderName }}"
-                                     data-msg-text="{{ $msg->message ?? '' }}"
-                                     data-msg-image="{{ $msg->image_url ?? '' }}"
+                                     data-msg-name="{{ $mSenderDisplay }}"
+                                     data-msg-text="{{ $mText }}"
+                                     data-msg-image="{{ $mImg }}"
                                      data-msg-time-hm="{{ $mTimeHm }}"
                                      data-msg-time-full="{{ $mTimeFull }}">
                                     <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">
-                                        {{ mb_substr($msg->customer_name ?: 'ล', 0, 1) }}
+                                        {{ mb_substr($mSenderDisplay ?: 'ล', 0, 1) }}
                                     </div>
                                     <div class="flex flex-col items-start max-w-[75%]">
                                         <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)"
                                              ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)"
                                              title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
                                              class="omni-msg-bubble bg-[#F0F2F5] hover:bg-slate-200/80 text-slate-900 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
-                                            <div class="whitespace-pre-line">{{ $msg->message }}</div>
-                                            @if($msg->image_url)
-                                                <img src="{{ $msg->image_url }}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">
+                                            @if($mText !== '')
+                                                <div class="whitespace-pre-line">{{ $mText }}</div>
+                                            @endif
+                                            @if(!empty($mMeta['file_url']))
+                                                <a href="{{ $mMeta['file_url'] }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-bold underline">เปิดไฟล์: {{ $mMeta['file_name'] ?? 'ไฟล์แนบ' }} ↗</a>
+                                            @endif
+                                            @if(!empty($mMeta['link']))
+                                                <a href="{{ $mMeta['link'] }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-1.5 block text-[11.5px] font-bold underline truncate">{{ $mMeta['link'] }} ↗</a>
+                                            @endif
+                                            @if(!empty($mMeta['note']) && $mType === 'attachment')
+                                                <div class="mt-1 text-[10.5px] text-slate-500">{{ $mMeta['note'] }}</div>
+                                            @endif
+                                            @if($mImg !== '')
+                                                <img src="{{ $mImg }}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">
                                             @endif
                                         </div>
                                         <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
-                                            <span>{{ $msg->customer_name ?: 'ลูกค้า' }}</span>
+                                            <span>{{ $mSenderDisplay }}</span>
                                             <span class="omni-msg-time hidden text-slate-600 font-semibold">· {{ $mTimeFull ?: $mTimeHm }}</span>
                                         </div>
                                     </div>
@@ -967,6 +1070,7 @@
 
                 currentOmniChannel = data.channel || 'web';
                 currentOmniOrderNo = data.order?.order_no || '';
+                currentOmniPageName = data.page_name || '';
                 const chLabel = data.channel_meta?.label || 'เว็บร้านค้า';
                 const iconSvg = CHANNEL_ICON_MAP[currentOmniChannel] || CHANNEL_ICON_MAP.web;
 
@@ -1038,6 +1142,7 @@
             } catch (e) {}
         }
 
+        let currentOmniPageName = @json($activeThread['page_name'] ?? '');
         let activeModalMsg = null;
         let activeReplyQuote = null;
         let lastMsgTapAt = 0;
@@ -1056,37 +1161,111 @@
             }
         }
 
+        function buildMetaExtrasHtml(meta, mType) {
+            if (!meta || typeof meta !== 'object') return '';
+            let out = '';
+            if (meta.video_url) {
+                out += `<video controls src="${escHtml(meta.video_url)}" onclick="event.stopPropagation()" class="mt-2 rounded-xl max-h-52 w-full bg-black"></video>`;
+            }
+            if (meta.file_url) {
+                out += `<a href="${escHtml(meta.file_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-bold underline">เปิดไฟล์: ${escHtml(meta.file_name || 'ไฟล์แนบ')} ↗</a>`;
+            }
+            if (meta.link) {
+                out += `<a href="${escHtml(meta.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-1.5 block text-[11.5px] font-bold underline truncate">${escHtml(meta.link)} ↗</a>`;
+            }
+            if (meta.note && mType === 'attachment') {
+                out += `<div class="mt-1 text-[10.5px] text-slate-500">${escHtml(meta.note)}</div>`;
+            }
+            return out;
+        }
+
         function buildOmniMessageHtml(m) {
-            const formatted = (!m.time_full && m.created_at) ? formatBkkMsgTime(m.created_at) : { hm: m.time_hm || '', full: m.time_full || '' };
+            const formatted = (!m.time_full && (m.iso_at || m.created_at)) ? formatBkkMsgTime(m.iso_at || m.created_at) : { hm: m.time_hm || '', full: m.time_full || '' };
             const timeHm = formatted.hm || '';
             const timeFull = formatted.full || timeHm;
+            const mType = m.message_type || 'text';
+            const meta = (m.meta_payload && typeof m.meta_payload === 'object') ? m.meta_payload : {};
             const imgHtml = m.image_url ? `<img src="${escHtml(m.image_url)}" alt="img" class="mt-2 rounded-xl max-h-52 object-cover">` : '';
-            const senderName = m.sender === 'shop' ? 'ร้านหม่าล่าสตรีท' : (m.customer_name || 'ลูกค้า');
-            const dataAttrs = `data-msg-id="${escHtml(m.id || '')}" data-msg-sender="${escHtml(m.sender || 'customer')}" data-msg-name="${escHtml(senderName)}" data-msg-text="${escHtml(m.message || '')}" data-msg-image="${escHtml(m.image_url || '')}" data-msg-time-hm="${escHtml(timeHm)}" data-msg-time-full="${escHtml(timeFull)}"`;
+            const senderDisplay = m.sender_display || (m.sender === 'shop' ? (m.sender_name || currentOmniPageName || (currentOmniChannel === 'web' ? 'ร้านหม่าล่าสตรีท' : 'แอดมินร้าน')) : (m.customer_name || 'ลูกค้า'));
+            const dataAttrs = `data-msg-id="${escHtml(m.id || '')}" data-msg-sender="${escHtml(m.sender || 'customer')}" data-msg-name="${escHtml(mType === 'system' ? 'แจ้งเตือนระบบ Meta' : senderDisplay)}" data-msg-text="${escHtml(m.message || '')}" data-msg-image="${escHtml(m.image_url || '')}" data-msg-time-hm="${escHtml(timeHm)}" data-msg-time-full="${escHtml(timeFull)}"`;
+
+            if (mType === 'system') {
+                const subHtml = meta.sub_text ? `<div class="text-[10px] text-slate-400 mt-0.5">${escHtml(meta.sub_text)}</div>` : '';
+                return `<div class="omni-msg-item flex flex-col items-center py-1 group" ${dataAttrs}>
+                    <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
+                         class="omni-msg-bubble max-w-[85%] rounded-2xl px-3.5 py-1.5 text-center bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80 text-[11.5px] text-slate-600 cursor-pointer transition select-text">
+                        <div>${escHtml(m.message || '')}</div>${subHtml}
+                    </div>
+                    <span class="omni-msg-time hidden text-[10px] text-slate-500 font-semibold mt-1">${escHtml(timeFull)}</span>
+                </div>`;
+            }
+
+            if (mType === 'transfer_card') {
+                const isShop = m.sender === 'shop';
+                const cardTitle = meta.title || 'ส่งคำขอให้โอนแล้ว';
+                const cardMethod = meta.method || 'PromptPay';
+                const acctHtml = meta.account_number ? `<div class="text-[12px] font-bold text-slate-900 mt-0.5">เลขบัญชี ${escHtml(meta.account_number)}</div>` : '';
+                const amtHtml = meta.amount ? `<div class="text-[12px] font-bold text-slate-900 mt-0.5">ยอดโอน ฿${escHtml(meta.amount)}</div>` : '';
+                const noteHtml = (!meta.account_number && meta.note) ? `<div class="mt-2 text-[10.5px] text-slate-500 leading-snug">${escHtml(meta.note)}</div>` : '';
+                const cardHtml = `<div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
+                    class="omni-msg-bubble w-[280px] max-w-full bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-slate-900 rounded-2xl p-3.5 cursor-pointer transition select-text">
+                    <div class="flex items-start gap-2.5">
+                        <div class="w-9 h-9 rounded-full bg-white border border-slate-200 text-slate-900 font-black text-sm flex items-center justify-center shrink-0">฿</div>
+                        <div class="min-w-0">
+                            <div class="text-[13px] font-bold text-slate-900 leading-snug">${escHtml(cardTitle)}</div>
+                            <div class="text-[12px] text-slate-600">${escHtml(cardMethod)}</div>
+                            ${acctHtml}${amtHtml}
+                        </div>
+                    </div>
+                    ${noteHtml}
+                    <div class="mt-2.5 pt-2 border-t border-slate-200/90 flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                        <span>คำขอโอนเงิน Messenger</span>
+                        <span class="text-slate-900 font-bold">${escHtml(cardMethod)}</span>
+                    </div>
+                </div>`;
+                const footerHtml = `<div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
+                    <span>${escHtml(isShop ? 'ส่งโดย ' + senderDisplay : senderDisplay)}</span>
+                    <span class="omni-msg-time hidden text-slate-600 font-semibold">· ${escHtml(timeFull)}</span>
+                </div>`;
+                if (isShop) {
+                    return `<div class="omni-msg-item flex flex-col items-end group" ${dataAttrs}>${cardHtml}${footerHtml}</div>`;
+                }
+                const custInitial = escHtml((senderDisplay || 'ล').slice(0, 1));
+                return `<div class="omni-msg-item flex items-end gap-2 group" ${dataAttrs}>
+                    <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">${custInitial}</div>
+                    <div class="flex flex-col items-start max-w-[75%]">${cardHtml}${footerHtml}</div>
+                </div>`;
+            }
+
+            const extrasHtml = buildMetaExtrasHtml(meta, mType);
+            const msgTextHtml = (m.message || '') !== '' ? `<div class="whitespace-pre-line">${escHtml(m.message || '')}</div>` : '';
 
             if (m.sender === 'shop') {
+                const bubbleStyle = mType === 'attachment'
+                    ? 'bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-slate-900'
+                    : 'bg-[#0084FF] hover:brightness-95 text-white shadow-2xs';
                 return `<div class="omni-msg-item flex flex-col items-end group" ${dataAttrs}>
                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
-                         class="omni-msg-bubble max-w-[75%] bg-[#0084FF] hover:brightness-95 text-white rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed shadow-2xs cursor-pointer transition select-text">
-                        <div class="whitespace-pre-line">${escHtml(m.message || '')}</div>${imgHtml}
+                         class="omni-msg-bubble max-w-[75%] ${bubbleStyle} rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
+                        ${msgTextHtml}${extrasHtml}${imgHtml}
                     </div>
                     <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
-                        <span>ส่งโดย ร้านหม่าล่าสตรีท</span>
+                        <span>ส่งโดย ${escHtml(senderDisplay)}</span>
                         <span class="omni-msg-time hidden text-slate-600 font-semibold">· ${escHtml(timeFull)}</span>
                     </div>
                 </div>`;
             }
 
-            const custInitial = escHtml((senderName || 'ล').slice(0, 1));
+            const custInitial = escHtml((senderDisplay || 'ล').slice(0, 1));
             return `<div class="omni-msg-item flex items-end gap-2 group" ${dataAttrs}>
                 <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mb-4">${custInitial}</div>
                 <div class="flex flex-col items-start max-w-[75%]">
                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
                          class="omni-msg-bubble bg-[#F0F2F5] hover:bg-slate-200/80 text-slate-900 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed cursor-pointer transition select-text">
-                        <div class="whitespace-pre-line">${escHtml(m.message || '')}</div>${imgHtml}
+                        ${msgTextHtml}${extrasHtml}${imgHtml}
                     </div>
                     <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
-                        <span>${escHtml(senderName)}</span>
+                        <span>${escHtml(senderDisplay)}</span>
                         <span class="omni-msg-time hidden text-slate-600 font-semibold">· ${escHtml(timeFull)}</span>
                     </div>
                 </div>

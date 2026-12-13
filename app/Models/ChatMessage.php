@@ -14,6 +14,7 @@ class ChatMessage extends Model
 
     protected $casts = [
         'is_read' => 'boolean',
+        'meta_payload' => 'array',
     ];
 
     public function order(): BelongsTo

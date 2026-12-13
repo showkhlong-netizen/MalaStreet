@@ -377,6 +377,13 @@ class OmnichannelChatService
             $msgData['sender_external_id'] = $externalUserId;
             $msgData['external_message_id'] = $externalMessageId;
         }
+        if (Schema::hasColumn('chat_messages', 'sender_name')) {
+            $msgData['sender_name'] = $conversation->customer_name;
+            $msgData['message_type'] = $params['message_type'] ?? 'text';
+            if (!empty($params['meta_payload'])) {
+                $msgData['meta_payload'] = $params['meta_payload'];
+            }
+        }
         $inboundMsg = ChatMessage::create($msgData);
 
         $botMsg = null;
@@ -394,6 +401,7 @@ class OmnichannelChatService
             );
 
             if (!empty($replyText)) {
+                $pageLabel = trim((string) ($conversation->metadata['page_name'] ?? ''));
                 $botData = [
                     'session_id' => $threadKey,
                     'order_id' => $linkedOrder?->id,
@@ -407,6 +415,10 @@ class OmnichannelChatService
                 if (Schema::hasColumn('chat_messages', 'channel')) {
                     $botData['channel'] = $channel;
                     $botData['channel_thread_id'] = $threadKey;
+                }
+                if (Schema::hasColumn('chat_messages', 'sender_name')) {
+                    $botData['sender_name'] = $pageLabel !== '' ? "ผู้ช่วย AI ({$pageLabel})" : 'ผู้ช่วย AI';
+                    $botData['message_type'] = 'text';
                 }
                 $botMsg = ChatMessage::create($botData);
 
@@ -829,5 +841,329 @@ class OmnichannelChatService
 
             return $order->load('items');
         });
+    }
+
+    /**
+     * Detect Meta system/activity notices (auto transfer notices, lead events, label changes, missed calls)
+     * so they render as centered system logs instead of blue shop reply bubbles.
+     */
+    public function classifyMetaSystemNotice(?string $text): ?array
+    {
+        $clean = trim((string) $text);
+        if ($clean === '') {
+            return null;
+        }
+
+        if (preg_match('/messenger automatically created a transfer request/i', $clean)
+            || str_contains($clean, 'ระบบ Messenger สร้างคำขอโอนเงินให้อัตโนมัติ')) {
+            $rawSub = str_contains($clean, 'ระบบ Messenger สร้างคำขอโอนเงินให้อัตโนมัติ')
+                ? null
+                : $clean;
+            return [
+                'system_event' => 'meta_transfer_request',
+                'message' => 'ระบบ Messenger สร้างคำขอโอนเงินให้อัตโนมัติ',
+                'sub_text' => $rawSub,
+            ];
+        }
+
+        if (preg_match('/automatically created a lead event/i', $clean)
+            || str_contains($clean, 'เราสร้างกิจกรรมของลูกค้าเป้าหมาย')) {
+            return [
+                'system_event' => 'meta_lead_event',
+                'message' => 'เราสร้างกิจกรรมของลูกค้าเป้าหมายให้กับคุณโดยอัตโนมัติโดยอิงตามการสนทนานี้',
+                'sub_text' => stripos($clean, 'automatically created') !== false ? $clean : null,
+            ];
+        }
+
+        if (str_starts_with($clean, 'เพิ่มป้ายอัตโนมัติแล้ว:')
+            || preg_match('/^(?:ตั้งระยะข้อมูลของลูกค้า|automatically added label|label added:|assigned this conversation|moved conversation|changed customer stage)/i', $clean)) {
+            return [
+                'system_event' => 'meta_activity_notice',
+                'message' => $clean,
+                'sub_text' => null,
+            ];
+        }
+
+        if (preg_match('/^(?:you missed a|missed (?:an )?(?:audio|video) call|สายที่ไม่ได้รับ)/i', $clean)) {
+            return [
+                'system_event' => 'meta_call_event',
+                'message' => str_starts_with($clean, 'แจ้งเตือนการโทร') ? $clean : 'แจ้งเตือนการโทรผ่าน Messenger: ' . $clean,
+                'sub_text' => null,
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * Parse raw Meta Graph API message payload (message text, attachments, generic_template, shares,
+     * sticker, is_unsupported, and nearby PromptPay/transfer notices) into rich display structure.
+     */
+    public function parseMetaGraphMessage(array $m, array $context = []): array
+    {
+        $mText = trim((string) ($m['message'] ?? ''));
+        $attachments = is_array($m['attachments']['data'] ?? null) ? $m['attachments']['data'] : [];
+        $att0 = is_array($attachments[0] ?? null) ? $attachments[0] : [];
+        $shares = is_array($m['shares']['data'] ?? null) ? $m['shares']['data'] : [];
+        $share0 = is_array($shares[0] ?? null) ? $shares[0] : [];
+        $tmpl = is_array($att0['generic_template'] ?? null) ? $att0['generic_template'] : [];
+        $tmplEl0 = is_array($tmpl['elements'][0] ?? null)
+            ? $tmpl['elements'][0]
+            : (is_array($tmpl[0] ?? null) ? $tmpl[0] : $tmpl);
+
+        $mime = strtolower(trim((string) ($att0['mime_type'] ?? '')));
+        $stickerUrl = trim((string) ($m['sticker'] ?? ''));
+
+        $imgUrl = $att0['image_data']['animated_gif_url']
+            ?? $att0['image_data']['url']
+            ?? $att0['image_data']['preview_url']
+            ?? ($stickerUrl !== '' ? $stickerUrl : null)
+            ?? ($tmplEl0['image_url'] ?? null)
+            ?? ($share0['picture'] ?? null);
+        if (empty($imgUrl) && !empty($att0['file_url']) && str_starts_with($mime, 'image/')) {
+            $imgUrl = $att0['file_url'];
+        }
+
+        $isSticker = !empty($att0['image_data']['render_as_sticker']) || $stickerUrl !== '';
+        $videoUrl = $att0['video_data']['url']
+            ?? $att0['video_data']['src']
+            ?? (str_starts_with($mime, 'video/') ? ($att0['file_url'] ?? null) : null);
+        $fileUrl = (empty($imgUrl) && empty($videoUrl)) ? ($att0['file_url'] ?? null) : null;
+        $fileName = trim((string) ($att0['name'] ?? ''));
+        $isUnsupported = !empty($m['is_unsupported']);
+
+        // System notice detection when there is plain system text without media
+        if ($mText !== '' && empty($imgUrl) && empty($videoUrl) && empty($fileUrl)) {
+            $notice = $this->classifyMetaSystemNotice($mText);
+            if ($notice) {
+                return [
+                    'message_type' => 'system',
+                    'message' => $notice['message'],
+                    'image_url' => null,
+                    'meta_payload' => array_filter([
+                        'system_event' => $notice['system_event'],
+                        'raw_text' => $mText,
+                        'sub_text' => $notice['sub_text'],
+                    ]),
+                    'preview_text' => $notice['message'],
+                ];
+            }
+        }
+
+        // Gather rich structured text from generic_template, shares, and attachments
+        $cardTitle = trim((string) ($tmplEl0['title'] ?? $tmpl['title'] ?? $share0['name'] ?? ''));
+        $cardSubtitle = trim((string) ($tmplEl0['subtitle'] ?? $tmpl['subtitle'] ?? ''));
+        $cardDesc = trim((string) ($share0['description'] ?? ''));
+        $cardLink = trim((string) ($share0['link'] ?? ($tmplEl0['default_action']['url'] ?? ($tmplEl0['buttons'][0]['url'] ?? ''))));
+
+        $structSegments = array_filter([
+            $cardTitle,
+            $cardSubtitle,
+            $cardDesc,
+            $fileName,
+            $mText,
+        ]);
+        if (!empty($att0) || !empty($share0)) {
+            $encoded = json_encode(['att' => $att0, 'share' => $share0], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if (is_string($encoded)) {
+                $structSegments[] = $encoded;
+            }
+        }
+        $blobText = implode(' ', $structSegments);
+
+        $hasNearbyTransfer = !empty($context['has_nearby_transfer']);
+        $looksLikeTransfer = ($hasNearbyTransfer && $mText === '' && empty($imgUrl) && empty($videoUrl) && empty($fileUrl))
+            || (bool) preg_match('/promptpay|พร้อมเพย์|transfer request|คำขอให้โอน|ส่งคำขอให้โอน|payment request/iu', $blobText);
+
+        if ($looksLikeTransfer && ($mText === '' || $cardTitle !== '' || $isUnsupported)) {
+            $method = (stripos($blobText, 'promptpay') !== false || str_contains($blobText, 'พร้อมเพย์') || $hasNearbyTransfer)
+                ? 'PromptPay'
+                : 'โอนผ่านธนาคาร';
+
+            $accountNo = '';
+            if (preg_match('/(?:เลขบัญชี|account(?:\s*number)?|promptpay|พร้อมเพย์)\s*[:#]?\s*([0-9][0-9\- ]{7,15}[0-9])/iu', $blobText, $am)) {
+                $accountNo = trim($am[1]);
+            }
+
+            $amount = '';
+            if (preg_match('/(?:฿|THB|จำนวนเงิน|ยอดโอน)\s*([0-9,]+(?:\.[0-9]{1,2})?)/iu', $blobText, $pm)) {
+                $amount = trim($pm[1]);
+            }
+
+            $rawKeys = array_values(array_unique(array_filter(array_merge(
+                array_keys($m),
+                !empty($att0) ? array_map(fn ($k) => 'att.' . $k, array_keys($att0)) : [],
+                !empty($share0) ? array_map(fn ($k) => 'share.' . $k, array_keys($share0)) : []
+            ))));
+
+            return [
+                'message_type' => 'transfer_card',
+                'message' => 'ส่งคำขอให้โอนแล้ว · ' . $method . ($accountNo !== '' ? " · {$accountNo}" : ''),
+                'image_url' => $imgUrl ?: null,
+                'meta_payload' => array_filter([
+                    'card_type' => 'promptpay_transfer',
+                    'title' => $cardTitle !== '' ? $cardTitle : 'ส่งคำขอให้โอนแล้ว',
+                    'method' => $method,
+                    'account_number' => $accountNo !== '' ? $accountNo : null,
+                    'amount' => $amount !== '' ? $amount : null,
+                    'subtitle' => $cardSubtitle !== '' ? $cardSubtitle : null,
+                    'link' => $cardLink !== '' ? $cardLink : null,
+                    'is_unsupported' => $isUnsupported ?: null,
+                    'note' => $accountNo === ''
+                        ? 'Meta API ไม่ส่งเลขบัญชีส่วนตัวในข้อความอัตโนมัติ (ตรวจสอบเลขบัญชีเต็มได้ใน Meta Business Suite)'
+                        : null,
+                    'raw_fields' => !empty($rawKeys) ? implode(', ', array_slice($rawKeys, 0, 12)) : null,
+                ]),
+                'preview_text' => 'ส่งคำขอให้โอนแล้ว · ' . $method,
+            ];
+        }
+
+        if ($mText !== '') {
+            $shareMeta = ($cardTitle !== '' || $cardLink !== '' || $cardSubtitle !== '')
+                ? array_filter([
+                    'card_type' => 'share_card',
+                    'title' => $cardTitle ?: null,
+                    'subtitle' => $cardSubtitle ?: null,
+                    'description' => $cardDesc ?: null,
+                    'link' => $cardLink ?: null,
+                ])
+                : null;
+
+            return [
+                'message_type' => 'text',
+                'message' => $mText,
+                'image_url' => $imgUrl ?: null,
+                'meta_payload' => $shareMeta,
+                'preview_text' => $mText,
+            ];
+        }
+
+        if ($imgUrl) {
+            return [
+                'message_type' => $isSticker ? 'attachment' : 'text',
+                'message' => $isSticker ? '[สติกเกอร์]' : '',
+                'image_url' => $imgUrl,
+                'meta_payload' => $isSticker ? ['card_type' => 'sticker', 'is_sticker' => true] : null,
+                'preview_text' => $isSticker ? '[ส่งสติกเกอร์]' : '[ส่งรูปภาพ]',
+            ];
+        }
+
+        if ($videoUrl) {
+            return [
+                'message_type' => 'attachment',
+                'message' => '[วิดีโอแนบ]',
+                'image_url' => null,
+                'meta_payload' => array_filter([
+                    'card_type' => 'video',
+                    'video_url' => $videoUrl,
+                    'file_name' => $fileName ?: 'วิดีโอ',
+                    'mime_type' => $mime ?: null,
+                ]),
+                'preview_text' => '[ส่งวิดีโอ]',
+            ];
+        }
+
+        if ($fileUrl) {
+            return [
+                'message_type' => 'attachment',
+                'message' => '[ไฟล์แนบ: ' . ($fileName ?: 'เอกสาร') . ']',
+                'image_url' => null,
+                'meta_payload' => array_filter([
+                    'card_type' => 'file',
+                    'file_url' => $fileUrl,
+                    'file_name' => $fileName ?: 'เอกสาร',
+                    'mime_type' => $mime ?: null,
+                    'size' => $att0['size'] ?? null,
+                ]),
+                'preview_text' => '[ส่งไฟล์: ' . ($fileName ?: 'เอกสาร') . ']',
+            ];
+        }
+
+        if ($cardTitle !== '' || $cardLink !== '') {
+            $summary = $cardTitle !== '' ? $cardTitle : $cardLink;
+            return [
+                'message_type' => 'attachment',
+                'message' => $summary,
+                'image_url' => null,
+                'meta_payload' => array_filter([
+                    'card_type' => 'share_card',
+                    'title' => $cardTitle ?: null,
+                    'subtitle' => $cardSubtitle ?: null,
+                    'description' => $cardDesc ?: null,
+                    'link' => $cardLink ?: null,
+                ]),
+                'preview_text' => $summary,
+            ];
+        }
+
+        return [
+            'message_type' => 'attachment',
+            'message' => $isUnsupported
+                ? '[การ์ดหรือสื่อพิเศษจาก Messenger (Meta API ไม่ส่งเนื้อหาการ์ด)]'
+                : '[สื่อแนบจาก Facebook]',
+            'image_url' => null,
+            'meta_payload' => array_filter([
+                'card_type' => 'unsupported',
+                'is_unsupported' => $isUnsupported ?: null,
+                'note' => 'Meta API ไม่ส่งข้อมูลเนื้อหาการ์ดนี้ผ่าน API กรุณาดูข้อความเต็มใน Meta Business Suite',
+            ]),
+            'preview_text' => '[การ์ดจาก Facebook]',
+        ];
+    }
+
+    /**
+     * Normalize any ChatMessage row (including legacy pre-migration Meta rows) into consistent UI data.
+     */
+    public function presentChatMessage(ChatMessage $m, ?string $pageName = null, ?string $channel = null): array
+    {
+        $arr = $m->toArray();
+        $appTz = config('app.timezone', 'Asia/Bangkok') ?: 'Asia/Bangkok';
+        $dt = $m->created_at ? $m->created_at->timezone($appTz) : null;
+        $arr['time_hm'] = $dt ? $dt->format('H:i') . ' น.' : '';
+        $arr['time_full'] = $dt ? $dt->format('d/m/Y H:i') . ' น.' : '';
+        $arr['iso_at'] = $dt ? $dt->toIso8601String() : null;
+
+        $msgType = trim((string) ($arr['message_type'] ?? 'text')) ?: 'text';
+        $metaPayload = is_array($arr['meta_payload'] ?? null)
+            ? $arr['meta_payload']
+            : (is_string($arr['meta_payload'] ?? null) ? json_decode($arr['meta_payload'], true) : null);
+
+        if ($msgType === 'text' && empty($arr['image_url']) && !empty($arr['message'])) {
+            $sysNotice = $this->classifyMetaSystemNotice((string) $arr['message']);
+            if ($sysNotice) {
+                $msgType = 'system';
+                $arr['message'] = $sysNotice['message'];
+                $metaPayload = array_filter(array_merge($metaPayload ?? [], [
+                    'system_event' => $sysNotice['system_event'],
+                    'raw_text' => $m->message,
+                    'sub_text' => $sysNotice['sub_text'],
+                ]));
+            } elseif (trim((string) $arr['message']) === '[ข้อความจาก Facebook]') {
+                $msgType = 'attachment';
+                $arr['message'] = '[การ์ดหรือสื่อพิเศษจาก Facebook (กดซิงค์แชทล่าสุดเพื่อดึงรายละเอียด)]';
+                $metaPayload = $metaPayload ?: [
+                    'card_type' => 'unsupported',
+                    'note' => 'กด "ซิงค์แชทล่าสุด" เพื่อดึงฟิลด์ล่าสุดหรือดูรายละเอียดใน Meta Business Suite',
+                ];
+            }
+        }
+
+        $effChannel = strtolower(trim((string) ($channel ?? ($arr['channel'] ?? 'web')))) ?: 'web';
+        $cleanPage = trim((string) ($pageName ?? ''));
+        $rawSenderName = trim((string) ($arr['sender_name'] ?? ''));
+
+        if (($arr['sender'] ?? 'customer') === 'shop') {
+            $senderDisplay = $rawSenderName !== ''
+                ? $rawSenderName
+                : ($cleanPage !== '' ? $cleanPage : ($effChannel === 'web' ? 'ร้านหม่าล่าสตรีท' : 'แอดมินร้าน'));
+        } else {
+            $senderDisplay = trim((string) ($arr['customer_name'] ?? '')) ?: 'ลูกค้า';
+        }
+
+        $arr['message_type'] = $msgType;
+        $arr['meta_payload'] = $metaPayload;
+        $arr['sender_display'] = $senderDisplay;
+
+        return $arr;
     }
 }

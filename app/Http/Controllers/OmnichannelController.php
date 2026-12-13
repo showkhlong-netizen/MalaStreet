@@ -346,8 +346,14 @@ class OmnichannelController extends Controller
             : null;
 
         $messages = collect();
+        $presentedMessages = collect();
         if ($activeThread) {
             $messages = $this->fetchMessagesForThread($activeThread['thread_key'], $activeThread['order_no'] ?? null);
+            $presentedMessages = $messages->map(fn ($m) => $this->chatService->presentChatMessage(
+                $m,
+                $activeThread['page_name'] ?? null,
+                $activeThread['channel'] ?? 'web'
+            ))->values();
             $this->markThreadRead($activeThread['thread_key'], $activeThread['order_no'] ?? null);
         }
 
@@ -364,6 +370,7 @@ class OmnichannelController extends Controller
             'activeThread',
             'activeOrder',
             'messages',
+            'presentedMessages',
             'aiAutoReplyEnabled',
             'hasGeminiKey',
             'integrationStatus',
@@ -398,23 +405,16 @@ class OmnichannelController extends Controller
         $orderNo = $social?->linked_order_no ?: (!str_contains($threadKey, ':') ? $threadKey : null);
         $order = $orderNo ? Order::with('items')->where('order_no', $orderNo)->first() : null;
 
-        $messages = $this->fetchMessagesForThread($threadKey, $orderNo)->map(function ($m) {
-            $arr = $m->toArray();
-            $dt = $m->created_at ? $m->created_at->timezone('Asia/Bangkok') : null;
-            $arr['time_hm'] = $dt ? $dt->format('H:i') . ' น.' : '';
-            $arr['time_full'] = $dt ? $dt->format('d/m/Y H:i') . ' น.' : '';
-            return $arr;
-        });
-        $this->markThreadRead($threadKey, $orderNo);
-
         $pageId = trim((string) ($social?->metadata['page_id'] ?? ''));
         $pageName = trim((string) ($social?->metadata['page_name'] ?? ''));
         $pageAvatar = trim((string) ($social?->metadata['page_avatar'] ?? ''));
-        if ($pageId !== '' && $pageAvatar === '') {
+        if ($pageId !== '' && ($pageAvatar === '' || $pageName === '')) {
             $metaPagesRaw = json_decode((string) Setting::get('omnichannel_meta_pages_cache', '[]'), true) ?: [];
             foreach ($metaPagesRaw as $mp) {
                 if ((string) ($mp['id'] ?? '') === $pageId) {
-                    $pageAvatar = trim((string) ($mp['avatar'] ?? ''));
+                    if ($pageAvatar === '') {
+                        $pageAvatar = trim((string) ($mp['avatar'] ?? ''));
+                    }
                     if ($pageName === '') {
                         $pageName = trim((string) ($mp['name'] ?? ''));
                     }
@@ -423,11 +423,16 @@ class OmnichannelController extends Controller
             }
         }
 
+        $effChannel = $social?->channel ?? (($order && !empty($order->external_platform)) ? $order->external_platform : 'web');
+        $messages = $this->fetchMessagesForThread($threadKey, $orderNo)
+            ->map(fn ($m) => $this->chatService->presentChatMessage($m, $pageName !== '' ? $pageName : null, $effChannel));
+        $this->markThreadRead($threadKey, $orderNo);
+
         return response()->json([
             'success' => true,
             'thread_key' => $threadKey,
-            'channel' => $social?->channel ?? (($order && !empty($order->external_platform)) ? $order->external_platform : 'web'),
-            'channel_meta' => SocialConversation::getChannelMeta($social?->channel ?? (($order && !empty($order->external_platform)) ? $order->external_platform : 'web')),
+            'channel' => $effChannel,
+            'channel_meta' => SocialConversation::getChannelMeta($effChannel),
             'page_name' => $pageName !== '' ? $pageName : null,
             'page_avatar' => $pageAvatar !== '' ? $pageAvatar : null,
             'order' => $order,
@@ -461,6 +466,12 @@ class OmnichannelController extends Controller
         $order = $orderNo ? Order::where('order_no', $orderNo)->first() : null;
         $channel = strtolower(trim((string) ($validated['channel'] ?? $social?->channel ?? ($order?->external_platform ?? 'web'))));
 
+        $pageName = trim((string) ($social?->metadata['page_name'] ?? ''));
+        $senderDisplay = trim((string) ($request->user()?->name ?? ''));
+        if ($senderDisplay === '') {
+            $senderDisplay = $pageName !== '' ? $pageName : ($channel === 'web' ? 'ร้านหม่าล่าสตรีท' : 'แอดมินร้าน');
+        }
+
         $msgData = [
             'session_id' => $threadKey ?: session()->getId(),
             'order_id' => $order?->id,
@@ -476,6 +487,10 @@ class OmnichannelController extends Controller
         if (Schema::hasColumn('chat_messages', 'channel')) {
             $msgData['channel'] = $channel;
             $msgData['channel_thread_id'] = $threadKey ?: $order?->order_no;
+        }
+        if (Schema::hasColumn('chat_messages', 'sender_name')) {
+            $msgData['sender_name'] = $senderDisplay;
+            $msgData['message_type'] = 'text';
         }
         $chatMsg = ChatMessage::create($msgData);
 
@@ -1329,14 +1344,16 @@ class OmnichannelController extends Controller
      */
     private function syncMetaPageConversations(array $pageIds, array $fullPages, int $limit = 15): array
     {
-        $summary = ['conversations' => 0, 'messages' => 0, 'errors' => []];
+        $summary = ['conversations' => 0, 'messages' => 0, 'updated_messages' => 0, 'errors' => []];
         if (!Schema::hasTable('social_conversations') || !Schema::hasTable('chat_messages')) {
             return $summary;
         }
 
         $graphVersion = self::resolveMetaGraphVersion();
+        $appTz = config('app.timezone', 'Asia/Bangkok') ?: 'Asia/Bangkok';
         $hasChannelCol = Schema::hasColumn('chat_messages', 'channel');
         $hasExtMsgCol = Schema::hasColumn('chat_messages', 'external_message_id');
+        $hasRichCols = Schema::hasColumn('chat_messages', 'message_type');
 
         foreach ($pageIds as $pid) {
             $page = $fullPages[(string) $pid] ?? null;
@@ -1344,16 +1361,28 @@ class OmnichannelController extends Controller
                 continue;
             }
             $pageId = (string) ($page['id'] ?? $pid);
+            $igId = trim((string) ($page['ig_id'] ?? ''));
             $pageName = (string) ($page['name'] ?? 'Facebook Page');
             $pageAvatar = trim((string) ($page['avatar'] ?? ''));
             $pageToken = (string) $page['access_token'];
 
             try {
+                $primaryFields = 'id,updated_time,unread_count,participants,messages.limit(25){id,message,created_time,from,to,is_unsupported,attachments{id,name,mime_type,size,file_url,image_data,video_data,generic_template},shares{id,name,description,link}}';
                 $res = Http::withoutVerifying()->timeout(12)->get("https://graph.facebook.com/{$graphVersion}/{$pageId}/conversations", [
-                    'fields' => 'id,updated_time,unread_count,participants,messages.limit(12){id,message,created_time,from,attachments{image_data,mime_type,file_url}}',
+                    'fields' => $primaryFields,
                     'limit' => $limit,
                     'access_token' => $pageToken,
                 ]);
+
+                // If Meta rejects an optional extended field with error code 100, gracefully fall back to safe core fields
+                if (!$res->successful() && (int) ($res->json('error.code') ?? 0) === 100) {
+                    $fallbackFields = 'id,updated_time,unread_count,participants,messages.limit(25){id,message,created_time,from,attachments{id,name,mime_type,size,file_url,image_data,video_data}}';
+                    $res = Http::withoutVerifying()->timeout(12)->get("https://graph.facebook.com/{$graphVersion}/{$pageId}/conversations", [
+                        'fields' => $fallbackFields,
+                        'limit' => $limit,
+                        'access_token' => $pageToken,
+                    ]);
+                }
 
                 if (!$res->successful()) {
                     $errJson = $res->json('error') ?: [];
@@ -1374,11 +1403,12 @@ class OmnichannelController extends Controller
                         continue;
                     }
 
+                    $participantList = $conv['participants']['data'] ?? [];
                     $customerId = '';
                     $customerName = '';
-                    foreach (($conv['participants']['data'] ?? []) as $part) {
+                    foreach ($participantList as $part) {
                         $partId = trim((string) ($part['id'] ?? ''));
-                        if ($partId !== '' && $partId !== $pageId) {
+                        if ($partId !== '' && $partId !== $pageId && ($igId === '' || $partId !== $igId)) {
                             $customerId = $partId;
                             $customerName = trim((string) ($part['name'] ?? ''));
                             break;
@@ -1388,7 +1418,7 @@ class OmnichannelController extends Controller
                     if ($customerId === '') {
                         foreach ($rawMsgs as $rm) {
                             $fid = trim((string) ($rm['from']['id'] ?? ''));
-                            if ($fid !== '' && $fid !== $pageId) {
+                            if ($fid !== '' && $fid !== $pageId && ($igId === '' || $fid !== $igId)) {
                                 $customerId = $fid;
                                 $customerName = trim((string) ($rm['from']['name'] ?? ''));
                                 break;
@@ -1422,27 +1452,100 @@ class OmnichannelController extends Controller
                     }
 
                     $orderedMsgs = array_reverse($rawMsgs);
+
+                    // Pre-pass: locate timestamps of any transfer request notices in this conversation batch
+                    // so an empty/unsupported PromptPay transfer card sent right alongside it is classified accurately.
+                    $transferNoticeTimestamps = [];
+                    foreach ($orderedMsgs as $probe) {
+                        $pText = trim((string) ($probe['message'] ?? ''));
+                        if ($pText !== '' && preg_match('/transfer request|คำขอให้โอน|ส่งคำขอให้โอน/iu', $pText)) {
+                            $transferNoticeTimestamps[] = !empty($probe['created_time'])
+                                ? Carbon::parse($probe['created_time'])->timestamp
+                                : 0;
+                        }
+                    }
+
                     $lastMsgText = $sc->last_message;
+                    $lastHumanPreview = null;
                     $lastMsgSender = $sc->last_message_sender ?: 'customer';
                     $lastMsgAt = $sc->last_message_at;
+                    $detailFetchCount = 0;
 
                     foreach ($orderedMsgs as $m) {
                         $extMsgId = trim((string) ($m['id'] ?? ''));
                         $fromId = trim((string) ($m['from']['id'] ?? ''));
-                        $sender = ($fromId === $pageId) ? 'shop' : 'customer';
-                        $mText = trim((string) ($m['message'] ?? ''));
-                        $att0 = $m['attachments']['data'][0] ?? [];
-                        $imgUrl = $att0['image_data']['url'] ?? ($att0['file_url'] ?? null);
-                        if ($mText === '' && empty($imgUrl)) {
-                            $mText = '[ข้อความจาก Facebook]';
+                        $fromName = trim((string) ($m['from']['name'] ?? ''));
+                        $isShopSender = ($fromId === $pageId) || ($igId !== '' && $fromId === $igId);
+                        $sender = $isShopSender ? 'shop' : 'customer';
+                        $senderName = $isShopSender
+                            ? ($fromName !== '' ? $fromName : $pageName)
+                            : ($customerName !== '' ? $customerName : $fromName);
+
+                        $rawMsgText = trim((string) ($m['message'] ?? ''));
+                        $hasQuickMedia = !empty($m['attachments']['data'][0]['image_data']['url'])
+                            || !empty($m['attachments']['data'][0]['file_url'])
+                            || !empty($m['shares']['data'])
+                            || !empty($m['attachments']['data'][0]['generic_template']);
+
+                        // Deep detail probe on empty-text/unsupported Meta messages (caps at 4 per conversation)
+                        if ($rawMsgText === '' && !$hasQuickMedia && $extMsgId !== '' && $detailFetchCount < 4) {
+                            $detailFetchCount++;
+                            try {
+                                $detailRes = Http::withoutVerifying()->timeout(4)->get("https://graph.facebook.com/{$graphVersion}/{$extMsgId}", [
+                                    'fields' => 'id,message,created_time,from,to,is_unsupported,sticker,attachments{id,name,mime_type,size,file_url,image_data,video_data,generic_template},shares{id,name,description,link}',
+                                    'access_token' => $pageToken,
+                                ]);
+                                if ($detailRes->successful() && is_array($detailRes->json())) {
+                                    $m = array_replace_recursive($m, $detailRes->json());
+                                }
+                            } catch (\Throwable $ignored) {
+                            }
                         }
 
-                        $createdAt = !empty($m['created_time']) ? Carbon::parse($m['created_time']) : Carbon::now();
-                        $lastMsgText = $mText ?: '[ส่งรูปภาพ]';
+                        $createdAt = !empty($m['created_time'])
+                            ? Carbon::parse($m['created_time'])->timezone($appTz)
+                            : Carbon::now($appTz);
+                        $msgTs = $createdAt->timestamp;
+                        $hasNearbyTransfer = false;
+                        foreach ($transferNoticeTimestamps as $tTs) {
+                            if (abs($tTs - $msgTs) <= 180) {
+                                $hasNearbyTransfer = true;
+                                break;
+                            }
+                        }
+
+                        $parsed = $this->chatService->parseMetaGraphMessage($m, [
+                            'has_nearby_transfer' => $hasNearbyTransfer,
+                            'page_name' => $pageName,
+                        ]);
+
+                        $lastMsgText = $parsed['preview_text'] ?: '[ส่งรูปภาพ]';
+                        if ($parsed['message_type'] !== 'system') {
+                            $lastHumanPreview = $lastMsgText;
+                        }
                         $lastMsgSender = $sender;
                         $lastMsgAt = $createdAt;
 
-                        if ($extMsgId !== '' && $hasExtMsgCol && ChatMessage::where('external_message_id', $extMsgId)->exists()) {
+                        $existingRow = ($extMsgId !== '' && $hasExtMsgCol)
+                            ? ChatMessage::where('external_message_id', $extMsgId)->first()
+                            : null;
+
+                        if ($existingRow) {
+                            // Update previously synced Meta messages so timestamps (Bangkok), sender_name,
+                            // system notices, and PromptPay transfer cards self-heal on Sync!
+                            $existingRow->sender = $sender;
+                            $existingRow->customer_name = $customerName;
+                            $existingRow->message = $parsed['message'];
+                            $existingRow->image_url = $parsed['image_url'] ?: $existingRow->image_url;
+                            if ($hasRichCols) {
+                                $existingRow->sender_name = $senderName;
+                                $existingRow->message_type = $parsed['message_type'];
+                                $existingRow->meta_payload = $parsed['meta_payload'];
+                            }
+                            $existingRow->created_at = $createdAt;
+                            $existingRow->updated_at = $createdAt;
+                            $existingRow->save();
+                            $summary['updated_messages']++;
                             continue;
                         }
 
@@ -1453,15 +1556,20 @@ class OmnichannelController extends Controller
                             'customer_name' => $customerName,
                             'customer_phone' => $sc->customer_phone,
                             'sender' => $sender,
-                            'message' => $mText,
-                            'image_url' => $imgUrl,
+                            'message' => $parsed['message'],
+                            'image_url' => $parsed['image_url'],
                             'is_read' => $sender === 'shop',
                         ];
                         if ($hasChannelCol) {
                             $msgData['channel'] = 'facebook';
                             $msgData['channel_thread_id'] = $threadKey;
-                            $msgData['sender_external_id'] = $sender === 'shop' ? $pageId : $customerId;
+                            $msgData['sender_external_id'] = $isShopSender ? ($fromId ?: $pageId) : $customerId;
                             $msgData['external_message_id'] = $extMsgId ?: null;
+                        }
+                        if ($hasRichCols) {
+                            $msgData['sender_name'] = $senderName;
+                            $msgData['message_type'] = $parsed['message_type'];
+                            $msgData['meta_payload'] = $parsed['meta_payload'];
                         }
 
                         $row = new ChatMessage($msgData);
@@ -1471,9 +1579,9 @@ class OmnichannelController extends Controller
                         $summary['messages']++;
                     }
 
-                    $sc->last_message = $lastMsgText ?: 'ข้อความจาก Facebook';
+                    $sc->last_message = $lastHumanPreview ?: ($lastMsgText ?: 'ข้อความจาก Facebook');
                     $sc->last_message_sender = $lastMsgSender;
-                    $sc->last_message_at = $lastMsgAt ?: (!empty($conv['updated_time']) ? Carbon::parse($conv['updated_time']) : Carbon::now());
+                    $sc->last_message_at = $lastMsgAt ?: (!empty($conv['updated_time']) ? Carbon::parse($conv['updated_time'])->timezone($appTz) : Carbon::now($appTz));
                     $fbUnread = (int) ($conv['unread_count'] ?? 0);
                     $sc->unread_count = max((int) ($sc->unread_count ?? 0), $fbUnread);
                     $sc->save();
@@ -1732,10 +1840,33 @@ class OmnichannelController extends Controller
                         continue;
                     }
                     $senderId = (string) ($event['sender']['id'] ?? 'meta_user');
+                    $rawAtt0 = $event['message']['attachments'][0] ?? [];
+                    $attType = strtolower((string) ($rawAtt0['type'] ?? ''));
+                    $attPayload = is_array($rawAtt0['payload'] ?? null) ? $rawAtt0['payload'] : [];
                     $text = trim((string) ($event['message']['text'] ?? ''));
-                    $imgUrl = $event['message']['attachments'][0]['payload']['url'] ?? null;
+                    $imgUrl = $attType === 'image' || empty($attType) ? ($attPayload['url'] ?? null) : null;
+                    $msgType = 'text';
+                    $metaPayload = null;
+
                     if ($text === '' && empty($imgUrl)) {
-                        $text = '[ข้อความแนบสื่อจาก ' . strtoupper($channel) . ']';
+                        $tplTitle = trim((string) ($attPayload['elements'][0]['title'] ?? $attPayload['title'] ?? ''));
+                        if (preg_match('/promptpay|transfer|payment|พร้อมเพย์|โอน/iu', $tplTitle . ' ' . json_encode($attPayload, JSON_UNESCAPED_UNICODE))) {
+                            $msgType = 'transfer_card';
+                            $text = 'ส่งคำขอให้โอนแล้ว · PromptPay';
+                            $metaPayload = ['card_type' => 'promptpay_transfer', 'title' => $tplTitle ?: 'ส่งคำขอให้โอนแล้ว', 'method' => 'PromptPay'];
+                        } elseif ($attType === 'file' && !empty($attPayload['url'])) {
+                            $msgType = 'attachment';
+                            $text = '[ไฟล์แนบจาก ' . strtoupper($channel) . ']';
+                            $metaPayload = ['card_type' => 'file', 'file_url' => $attPayload['url'], 'file_name' => 'ไฟล์แนบ'];
+                        } elseif ($attType === 'video' && !empty($attPayload['url'])) {
+                            $msgType = 'attachment';
+                            $text = '[วิดีโอจาก ' . strtoupper($channel) . ']';
+                            $metaPayload = ['card_type' => 'video', 'video_url' => $attPayload['url']];
+                        } else {
+                            $msgType = 'attachment';
+                            $text = '[ข้อความแนบสื่อจาก ' . strtoupper($channel) . ']';
+                            $metaPayload = ['card_type' => 'unsupported'];
+                        }
                     }
 
                     $fallbackName = ($channel === 'instagram' ? 'ลูกค้า IG (' : 'ลูกค้า FB (') . substr($senderId, -5) . ')';
@@ -1771,6 +1902,8 @@ class OmnichannelController extends Controller
                         'external_user_id' => $senderId,
                         'customer_name' => $resolvedName ?: $fallbackName,
                         'message' => $text,
+                        'message_type' => $msgType,
+                        'meta_payload' => $metaPayload,
                         'image_url' => $imgUrl,
                         'external_message_id' => (string) ($event['message']['mid'] ?? ''),
                         'metadata' => $meta,

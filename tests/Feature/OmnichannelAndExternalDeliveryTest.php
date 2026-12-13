@@ -686,4 +686,140 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $conv->refresh();
         $this->assertEquals('ร้านเปิดกี่โมงครับ', $conv->last_message);
     }
+
+    public function test_meta_rich_transfer_cards_system_notices_sender_names_and_bkk_timezone(): void
+    {
+        Setting::set('omnichannel_fb_connected_page_ids', json_encode(['page_camera_1']), 'omnichannel');
+        Setting::set('omnichannel_fb_page_id', 'page_camera_1', 'omnichannel');
+        Setting::set('omnichannel_fb_page_name', 'เช่ากล้องโปร ปัตตานี', 'omnichannel');
+        Setting::set('omnichannel_fb_page_token', 'tok_cam_1', 'omnichannel');
+        Setting::set('omnichannel_meta_pages_tokens', json_encode([
+            'page_camera_1' => [
+                'id' => 'page_camera_1',
+                'name' => 'เช่ากล้องโปร ปัตตานี',
+                'access_token' => 'tok_cam_1',
+                'avatar' => 'https://example.com/cam.png',
+            ],
+        ]), 'omnichannel');
+
+        // Simulate real Meta Graph API responses:
+        // - UTC +0000 timestamp (06:29 UTC -> must convert to 13:29 Asia/Bangkok!)
+        // - Shop message from actual admin/page sender 'Mureed Mumtaz Ibnu Munib'
+        // - Unsupported/empty PromptPay message fetched via secondary /{message-id} detail lookup
+        // - Auto-generated Meta transfer notice & label notice & lead event notice
+        Http::fake([
+            'https://graph.facebook.com/*/page_camera_1/conversations*' => Http::sequence()
+                // First request hits #100 on optional field -> verifies safe automatic fallback!
+                ->push(['error' => ['message' => '(#100) Tried accessing nonexisting field (shares)', 'code' => 100]], 400)
+                ->push([
+                    'data' => [[
+                        'id' => 't_cam_99',
+                        'updated_time' => '2026-12-13T06:30:00+0000',
+                        'unread_count' => 1,
+                        'participants' => [
+                            'data' => [
+                                ['id' => 'page_camera_1', 'name' => 'เช่ากล้องโปร ปัตตานี'],
+                                ['id' => 'psid_cust_haifa', 'name' => 'คุณไฮฟา'],
+                            ],
+                        ],
+                        'messages' => [
+                            'data' => [
+                                [
+                                    'id' => 'm_meta_lead_4',
+                                    'message' => 'เราสร้างกิจกรรมของลูกค้าเป้าหมายให้กับคุณโดยอัตโนมัติโดยอิงตามการสนทนานี้',
+                                    'created_time' => '2026-12-13T06:29:45+0000',
+                                    'from' => ['id' => 'page_camera_1', 'name' => 'เช่ากล้องโปร ปัตตานี'],
+                                ],
+                                [
+                                    'id' => 'm_meta_label_3',
+                                    'message' => 'เพิ่มป้ายอัตโนมัติแล้ว: ตั้งระยะข้อมูลของลูกค้าเป็น "การรับข้อมูล" แล้ว',
+                                    'created_time' => '2026-12-13T06:29:30+0000',
+                                    'from' => ['id' => 'page_camera_1', 'name' => 'เช่ากล้องโปร ปัตตานี'],
+                                ],
+                                [
+                                    'id' => 'm_meta_notice_2',
+                                    'message' => 'Messenger automatically created a transfer request. Learn more',
+                                    'created_time' => '2026-12-13T06:29:15+0000',
+                                    'from' => ['id' => 'page_camera_1', 'name' => 'เช่ากล้องโปร ปัตตานี'],
+                                ],
+                                [
+                                    'id' => 'm_meta_pp_1',
+                                    'message' => '',
+                                    'is_unsupported' => true,
+                                    'created_time' => '2026-12-13T06:29:05+0000',
+                                    'from' => ['id' => 'page_camera_1', 'name' => 'Mureed Mumtaz Ibnu Munib'],
+                                ],
+                                [
+                                    'id' => 'm_meta_bill_0',
+                                    'message' => "** ราคารวม\n= รวมทั้งสิ้น ฿500\n= คงเหลือที่ต้องชำระ ฿0",
+                                    'created_time' => '2026-12-13T06:29:00+0000',
+                                    'from' => ['id' => 'page_camera_1', 'name' => 'Mureed Mumtaz Ibnu Munib'],
+                                ],
+                            ],
+                        ],
+                    ]],
+                ], 200),
+            'https://graph.facebook.com/*/m_meta_pp_1*' => Http::response([
+                'id' => 'm_meta_pp_1',
+                'is_unsupported' => true,
+                'attachments' => [
+                    'data' => [[
+                        'id' => 'att_pp_1',
+                        'generic_template' => [
+                            'title' => 'ส่งคำขอให้โอนแล้ว',
+                            'subtitle' => 'PromptPay · เลขบัญชี 0959450849',
+                        ],
+                    ]],
+                ],
+            ], 200),
+        ]);
+
+        // Pre-seed one legacy synced row at wrong UTC time (06:29) to prove sync self-heals existing rows!
+        ChatMessage::create([
+            'session_id' => 'facebook:psid_cust_haifa',
+            'channel' => 'facebook',
+            'channel_thread_id' => 'facebook:psid_cust_haifa',
+            'external_message_id' => 'm_meta_bill_0',
+            'customer_name' => 'คุณไฮฟา',
+            'sender' => 'shop',
+            'message' => "** ราคารวม\n= รวมทั้งสิ้น ฿500\n= คงเหลือที่ต้องชำระ ฿0",
+            'created_at' => '2026-12-13 06:29:00',
+            'updated_at' => '2026-12-13 06:29:00',
+        ]);
+
+        $syncRes = $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/oauth/meta/sync-conversations');
+        $syncRes->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('sync.messages', 4)
+            ->assertJsonPath('sync.updated_messages', 1);
+
+        // Verify Bangkok timezone conversion (06:29 UTC -> 13:29 Asia/Bangkok), sender_name, transfer_card & system notices!
+        $msgRes = $this->actingAs($this->adminUser)
+            ->getJson('/pos/omnichannel-chat/messages?thread_key=' . urlencode('facebook:psid_cust_haifa'));
+        $msgRes->assertStatus(200)
+            ->assertJsonPath('messages.0.time_full', '13/12/2026 13:29 น.')
+            ->assertJsonPath('messages.0.sender_display', 'Mureed Mumtaz Ibnu Munib')
+            ->assertJsonPath('messages.1.message_type', 'transfer_card')
+            ->assertJsonPath('messages.1.meta_payload.account_number', '0959450849')
+            ->assertJsonPath('messages.2.message_type', 'system')
+            ->assertJsonPath('messages.2.message', 'ระบบ Messenger สร้างคำขอโอนเงินให้อัตโนมัติ')
+            ->assertJsonPath('messages.3.message_type', 'system')
+            ->assertJsonPath('messages.4.message_type', 'system');
+
+        // Verify UI renders the PromptPay card, centered Meta system notices, real admin sender name,
+        // and does NOT display hardcoded 'ร้านหม่าล่าสตรีท' or '[ข้อความจาก Facebook]'!
+        $uiRes = $this->actingAs($this->adminUser)
+            ->get('/omnichannel-chat?thread=' . urlencode('facebook:psid_cust_haifa'));
+        $uiRes->assertStatus(200)
+            ->assertSee('ส่งคำขอให้โอนแล้ว')
+            ->assertSee('0959450849')
+            ->assertSee('PromptPay')
+            ->assertSee('ส่งโดย Mureed Mumtaz Ibnu Munib')
+            ->assertSee('ระบบ Messenger สร้างคำขอโอนเงินให้อัตโนมัติ')
+            ->assertSee('เราสร้างกิจกรรมของลูกค้าเป้าหมายให้กับคุณโดยอัตโนมัติโดยอิงตามการสนทนานี้')
+            ->assertSee('13/12/2026 13:29 น.')
+            ->assertDontSee('[ข้อความจาก Facebook]')
+            ->assertDontSee('ส่งโดย ร้านหม่าล่าสตรีท');
+    }
 }
