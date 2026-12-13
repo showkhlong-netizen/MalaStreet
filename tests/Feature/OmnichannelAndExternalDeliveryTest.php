@@ -641,12 +641,16 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             'updated_at' => now()->subMinute(),
         ]);
 
-        // 1. Inbox UI renders click-to-toggle timestamp + double-click monochrome message action modal
+        // 1. Inbox UI renders click-to-toggle timestamp + double-click monochrome message action modal + 7-line scrollable composer
         $this->actingAs($this->adminUser)->get('/omnichannel-chat?thread=' . urlencode($threadKey))
             ->assertStatus(200)
             ->assertSee('omni-msg-action-modal', false)
             ->assertSee('omni-msg-time', false)
             ->assertSee('openMessageActionModal', false)
+            ->assertSee('<textarea id="omni-reply-input" rows="1"', false)
+            ->assertSee('max-h-[152px]', false)
+            ->assertSee('autoResizeReplyInput', false)
+            ->assertSee('handleReplyInputKeydown', false)
             ->assertSee('ลบข้อความนี้')
             ->assertSee('คัดลอกข้อความ');
 

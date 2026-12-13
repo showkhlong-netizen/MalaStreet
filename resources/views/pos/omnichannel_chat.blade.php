@@ -514,12 +514,15 @@
                             </button>
                         </div>
 
-                        <form onsubmit="submitOmniReply(event)" class="rounded-2xl border border-slate-300 bg-white px-3 py-1.5 flex items-center gap-2 focus-within:border-[#0A66C2] focus-within:ring-2 focus-within:ring-[#0A66C2]/15 transition">
-                            <div class="w-7 h-7 rounded-full bg-slate-900 text-white text-[10px] font-black flex items-center justify-center shrink-0">MS</div>
-                            <input type="text" id="omni-reply-input" placeholder="ตอบกลับข้อความใน {{ $actMeta['label'] }}..."
-                                class="flex-1 py-1.5 bg-transparent text-[13px] font-medium text-slate-900 placeholder-slate-400 focus:outline-none">
+                        <form id="omni-reply-form" onsubmit="submitOmniReply(event)" class="rounded-2xl border border-slate-300 bg-white px-3 py-1.5 flex items-end gap-2 focus-within:border-[#0A66C2] focus-within:ring-2 focus-within:ring-[#0A66C2]/15 transition">
+                            <div class="w-7 h-7 mb-0.5 rounded-full bg-slate-900 text-white text-[10px] font-black flex items-center justify-center shrink-0">MS</div>
+                            <textarea id="omni-reply-input" rows="1"
+                                placeholder="ตอบกลับข้อความใน {{ $actMeta['label'] }}... (Enter ส่ง · Shift+Enter ขึ้นบรรทัดใหม่)"
+                                oninput="autoResizeReplyInput()"
+                                onkeydown="handleReplyInputKeydown(event)"
+                                class="flex-1 min-w-0 py-1.5 bg-transparent text-[13px] leading-5 font-medium text-slate-900 placeholder-slate-400 focus:outline-none resize-none overflow-y-auto max-h-[152px] min-h-[32px] break-words"></textarea>
                             <button type="submit" id="btn-omni-send"
-                                class="px-3.5 py-1.5 rounded-xl bg-[#0084FF] hover:bg-[#0073E6] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0">
+                                class="mb-0.5 px-3.5 py-1.5 rounded-xl bg-[#0084FF] hover:bg-[#0073E6] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0">
                                 <span>ส่งข้อความ</span>
                                 <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
                                     <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
@@ -981,7 +984,7 @@
                 }
 
                 const replyInput = document.getElementById('omni-reply-input');
-                if (replyInput) replyInput.placeholder = `ตอบกลับข้อความใน ${chLabel}...`;
+                if (replyInput) replyInput.placeholder = `ตอบกลับข้อความใน ${chLabel}... (Enter ส่ง · Shift+Enter ขึ้นบรรทัดใหม่)`;
 
                 const orderCard = document.getElementById('omni-order-card');
                 if (orderCard) {
@@ -1289,11 +1292,43 @@
             }
         }
 
-        document.addEventListener('DOMContentLoaded', loadCustomQuickReplies);
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCustomQuickReplies();
+            autoResizeReplyInput();
+        });
+
+        function autoResizeReplyInput() {
+            const inp = document.getElementById('omni-reply-input');
+            if (!inp) return;
+            const cs = window.getComputedStyle(inp);
+            const lineH = parseFloat(cs.lineHeight) || 20;
+            const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+            const maxH = Math.round((lineH * 7) + padY);
+            inp.style.height = 'auto';
+            const nextH = Math.min(inp.scrollHeight, maxH);
+            inp.style.height = `${nextH}px`;
+            inp.style.overflowY = inp.scrollHeight > maxH ? 'auto' : 'hidden';
+        }
+
+        function handleReplyInputKeydown(e) {
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                e.preventDefault();
+                const form = document.getElementById('omni-reply-form');
+                if (form && typeof form.requestSubmit === 'function') {
+                    form.requestSubmit();
+                } else {
+                    submitOmniReply(e);
+                }
+            }
+        }
 
         function fillReplyPreset(text) {
             const inp = document.getElementById('omni-reply-input');
-            if (inp) { inp.value = text; inp.focus(); }
+            if (inp) {
+                inp.value = text;
+                autoResizeReplyInput();
+                inp.focus();
+            }
         }
 
         async function suggestAiDraftForActive(focusMessage = '') {
@@ -1325,6 +1360,7 @@
                 ? `↩ "${activeReplyQuote.text.slice(0, 80)}"\n${rawText}`
                 : rawText;
             inp.value = '';
+            autoResizeReplyInput();
             clearReplyQuote();
 
             const res = await fetch("{{ route('pos.omnichannel.send') }}", {
