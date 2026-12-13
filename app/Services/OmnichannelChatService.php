@@ -513,7 +513,7 @@ class OmnichannelChatService
             }
 
             if ($ch === 'tiktok') {
-                $token = trim((string) Setting::get('omnichannel_tiktok_access_token', ''));
+                $token = $this->resolveValidTiktokToken();
                 if ($token === '' || $recipientId === '' || str_starts_with($recipientId, 'sim_')) {
                     return ['dispatched' => false, 'reason' => 'missing_tiktok_token_or_recipient'];
                 }
@@ -533,6 +533,54 @@ class OmnichannelChatService
         }
 
         return ['dispatched' => false, 'reason' => 'unsupported_channel'];
+    }
+
+    private function resolveValidTiktokToken(): string
+    {
+        $token = trim((string) Setting::get('omnichannel_tiktok_access_token', ''));
+        $refreshToken = trim((string) Setting::get('omnichannel_tiktok_refresh_token', ''));
+        $expiresAtRaw = trim((string) Setting::get('omnichannel_tiktok_expires_at', ''));
+
+        if ($token !== '' && $expiresAtRaw !== '') {
+            try {
+                if (Carbon::parse($expiresAtRaw)->gt(Carbon::now()->addMinutes(5))) {
+                    return $token;
+                }
+            } catch (\Throwable $ignored) {
+                return $token;
+            }
+        } elseif ($token !== '') {
+            return $token;
+        }
+
+        $clientKey = trim((string) (Setting::get('omnichannel_tiktok_client_key') ?: config('services.tiktok.client_key', '')));
+        $clientSecret = trim((string) (Setting::get('omnichannel_tiktok_client_secret') ?: config('services.tiktok.client_secret', '')));
+        if ($refreshToken === '' || $clientKey === '' || $clientSecret === '') {
+            return $token;
+        }
+
+        try {
+            $res = Http::asForm()->withoutVerifying()->timeout(10)->post('https://open.tiktokapis.com/v2/oauth/token/', [
+                'client_key' => $clientKey,
+                'client_secret' => $clientSecret,
+                'grant_type' => 'refresh_token',
+                'refresh_token' => $refreshToken,
+            ]);
+            $newAccess = trim((string) ($res->json('access_token') ?? ''));
+            if ($res->successful() && $newAccess !== '') {
+                Setting::set('omnichannel_tiktok_access_token', $newAccess, 'omnichannel');
+                if ($newRefresh = trim((string) ($res->json('refresh_token') ?? ''))) {
+                    Setting::set('omnichannel_tiktok_refresh_token', $newRefresh, 'omnichannel');
+                }
+                $expiresIn = (int) ($res->json('expires_in') ?? 86400);
+                Setting::set('omnichannel_tiktok_expires_at', Carbon::now()->addSeconds(max(60, $expiresIn))->toIso8601String(), 'omnichannel');
+                return $newAccess;
+            }
+        } catch (\Throwable $e) {
+            Log::warning('TikTok refresh token failed: ' . $e->getMessage());
+        }
+
+        return $token;
     }
 
     /**

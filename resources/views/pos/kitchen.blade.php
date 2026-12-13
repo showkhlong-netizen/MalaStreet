@@ -2170,85 +2170,11 @@
     </div>
 </div>
 
-<!-- MODAL E: INTEGRATION HUB & WEBHOOK CONFIGURATION (LINE OA / Meta FB+IG / TikTok / Delivery Android Webhook) -->
-<div id="integration-hub-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4 overflow-y-auto"
-     onclick="if(event.target === this) closeIntegrationHubModal()">
-    <div class="bg-white rounded-[26px] max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3">
-            <div>
-                <h3 class="text-base font-black">ตั้งค่าเชื่อมต่อแชทโซเชียล & Webhook Delivery</h3>
-                <p class="text-[11px] text-slate-300 mt-0.5">คัดลอก Webhook URL ไปวางในระบบ LINE / Meta / TikTok / MacroDroid แล้วใส่ Token เพื่อรับ-ตอบกลับอัตโนมัติ</p>
-            </div>
-            <button type="button" onclick="closeIntegrationHubModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">✕</button>
-        </div>
-
-        <form onsubmit="saveIntegrationSettingsForm(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto text-xs">
-            @php $iStat = $integrationStatus ?? []; @endphp
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                <div>
-                    <label class="text-[10.5px] font-bold text-slate-600 block mb-1">LINE OA Webhook URL</label>
-                    <input type="text" readonly value="{{ $iStat['line_webhook_url'] ?? url('/webhooks/chat/line') }}" onclick="this.select()"
-                        class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
-                </div>
-                <div>
-                    <label class="text-[10.5px] font-bold text-slate-600 block mb-1">Facebook & Instagram (Meta) Webhook URL</label>
-                    <input type="text" readonly value="{{ $iStat['meta_webhook_url'] ?? url('/webhooks/chat/meta') }}" onclick="this.select()"
-                        class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
-                </div>
-                <div>
-                    <label class="text-[10.5px] font-bold text-slate-600 block mb-1">TikTok Business DM Webhook URL</label>
-                    <input type="text" readonly value="{{ $iStat['tiktok_webhook_url'] ?? url('/webhooks/chat/tiktok') }}" onclick="this.select()"
-                        class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
-                </div>
-                <div>
-                    <label class="text-[10.5px] font-bold text-slate-600 block mb-1">Delivery Android Webhook URL (Secret: <span class="text-[#E50914]">{{ $iStat['webhook_secret'] ?? '-' }}</span>)</label>
-                    <input type="text" readonly value="{{ $iStat['delivery_webhook_url'] ?? url('/webhooks/delivery/order') }}" onclick="this.select()"
-                        class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="text-[11px] font-bold text-slate-700 block mb-1">LINE Channel Access Token</label>
-                    <input type="password" id="cfg-line-token" placeholder="วาง Channel Access Token (หากมี)"
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs">
-                </div>
-                <div>
-                    <label class="text-[11px] font-bold text-slate-700 block mb-1">LINE Channel Secret</label>
-                    <input type="password" id="cfg-line-secret" placeholder="วาง Channel Secret (ตรวจสอบลายเซ็น)"
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs">
-                </div>
-                <div>
-                    <label class="text-[11px] font-bold text-slate-700 block mb-1">Meta Verify Token (สำหรับยืนยัน Webhook)</label>
-                    <input type="text" id="cfg-meta-verify" value="{{ $iStat['meta_verify_token'] ?? '' }}"
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs">
-                </div>
-                <div>
-                    <label class="text-[11px] font-bold text-slate-700 block mb-1">Facebook Page Access Token</label>
-                    <input type="password" id="cfg-fb-token" placeholder="วาง Page Access Token (หลังผ่าน App Review)"
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs">
-                </div>
-                <div>
-                    <label class="text-[11px] font-bold text-slate-700 block mb-1">Instagram Business Access Token</label>
-                    <input type="password" id="cfg-ig-token" placeholder="วาง IG Token (หรือปล่อยว่างถ้าใช้ร่วมกับ FB)"
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs">
-                </div>
-                <div>
-                    <label class="text-[11px] font-bold text-slate-700 block mb-1">TikTok Business Messaging Token</label>
-                    <input type="password" id="cfg-tiktok-token" placeholder="วาง TikTok Token (ถ้ามี)"
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs">
-                </div>
-            </div>
-
-            <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
-                <button type="button" onclick="closeIntegrationHubModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">ปิด</button>
-                <button type="submit" id="btn-save-integration-cfg" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer">
-                    💾 บันทึกการตั้งค่าเชื่อมต่อ
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
+<!-- MODAL E: INTEGRATION HUB & SOCIAL OAUTH (Shared Pancake-style Modal) -->
+@include('pos.partials.omnichannel_connect_modal', [
+    'integrationStatus' => $integrationStatus ?? [],
+    'oauthReturnTo' => 'kitchen',
+])
 
 <script>
     let currentExtDelivPlatform = 'grabfood';
@@ -2411,59 +2337,6 @@
             alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
         } finally {
             if (btn) { btn.disabled = false; btn.textContent = '✓ ส่งเข้าคิวจอครัว KDS & ตัดสต็อก'; }
-        }
-    }
-
-    function openIntegrationHubModal() {
-        const modal = document.getElementById('integration-hub-modal');
-        if (modal) {
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-    }
-
-    function closeIntegrationHubModal() {
-        const modal = document.getElementById('integration-hub-modal');
-        if (modal) {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-    }
-
-    async function saveIntegrationSettingsForm(e) {
-        e.preventDefault();
-        const payload = { omnichannel_meta_verify_token: document.getElementById('cfg-meta-verify')?.value || '' };
-        const map = {
-            'cfg-line-token': 'omnichannel_line_channel_token',
-            'cfg-line-secret': 'omnichannel_line_channel_secret',
-            'cfg-fb-token': 'omnichannel_fb_page_token',
-            'cfg-ig-token': 'omnichannel_ig_access_token',
-            'cfg-tiktok-token': 'omnichannel_tiktok_access_token',
-        };
-        Object.entries(map).forEach(([id, key]) => {
-            const v = document.getElementById(id)?.value?.trim();
-            if (v) payload[key] = v;
-        });
-
-        try {
-            const res = await fetch("{{ route('pos.omnichannel.integrations.save') }}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                    'Accept': 'application/json',
-                },
-                body: JSON.stringify(payload),
-            });
-            const data = await res.json();
-            if (res.ok && data.success) {
-                closeIntegrationHubModal();
-                alert(data.message || 'บันทึกเรียบร้อยแล้ว');
-            } else {
-                alert(data.message || 'บันทึกไม่สำเร็จ');
-            }
-        } catch (err) {
-            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
         }
     }
 </script>

@@ -332,4 +332,132 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $this->assertNotNull($conv?->linked_order_id);
         $this->assertEquals($chatOrdRes->json('order.order_no'), $conv->linked_order_no);
     }
+
+    public function test_social_oauth_connect_flows_for_meta_tiktok_line_and_disconnect(): void
+    {
+        // 0. Both KDS and Omnichannel pages render 1-click OAuth UI
+        $this->actingAs($this->adminUser)->get('/pos/kitchen')
+            ->assertStatus(200)
+            ->assertSee('เชื่อมต่อด้วย Facebook / IG')
+            ->assertSee('เชื่อมต่อด้วย TikTok (OAuth)')
+            ->assertSee('ออก LINE Token อัตโนมัติ', false);
+
+        $this->actingAs($this->adminUser)->get('/omnichannel-chat')
+            ->assertStatus(200)
+            ->assertSee('เชื่อมต่อโซเชียล (OAuth)');
+
+        // 1. Meta OAuth without App ID/Secret redirects cleanly with error flash
+        $missingRes = $this->actingAs($this->adminUser)
+            ->get('/pos/omnichannel-chat/oauth/meta/redirect?return_to=omnichannel');
+        $missingRes->assertRedirect();
+        $missingRes->assertSessionHas('oauth_error');
+
+        // Configure Meta + TikTok App credentials via Settings endpoint
+        $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/integrations', [
+                'omnichannel_meta_app_id' => 'meta_app_999',
+                'omnichannel_meta_app_secret' => 'meta_sec_abc',
+                'omnichannel_tiktok_client_key' => 'tt_key_123',
+                'omnichannel_tiktok_client_secret' => 'tt_sec_456',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('status.meta_app_configured', true)
+            ->assertJsonPath('status.tiktok_app_configured', true);
+
+        // 2. Meta OAuth Redirect + Callback + Multi-page Switching
+        Http::fake([
+            'https://graph.facebook.com/*/oauth/access_token*' => Http::response([
+                'access_token' => 'user_long_token_xyz',
+            ], 200),
+            'https://graph.facebook.com/*/me/accounts*' => Http::response([
+                'data' => [
+                    [
+                        'id' => 'page_111',
+                        'name' => 'หม่าล่าสตรีท สาขา 1',
+                        'access_token' => 'page_tok_111',
+                        'picture' => ['data' => ['url' => 'https://example.com/p1.png']],
+                        'instagram_business_account' => ['id' => 'ig_111', 'username' => 'malastreet.bkk'],
+                    ],
+                    [
+                        'id' => 'page_222',
+                        'name' => 'หม่าล่าสตรีท สาขา 2',
+                        'access_token' => 'page_tok_222',
+                        'picture' => ['data' => ['url' => 'https://example.com/p2.png']],
+                        'instagram_business_account' => ['id' => 'ig_222', 'username' => 'malastreet.branch2'],
+                    ],
+                ],
+            ], 200),
+            'https://graph.facebook.com/*/subscribed_apps' => Http::response(['success' => true], 200),
+            'https://open.tiktokapis.com/v2/oauth/token/' => Http::response([
+                'access_token' => 'tt_acc_tok_999',
+                'refresh_token' => 'tt_ref_tok_999',
+                'open_id' => 'tt_open_888',
+                'expires_in' => 86400,
+            ], 200),
+            'https://open.tiktokapis.com/v2/user/info/*' => Http::response([
+                'data' => ['user' => ['open_id' => 'tt_open_888', 'display_name' => 'MalaStreet Official']],
+            ], 200),
+            'https://api.line.me/v2/oauth/accessToken' => Http::response([
+                'access_token' => 'line_v2_tok_555',
+                'expires_in' => 2592000,
+            ], 200),
+        ]);
+
+        $metaRedir = $this->actingAs($this->adminUser)
+            ->get('/pos/omnichannel-chat/oauth/meta/redirect?return_to=omnichannel');
+        $metaRedir->assertStatus(302);
+        $this->assertStringContainsString('https://www.facebook.com/', $metaRedir->headers->get('Location'));
+        $metaState = session('omni_meta_oauth_state');
+        $this->assertNotEmpty($metaState);
+
+        $metaCb = $this->actingAs($this->adminUser)
+            ->get('/pos/omnichannel-chat/oauth/meta/callback?code=auth_code_1&state=' . urlencode($metaState));
+        $metaCb->assertRedirect();
+        $metaCb->assertSessionHas('oauth_success');
+
+        $this->assertEquals('page_tok_111', Setting::get('omnichannel_fb_page_token'));
+        $this->assertEquals('หม่าล่าสตรีท สาขา 1', Setting::get('omnichannel_fb_page_name'));
+        $this->assertEquals('malastreet.bkk', Setting::get('omnichannel_ig_username'));
+        $this->assertEquals('1', Setting::get('omnichannel_meta_webhook_subscribed'));
+
+        // Switch active Page to สาขา 2
+        $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/oauth/meta/select-page', ['page_id' => 'page_222'])
+            ->assertStatus(200)
+            ->assertJsonPath('status.fb_page_name', 'หม่าล่าสตรีท สาขา 2')
+            ->assertJsonPath('status.ig_username', 'malastreet.branch2');
+        $this->assertEquals('page_tok_222', Setting::get('omnichannel_fb_page_token'));
+
+        // 3. TikTok OAuth Redirect + Callback
+        $ttRedir = $this->actingAs($this->adminUser)
+            ->get('/pos/omnichannel-chat/oauth/tiktok/redirect?return_to=kitchen');
+        $ttRedir->assertStatus(302);
+        $this->assertStringContainsString('https://www.tiktok.com/v2/auth/authorize/', $ttRedir->headers->get('Location'));
+        $ttState = session('omni_tiktok_oauth_state');
+
+        $ttCb = $this->actingAs($this->adminUser)
+            ->get('/pos/omnichannel-chat/oauth/tiktok/callback?code=tt_code_1&state=' . urlencode($ttState));
+        $ttCb->assertRedirect();
+        $ttCb->assertSessionHas('oauth_success');
+        $this->assertEquals('tt_acc_tok_999', Setting::get('omnichannel_tiktok_access_token'));
+        $this->assertEquals('MalaStreet Official', Setting::get('omnichannel_tiktok_display_name'));
+
+        // 4. LINE OA Auto-Token via Channel ID + Secret
+        $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/integrations/line-token', [
+                'channel_id' => '200999888',
+                'channel_secret' => 'line_sec_xyz',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('status.line_configured', true);
+        $this->assertEquals('line_v2_tok_555', Setting::get('omnichannel_line_channel_token'));
+
+        // 5. Disconnect Meta & TikTok & LINE cleanly
+        $this->actingAs($this->adminUser)->postJson('/pos/omnichannel-chat/oauth/disconnect', ['channel' => 'meta'])
+            ->assertStatus(200)->assertJsonPath('status.fb_configured', false);
+        $this->actingAs($this->adminUser)->postJson('/pos/omnichannel-chat/oauth/disconnect', ['channel' => 'tiktok'])
+            ->assertStatus(200)->assertJsonPath('status.tiktok_configured', false);
+        $this->actingAs($this->adminUser)->postJson('/pos/omnichannel-chat/oauth/disconnect', ['channel' => 'line'])
+            ->assertStatus(200)->assertJsonPath('status.line_configured', false);
+    }
 }

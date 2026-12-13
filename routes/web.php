@@ -87,6 +87,13 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
     Route::post('/omnichannel-chat/create-order', [OmnichannelController::class, 'createOrderFromChat'])->name('omnichannel.create_order');
     Route::post('/omnichannel-chat/simulate', [OmnichannelController::class, 'simulateInboundMessage'])->name('omnichannel.simulate');
     Route::post('/omnichannel-chat/integrations', [OmnichannelController::class, 'saveIntegrationSettings'])->name('omnichannel.integrations.save');
+    Route::post('/omnichannel-chat/integrations/line-token', [OmnichannelController::class, 'issueLineTokenViaCredentials'])->name('omnichannel.integrations.line_token');
+    Route::get('/omnichannel-chat/oauth/meta/redirect', [OmnichannelController::class, 'metaOAuthRedirect'])->name('omnichannel.oauth.meta.redirect');
+    Route::get('/omnichannel-chat/oauth/meta/callback', [OmnichannelController::class, 'metaOAuthCallback'])->name('omnichannel.oauth.meta.callback');
+    Route::post('/omnichannel-chat/oauth/meta/select-page', [OmnichannelController::class, 'metaSelectPage'])->name('omnichannel.oauth.meta.select_page');
+    Route::get('/omnichannel-chat/oauth/tiktok/redirect', [OmnichannelController::class, 'tiktokOAuthRedirect'])->name('omnichannel.oauth.tiktok.redirect');
+    Route::get('/omnichannel-chat/oauth/tiktok/callback', [OmnichannelController::class, 'tiktokOAuthCallback'])->name('omnichannel.oauth.tiktok.callback');
+    Route::post('/omnichannel-chat/oauth/disconnect', [OmnichannelController::class, 'disconnectChannelOAuth'])->name('omnichannel.oauth.disconnect');
     Route::post('/external-delivery/parse-ai', [OmnichannelController::class, 'parseExternalDeliveryAi'])->name('external_delivery.parse_ai');
     Route::post('/external-delivery/import', [OmnichannelController::class, 'importExternalDelivery'])->name('external_delivery.import');
 });

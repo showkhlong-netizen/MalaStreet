@@ -11,8 +11,11 @@ use App\Models\SocialConversation;
 use App\Services\OmnichannelChatService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -210,6 +213,32 @@ class OmnichannelController extends Controller
         ];
     }
 
+    public static function resolveMetaAppId(): string
+    {
+        return trim((string) (Setting::get('omnichannel_meta_app_id') ?: config('services.meta.app_id', '')));
+    }
+
+    public static function resolveMetaAppSecret(): string
+    {
+        return trim((string) (Setting::get('omnichannel_meta_app_secret') ?: config('services.meta.app_secret', '')));
+    }
+
+    public static function resolveMetaGraphVersion(): string
+    {
+        $ver = trim((string) config('services.meta.graph_version', 'v21.0'));
+        return $ver !== '' ? $ver : 'v21.0';
+    }
+
+    public static function resolveTiktokClientKey(): string
+    {
+        return trim((string) (Setting::get('omnichannel_tiktok_client_key') ?: config('services.tiktok.client_key', '')));
+    }
+
+    public static function resolveTiktokClientSecret(): string
+    {
+        return trim((string) (Setting::get('omnichannel_tiktok_client_secret') ?: config('services.tiktok.client_secret', '')));
+    }
+
     public static function getIntegrationStatusSummary(): array
     {
         $webhookCfg = PaymentWebhookController::getWebhookConfig();
@@ -219,11 +248,36 @@ class OmnichannelController extends Controller
             Setting::set('omnichannel_meta_verify_token', $metaVerifyToken, 'omnichannel');
         }
 
+        $metaAppId = self::resolveMetaAppId();
+        $metaAppSecret = self::resolveMetaAppSecret();
+        $tiktokClientKey = self::resolveTiktokClientKey();
+        $tiktokClientSecret = self::resolveTiktokClientSecret();
+        $metaPages = json_decode((string) Setting::get('omnichannel_meta_pages_cache', '[]'), true);
+
         return [
             'line_configured' => !empty(Setting::get('omnichannel_line_channel_token')),
+            'line_channel_id' => trim((string) Setting::get('omnichannel_line_channel_id', '')),
+            'line_has_secret' => !empty(Setting::get('omnichannel_line_channel_secret')),
             'fb_configured' => !empty(Setting::get('omnichannel_fb_page_token')),
+            'fb_page_id' => trim((string) Setting::get('omnichannel_fb_page_id', '')),
+            'fb_page_name' => trim((string) Setting::get('omnichannel_fb_page_name', '')),
+            'fb_page_avatar' => trim((string) Setting::get('omnichannel_fb_page_avatar', '')),
             'ig_configured' => !empty(Setting::get('omnichannel_ig_access_token')) || !empty(Setting::get('omnichannel_fb_page_token')),
+            'ig_account_id' => trim((string) Setting::get('omnichannel_ig_account_id', '')),
+            'ig_username' => trim((string) Setting::get('omnichannel_ig_username', '')),
+            'meta_app_configured' => $metaAppId !== '' && $metaAppSecret !== '',
+            'meta_app_id' => $metaAppId,
+            'meta_has_secret' => $metaAppSecret !== '',
+            'meta_webhook_subscribed' => filter_var(Setting::get('omnichannel_meta_webhook_subscribed', '0'), FILTER_VALIDATE_BOOLEAN),
+            'meta_pages' => is_array($metaPages) ? $metaPages : [],
+            'meta_redirect_uri' => route('pos.omnichannel.oauth.meta.callback'),
             'tiktok_configured' => !empty(Setting::get('omnichannel_tiktok_access_token')),
+            'tiktok_app_configured' => $tiktokClientKey !== '' && $tiktokClientSecret !== '',
+            'tiktok_client_key' => $tiktokClientKey,
+            'tiktok_has_secret' => $tiktokClientSecret !== '',
+            'tiktok_open_id' => trim((string) Setting::get('omnichannel_tiktok_open_id', '')),
+            'tiktok_display_name' => trim((string) Setting::get('omnichannel_tiktok_display_name', '')),
+            'tiktok_redirect_uri' => route('pos.omnichannel.oauth.tiktok.callback'),
             'delivery_webhook_url' => url('/webhooks/delivery/order'),
             'line_webhook_url' => url('/webhooks/chat/line'),
             'meta_webhook_url' => url('/webhooks/chat/meta'),
@@ -511,12 +565,17 @@ class OmnichannelController extends Controller
     public function saveIntegrationSettings(Request $request): JsonResponse
     {
         $keys = [
+            'omnichannel_line_channel_id',
             'omnichannel_line_channel_token',
             'omnichannel_line_channel_secret',
             'omnichannel_fb_page_token',
             'omnichannel_ig_access_token',
             'omnichannel_tiktok_access_token',
             'omnichannel_meta_verify_token',
+            'omnichannel_meta_app_id',
+            'omnichannel_meta_app_secret',
+            'omnichannel_tiktok_client_key',
+            'omnichannel_tiktok_client_secret',
         ];
 
         foreach ($keys as $key) {
@@ -525,13 +584,430 @@ class OmnichannelController extends Controller
             }
         }
 
-        AuditLog::record('omnichannel', 'update', 'บันทึกการตั้งค่า Webhook/Token ช่องทางโซเชียล', 'omnichannel_settings');
+        AuditLog::record('omnichannel', 'update', 'บันทึกการตั้งค่า Webhook/Token และ OAuth App ช่องทางโซเชียล', 'omnichannel_settings');
 
         return response()->json([
             'success' => true,
             'message' => 'บันทึกการตั้งค่าเชื่อมต่อระบบเรียบร้อยแล้ว',
             'status' => self::getIntegrationStatusSummary(),
         ]);
+    }
+
+    /**
+     * Issue LINE OA short-lived Channel Access Token via LINE v2 OAuth (client_credentials).
+     */
+    public function issueLineTokenViaCredentials(Request $request): JsonResponse
+    {
+        $channelId = trim((string) ($request->input('channel_id') ?: Setting::get('omnichannel_line_channel_id', '')));
+        $channelSecret = trim((string) ($request->input('channel_secret') ?: Setting::get('omnichannel_line_channel_secret', '')));
+
+        if ($channelId === '' || $channelSecret === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'กรุณากรอก LINE Channel ID และ Channel Secret ก่อนกดออก Token อัตโนมัติ',
+            ], 422);
+        }
+
+        Setting::set('omnichannel_line_channel_id', $channelId, 'omnichannel');
+        Setting::set('omnichannel_line_channel_secret', $channelSecret, 'omnichannel');
+
+        try {
+            $res = Http::asForm()->timeout(10)->post('https://api.line.me/v2/oauth/accessToken', [
+                'grant_type' => 'client_credentials',
+                'client_id' => $channelId,
+                'client_secret' => $channelSecret,
+            ]);
+
+            $data = $res->json() ?: [];
+            $accessToken = trim((string) ($data['access_token'] ?? ''));
+
+            if (!$res->successful() || $accessToken === '') {
+                $errMsg = $data['error_description'] ?? $data['error'] ?? 'LINE ปฏิเสธการออก Token (ตรวจสอบ Channel ID / Secret)';
+                return response()->json(['success' => false, 'message' => $errMsg], 422);
+            }
+
+            Setting::set('omnichannel_line_channel_token', $accessToken, 'omnichannel');
+            AuditLog::record('omnichannel', 'update', 'ออก LINE OA Channel Access Token ผ่าน v2 OAuth สำเร็จ', 'omnichannel_line');
+
+            return response()->json([
+                'success' => true,
+                'message' => 'เชื่อมต่อ LINE OA และออก Token อัตโนมัติเรียบร้อยแล้ว!',
+                'status' => self::getIntegrationStatusSummary(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('LINE token issue failed: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'เชื่อมต่อ LINE API ไม่สำเร็จ: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Step 1: Redirect merchant/admin to Facebook Login for Business OAuth (Page + Instagram Messaging).
+     */
+    public function metaOAuthRedirect(Request $request): RedirectResponse
+    {
+        $returnTo = $this->resolveOAuthReturnRoute($request->query('return_to'));
+        $appId = self::resolveMetaAppId();
+        $appSecret = self::resolveMetaAppSecret();
+
+        if ($appId === '' || $appSecret === '') {
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'ยังไม่ได้ใส่ Meta App ID และ App Secret กรุณากรอกในส่วน "ตั้งค่า Meta App" แล้วกดบันทึกก่อนครับ');
+        }
+
+        $state = Str::random(40);
+        $request->session()->put('omni_meta_oauth_state', $state);
+        $request->session()->put('omni_meta_return_to', $returnTo);
+
+        $graphVersion = self::resolveMetaGraphVersion();
+        $query = http_build_query([
+            'client_id' => $appId,
+            'redirect_uri' => route('pos.omnichannel.oauth.meta.callback'),
+            'state' => $state,
+            'response_type' => 'code',
+            'scope' => 'pages_show_list,pages_messaging,pages_manage_metadata,instagram_basic,instagram_manage_messages',
+        ]);
+
+        return redirect()->away("https://www.facebook.com/{$graphVersion}/dialog/oauth?{$query}");
+    }
+
+    /**
+     * Step 2: Handle Facebook/Instagram OAuth callback, fetch managed Pages, auto-subscribe Webhook.
+     */
+    public function metaOAuthCallback(Request $request): RedirectResponse
+    {
+        $returnTo = $this->resolveOAuthReturnRoute($request->session()->pull('omni_meta_return_to'));
+        $expectedState = (string) $request->session()->pull('omni_meta_oauth_state', '');
+        $incomingState = (string) $request->query('state', '');
+
+        if ($request->filled('error')) {
+            $desc = (string) ($request->query('error_description') ?: $request->query('error_reason') ?: $request->query('error'));
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'ยกเลิกหรือเชื่อมต่อ Facebook / Instagram ไม่สำเร็จ: ' . $desc);
+        }
+
+        if ($expectedState === '' || $incomingState === '' || !hash_equals($expectedState, $incomingState)) {
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'OAuth state ไม่ถูกต้องหรือหมดอายุ กรุณากดเชื่อมต่อใหม่อีกครั้ง');
+        }
+
+        $code = trim((string) $request->query('code', ''));
+        $appId = self::resolveMetaAppId();
+        $appSecret = self::resolveMetaAppSecret();
+        $graphVersion = self::resolveMetaGraphVersion();
+
+        if ($code === '' || $appId === '' || $appSecret === '') {
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'ข้อมูล Authorization Code หรือ Meta App ไม่ครบถ้วน');
+        }
+
+        try {
+            $tokenRes = Http::withoutVerifying()->timeout(12)->get("https://graph.facebook.com/{$graphVersion}/oauth/access_token", [
+                'client_id' => $appId,
+                'client_secret' => $appSecret,
+                'redirect_uri' => route('pos.omnichannel.oauth.meta.callback'),
+                'code' => $code,
+            ]);
+
+            $tokenJson = $tokenRes->json() ?: [];
+            $userToken = trim((string) ($tokenJson['access_token'] ?? ''));
+
+            if (!$tokenRes->successful() || $userToken === '') {
+                $msg = $tokenJson['error']['message'] ?? 'ไม่สามารถแลก Access Token จาก Meta ได้';
+                return redirect()->route($returnTo, ['open_integrations' => 1])
+                    ->with('oauth_error', $msg);
+            }
+
+            // Exchange for long-lived user token when supported so Page Access Token stays valid long-term.
+            $longRes = Http::withoutVerifying()->timeout(10)->get("https://graph.facebook.com/{$graphVersion}/oauth/access_token", [
+                'grant_type' => 'fb_exchange_token',
+                'client_id' => $appId,
+                'client_secret' => $appSecret,
+                'fb_exchange_token' => $userToken,
+            ]);
+            if ($longRes->successful() && !empty($longRes->json('access_token'))) {
+                $userToken = (string) $longRes->json('access_token');
+            }
+
+            $pagesRes = Http::withoutVerifying()->timeout(12)->get("https://graph.facebook.com/{$graphVersion}/me/accounts", [
+                'fields' => 'id,name,access_token,picture{url},instagram_business_account{id,username,profile_picture_url}',
+                'access_token' => $userToken,
+            ]);
+
+            $rawPages = $pagesRes->json('data') ?: [];
+            if (!$pagesRes->successful() || !is_array($rawPages) || count($rawPages) === 0) {
+                return redirect()->route($returnTo, ['open_integrations' => 1])
+                    ->with('oauth_error', 'ไม่พบเพจ Facebook ที่คุณเป็นแอดมิน หรือยังไม่ได้อนุญาตสิทธิ์เข้าถึงเพจ');
+            }
+
+            $fullPages = [];
+            $publicPages = [];
+            foreach ($rawPages as $p) {
+                $pageId = trim((string) ($p['id'] ?? ''));
+                $pageToken = trim((string) ($p['access_token'] ?? ''));
+                if ($pageId === '' || $pageToken === '') {
+                    continue;
+                }
+                $igAcc = is_array($p['instagram_business_account'] ?? null) ? $p['instagram_business_account'] : [];
+                $avatar = (string) ($p['picture']['data']['url'] ?? '');
+                $entry = [
+                    'id' => $pageId,
+                    'name' => trim((string) ($p['name'] ?? 'Facebook Page')),
+                    'avatar' => $avatar,
+                    'ig_id' => trim((string) ($igAcc['id'] ?? '')),
+                    'ig_username' => trim((string) ($igAcc['username'] ?? '')),
+                ];
+                $publicPages[] = $entry;
+                $fullPages[$pageId] = $entry + ['access_token' => $pageToken];
+            }
+
+            if (empty($publicPages)) {
+                return redirect()->route($returnTo, ['open_integrations' => 1])
+                    ->with('oauth_error', 'Meta ไม่ได้ส่งสิทธิ์ Page Access Token กลับมา กรุณาอนุญาตสิทธิ์เพจในหน้าล็อกอิน');
+            }
+
+            Setting::set('omnichannel_meta_pages_cache', json_encode($publicPages, JSON_UNESCAPED_UNICODE), 'omnichannel');
+            Setting::set('omnichannel_meta_pages_tokens', json_encode($fullPages, JSON_UNESCAPED_UNICODE), 'omnichannel');
+
+            // Auto-connect the first Page immediately (if multiple pages, user can switch in 1 click).
+            $firstPage = reset($fullPages);
+            $subscribed = $this->activateMetaPageConnection($firstPage);
+
+            $pageLabel = $firstPage['name'] . (!empty($firstPage['ig_username']) ? ' + IG @' . $firstPage['ig_username'] : '');
+            $subNote = $subscribed ? ' และเปิดรับ Webhook อัตโนมัติแล้ว' : ' (อย่าลืมเปิดรับ Webhook ใน Meta App Dashboard)';
+
+            AuditLog::record('omnichannel', 'update', "เชื่อมต่อ Meta OAuth สำเร็จ: {$pageLabel}", 'omnichannel_meta');
+
+            return redirect()->route($returnTo, ['open_integrations' => 1, 'oauth_connected' => 'meta'])
+                ->with('oauth_success', "เชื่อมต่อเพจ {$pageLabel}{$subNote}");
+        } catch (\Throwable $e) {
+            Log::warning('Meta OAuth callback failed: ' . $e->getMessage());
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'เกิดข้อผิดพลาดระหว่างเชื่อมต่อ Meta: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Switch active connected Facebook Page / IG Business account from cached OAuth pages.
+     */
+    public function metaSelectPage(Request $request): JsonResponse
+    {
+        $pageId = trim((string) $request->input('page_id', ''));
+        $fullPages = json_decode((string) Setting::get('omnichannel_meta_pages_tokens', '{}'), true) ?: [];
+
+        if ($pageId === '' || !isset($fullPages[$pageId])) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลเพจที่เลือก กรุณากดเชื่อมต่อด้วย Facebook ใหม่'], 404);
+        }
+
+        $page = $fullPages[$pageId];
+        $subscribed = $this->activateMetaPageConnection($page);
+        $pageLabel = $page['name'] . (!empty($page['ig_username']) ? ' + IG @' . $page['ig_username'] : '');
+
+        AuditLog::record('omnichannel', 'update', "สลับเพจ Meta ที่เชื่อมต่อเป็น {$pageLabel}", 'omnichannel_meta');
+
+        return response()->json([
+            'success' => true,
+            'message' => "สลับไปใช้เพจ {$pageLabel} แล้ว" . ($subscribed ? ' พร้อมซิงค์ Webhook อัตโนมัติ' : ''),
+            'status' => self::getIntegrationStatusSummary(),
+        ]);
+    }
+
+    /**
+     * Step 1: Redirect admin to TikTok Business OAuth consent screen.
+     */
+    public function tiktokOAuthRedirect(Request $request): RedirectResponse
+    {
+        $returnTo = $this->resolveOAuthReturnRoute($request->query('return_to'));
+        $clientKey = self::resolveTiktokClientKey();
+        $clientSecret = self::resolveTiktokClientSecret();
+
+        if ($clientKey === '' || $clientSecret === '') {
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'ยังไม่ได้ใส่ TikTok Client Key และ Client Secret กรุณากรอกในส่วน "ตั้งค่า TikTok App" แล้วกดบันทึกก่อนครับ');
+        }
+
+        $state = Str::random(40);
+        $request->session()->put('omni_tiktok_oauth_state', $state);
+        $request->session()->put('omni_tiktok_return_to', $returnTo);
+
+        $query = http_build_query([
+            'client_key' => $clientKey,
+            'scope' => 'user.info.basic,message.list,message.send',
+            'response_type' => 'code',
+            'redirect_uri' => route('pos.omnichannel.oauth.tiktok.callback'),
+            'state' => $state,
+        ]);
+
+        return redirect()->away("https://www.tiktok.com/v2/auth/authorize/?{$query}");
+    }
+
+    /**
+     * Step 2: Handle TikTok OAuth callback and exchange authorization code for access token.
+     */
+    public function tiktokOAuthCallback(Request $request): RedirectResponse
+    {
+        $returnTo = $this->resolveOAuthReturnRoute($request->session()->pull('omni_tiktok_return_to'));
+        $expectedState = (string) $request->session()->pull('omni_tiktok_oauth_state', '');
+        $incomingState = (string) $request->query('state', '');
+
+        if ($request->filled('error')) {
+            $desc = (string) ($request->query('error_description') ?: $request->query('error'));
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'ยกเลิกหรือเชื่อมต่อ TikTok ไม่สำเร็จ: ' . $desc);
+        }
+
+        if ($expectedState === '' || $incomingState === '' || !hash_equals($expectedState, $incomingState)) {
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'TikTok OAuth state ไม่ถูกต้องหรือหมดอายุ กรุณากดเชื่อมต่อใหม่');
+        }
+
+        $code = trim((string) $request->query('code', ''));
+        $clientKey = self::resolveTiktokClientKey();
+        $clientSecret = self::resolveTiktokClientSecret();
+
+        if ($code === '' || $clientKey === '' || $clientSecret === '') {
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'ข้อมูล Code หรือ TikTok Client Key / Secret ไม่ครบถ้วน');
+        }
+
+        try {
+            $tokenRes = Http::asForm()->withoutVerifying()->timeout(12)->post('https://open.tiktokapis.com/v2/oauth/token/', [
+                'client_key' => $clientKey,
+                'client_secret' => $clientSecret,
+                'code' => $code,
+                'grant_type' => 'authorization_code',
+                'redirect_uri' => route('pos.omnichannel.oauth.tiktok.callback'),
+            ]);
+
+            $tokenData = $tokenRes->json() ?: [];
+            $accessToken = trim((string) ($tokenData['access_token'] ?? ''));
+
+            if (!$tokenRes->successful() || $accessToken === '') {
+                $errMsg = $tokenData['error_description'] ?? $tokenData['message'] ?? 'ไม่สามารถแลก Token จาก TikTok ได้';
+                return redirect()->route($returnTo, ['open_integrations' => 1])
+                    ->with('oauth_error', $errMsg);
+            }
+
+            $openId = trim((string) ($tokenData['open_id'] ?? ''));
+            $refreshToken = trim((string) ($tokenData['refresh_token'] ?? ''));
+            $expiresIn = (int) ($tokenData['expires_in'] ?? 86400);
+
+            Setting::set('omnichannel_tiktok_access_token', $accessToken, 'omnichannel');
+            if ($refreshToken !== '') {
+                Setting::set('omnichannel_tiktok_refresh_token', $refreshToken, 'omnichannel');
+            }
+            if ($openId !== '') {
+                Setting::set('omnichannel_tiktok_open_id', $openId, 'omnichannel');
+            }
+            Setting::set('omnichannel_tiktok_expires_at', Carbon::now()->addSeconds(max(60, $expiresIn))->toIso8601String(), 'omnichannel');
+
+            $displayName = $openId !== '' ? ('TikTok (' . substr($openId, -6) . ')') : 'TikTok Business';
+            try {
+                $infoRes = Http::withoutVerifying()->timeout(8)->withToken($accessToken)
+                    ->get('https://open.tiktokapis.com/v2/user/info/', ['fields' => 'open_id,display_name']);
+                $fetchedName = trim((string) ($infoRes->json('data.user.display_name') ?? ''));
+                if ($fetchedName !== '') {
+                    $displayName = $fetchedName;
+                }
+            } catch (\Throwable $ignored) {
+            }
+
+            Setting::set('omnichannel_tiktok_display_name', $displayName, 'omnichannel');
+            AuditLog::record('omnichannel', 'update', "เชื่อมต่อ TikTok OAuth สำเร็จ: {$displayName}", 'omnichannel_tiktok');
+
+            return redirect()->route($returnTo, ['open_integrations' => 1, 'oauth_connected' => 'tiktok'])
+                ->with('oauth_success', "เชื่อมต่อบัญชี {$displayName} เรียบร้อยแล้ว!");
+        } catch (\Throwable $e) {
+            Log::warning('TikTok OAuth callback failed: ' . $e->getMessage());
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'เกิดข้อผิดพลาดระหว่างเชื่อมต่อ TikTok: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Disconnect a connected social channel cleanly.
+     */
+    public function disconnectChannelOAuth(Request $request): JsonResponse
+    {
+        $channel = strtolower(trim((string) $request->input('channel', '')));
+
+        if (in_array($channel, ['meta', 'facebook', 'instagram'], true)) {
+            if ($channel === 'instagram') {
+                Setting::set('omnichannel_ig_access_token', '', 'omnichannel');
+                Setting::set('omnichannel_ig_account_id', '', 'omnichannel');
+                Setting::set('omnichannel_ig_username', '', 'omnichannel');
+            } else {
+                Setting::set('omnichannel_fb_page_token', '', 'omnichannel');
+                Setting::set('omnichannel_fb_page_id', '', 'omnichannel');
+                Setting::set('omnichannel_fb_page_name', '', 'omnichannel');
+                Setting::set('omnichannel_fb_page_avatar', '', 'omnichannel');
+                Setting::set('omnichannel_ig_access_token', '', 'omnichannel');
+                Setting::set('omnichannel_ig_account_id', '', 'omnichannel');
+                Setting::set('omnichannel_ig_username', '', 'omnichannel');
+                Setting::set('omnichannel_meta_webhook_subscribed', '0', 'omnichannel');
+                Setting::set('omnichannel_meta_pages_cache', '[]', 'omnichannel');
+                Setting::set('omnichannel_meta_pages_tokens', '{}', 'omnichannel');
+            }
+        } elseif ($channel === 'tiktok') {
+            Setting::set('omnichannel_tiktok_access_token', '', 'omnichannel');
+            Setting::set('omnichannel_tiktok_refresh_token', '', 'omnichannel');
+            Setting::set('omnichannel_tiktok_open_id', '', 'omnichannel');
+            Setting::set('omnichannel_tiktok_display_name', '', 'omnichannel');
+            Setting::set('omnichannel_tiktok_expires_at', '', 'omnichannel');
+        } elseif ($channel === 'line') {
+            Setting::set('omnichannel_line_channel_token', '', 'omnichannel');
+            Setting::set('omnichannel_line_channel_secret', '', 'omnichannel');
+            Setting::set('omnichannel_line_channel_id', '', 'omnichannel');
+        } else {
+            return response()->json(['success' => false, 'message' => 'ไม่พบช่องทางที่ต้องการยกเลิก'], 422);
+        }
+
+        AuditLog::record('omnichannel', 'update', "ยกเลิกการเชื่อมต่อช่องทาง {$channel}", 'omnichannel_disconnect');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'ยกเลิกการเชื่อมต่อเรียบร้อยแล้ว',
+            'status' => self::getIntegrationStatusSummary(),
+        ]);
+    }
+
+    private function activateMetaPageConnection(array $page): bool
+    {
+        $pageId = trim((string) ($page['id'] ?? ''));
+        $pageToken = trim((string) ($page['access_token'] ?? ''));
+        if ($pageId === '' || $pageToken === '') {
+            return false;
+        }
+
+        Setting::set('omnichannel_fb_page_token', $pageToken, 'omnichannel');
+        Setting::set('omnichannel_fb_page_id', $pageId, 'omnichannel');
+        Setting::set('omnichannel_fb_page_name', (string) ($page['name'] ?? ''), 'omnichannel');
+        Setting::set('omnichannel_fb_page_avatar', (string) ($page['avatar'] ?? ''), 'omnichannel');
+
+        $igId = trim((string) ($page['ig_id'] ?? ''));
+        $igUsername = trim((string) ($page['ig_username'] ?? ''));
+        Setting::set('omnichannel_ig_account_id', $igId, 'omnichannel');
+        Setting::set('omnichannel_ig_username', $igUsername, 'omnichannel');
+        Setting::set('omnichannel_ig_access_token', $igId !== '' ? $pageToken : '', 'omnichannel');
+
+        $subscribed = false;
+        try {
+            $graphVersion = self::resolveMetaGraphVersion();
+            $subRes = Http::withoutVerifying()->timeout(10)->post("https://graph.facebook.com/{$graphVersion}/{$pageId}/subscribed_apps", [
+                'subscribed_fields' => 'messages,messaging_postbacks,message_reactions,messaging_seen',
+                'access_token' => $pageToken,
+            ]);
+            $subscribed = $subRes->successful() && (bool) ($subRes->json('success') ?? true);
+        } catch (\Throwable $e) {
+            Log::warning("Meta subscribed_apps failed for page {$pageId}: " . $e->getMessage());
+        }
+
+        Setting::set('omnichannel_meta_webhook_subscribed', $subscribed ? '1' : '0', 'omnichannel');
+        return $subscribed;
+    }
+
+    private function resolveOAuthReturnRoute(?string $target): string
+    {
+        return $target === 'omnichannel' ? 'pos.omnichannel.chat' : 'pos.kitchen';
     }
 
     /**

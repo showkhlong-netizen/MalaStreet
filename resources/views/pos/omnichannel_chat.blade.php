@@ -152,6 +152,14 @@
 
             <!-- Right Controls (Meta Business Suite Neutral Pills + Single-Color Icons) -->
             <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" onclick="openIntegrationHubModal()"
+                    class="px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#1565D8] text-white shadow-2xs text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap">
+                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                    </svg>
+                    <span>เชื่อมต่อโซเชียล (OAuth)</span>
+                </button>
+
                 <button type="button" onclick="openSimModal()"
                     class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 shadow-2xs text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap">
                     <svg class="w-4 h-4 stroke-current text-slate-700" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
@@ -785,6 +793,11 @@
             </div>
         </div>
     </div>
+
+    @include('pos.partials.omnichannel_connect_modal', [
+        'integrationStatus' => $integrationStatus ?? [],
+        'oauthReturnTo' => 'omnichannel',
+    ])
 
     <script>
         const OMNI_CSRF = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
