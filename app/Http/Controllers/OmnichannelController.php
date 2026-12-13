@@ -122,6 +122,15 @@ class OmnichannelController extends Controller
                                 $t['time_hm'] = $sc->last_message_at->timezone('Asia/Bangkok')->format('H:i') . ' น.';
                                 $t['sort_ts'] = $scTs;
                             }
+                            if (empty($t['customer_avatar']) && !empty($sc->metadata['customer_avatar'])) {
+                                $t['customer_avatar'] = $sc->metadata['customer_avatar'];
+                            }
+                            if (empty($t['page_name']) && !empty($sc->metadata['page_name'])) {
+                                $t['page_name'] = $sc->metadata['page_name'];
+                            }
+                            if (empty($t['page_avatar']) && !empty($sc->metadata['page_avatar'])) {
+                                $t['page_avatar'] = $sc->metadata['page_avatar'];
+                            }
                         }
                         return $t;
                     });
@@ -448,14 +457,15 @@ class OmnichannelController extends Controller
             };
 
             $nowTs = Carbon::now()->timestamp;
+            $fbConvId = trim((string) ($social->metadata['fb_conversation_id'] ?? ''));
             $lastAttempt = (int) ($social->metadata['customer_avatar_attempted_at'] ?? 0);
-            if ($customerAvatar === '' && ($nowTs - $lastAttempt) > 600) {
+            if ($customerAvatar === '' && ($nowTs - $lastAttempt) > 30) {
                 $pageToken = $resolvePageToken();
                 $extUid = trim((string) ($social->external_user_id ?? ''));
                 if ($pageToken !== '' && $extUid !== '') {
                     $metaArr = is_array($social->metadata) ? $social->metadata : [];
                     $metaArr['customer_avatar_attempted_at'] = $nowTs;
-                    $prof = $this->fetchMetaCustomerProfile($extUid, $pageToken, $effChannel);
+                    $prof = $this->fetchMetaCustomerProfile($extUid, $pageToken, $effChannel, $fbConvId);
                     if (!empty($prof['avatar'])) {
                         $customerAvatar = $prof['avatar'];
                         $metaArr['customer_avatar'] = $customerAvatar;
@@ -470,7 +480,6 @@ class OmnichannelController extends Controller
             }
 
             // Re-sync this specific conversation from Meta when stale/never-synced so old chats heal UTC->Bangkok timestamps & refresh CDN media URLs
-            $fbConvId = trim((string) ($social->metadata['fb_conversation_id'] ?? ''));
             $lastThreadSync = (int) ($social->metadata['thread_synced_at'] ?? 0);
             if ($effChannel === 'facebook' && $fbConvId !== '' && ($nowTs - $lastThreadSync) > 120) {
                 $pageToken = $resolvePageToken();
@@ -1347,8 +1356,14 @@ class OmnichannelController extends Controller
         }
 
         $msg = $stats['conversations'] > 0
-            ? "ซิงค์แชทจริงจาก Facebook สำเร็จ {$stats['conversations']} ห้อง ({$stats['messages']} ข้อความใหม่)"
+            ? "ซิงค์แชทจริงจาก Facebook สำเร็จ {$stats['conversations']} ห้อง ({$stats['messages']} ข้อความใหม่"
+                . (($stats['avatars_fetched'] ?? 0) > 0 ? ", รูปโปรไฟล์ {$stats['avatars_fetched']} คน" : '')
+                . ')'
             : 'ซิงค์เรียบร้อยแล้ว (ยังไม่พบห้องแชทใหม่ในเพจที่เลือก หรือแอปยังไม่ได้รับสิทธิ์อ่านแชทลูกค้าจาก Meta)';
+
+        if (($stats['avatars_fetched'] ?? 0) === 0 && !empty($stats['avatar_error'])) {
+            $msg .= ' · รูปโปรไฟล์ลูกค้า: ' . $stats['avatar_error'];
+        }
 
         if (!empty($stats['errors'])) {
             $msg .= ' · คำเตือน: ' . $stats['errors'][0];
@@ -1578,7 +1593,7 @@ class OmnichannelController extends Controller
      */
     private function syncMetaPageConversations(array $pageIds, array $fullPages, int $limit = 15, bool $lightMode = false): array
     {
-        $summary = ['conversations' => 0, 'messages' => 0, 'updated_messages' => 0, 'errors' => []];
+        $summary = ['conversations' => 0, 'messages' => 0, 'updated_messages' => 0, 'avatars_fetched' => 0, 'avatar_error' => null, 'errors' => []];
         if (!Schema::hasTable('social_conversations') || !Schema::hasTable('chat_messages')) {
             return $summary;
         }
@@ -1589,14 +1604,15 @@ class OmnichannelController extends Controller
         $hasExtMsgCol = Schema::hasColumn('chat_messages', 'external_message_id');
         $hasRichCols = Schema::hasColumn('chat_messages', 'message_type');
         $msgLimit = $lightMode ? 10 : 25;
-        $profileFetchCount = 0;
-        $maxProfileFetches = $lightMode ? 4 : 8;
+        $maxProfileFetchesPerPage = $lightMode ? 6 : 25;
+        $emptyAvatarCooldown = $lightMode ? 300 : 10;
 
         foreach ($pageIds as $pid) {
             $page = $fullPages[(string) $pid] ?? null;
             if (!$page || empty($page['access_token'])) {
                 continue;
             }
+            $profileFetchCount = 0;
             $pageId = (string) ($page['id'] ?? $pid);
             $igId = trim((string) ($page['ig_id'] ?? ''));
             $pageName = (string) ($page['name'] ?? 'Facebook Page');
@@ -1687,20 +1703,23 @@ class OmnichannelController extends Controller
                         'thread_synced_at' => $nowTs,
                     ]));
 
-                    // Pull customer profile_pic via Meta User Profile API when missing or > 12h old (CDN URLs expire)
+                    // Pull customer profile_pic via Meta Graph API (multi-page fair quota & fast retry when missing)
                     $existingAvatar = trim((string) ($scMeta['customer_avatar'] ?? ''));
                     $avatarFetchedAt = (int) ($scMeta['customer_avatar_fetched_at'] ?? 0);
                     $avatarAttemptedAt = (int) ($scMeta['customer_avatar_attempted_at'] ?? 0);
-                    $needsAvatarRefresh = ($existingAvatar === '' && ($nowTs - $avatarAttemptedAt) > 43200)
+                    $needsAvatarRefresh = ($existingAvatar === '' && ($nowTs - $avatarAttemptedAt) > $emptyAvatarCooldown)
                         || ($existingAvatar !== '' && ($nowTs - $avatarFetchedAt) > 43200);
 
-                    if ($needsAvatarRefresh && $profileFetchCount < $maxProfileFetches && !str_starts_with($customerId, 't_')) {
+                    if ($needsAvatarRefresh && $profileFetchCount < $maxProfileFetchesPerPage && !str_starts_with($customerId, 't_')) {
                         $profileFetchCount++;
                         $scMeta['customer_avatar_attempted_at'] = $nowTs;
-                        $prof = $this->fetchMetaCustomerProfile($customerId, $pageToken, 'facebook');
+                        $prof = $this->fetchMetaCustomerProfile($customerId, $pageToken, 'facebook', (string) ($conv['id'] ?? ''));
                         if (!empty($prof['avatar'])) {
                             $scMeta['customer_avatar'] = $prof['avatar'];
                             $scMeta['customer_avatar_fetched_at'] = $nowTs;
+                            $summary['avatars_fetched']++;
+                        } elseif (!empty($prof['error']) && empty($summary['avatar_error'])) {
+                            $summary['avatar_error'] = $prof['error'];
                         }
                         if (!empty($prof['name']) && str_starts_with($customerName, 'ลูกค้า FB (')) {
                             $customerName = $prof['name'];
@@ -1998,9 +2017,9 @@ class OmnichannelController extends Controller
     }
 
     /**
-     * Fetch Meta Messenger/Instagram customer profile (name + profile_pic) via Graph API User Profile node.
+     * Fetch Meta Messenger/Instagram customer profile (name + profile_pic) via Graph API with /picture & participants fallbacks.
      */
-    private function fetchMetaCustomerProfile(string $psid, string $pageToken, string $channel = 'facebook'): array
+    private function fetchMetaCustomerProfile(string $psid, string $pageToken, string $channel = 'facebook', string $convId = ''): array
     {
         $cleanId = trim($psid);
         $cleanTok = trim($pageToken);
@@ -2013,40 +2032,90 @@ class OmnichannelController extends Controller
             ? 'name,username,profile_pic'
             : 'name,first_name,last_name,profile_pic';
 
+        $fullName = '';
+        $pic = '';
+        $lastErr = '';
+
         try {
             $res = Http::withoutVerifying()->timeout(3)->get("https://graph.facebook.com/{$graphVersion}/{$cleanId}", [
                 'fields' => $fields,
                 'access_token' => $cleanTok,
             ]);
 
-            if (!$res->successful() && (int) ($res->json('error.code') ?? 0) === 100) {
+            if (!$res->successful()) {
+                $lastErr = trim((string) ($res->json('error.message') ?? ''));
                 $res = Http::withoutVerifying()->timeout(3)->get("https://graph.facebook.com/{$graphVersion}/{$cleanId}", [
                     'fields' => 'profile_pic',
                     'access_token' => $cleanTok,
                 ]);
             }
 
-            if (!$res->successful()) {
-                return [];
+            if ($res->successful() && is_array($res->json())) {
+                $data = $res->json();
+                $fullName = trim((string) ($data['name'] ?? ''));
+                if ($fullName === '') {
+                    $fullName = trim((string) (($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? '')));
+                }
+                if ($fullName === '') {
+                    $fullName = trim((string) ($data['username'] ?? ''));
+                }
+                $pic = trim((string) ($data['profile_pic'] ?? ''));
+            } elseif (!$res->successful()) {
+                $errMsg = trim((string) ($res->json('error.message') ?? ''));
+                if ($errMsg !== '') {
+                    $lastErr = $errMsg;
+                }
             }
 
-            $data = $res->json();
-            if (!is_array($data)) {
-                return [];
+            // Fallback 2: Graph API /{psid}/picture?type=large&redirect=false (returns JSON data.url)
+            if ($pic === '' && $channel === 'facebook') {
+                $picRes = Http::withoutVerifying()->timeout(3)->get("https://graph.facebook.com/{$graphVersion}/{$cleanId}/picture", [
+                    'type' => 'large',
+                    'redirect' => 'false',
+                    'access_token' => $cleanTok,
+                ]);
+                if ($picRes->successful()) {
+                    $picData = $picRes->json('data') ?: [];
+                    if (!empty($picData['url']) && empty($picData['is_silhouette'])) {
+                        $pic = trim((string) $picData['url']);
+                    }
+                }
             }
 
-            $fullName = trim((string) ($data['name'] ?? ''));
-            if ($fullName === '') {
-                $fullName = trim((string) (($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? '')));
+            // Fallback 3: Conversation participants{id,name,picture}
+            $cleanConvId = trim($convId);
+            if ($pic === '' && $channel === 'facebook' && $cleanConvId !== '') {
+                $convRes = Http::withoutVerifying()->timeout(3)->get("https://graph.facebook.com/{$graphVersion}/{$cleanConvId}", [
+                    'fields' => 'participants{id,name,picture{url,is_silhouette}}',
+                    'access_token' => $cleanTok,
+                ]);
+                if ($convRes->successful()) {
+                    $parts = $convRes->json('participants.data') ?: [];
+                    if (is_array($parts)) {
+                        foreach ($parts as $part) {
+                            if (trim((string) ($part['id'] ?? '')) === $cleanId) {
+                                $pData = $part['picture']['data'] ?? ($part['picture'] ?? []);
+                                if (!empty($pData['url']) && empty($pData['is_silhouette'])) {
+                                    $pic = trim((string) $pData['url']);
+                                }
+                                if ($fullName === '' && !empty($part['name'])) {
+                                    $fullName = trim((string) $part['name']);
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
             }
-            if ($fullName === '') {
-                $fullName = trim((string) ($data['username'] ?? ''));
+
+            if ($pic === '' && $lastErr !== '') {
+                Log::info("Meta avatar fetch unavailable for {$cleanId}: {$lastErr}");
             }
-            $pic = trim((string) ($data['profile_pic'] ?? ''));
 
             return array_filter([
                 'name' => $fullName !== '' ? $fullName : null,
                 'avatar' => $pic !== '' ? $pic : null,
+                'error' => ($pic === '' && $lastErr !== '') ? $lastErr : null,
             ]);
         } catch (\Throwable $e) {
             return [];

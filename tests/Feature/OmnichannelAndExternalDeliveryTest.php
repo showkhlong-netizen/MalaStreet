@@ -1369,4 +1369,93 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $this->assertMatchesRegularExpression('/data-plat="facebook"[^>]*inline-flex/', $socialPageHtml);
         $this->assertMatchesRegularExpression('/data-plat="grabfood"[^>]*hidden/', $socialPageHtml);
     }
+
+    public function test_meta_multipage_customer_avatar_fallbacks_and_no_global_starvation(): void
+    {
+        Setting::set('omnichannel_fb_connected_page_ids', json_encode(['page_yala_1', 'page_pattani_2']), 'omnichannel');
+        Setting::set('omnichannel_meta_pages_tokens', json_encode([
+            'page_yala_1' => [
+                'id' => 'page_yala_1',
+                'name' => 'Studiopro - สตูดิโอโปร จำกัด',
+                'access_token' => 'tok_yala_1',
+            ],
+            'page_pattani_2' => [
+                'id' => 'page_pattani_2',
+                'name' => 'เช่ากล้องโปร ปัตตานี',
+                'access_token' => 'tok_pattani_2',
+            ],
+        ]), 'omnichannel');
+
+        // Seed existing conversations whose earlier avatar attempts had failed (testing short retry cooldown)
+        SocialConversation::create([
+            'thread_key' => 'facebook:psid_yala_a',
+            'channel' => 'facebook',
+            'external_user_id' => 'psid_yala_a',
+            'customer_name' => 'Apisit Waesm',
+            'metadata' => ['page_id' => 'page_yala_1', 'customer_avatar_attempted_at' => now()->subMinutes(5)->timestamp],
+        ]);
+        SocialConversation::create([
+            'thread_key' => 'facebook:psid_pattani_f',
+            'channel' => 'facebook',
+            'external_user_id' => 'psid_pattani_f',
+            'customer_name' => 'Furqan Maha',
+            'metadata' => ['page_id' => 'page_pattani_2', 'customer_avatar_attempted_at' => now()->subMinutes(5)->timestamp],
+        ]);
+
+        Http::fake([
+            'https://graph.facebook.com/*/page_yala_1/conversations*' => Http::response([
+                'data' => [[
+                    'id' => 'conv_yala_a',
+                    'updated_time' => '2026-12-13T11:30:00+0000',
+                    'participants' => ['data' => [['id' => 'psid_yala_a', 'name' => 'Apisit Waesm']]],
+                    'messages' => ['data' => [['id' => 'm_yala_1', 'message' => 'สอบถาม', 'created_time' => '2026-12-13T11:30:00+0000', 'from' => ['id' => 'psid_yala_a', 'name' => 'Apisit Waesm']]]],
+                ]],
+            ], 200),
+            'https://graph.facebook.com/*/page_pattani_2/conversations*' => Http::response([
+                'data' => [[
+                    'id' => 'conv_pattani_f',
+                    'updated_time' => '2026-12-13T11:35:00+0000',
+                    'participants' => ['data' => [['id' => 'psid_pattani_f', 'name' => 'Furqan Maha']]],
+                    'messages' => ['data' => [['id' => 'm_pat_1', 'message' => 'ยืนยันครับ', 'created_time' => '2026-12-13T11:35:00+0000', 'from' => ['id' => 'psid_pattani_f', 'name' => 'Furqan Maha']]]],
+                ]],
+            ], 200),
+            // Primary profile_pic fails or omits pic, triggering /picture & conversation participants fallbacks
+            'https://graph.facebook.com/*/psid_pattani_f/picture*' => Http::response([
+                'data' => ['url' => 'https://platform-lookaside.fbsbx.com/avatar_furqan.jpg', 'is_silhouette' => false],
+            ], 200),
+            'https://graph.facebook.com/*/psid_pattani_f*' => Http::response(['id' => 'psid_pattani_f', 'name' => 'Furqan Maha'], 200),
+            'https://graph.facebook.com/*/psid_yala_a/picture*' => Http::response([
+                'data' => ['url' => 'https://platform-lookaside.fbsbx.com/sil.jpg', 'is_silhouette' => true],
+            ], 200),
+            'https://graph.facebook.com/*/psid_yala_a*' => Http::response(['error' => ['code' => 100, 'message' => 'Unsupported field']], 400),
+            'https://graph.facebook.com/*/conv_yala_a*' => Http::response([
+                'id' => 'conv_yala_a',
+                'participants' => [
+                    'data' => [[
+                        'id' => 'psid_yala_a',
+                        'name' => 'Apisit Waesm',
+                        'picture' => ['data' => ['url' => 'https://platform-lookaside.fbsbx.com/avatar_apisit.jpg', 'is_silhouette' => false]],
+                    ]],
+                ],
+            ], 200),
+        ]);
+
+        $res = $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/oauth/meta/sync-conversations', ['light' => false]);
+        $res->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('sync.avatars_fetched', 2);
+
+        $scYala = SocialConversation::where('thread_key', 'facebook:psid_yala_a')->first();
+        $scPattani = SocialConversation::where('thread_key', 'facebook:psid_pattani_f')->first();
+        $this->assertEquals('https://platform-lookaside.fbsbx.com/avatar_apisit.jpg', $scYala?->metadata['customer_avatar'] ?? null);
+        $this->assertEquals('https://platform-lookaside.fbsbx.com/avatar_furqan.jpg', $scPattani?->metadata['customer_avatar'] ?? null);
+
+        $this->actingAs($this->adminUser)
+            ->get('/omnichannel-chat')
+            ->assertStatus(200)
+            ->assertSee('https://platform-lookaside.fbsbx.com/avatar_apisit.jpg', false)
+            ->assertSee('https://platform-lookaside.fbsbx.com/avatar_furqan.jpg', false)
+            ->assertSee('referrerpolicy="no-referrer"', false);
+    }
 }

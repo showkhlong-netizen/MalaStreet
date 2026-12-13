@@ -81,7 +81,7 @@
             $initial = e(mb_substr($cleanName, 0, 1));
             $fallback = '<div style="' . ($cleanUrl !== '' ? 'display:none' : '') . '" class="' . $sizeCls . ' rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0">' . $initial . '</div>';
             if ($cleanUrl !== '') {
-                return '<img src="' . e($cleanUrl) . '" alt="' . e($cleanName) . '" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';" class="' . $sizeCls . ' rounded-full object-cover border border-slate-200/80 shrink-0 bg-slate-100">' . $fallback;
+                return '<img src="' . e($cleanUrl) . '" alt="' . e($cleanName) . '" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';" class="' . $sizeCls . ' rounded-full object-cover border border-slate-200/80 shrink-0 bg-slate-100">' . $fallback;
             }
             return $fallback;
         };
@@ -1861,7 +1861,7 @@
             const url = String(avatarUrl || '').trim();
             const fallback = `<div style="${url ? 'display:none' : ''}" class="${sizeCls} rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0">${initial}</div>`;
             if (url) {
-                return `<img src="${escHtml(url)}" alt="${escHtml(cleanName)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="${sizeCls} rounded-full object-cover border border-slate-200/80 shrink-0 bg-slate-100">${fallback}`;
+                return `<img src="${escHtml(url)}" alt="${escHtml(cleanName)}" referrerpolicy="no-referrer" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="${sizeCls} rounded-full object-cover border border-slate-200/80 shrink-0 bg-slate-100">${fallback}`;
             }
             return fallback;
         }
