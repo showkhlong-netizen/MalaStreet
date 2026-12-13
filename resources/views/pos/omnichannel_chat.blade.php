@@ -75,13 +75,17 @@
 
         $actMeta = $activeThread ? $activeThread['channel_meta'] : \App\Models\SocialConversation::getChannelMeta('web');
 
-        $renderCustomerAvatar = function (?string $avatarUrl, ?string $name, string $sizeCls = 'w-10 h-10 text-sm'): string {
+        $avatarProxyBase = route('pos.omnichannel.threads.avatar');
+        $renderCustomerAvatar = function (?string $avatarUrl, ?string $name, string $sizeCls = 'w-10 h-10 text-sm', ?string $threadKey = null) use ($avatarProxyBase): string {
             $cleanUrl = trim((string) $avatarUrl);
             $cleanName = trim((string) $name) ?: 'ลูกค้า';
+            $cleanKey = trim((string) $threadKey);
+            $proxyUrl = ($cleanKey !== '') ? ($avatarProxyBase . '?thread_key=' . rawurlencode($cleanKey)) : '';
             $initial = e(mb_substr($cleanName, 0, 1));
             $fallback = '<div style="' . ($cleanUrl !== '' ? 'display:none' : '') . '" class="' . $sizeCls . ' rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0">' . $initial . '</div>';
             if ($cleanUrl !== '') {
-                return '<img src="' . e($cleanUrl) . '" alt="' . e($cleanName) . '" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';" class="' . $sizeCls . ' rounded-full object-cover border border-slate-200/80 shrink-0 bg-slate-100">' . $fallback;
+                $proxyAttr = $proxyUrl !== '' ? ' data-proxy-src="' . e($proxyUrl) . '"' : '';
+                return '<img src="' . e($cleanUrl) . '" alt="' . e($cleanName) . '"' . $proxyAttr . ' referrerpolicy="no-referrer" onerror="omniHandleImgFallback(this, true)" class="' . $sizeCls . ' rounded-full object-cover border border-slate-200/80 shrink-0 bg-slate-100">' . $fallback;
             }
             return $fallback;
         };
@@ -331,6 +335,12 @@
                                 Delivery ภายนอก
                             </button>
                         </div>
+
+                        @php $metaAvatarDiag = trim((string) ($integrationStatus['meta_avatar_diag'] ?? '')); @endphp
+                        <div id="omni-avatar-diag-banner" class="{{ $metaAvatarDiag !== '' ? '' : 'hidden ' }}px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200/90 text-[10.5px] text-amber-900 leading-snug flex items-start justify-between gap-2">
+                            <span id="omni-avatar-diag-text">{{ $metaAvatarDiag }}</span>
+                            <button type="button" onclick="this.parentElement.classList.add('hidden')" title="ซ่อนคำแนะนำ" class="text-amber-600 hover:text-amber-900 font-bold shrink-0 px-0.5 cursor-pointer">×</button>
+                        </div>
                     </div>
 
                     <!-- Conversations List -->
@@ -353,7 +363,7 @@
 
                                 <!-- Round Customer Profile Avatar + Brand Rounded-Square App Icon -->
                                 <div class="relative shrink-0 mt-0.5">
-                                    {!! $renderCustomerAvatar($th['customer_avatar'] ?? null, $th['customer_name'] ?? 'ลูกค้า', 'w-10 h-10 text-sm') !!}
+                                    <span class="omni-row-cust-avatar inline-flex">{!! $renderCustomerAvatar($th['customer_avatar'] ?? null, $th['customer_name'] ?? 'ลูกค้า', 'w-10 h-10 text-sm', $th['thread_key'] ?? '') !!}</span>
                                     <span class="absolute -bottom-0.5 -right-0.5 ring-2 ring-white rounded-[6px]" title="มาจาก {{ $cMeta['label'] }}">
                                         {!! $channelBrandTile($th['channel'], 'w-[18px] h-[18px] rounded-[5px]', 'w-3 h-3') !!}
                                     </span>
@@ -425,7 +435,7 @@
                     <div class="bg-white px-5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
                         <div class="flex items-center gap-3 min-w-0">
                             <div class="shrink-0 flex items-center" id="omni-active-avatar-wrap">
-                                {!! $renderCustomerAvatar($activeThread['customer_avatar'] ?? null, $activeThread['customer_name'] ?? 'ลูกค้า', 'w-9 h-9 text-xs') !!}
+                                {!! $renderCustomerAvatar($activeThread['customer_avatar'] ?? null, $activeThread['customer_name'] ?? 'ลูกค้า', 'w-9 h-9 text-xs', $activeThread['thread_key'] ?? '') !!}
                             </div>
                             <div class="min-w-0">
                                 <div class="flex items-center gap-2 flex-wrap">
@@ -551,6 +561,7 @@
                                         $imageEntries[] = [
                                             'idx' => (int) $idx,
                                             'url' => $rawUrl,
+                                            'stream_url' => $streamUrl,
                                             'file_name' => $fName,
                                             'ext' => $ext,
                                             'size_label' => $sizeLbl,
@@ -590,6 +601,7 @@
                                     array_unshift($imageEntries, [
                                         'idx' => 0,
                                         'url' => $primaryImg,
+                                        'stream_url' => $hasId ? ($proxyBase . '?idx=0') : $primaryImg,
                                         'file_name' => (string) ($mMeta['file_name'] ?? 'รูปภาพจากแชท'),
                                         'ext' => (string) ($mMeta['ext'] ?? 'JPG'),
                                         'size_label' => (string) ($mMeta['size_label'] ?? ''),
@@ -605,7 +617,7 @@
                                             . 'data-msg-id="' . e((string) $mId) . '" data-att-idx="' . (int) $ie['idx'] . '" data-url="' . e($ie['url']) . '" '
                                             . 'data-title="' . e($ie['file_name']) . '" data-ext="' . e($ie['ext']) . '" data-size-label="' . e($ie['size_label']) . '" data-mime="' . e($ie['mime_type']) . '" '
                                             . 'onclick="openAlbumTileViewer(this, event)">'
-                                            . '<img src="' . e($ie['url']) . '" alt="img" class="w-full h-full object-cover group-hover/img:scale-105 transition duration-200">'
+                                            . '<img src="' . e($ie['url']) . '" data-proxy-src="' . e($ie['stream_url'] ?? $ie['url']) . '" referrerpolicy="no-referrer" onerror="omniHandleImgFallback(this, false)" alt="img" class="w-full h-full object-cover group-hover/img:scale-105 transition duration-200">'
                                             . '</button>';
                                     }
                                     $gridHtml .= '</div>';
@@ -626,6 +638,7 @@
                                     'has_non_image' => $hasNonImage,
                                     'has_multi_images' => count($imageEntries) >= 2,
                                     'single_img_url' => (count($imageEntries) === 1) ? $imageEntries[0]['url'] : '',
+                                    'single_img_stream_url' => (count($imageEntries) === 1) ? ($imageEntries[0]['stream_url'] ?? $imageEntries[0]['url']) : '',
                                     'single_img_idx' => $singleImgIdx,
                                 ];
                             };
@@ -688,13 +701,17 @@
                                         $gmAtts = is_array($gmMeta['attachments'] ?? null) ? $gmMeta['attachments'] : [];
                                         $gmMetaJson = json_encode($gmMeta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
                                         $gmTime = (string) ($gm['time_full'] ?? ($gm['time_hm'] ?? ''));
+                                        $gmId = $gm['id'] ?? '';
+                                        $gmProxyBase = ($gmId !== '' && $gmId !== null) ? str_replace('__MSG_ID__', rawurlencode((string) $gmId), $mediaProxyTpl) : '';
                                         $pushed = false;
                                         foreach ($gmAtts as $gIdx => $ga) {
                                             if (is_array($ga) && strtolower((string) ($ga['kind'] ?? '')) === 'image' && !empty($ga['url'])) {
+                                                $gUrl = (string) $ga['url'];
                                                 $albumTiles[] = [
-                                                    'msg_id' => $gm['id'] ?? '',
+                                                    'msg_id' => $gmId,
                                                     'att_idx' => (int) $gIdx,
-                                                    'url' => (string) $ga['url'],
+                                                    'url' => $gUrl,
+                                                    'stream_url' => $gmProxyBase !== '' ? ($gmProxyBase . '?idx=' . (int) $gIdx) : $gUrl,
                                                     'file_name' => (string) ($ga['file_name'] ?? 'รูปภาพจากแชท'),
                                                     'ext' => (string) ($ga['ext'] ?? 'JPG'),
                                                     'size_label' => (string) ($ga['size_label'] ?? ($gmMeta['size_label'] ?? '')),
@@ -706,10 +723,12 @@
                                             }
                                         }
                                         if (!$pushed && !empty($gm['image_url'])) {
+                                            $gUrl = (string) $gm['image_url'];
                                             $albumTiles[] = [
-                                                'msg_id' => $gm['id'] ?? '',
+                                                'msg_id' => $gmId,
                                                 'att_idx' => 0,
-                                                'url' => (string) $gm['image_url'],
+                                                'url' => $gUrl,
+                                                'stream_url' => $gmProxyBase !== '' ? ($gmProxyBase . '?idx=0') : $gUrl,
                                                 'file_name' => (string) ($gmMeta['file_name'] ?? 'รูปภาพจากแชท'),
                                                 'ext' => (string) ($gmMeta['ext'] ?? 'JPG'),
                                                 'size_label' => (string) ($gmMeta['size_label'] ?? ''),
@@ -732,7 +751,7 @@
                                      data-msg-time-full="{{ $gTimeFull }}">
                                     @if($gSender !== 'shop')
                                         <div class="shrink-0 mb-4 flex items-center">
-                                            {!! $renderCustomerAvatar($gCustAvatar, $gSenderDisplay ?: 'ลูกค้า', 'w-7 h-7 text-[11px]') !!}
+                                            {!! $renderCustomerAvatar($gCustAvatar, $gSenderDisplay ?: 'ลูกค้า', 'w-7 h-7 text-[11px]', $activeThread['thread_key'] ?? '') !!}
                                         </div>
                                         <div class="flex flex-col items-start max-w-[75%] min-w-0">
                                     @endif
@@ -754,7 +773,7 @@
                                                     data-meta="{{ $t['meta_json'] }}"
                                                     onclick="openAlbumTileViewer(this, event)"
                                                     ondblclick="openTileMessageActionModal(this, event)">
-                                                    <img src="{{ $t['url'] }}" alt="img" class="w-full h-full object-cover group-hover/img:scale-105 transition duration-200">
+                                                    <img src="{{ $t['url'] }}" data-proxy-src="{{ $t['stream_url'] ?? $t['url'] }}" referrerpolicy="no-referrer" onerror="omniHandleImgFallback(this, false)" alt="img" class="w-full h-full object-cover group-hover/img:scale-105 transition duration-200">
                                                 </button>
                                             @endforeach
                                         </div>
@@ -824,7 +843,7 @@
                                      data-msg-time-full="{{ $mTimeFull }}">
                                     @if($mSender !== 'shop')
                                         <div class="shrink-0 mb-4 flex items-center">
-                                            {!! $renderCustomerAvatar($mCustAvatar, $mSenderDisplay ?: 'ลูกค้า', 'w-7 h-7 text-[11px]') !!}
+                                            {!! $renderCustomerAvatar($mCustAvatar, $mSenderDisplay ?: 'ลูกค้า', 'w-7 h-7 text-[11px]', $activeThread['thread_key'] ?? '') !!}
                                         </div>
                                         <div class="flex flex-col items-start max-w-[82%]">
                                     @endif
@@ -833,7 +852,8 @@
                                          title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
                                          class="omni-msg-bubble w-[290px] max-w-full bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-slate-900 rounded-2xl overflow-hidden cursor-pointer transition select-text">
                                         @if($slipPreviewImg !== '')
-                                            <img src="{{ $slipPreviewImg }}" alt="สลิปโอนเงิน" class="w-full max-h-60 object-cover border-b border-slate-200/80 bg-white">
+                                            @php $slipProxyUrl = ($mId !== '' && $mId !== null) ? (str_replace('__MSG_ID__', rawurlencode((string) $mId), $mediaProxyTpl) . '?idx=0') : ''; @endphp
+                                            <img src="{{ $slipPreviewImg }}" @if($slipProxyUrl !== '') data-proxy-src="{{ $slipProxyUrl }}" @endif referrerpolicy="no-referrer" onerror="omniHandleImgFallback(this, false)" alt="สลิปโอนเงิน" class="w-full max-h-60 object-cover border-b border-slate-200/80 bg-white">
                                         @endif
                                         <div class="p-3.5">
                                             <div class="flex items-start gap-2.5">
@@ -882,7 +902,7 @@
                                      data-msg-time-full="{{ $mTimeFull }}">
                                     @if($mSender !== 'shop')
                                         <div class="shrink-0 mb-4 flex items-center">
-                                            {!! $renderCustomerAvatar($mCustAvatar, $mSenderDisplay ?: 'ลูกค้า', 'w-7 h-7 text-[11px]') !!}
+                                            {!! $renderCustomerAvatar($mCustAvatar, $mSenderDisplay ?: 'ลูกค้า', 'w-7 h-7 text-[11px]', $activeThread['thread_key'] ?? '') !!}
                                         </div>
                                         <div class="flex flex-col items-start max-w-[75%]">
                                     @endif
@@ -949,7 +969,7 @@
                                         @endif
                                         {!! $shopAttData['html'] !!}
                                         @if(!$shopAttData['has_multi_images'] && $shopAttData['single_img_url'] !== '')
-                                            <img src="{{ $shopAttData['single_img_url'] }}" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), {{ $shopAttData['single_img_idx'] }}, event)" class="{{ ($shopPurePhoto || $shopSplitPhoto) ? 'rounded-2xl shadow-2xs' : 'mt-2 rounded-xl' }} max-h-60 max-w-full object-cover cursor-zoom-in hover:brightness-95 transition">
+                                            <img src="{{ $shopAttData['single_img_url'] }}" data-proxy-src="{{ $shopAttData['single_img_stream_url'] ?? $shopAttData['single_img_url'] }}" referrerpolicy="no-referrer" onerror="omniHandleImgFallback(this, false)" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), {{ $shopAttData['single_img_idx'] }}, event)" class="{{ ($shopPurePhoto || $shopSplitPhoto) ? 'rounded-2xl shadow-2xs' : 'mt-2 rounded-xl' }} max-h-60 max-w-full object-cover cursor-zoom-in hover:brightness-95 transition">
                                         @endif
                                     </div>
                                     <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mt-1 px-1">
@@ -969,7 +989,7 @@
                                      data-msg-time-hm="{{ $mTimeHm }}"
                                      data-msg-time-full="{{ $mTimeFull }}">
                                     <div class="shrink-0 mb-4 flex items-center">
-                                        {!! $renderCustomerAvatar($mCustAvatar, $mSenderDisplay ?: 'ลูกค้า', 'w-7 h-7 text-[11px]') !!}
+                                        {!! $renderCustomerAvatar($mCustAvatar, $mSenderDisplay ?: 'ลูกค้า', 'w-7 h-7 text-[11px]', $activeThread['thread_key'] ?? '') !!}
                                     </div>
                                     @php
                                         $custAttData = $renderBubbleAttachments($mMeta, $mType, $mId, $mImg, true);
@@ -988,7 +1008,7 @@
                                             @endif
                                             {!! $custAttData['html'] !!}
                                             @if(!$custAttData['has_multi_images'] && $custAttData['single_img_url'] !== '')
-                                                <img src="{{ $custAttData['single_img_url'] }}" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), {{ $custAttData['single_img_idx'] }}, event)" class="{{ ($custPurePhoto || $custSplitPhoto) ? 'rounded-2xl shadow-2xs' : 'mt-2 rounded-xl' }} max-h-60 max-w-full object-cover cursor-zoom-in hover:brightness-95 transition">
+                                                <img src="{{ $custAttData['single_img_url'] }}" data-proxy-src="{{ $custAttData['single_img_stream_url'] ?? $custAttData['single_img_url'] }}" referrerpolicy="no-referrer" onerror="omniHandleImgFallback(this, false)" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), {{ $custAttData['single_img_idx'] }}, event)" class="{{ ($custPurePhoto || $custSplitPhoto) ? 'rounded-2xl shadow-2xs' : 'mt-2 rounded-xl' }} max-h-60 max-w-full object-cover cursor-zoom-in hover:brightness-95 transition">
                                                 @if(!empty($mMeta['slip_details']['amount']) || !empty($mMeta['slip_details']['ref_no']))
                                                     <button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)"
                                                             class="w-full {{ ($custPurePhoto || $custSplitPhoto) ? '' : 'mt-2 ' }}py-1.5 px-3 rounded-xl bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-left flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800 cursor-pointer transition">
@@ -1100,7 +1120,7 @@
                     <div id="omni-rpnl-info" class="hidden flex-col flex-1 overflow-y-auto divide-y divide-slate-200/80">
                         <div class="p-4 flex items-center gap-3">
                             <div class="shrink-0 flex items-center" id="omni-right-avatar-wrap">
-                                {!! $renderCustomerAvatar($activeThread['customer_avatar'] ?? null, $activeThread['customer_name'] ?? 'ลูกค้า', 'w-11 h-11 text-base') !!}
+                                {!! $renderCustomerAvatar($activeThread['customer_avatar'] ?? null, $activeThread['customer_name'] ?? 'ลูกค้า', 'w-11 h-11 text-base', $activeThread['thread_key'] ?? '') !!}
                             </div>
                             <div class="min-w-0">
                                 <h3 id="omni-right-customer-name" class="text-[14px] font-bold text-slate-900 truncate">
@@ -1573,6 +1593,7 @@
 
     <script>
         const OMNI_CSRF = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+        const OMNI_THREAD_AVATAR_URL = @json(route('pos.omnichannel.threads.avatar'));
         const OMNI_MEDIA_URL_TPL = @json(route('pos.omnichannel.messages.media', ['message' => '__MSG_ID__']));
         const OMNI_INSPECT_FILE_URL_TPL = @json(route('pos.omnichannel.messages.inspect_file', ['message' => '__MSG_ID__']));
         let currentOmniThreadKey = @json($activeThread['thread_key'] ?? '');
@@ -1582,11 +1603,49 @@
         let currentOmniQuickFilter = 'all';
         let chatOrderCart = [];
         let lastMessagesDigest = @json(collect($presentedMessages ?? [])->map(fn ($m) => ($m['id'] ?? '') . ':' . ($m['message_type'] ?? 'text') . ':' . mb_strlen((string) ($m['message'] ?? ''), 'UTF-8') . ':' . ($m['time_full'] ?? '') . ':' . (!empty($m['meta_payload']['slip_details']) ? '1' : '0') . ':' . (!empty($m['meta_payload']['file_summary']) ? '1' : '0') . ':' . (!empty($m['customer_avatar']) ? '1' : '0'))->implode('|'));
-        let lastThreadsDigest = @json(collect($threads ?? [])->map(fn ($t) => ($t['thread_key'] ?? '') . ':' . ($t['unread_count'] ?? 0) . ':' . ($t['sort_ts'] ?? 0) . ':' . mb_strlen((string) ($t['last_message'] ?? ''), 'UTF-8') . ':' . (!empty($t['customer_avatar']) ? '1' : '0'))->implode('|'));
+        let lastThreadsDigest = @json(collect($threads ?? [])->map(fn ($t) => ($t['thread_key'] ?? '') . ':' . ($t['unread_count'] ?? 0) . ':' . ($t['sort_ts'] ?? 0) . ':' . ($t['last_message_sender'] ?? '') . ':' . ($t['time_hm'] ?? '') . ':' . ($t['last_message'] ?? '') . ':' . ($t['customer_avatar'] ?? ''))->implode('|'));
         let currentOmniCustomerAvatar = @json($activeThread['customer_avatar'] ?? '');
         let isLivePollingBusy = false;
         let isMetaBgSyncBusy = false;
         const OMNI_META_CONNECTED = @json(!empty($integrationStatus['fb_configured']));
+
+        function omniHandleImgFallback(imgEl, isAvatar = false) {
+            if (!imgEl) return;
+            const proxySrc = (imgEl.dataset.proxySrc || '').trim();
+            if (proxySrc && imgEl.dataset.proxyTried !== '1') {
+                imgEl.dataset.proxyTried = '1';
+                imgEl.src = proxySrc;
+                return;
+            }
+            imgEl.style.display = 'none';
+            if (isAvatar && imgEl.nextElementSibling) {
+                imgEl.nextElementSibling.style.display = 'flex';
+            }
+        }
+
+        function updateMetaAvatarDiagUi(diagMsg) {
+            const banner = document.getElementById('omni-avatar-diag-banner');
+            const textEl = document.getElementById('omni-avatar-diag-text');
+            if (!banner || !textEl) return;
+            const clean = String(diagMsg || '').trim();
+            textEl.textContent = clean;
+            banner.classList.toggle('hidden', clean === '');
+        }
+
+        function setOmniSyncPillUi(mode, labelText) {
+            const pill = document.getElementById('omni-live-sync-pill');
+            const dot = document.getElementById('omni-live-sync-dot');
+            const label = document.getElementById('omni-live-sync-label');
+            if (label && labelText) label.textContent = labelText;
+            if (!pill || !dot) return;
+            if (mode === 'warn') {
+                pill.className = 'px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse';
+            } else {
+                pill.className = 'px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
+            }
+        }
 
         const CHANNEL_BRAND_BG = {
             tiktok: 'bg-[#111827] text-white',
@@ -1836,9 +1895,9 @@
                     if (el) el.textContent = activeName;
                 });
                 const activeAvaWrap = document.getElementById('omni-active-avatar-wrap');
-                if (activeAvaWrap) activeAvaWrap.innerHTML = buildCustomerAvatarHtml(currentOmniCustomerAvatar, activeName, 'w-9 h-9 text-xs');
+                if (activeAvaWrap) activeAvaWrap.innerHTML = buildCustomerAvatarHtml(currentOmniCustomerAvatar, activeName, 'w-9 h-9 text-xs', threadKey);
                 const rightAvaWrap = document.getElementById('omni-right-avatar-wrap');
-                if (rightAvaWrap) rightAvaWrap.innerHTML = buildCustomerAvatarHtml(currentOmniCustomerAvatar, activeName, 'w-11 h-11 text-base');
+                if (rightAvaWrap) rightAvaWrap.innerHTML = buildCustomerAvatarHtml(currentOmniCustomerAvatar, activeName, 'w-11 h-11 text-base', threadKey);
                 const subEl = document.getElementById('omni-active-sub');
                 if (subEl) subEl.textContent = currentOmniOrderNo || threadKey;
                 const rightCh = document.getElementById('omni-right-channel-label');
@@ -1851,17 +1910,26 @@
                     r.classList.toggle('bg-[#EBF5FF]/70', isSel);
                     r.classList.toggle('border-r-[3px]', isSel);
                     r.classList.toggle('border-r-[#0A66C2]', isSel);
+                    if (isSel && currentOmniCustomerAvatar) {
+                        const rowCustWrap = r.querySelector('.omni-row-cust-avatar');
+                        if (rowCustWrap && !rowCustWrap.querySelector('img')) {
+                            rowCustWrap.innerHTML = buildCustomerAvatarHtml(currentOmniCustomerAvatar, activeName, 'w-10 h-10 text-sm', threadKey);
+                        }
+                    }
                 });
             } catch (e) {}
         }
 
-        function buildCustomerAvatarHtml(avatarUrl, name, sizeCls = 'w-10 h-10 text-sm') {
+        function buildCustomerAvatarHtml(avatarUrl, name, sizeCls = 'w-10 h-10 text-sm', threadKey = '') {
             const cleanName = String(name || 'ลูกค้า').trim() || 'ลูกค้า';
             const initial = escHtml(cleanName.slice(0, 1));
             const url = String(avatarUrl || '').trim();
+            const cleanKey = String(threadKey || '').trim();
+            const proxyUrl = cleanKey ? `${OMNI_THREAD_AVATAR_URL}?thread_key=${encodeURIComponent(cleanKey)}` : '';
             const fallback = `<div style="${url ? 'display:none' : ''}" class="${sizeCls} rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0">${initial}</div>`;
             if (url) {
-                return `<img src="${escHtml(url)}" alt="${escHtml(cleanName)}" referrerpolicy="no-referrer" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="${sizeCls} rounded-full object-cover border border-slate-200/80 shrink-0 bg-slate-100">${fallback}`;
+                const proxyAttr = proxyUrl ? ` data-proxy-src="${escHtml(proxyUrl)}"` : '';
+                return `<img src="${escHtml(url)}" alt="${escHtml(cleanName)}"${proxyAttr} referrerpolicy="no-referrer" onerror="omniHandleImgFallback(this, true)" class="${sizeCls} rounded-full object-cover border border-slate-200/80 shrink-0 bg-slate-100">${fallback}`;
             }
             return fallback;
         }
@@ -1903,7 +1971,7 @@
                 data-search="${escHtml(hay)}"
                 class="omni-thread-row w-full text-left px-3.5 py-3 hover:bg-slate-50 transition-all flex items-start gap-3 cursor-pointer ${isSelected ? 'bg-[#EBF5FF]/70 border-r-[3px] border-r-[#0A66C2]' : ''}">
                 <div class="relative shrink-0 mt-0.5">
-                    ${buildCustomerAvatarHtml(th.customer_avatar, custName, 'w-10 h-10 text-sm')}
+                    <span class="omni-row-cust-avatar inline-flex">${buildCustomerAvatarHtml(th.customer_avatar, custName, 'w-10 h-10 text-sm', th.thread_key || '')}</span>
                     <span class="absolute -bottom-0.5 -right-0.5 ring-2 ring-white rounded-[6px]" title="มาจาก ${escHtml(cMeta.label)}">${buildBrandTileHtml(ch, 'w-[18px] h-[18px] rounded-[5px]', 'w-3 h-3')}</span>
                 </div>
                 <div class="flex-1 min-w-0">
@@ -1963,7 +2031,7 @@
 
                 updatePlatformTabsCounts(data.counts, data.unread);
                 const threads = data.threads || [];
-                const nextThreadsDigest = threads.map((t) => `${t.thread_key || ''}:${t.unread_count || 0}:${t.sort_ts || 0}:${Array.from(String(t.last_message || '')).length}:${t.customer_avatar ? '1' : '0'}`).join('|');
+                const nextThreadsDigest = threads.map((t) => `${t.thread_key || ''}:${t.unread_count || 0}:${t.sort_ts || 0}:${t.last_message_sender || ''}:${t.time_hm || ''}:${t.last_message || ''}:${t.customer_avatar || ''}`).join('|');
                 const listEl = document.getElementById('omni-threads-list');
                 if (listEl && nextThreadsDigest !== lastThreadsDigest) {
                     lastThreadsDigest = nextThreadsDigest;
@@ -1994,7 +2062,6 @@
         async function runSilentMetaBackgroundSync() {
             if (isMetaBgSyncBusy || document.hidden || !OMNI_META_CONNECTED) return;
             isMetaBgSyncBusy = true;
-            const labelEl = document.getElementById('omni-live-sync-label');
             try {
                 const res = await fetch("{{ route('pos.omnichannel.oauth.meta.sync') }}", {
                     method: 'POST',
@@ -2002,15 +2069,30 @@
                     body: JSON.stringify({ light: true }),
                 });
                 const data = await res.json();
+                const syncErrs = Array.isArray(data.sync?.errors) ? data.sync.errors : [];
                 if (res.ok && data.success) {
+                    if (data.throttled) {
+                        return;
+                    }
                     const hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
-                    if (labelEl) {
+                    if (syncErrs.length > 0) {
+                        setOmniSyncPillUi('warn', `ซิงค์บางเพจพลาด ${hm} น.`);
+                        updateMetaAvatarDiagUi(`ซิงค์ไม่ครบ: ${syncErrs[0]}`);
+                    } else {
                         const newCnt = Number(data.sync?.messages || 0);
-                        labelEl.textContent = newCnt > 0 ? `อัปเดต ${hm} น. (+${newCnt})` : `อัปเดต ${hm} น.`;
+                        setOmniSyncPillUi('ok', newCnt > 0 ? `อัปเดต ${hm} น. (+${newCnt})` : `อัปเดต ${hm} น.`);
+                        if (typeof data.avatar_diag === 'string') {
+                            updateMetaAvatarDiagUi(data.avatar_diag);
+                        }
                     }
-                    if ((data.sync?.messages || 0) > 0 || (data.sync?.updated_messages || 0) > 0) {
+                    if ((data.sync?.messages || 0) > 0 || (data.sync?.updated_messages || 0) > 0 || (data.sync?.avatars_fetched || 0) > 0) {
                         await refreshOmnichannelLive(false);
+                    } else if ((data.sync?.conversations || 0) > 0) {
+                        await refreshThreadsListSilently();
                     }
+                } else if (syncErrs.length > 0 || data.message) {
+                    setOmniSyncPillUi('warn', 'ซิงค์ Meta ไม่สำเร็จ');
+                    updateMetaAvatarDiagUi(syncErrs[0] || data.message || '');
                 }
             } catch (e) {
             } finally {
@@ -2109,6 +2191,7 @@
                     imageEntries.push({
                         idx,
                         url: rawUrl,
+                        streamUrl,
                         file_name: fName || 'รูปภาพจากแชท',
                         ext: extGuess || 'JPG',
                         size_label: sizeLbl,
@@ -2150,6 +2233,7 @@
                 imageEntries.unshift({
                     idx: 0,
                     url: primaryImg,
+                    streamUrl: hasId ? `${proxyBase}?idx=0` : primaryImg,
                     file_name: String(meta.file_name || 'รูปภาพจากแชท'),
                     ext: String(meta.ext || 'JPG'),
                     size_label: String(meta.size_label || ''),
@@ -2165,7 +2249,7 @@
                         data-msg-id="${escHtml(msgId)}" data-att-idx="${ie.idx}" data-url="${escHtml(ie.url)}"
                         data-title="${escHtml(ie.file_name)}" data-ext="${escHtml(ie.ext)}" data-size-label="${escHtml(ie.size_label)}" data-mime="${escHtml(ie.mime_type)}"
                         onclick="openAlbumTileViewer(this, event)">
-                        <img src="${escHtml(ie.url)}" alt="img" class="w-full h-full object-cover group-hover/img:scale-105 transition duration-200">
+                        <img src="${escHtml(ie.url)}" data-proxy-src="${escHtml(ie.streamUrl || ie.url)}" referrerpolicy="no-referrer" onerror="omniHandleImgFallback(this, false)" alt="img" class="w-full h-full object-cover group-hover/img:scale-105 transition duration-200">
                     </button>`;
                 });
                 gridHtml += '</div>';
@@ -2185,6 +2269,7 @@
                 hasNonImage,
                 hasMultiImages: imageEntries.length >= 2,
                 singleImgUrl: imageEntries.length === 1 ? imageEntries[0].url : '',
+                singleImgStreamUrl: imageEntries.length === 1 ? (imageEntries[0].streamUrl || imageEntries[0].url) : '',
                 singleImgIdx: imageEntries.length === 1 ? imageEntries[0].idx : 0,
             };
         }
@@ -2243,13 +2328,16 @@
                         const gmFormatted = (!gm.time_full && (gm.iso_at || gm.created_at)) ? formatBkkMsgTime(gm.iso_at || gm.created_at) : { hm: gm.time_hm || '', full: gm.time_full || '' };
                         const gmTime = gmFormatted.full || gmFormatted.hm || '';
                         const gmAtts = Array.isArray(gmMeta.attachments) ? gmMeta.attachments : [];
+                        const gmId = gm.id || '';
+                        const gmProxyBase = (gmId !== '' && gmId !== null) ? OMNI_MEDIA_URL_TPL.replace('__MSG_ID__', encodeURIComponent(gmId)) : '';
                         let pushed = false;
                         gmAtts.forEach((ga, gIdx) => {
                             if (ga && String(ga.kind || '').toLowerCase() === 'image' && ga.url) {
                                 tiles.push({
-                                    msgId: gm.id || '',
+                                    msgId: gmId,
                                     attIdx: gIdx,
                                     url: ga.url,
+                                    streamUrl: gmProxyBase ? `${gmProxyBase}?idx=${gIdx}` : ga.url,
                                     fileName: ga.file_name || 'รูปภาพจากแชท',
                                     ext: ga.ext || 'JPG',
                                     sizeLabel: ga.size_label || gmMeta.size_label || '',
@@ -2262,9 +2350,10 @@
                         });
                         if (!pushed && gm.image_url) {
                             tiles.push({
-                                msgId: gm.id || '',
+                                msgId: gmId,
                                 attIdx: 0,
                                 url: gm.image_url,
+                                streamUrl: gmProxyBase ? `${gmProxyBase}?idx=0` : gm.image_url,
                                 fileName: gmMeta.file_name || 'รูปภาพจากแชท',
                                 ext: gmMeta.ext || 'JPG',
                                 sizeLabel: gmMeta.size_label || '',
@@ -2281,7 +2370,7 @@
                         data-title="${escHtml(t.fileName)}" data-ext="${escHtml(t.ext)}" data-size-label="${escHtml(t.sizeLabel)}"
                         data-mime="${escHtml(t.mimeType)}" data-time-full="${escHtml(t.timeFull)}" data-meta="${escHtml(t.metaJson)}"
                         onclick="openAlbumTileViewer(this, event)" ondblclick="openTileMessageActionModal(this, event)">
-                        <img src="${escHtml(t.url)}" alt="img" class="w-full h-full object-cover group-hover/img:scale-105 transition duration-200">
+                        <img src="${escHtml(t.url)}" data-proxy-src="${escHtml(t.streamUrl || t.url)}" referrerpolicy="no-referrer" onerror="omniHandleImgFallback(this, false)" alt="img" class="w-full h-full object-cover group-hover/img:scale-105 transition duration-200">
                     </button>`).join('');
 
                     const bubbleHtml = `<div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิกที่รูปเพื่อดูขนาดเต็ม · ดับเบิลคลิกที่รูปเพื่อจัดการ" class="omni-msg-bubble bg-transparent p-0 cursor-pointer transition"><div class="grid grid-cols-2 gap-0.5 w-[272px] max-w-full rounded-2xl overflow-hidden bg-white">${gridTilesHtml}</div></div>`;
@@ -2292,7 +2381,7 @@
                         return `<div class="omni-msg-item omni-album-group flex flex-col items-end group" ${grpAttrs}>${bubbleHtml}${footerHtml}</div>`;
                     }
                     const custAvatarUrl = firstM.customer_avatar || currentOmniCustomerAvatar || '';
-                    return `<div class="omni-msg-item omni-album-group flex items-end gap-2 group" ${grpAttrs}><div class="shrink-0 mb-4 flex items-center">${buildCustomerAvatarHtml(custAvatarUrl, senderDisplay, 'w-7 h-7 text-[11px]')}</div><div class="flex flex-col items-start max-w-[75%] min-w-0">${bubbleHtml}${footerHtml}</div></div>`;
+                    return `<div class="omni-msg-item omni-album-group flex items-end gap-2 group" ${grpAttrs}><div class="shrink-0 mb-4 flex items-center">${buildCustomerAvatarHtml(custAvatarUrl, senderDisplay, 'w-7 h-7 text-[11px]', currentOmniThreadKey)}</div><div class="flex flex-col items-start max-w-[75%] min-w-0">${bubbleHtml}${footerHtml}</div></div>`;
                 }
                 return buildOmniMessageHtml(grp.items[0]);
             }).join('');
@@ -2328,7 +2417,8 @@
                 const slipPayer = meta.payer || details.sender_name || senderDisplay || '';
                 const slipBank = details.bank_name || meta.bank_name || '';
                 const slipRef = details.ref_no || meta.ref_no || '';
-                const previewHtml = slipPreviewImg ? `<img src="${escHtml(slipPreviewImg)}" alt="สลิปโอนเงิน" class="w-full max-h-60 object-cover border-b border-slate-200/80 bg-white">` : '';
+                const slipProxyUrl = (m.id !== '' && m.id !== null && m.id !== undefined) ? `${OMNI_MEDIA_URL_TPL.replace('__MSG_ID__', encodeURIComponent(m.id))}?idx=0` : '';
+                const previewHtml = slipPreviewImg ? `<img src="${escHtml(slipPreviewImg)}"${slipProxyUrl ? ` data-proxy-src="${escHtml(slipProxyUrl)}"` : ''} referrerpolicy="no-referrer" onerror="omniHandleImgFallback(this, false)" alt="สลิปโอนเงิน" class="w-full max-h-60 object-cover border-b border-slate-200/80 bg-white">` : '';
                 const extraMetaHtml = (slipBank || slipRef)
                     ? `<div class="text-[10.5px] font-semibold text-slate-700 mt-1">${escHtml(slipBank || 'ธนาคาร')}${slipRef ? ' · Ref: ' + escHtml(slipRef) : ''}</div>`
                     : ((!slipPreviewImg && meta.note) ? `<div class="text-[10.5px] text-slate-500 mt-1 leading-snug">${escHtml(meta.note)}</div>` : '');
@@ -2357,7 +2447,7 @@
                 }
                 const custAvatarUrl = m.customer_avatar || currentOmniCustomerAvatar || '';
                 return `<div class="omni-msg-item flex items-end gap-2 group" ${dataAttrs}>
-                    <div class="shrink-0 mb-4 flex items-center">${buildCustomerAvatarHtml(custAvatarUrl, senderDisplay, 'w-7 h-7 text-[11px]')}</div>
+                    <div class="shrink-0 mb-4 flex items-center">${buildCustomerAvatarHtml(custAvatarUrl, senderDisplay, 'w-7 h-7 text-[11px]', currentOmniThreadKey)}</div>
                     <div class="flex flex-col items-start max-w-[82%]">${cardHtml}${footerHtml}</div>
                 </div>`;
             }
@@ -2394,7 +2484,7 @@
                 }
                 const custAvatarUrl = m.customer_avatar || currentOmniCustomerAvatar || '';
                 return `<div class="omni-msg-item flex items-end gap-2 group" ${dataAttrs}>
-                    <div class="shrink-0 mb-4 flex items-center">${buildCustomerAvatarHtml(custAvatarUrl, senderDisplay, 'w-7 h-7 text-[11px]')}</div>
+                    <div class="shrink-0 mb-4 flex items-center">${buildCustomerAvatarHtml(custAvatarUrl, senderDisplay, 'w-7 h-7 text-[11px]', currentOmniThreadKey)}</div>
                     <div class="flex flex-col items-start max-w-[75%]">${cardHtml}${footerHtml}</div>
                 </div>`;
             }
@@ -2411,7 +2501,7 @@
                     : `<button type="button" onclick="openSlipDetailModal(this.closest('.omni-msg-item'), event)" class="w-full ${(isPurePhoto || isSplitPhoto) ? '' : 'mt-2 '}py-1.5 px-3 rounded-xl bg-[#F0F2F5] hover:bg-slate-200/80 border border-slate-200/90 text-[11px] font-bold text-slate-700 text-center cursor-pointer transition">ดูรายละเอียด / ตรวจสลิป</button>`
             ) : '';
             const singleImgHtml = (!attData.hasMultiImages && attData.singleImgUrl)
-                ? `<img src="${escHtml(attData.singleImgUrl)}" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), ${attData.singleImgIdx}, event)" class="${(isPurePhoto || isSplitPhoto) ? 'rounded-2xl shadow-2xs' : 'mt-2 rounded-xl'} max-h-60 max-w-full object-cover cursor-zoom-in hover:brightness-95 transition">${m.sender !== 'shop' ? imgBtnHtml : ''}`
+                ? `<img src="${escHtml(attData.singleImgUrl)}" data-proxy-src="${escHtml(attData.singleImgStreamUrl || attData.singleImgUrl)}" referrerpolicy="no-referrer" onerror="omniHandleImgFallback(this, false)" alt="img" onclick="openMediaViewerModal(this.closest('.omni-msg-item'), ${attData.singleImgIdx}, event)" class="${(isPurePhoto || isSplitPhoto) ? 'rounded-2xl shadow-2xs' : 'mt-2 rounded-xl'} max-h-60 max-w-full object-cover cursor-zoom-in hover:brightness-95 transition">${m.sender !== 'shop' ? imgBtnHtml : ''}`
                 : '';
 
             if (m.sender === 'shop') {
@@ -2445,7 +2535,7 @@
                 : '';
             const custAvatarUrl = m.customer_avatar || currentOmniCustomerAvatar || '';
             return `<div class="omni-msg-item flex items-end gap-2 group" ${dataAttrs}>
-                <div class="shrink-0 mb-4 flex items-center">${buildCustomerAvatarHtml(custAvatarUrl, senderDisplay, 'w-7 h-7 text-[11px]')}</div>
+                <div class="shrink-0 mb-4 flex items-center">${buildCustomerAvatarHtml(custAvatarUrl, senderDisplay, 'w-7 h-7 text-[11px]', currentOmniThreadKey)}</div>
                 <div class="flex flex-col items-start max-w-[75%] min-w-0">
                     <div onclick="handleMsgBubbleClick(this.closest('.omni-msg-item'), event)" ondblclick="openMessageActionModal(this.closest('.omni-msg-item'), event)" title="คลิก 1 ครั้งดูเวลา · คลิก 2 ครั้งตั้งค่าข้อความ"
                          class="omni-msg-bubble max-w-full min-w-0 ${custBubbleCls} text-[13px] leading-relaxed cursor-pointer transition select-text">
@@ -2812,6 +2902,7 @@
                 if (isImage) {
                     const img = document.createElement('img');
                     img.alt = title;
+                    img.referrerPolicy = 'no-referrer';
                     img.className = 'block opacity-100 w-auto max-w-full max-h-[68vh] object-contain mx-auto rounded-lg select-none';
                     let triedProxy = false;
                     img.onerror = () => {
@@ -3452,7 +3543,6 @@
         async function syncRealMetaConversations(btn) {
             const targetBtn = btn || document.getElementById('btn-sync-meta-chats');
             const origHtml = targetBtn ? targetBtn.innerHTML : '';
-            const labelEl = document.getElementById('omni-live-sync-label');
             if (targetBtn) {
                 targetBtn.disabled = true;
                 targetBtn.innerHTML = '<span>⏳ กำลังดึงแชทจริง...</span>';
@@ -3464,16 +3554,32 @@
                     body: JSON.stringify({ light: false }),
                 });
                 const data = await res.json();
+                const syncErrs = Array.isArray(data.sync?.errors) ? data.sync.errors : [];
                 if (res.ok && data.success) {
                     const hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
-                    if (labelEl) labelEl.textContent = `ซิงค์ล่าสุด ${hm} น.`;
+                    if (syncErrs.length > 0) {
+                        setOmniSyncPillUi('warn', `ซิงค์บางเพจพลาด ${hm} น.`);
+                        updateMetaAvatarDiagUi(`ซิงค์ไม่ครบ: ${syncErrs[0]}`);
+                    } else {
+                        setOmniSyncPillUi('ok', `ซิงค์ล่าสุด ${hm} น.`);
+                        if (typeof data.avatar_diag === 'string') {
+                            updateMetaAvatarDiagUi(data.avatar_diag);
+                        } else if (data.sync?.avatar_error) {
+                            updateMetaAvatarDiagUi(data.sync.avatar_error);
+                        } else {
+                            updateMetaAvatarDiagUi('');
+                        }
+                    }
                     const stEl = document.getElementById('omni-dispatch-status');
                     if (stEl) stEl.textContent = data.message || 'ซิงค์เรียบร้อย';
                     await refreshOmnichannelLive(true);
                 } else {
+                    setOmniSyncPillUi('warn', 'ซิงค์ Meta ไม่สำเร็จ');
+                    updateMetaAvatarDiagUi(syncErrs[0] || data.message || '');
                     alert(data.message || 'ซิงค์แชทไม่สำเร็จ');
                 }
             } catch (e) {
+                setOmniSyncPillUi('warn', 'ซิงค์หมดเวลา/เชื่อมต่อไม่ได้');
                 alert('เกิดข้อผิดพลาดระหว่างเชื่อมต่อ Facebook Graph API');
             } finally {
                 if (targetBtn && origHtml) {

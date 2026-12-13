@@ -311,13 +311,14 @@ class OmnichannelChatService
     public function ingestInboundSocialMessage(array $params): array
     {
         $channel = strtolower(trim((string) ($params['channel'] ?? 'line')));
-        $externalUserId = trim((string) ($params['external_user_id'] ?? ('guest_' . Str::random(8))));
-        $threadKey = trim((string) ($params['thread_key'] ?? "{$channel}:{$externalUserId}"));
-        $customerName = trim((string) ($params['customer_name'] ?? '')) ?: SocialConversation::getChannelMeta($channel)['label'] . ' User';
-        $customerPhone = !empty($params['customer_phone']) ? trim((string) $params['customer_phone']) : null;
+        $externalUserId = mb_strimwidth(trim((string) ($params['external_user_id'] ?? ('guest_' . Str::random(8)))), 0, 115, '', 'UTF-8');
+        $threadKey = mb_strimwidth(trim((string) ($params['thread_key'] ?? "{$channel}:{$externalUserId}")), 0, 250, '', 'UTF-8');
+        $customerName = mb_strimwidth(trim((string) ($params['customer_name'] ?? '')) ?: SocialConversation::getChannelMeta($channel)['label'] . ' User', 0, 240, '', 'UTF-8');
+        $customerPhone = !empty($params['customer_phone']) ? mb_strimwidth(trim((string) $params['customer_phone']), 0, 48, '', 'UTF-8') : null;
         $messageText = !empty($params['message']) ? trim((string) $params['message']) : null;
         $imageUrl = !empty($params['image_url']) ? trim((string) $params['image_url']) : null;
-        $externalMessageId = !empty($params['external_message_id']) ? trim((string) $params['external_message_id']) : null;
+        $rawExtMsgId = !empty($params['external_message_id']) ? trim((string) $params['external_message_id']) : '';
+        $externalMessageId = $rawExtMsgId !== '' ? (strlen($rawExtMsgId) > 250 ? ('sha1:' . sha1($rawExtMsgId)) : $rawExtMsgId) : null;
         $replyToken = !empty($params['reply_token']) ? trim((string) $params['reply_token']) : null;
         $senderSide = ($params['sender'] ?? 'customer') === 'shop' ? 'shop' : 'customer';
         $msgType = (string) ($params['message_type'] ?? 'text');
@@ -963,7 +964,7 @@ class OmnichannelChatService
                 $resolvedIp = (string) ($recs[0]['ip'] ?? $recs[0]['ipv6'] ?? '');
             }
         }
-        if ($resolvedIp === '' || filter_var($resolvedIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_RES_RANGE) === false) {
+        if ($resolvedIp === '' || filter_var($resolvedIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
             return null;
         }
 

@@ -1456,6 +1456,194 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertStatus(200)
             ->assertSee('https://platform-lookaside.fbsbx.com/avatar_apisit.jpg', false)
             ->assertSee('https://platform-lookaside.fbsbx.com/avatar_furqan.jpg', false)
-            ->assertSee('referrerpolicy="no-referrer"', false);
+            ->assertSee('referrerpolicy="no-referrer"', false)
+            ->assertSee('omniHandleImgFallback(this, true)', false);
+    }
+
+    public function test_thread_avatar_proxy_refreshes_expired_meta_cdn_and_serves_image_bytes(): void
+    {
+        Setting::set('omnichannel_fb_connected_page_ids', json_encode(['page_pat_proxy']), 'omnichannel');
+        Setting::set('omnichannel_meta_pages_tokens', json_encode([
+            'page_pat_proxy' => [
+                'id' => 'page_pat_proxy',
+                'name' => 'เช่ากล้องโปร ปัตตานี',
+                'access_token' => 'tok_proxy_1',
+            ],
+        ]), 'omnichannel');
+
+        $expiredUrl = 'https://platform-lookaside.fbsbx.com/old_expired.jpg?ext=' . now()->subHours(2)->timestamp;
+        SocialConversation::create([
+            'thread_key' => 'facebook:psid_exp_1',
+            'channel' => 'facebook',
+            'external_user_id' => 'psid_exp_1',
+            'customer_name' => 'Furqan Maha',
+            'metadata' => [
+                'page_id' => 'page_pat_proxy',
+                'fb_conversation_id' => 'conv_exp_1',
+                'customer_avatar' => $expiredUrl,
+                'customer_avatar_fetched_at' => now()->subHours(3)->timestamp,
+            ],
+        ]);
+
+        $tinyJpg = "\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x01\x00H\x00H\x00\x00\xff\xd9";
+        Http::fake([
+            'https://platform-lookaside.fbsbx.com/old_expired.jpg*' => Http::response('URL signature expired', 403),
+            'https://graph.facebook.com/*/psid_exp_1*' => Http::response([
+                'id' => 'psid_exp_1',
+                'name' => 'Furqan Maha',
+                'profile_pic' => 'https://platform-lookaside.fbsbx.com/fresh_avatar.jpg',
+            ], 200),
+            'https://platform-lookaside.fbsbx.com/fresh_avatar.jpg*' => Http::response($tinyJpg, 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        $res = $this->actingAs($this->adminUser)
+            ->get('/pos/omnichannel-chat/threads/avatar?thread_key=' . urlencode('facebook:psid_exp_1'));
+        $res->assertStatus(200)
+            ->assertHeader('Content-Type', 'image/jpeg');
+
+        $sc = SocialConversation::where('thread_key', 'facebook:psid_exp_1')->first();
+        $this->assertEquals('https://platform-lookaside.fbsbx.com/fresh_avatar.jpg', $sc?->metadata['customer_avatar'] ?? null);
+    }
+
+    public function test_meta_avatar_permission_error_fails_fast_and_surfaces_diagnostic_banner(): void
+    {
+        Setting::set('omnichannel_fb_connected_page_ids', json_encode(['page_perm_1']), 'omnichannel');
+        Setting::set('omnichannel_meta_pages_tokens', json_encode([
+            'page_perm_1' => [
+                'id' => 'page_perm_1',
+                'name' => 'เช่ากล้องโปร ปัตตานี',
+                'access_token' => 'tok_perm_1',
+            ],
+        ]), 'omnichannel');
+
+        $graphCalls = 0;
+        Http::fake(function ($req) use (&$graphCalls) {
+            $url = $req->url();
+            if (str_contains($url, '/page_perm_1/conversations')) {
+                return Http::response([
+                    'data' => [
+                        [
+                            'id' => 'conv_1',
+                            'updated_time' => '2026-12-13T11:30:00+0000',
+                            'participants' => ['data' => [['id' => 'psid_u1', 'name' => 'User One']]],
+                            'messages' => ['data' => [['id' => 'm1', 'message' => 'hi', 'created_time' => '2026-12-13T11:30:00+0000', 'from' => ['id' => 'psid_u1', 'name' => 'User One']]]],
+                        ],
+                        [
+                            'id' => 'conv_2',
+                            'updated_time' => '2026-12-13T11:29:00+0000',
+                            'participants' => ['data' => [['id' => 'psid_u2', 'name' => 'User Two']]],
+                            'messages' => ['data' => [['id' => 'm2', 'message' => 'hello', 'created_time' => '2026-12-13T11:29:00+0000', 'from' => ['id' => 'psid_u2', 'name' => 'User Two']]]],
+                        ],
+                    ],
+                ], 200);
+            }
+
+            $graphCalls++;
+            return Http::response([
+                'error' => [
+                    'code' => 200,
+                    'message' => '(#200) Requires Business Asset User Profile Access.',
+                ],
+            ], 400);
+        });
+
+        $res = $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/oauth/meta/sync-conversations', ['light' => false]);
+        $res->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('sync.avatars_fetched', 0);
+
+        $this->assertEquals(1, $graphCalls, 'Expected permission error on first customer to fail fast without probing second user');
+        $this->assertStringContainsString('Business Asset User Profile Access', (string) $res->json('avatar_diag'));
+
+        $this->actingAs($this->adminUser)
+            ->get('/omnichannel-chat')
+            ->assertStatus(200)
+            ->assertSee('Business Asset User Profile Access', false);
+    }
+
+    public function test_phase1_syncs_second_page_new_messages_even_when_first_page_hits_error_or_long_urls(): void
+    {
+        Setting::set('omnichannel_fb_connected_page_ids', json_encode(['page_pat_err', 'page_yala_new']), 'omnichannel');
+        Setting::set('omnichannel_meta_pages_tokens', json_encode([
+            'page_pat_err' => [
+                'id' => 'page_pat_err',
+                'name' => 'เช่ากล้องโปร ปัตตานี',
+                'access_token' => 'tok_pat_err',
+            ],
+            'page_yala_new' => [
+                'id' => 'page_yala_new',
+                'name' => 'เช่ากล้องโปร ยะลา',
+                'access_token' => 'tok_yala_new',
+            ],
+        ]), 'omnichannel');
+
+        $longExtId = 'm_' . str_repeat('a', 155);
+        $longCdnImg = 'https://scontent.fbkk22-1.fna.fbcdn.net/v/t1.15752-9/' . str_repeat('z', 540) . '.jpg';
+
+        Http::fake([
+            'https://graph.facebook.com/*/page_pat_err/conversations*' => Http::response([
+                'error' => ['code' => 190, 'message' => 'Error validating access token for Pattani'],
+            ], 400),
+            'https://graph.facebook.com/*/page_yala_new/conversations*' => Http::response([
+                'data' => [[
+                    'id' => 'conv_nurdin',
+                    'updated_time' => '2026-12-13T12:00:00+0000', // 19:00 Asia/Bangkok
+                    'unread_count' => 1,
+                    'participants' => [
+                        'data' => [
+                            ['id' => 'page_yala_new', 'name' => 'เช่ากล้องโปร ยะลา'],
+                            [
+                                'id' => 'psid_nurdin',
+                                'name' => 'Nurdin Dered',
+                                'picture' => ['data' => ['url' => 'https://platform-lookaside.fbsbx.com/nurdin.jpg', 'is_silhouette' => false]],
+                            ],
+                        ],
+                    ],
+                    'messages' => [
+                        'data' => [
+                            [
+                                'id' => $longExtId,
+                                'message' => 'แล้วจะถ่ายกลางคืนควรใช้โหมดอะไรครับ',
+                                'created_time' => '2026-12-13T12:00:00+0000',
+                                'from' => ['id' => 'psid_nurdin', 'name' => 'Nurdin Dered'],
+                                'attachments' => [
+                                    'data' => [[
+                                        'id' => 'att_long_1',
+                                        'mime_type' => 'image/jpeg',
+                                        'image_data' => ['url' => $longCdnImg],
+                                    ]],
+                                ],
+                            ],
+                        ],
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $res = $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/oauth/meta/sync-conversations', ['light' => true]);
+
+        $res->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('sync.conversations', 1)
+            ->assertJsonPath('sync.messages', 1)
+            ->assertJsonPath('sync.pages_synced', 1)
+            ->assertJsonPath('sync.avatars_fetched', 1);
+
+        $errors = $res->json('sync.errors') ?: [];
+        $this->assertNotEmpty($errors);
+        $this->assertStringContainsString('เช่ากล้องโปร ปัตตานี', $errors[0]);
+
+        $sc = SocialConversation::where('thread_key', 'facebook:psid_nurdin')->first();
+        $this->assertNotNull($sc);
+        $this->assertEquals('Nurdin Dered', $sc->customer_name);
+        $this->assertEquals('19:00', $sc->last_message_at?->timezone('Asia/Bangkok')->format('H:i'));
+        $this->assertEquals('https://platform-lookaside.fbsbx.com/nurdin.jpg', $sc->metadata['customer_avatar'] ?? null);
+
+        $savedMsg = ChatMessage::where('channel_thread_id', 'facebook:psid_nurdin')->first();
+        $this->assertNotNull($savedMsg);
+        $this->assertEquals($longCdnImg, $savedMsg->image_url);
+        $this->assertEquals($longExtId, $savedMsg->external_message_id);
     }
 }

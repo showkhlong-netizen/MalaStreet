@@ -81,6 +81,7 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
     // 1.1 ศูนย์รวมแชททุกแพลตฟอร์ม (Omnichannel Hub) + นำเข้า Delivery ภายนอก (GrabFood / ShopeeFood / LINE MAN)
     Route::get('/omnichannel-chat', [OmnichannelController::class, 'omnichannelChat'])->name('omnichannel.chat');
     Route::get('/omnichannel-chat/threads', [OmnichannelController::class, 'threadsJson'])->name('omnichannel.threads');
+    Route::get('/omnichannel-chat/threads/avatar', [OmnichannelController::class, 'streamThreadAvatar'])->name('omnichannel.threads.avatar');
     Route::get('/omnichannel-chat/messages', [OmnichannelController::class, 'messagesJson'])->name('omnichannel.messages');
     Route::delete('/omnichannel-chat/messages/{message}', [OmnichannelController::class, 'deleteMessage'])->name('omnichannel.messages.delete');
     Route::post('/omnichannel-chat/messages/{message}/inspect-slip', [OmnichannelController::class, 'inspectSlipMessage'])->name('omnichannel.messages.inspect_slip');
