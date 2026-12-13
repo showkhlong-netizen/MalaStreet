@@ -1350,12 +1350,21 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertSee('โซเชียลทั้งหมด')
             ->assertSee('เดลิเวอรี่ทั้งหมด');
 
-        // 8. Threads endpoint returns combined social + delivery counts and supports ?channel=social filter
+        // 8. Threads endpoint returns combined social + delivery counts and supports ?channel=social filter + synced platform tab groups
         $socialFilterRes = $this->actingAs($this->adminUser)
             ->getJson('/pos/omnichannel-chat/threads?channel=social');
         $socialFilterRes->assertStatus(200)
             ->assertJsonPath('success', true);
         $this->assertArrayHasKey('social', $socialFilterRes->json('counts') ?? []);
         $this->assertGreaterThanOrEqual(1, (int) ($socialFilterRes->json('counts.social') ?? 0));
+
+        $socialPageHtml = $this->actingAs($this->adminUser)
+            ->get('/omnichannel-chat?channel=social')
+            ->assertStatus(200)
+            ->assertSee('data-plat="facebook" data-plat-group="social"', false)
+            ->assertSee('data-plat="grabfood" data-plat-group="delivery"', false)
+            ->getContent();
+        $this->assertMatchesRegularExpression('/data-plat="facebook"[^>]*inline-flex/', $socialPageHtml);
+        $this->assertMatchesRegularExpression('/data-plat="grabfood"[^>]*hidden/', $socialPageHtml);
     }
 }

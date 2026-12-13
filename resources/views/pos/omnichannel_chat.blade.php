@@ -266,8 +266,14 @@
                             </span>
                         </button>
                     @else
-                        <button type="button" data-plat="{{ $pt['key'] }}" onclick="selectOmniPlatformTab('{{ $pt['key'] }}')"
-                            class="omni-plat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? $actBgCls : 'text-slate-700 hover:bg-slate-100' }}">
+                        @php
+                            $platGroup = in_array($pt['key'], ['line', 'facebook', 'instagram', 'tiktok'], true)
+                                ? 'social'
+                                : (in_array($pt['key'], ['grabfood', 'shopeefood', 'lineman'], true) ? 'delivery' : 'web');
+                            $showTabBtn = ($initAllMode === 'all') || ($platGroup === $initAllMode);
+                        @endphp
+                        <button type="button" data-plat="{{ $pt['key'] }}" data-plat-group="{{ $platGroup }}" onclick="selectOmniPlatformTab('{{ $pt['key'] }}')"
+                            class="omni-plat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer {{ $showTabBtn ? 'inline-flex' : 'hidden' }} items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? $actBgCls : 'text-slate-700 hover:bg-slate-100' }}">
                             {!! $channelIconSvg($pt['key'], 'w-4 h-4') !!}
                             <span>{{ $pt['label'] }}</span>
                             @if($unr > 0)
@@ -1650,6 +1656,15 @@
                         : (isOn ? 'omni-switch-pip transition-all w-3 h-1.5 rounded-full bg-slate-700' : 'omni-switch-pip transition-all w-1.5 h-1.5 rounded-full bg-slate-400/70');
                 });
             }
+
+            // Sync top platform tabs visibility to match the active 3-way switch (All / Social / Delivery)
+            document.querySelectorAll('#omni-platform-tabs .omni-plat-tab[data-plat]').forEach((tabBtn) => {
+                if (tabBtn.id === 'omni-all-cycle-btn') return;
+                const grp = tabBtn.dataset.platGroup || 'web';
+                const showTab = (mode === 'all') || (grp === mode);
+                tabBtn.classList.toggle('hidden', !showTab);
+                tabBtn.classList.toggle('inline-flex', showTab);
+            });
         }
 
         function cycleOmniAllSwitch() {
