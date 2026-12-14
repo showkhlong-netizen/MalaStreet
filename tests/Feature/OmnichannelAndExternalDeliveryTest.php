@@ -2028,4 +2028,26 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         Http::assertSent(fn ($req) => str_contains($req->url(), 'graph.facebook.com/v21.0/17841400999888777/messages'));
         Http::assertNotSent(fn ($req) => str_contains($req->url(), 'graph.instagram.com'));
     }
+
+    public function test_kitchen_docked_slide_chat_panel_5_column_grid_and_card_layout(): void
+    {
+        $kitchenHtml = $this->actingAs($this->adminUser)
+            ->get('/pos/kitchen')
+            ->assertStatus(200)
+            ->assertSee('btn-toggle-kitchen-right-panel', false)
+            ->assertSee('พับแถบขวา')
+            ->assertSee('kitchen-right-reopen-tab', false)
+            ->assertSee('btn-kitchen-toolbar-open-chat', false)
+            ->assertSee('xl:w-[464px]', false)
+            ->assertSee('2xl:w-[476px]', false)
+            ->assertSee('btn-kitchen-grid-3', false)
+            ->assertSee('btn-kitchen-grid-4', false)
+            ->assertSee('btn-kitchen-grid-5', false)
+            ->assertSee('xl:grid-cols-5', false)
+            ->assertSee('kitchen-card-sheet', false)
+            ->getContent();
+
+        $this->assertStringContainsString('toggleKitchenRightPanel', $kitchenHtml);
+        $this->assertStringContainsString('in-kitchen-embed', $this->actingAs($this->adminUser)->get('/kitchen/chat')->assertStatus(200)->getContent());
+    }
 }

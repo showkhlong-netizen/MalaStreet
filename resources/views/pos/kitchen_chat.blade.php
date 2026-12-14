@@ -39,12 +39,23 @@
             border-right: 8px solid #ffffff;
             border-bottom: 6px solid transparent;
         }
+        .in-kitchen-embed #kitchen-chat-shell {
+            max-width: 100% !important;
+            border-left-width: 0 !important;
+            border-right-width: 0 !important;
+            box-shadow: none !important;
+        }
     </style>
+    <script>
+        if (window.self !== window.top) {
+            document.documentElement.classList.add('in-kitchen-embed');
+        }
+    </script>
 </head>
 <body class="h-full min-h-screen bg-[#F1F5F9] flex justify-center items-stretch selection:bg-[#E60018] selection:text-white">
 
-    <!-- MOBILE CONTAINER (400 - 430px Frame Layout ตรงกลางจอคอมพิวเตอร์ / ฝั่งขวาของจอครัว) -->
-    <div class="w-full max-w-[430px] h-full min-h-screen bg-white shadow-xl border-x border-slate-200/80 flex flex-col justify-between relative overflow-hidden">
+    <!-- MOBILE CONTAINER (ขยายเต็มความกว้างเมื่อฝังในการ์ดแชทขวาจอครัว / 490px เมื่อเปิดเดี่ยว) -->
+    <div id="kitchen-chat-shell" class="w-full max-w-[490px] h-full min-h-screen bg-white shadow-xl border-x border-slate-200/80 flex flex-col justify-between relative overflow-hidden">
 
         <!-- ========================================================================= -->
         @php

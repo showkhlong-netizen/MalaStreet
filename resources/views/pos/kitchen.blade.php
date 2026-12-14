@@ -1,11 +1,79 @@
 @extends('layouts.app', ['title' => 'จอครัว (KDS) - ร้านหม่าล่าสตรีท'])
 
 @section('content')
-<div class="flex-1 bg-slate-100/70 text-slate-800 p-3 sm:p-4 lg:p-6 overflow-x-clip">
-    <div class="max-w-[1920px] mx-auto flex flex-col xl:flex-row gap-5 items-start">
+<style>
+    #kitchen-side-chat-panel {
+        transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+    }
+    @media (min-width: 1280px) {
+        #kitchen-side-chat-panel[data-collapsed="true"] {
+            width: 0 !important;
+            min-width: 0 !important;
+            border-left-width: 0 !important;
+            transform: translateX(100%) !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            box-shadow: none !important;
+        }
+    }
+    @media (max-width: 1279px) {
+        #kitchen-side-chat-panel[data-collapsed="true"] {
+            display: none !important;
+        }
+    }
+    #kitchen-orders-grid[data-cols="4"] .kitchen-card-banner {
+        height: 9.5rem;
+    }
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-banner {
+        height: 8.5rem;
+    }
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-mascot {
+        width: 5.5rem;
+        height: 5.5rem;
+    }
+    #kitchen-orders-grid[data-cols="4"] .kitchen-card-sheet {
+        padding: 0.55rem 0.9rem 0.85rem;
+    }
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-sheet {
+        padding: 0.5rem 0.7rem 0.75rem;
+    }
+    #kitchen-orders-grid[data-cols="4"] [data-tl-title] {
+        font-size: 16px !important;
+    }
+    #kitchen-orders-grid[data-cols="5"] [data-tl-title] {
+        font-size: 14.5px !important;
+    }
+    #kitchen-orders-grid[data-cols="5"] [data-tl-subtitle] {
+        font-size: 10.5px !important;
+    }
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-store-title {
+        font-size: 13.5px !important;
+        margin-bottom: 0.5rem !important;
+    }
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-totals {
+        font-size: 11.5px !important;
+    }
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-footer {
+        padding: 0.5rem !important;
+        gap: 0.3rem !important;
+    }
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-btn {
+        padding-left: 0.45rem !important;
+        padding-right: 0.45rem !important;
+        font-size: 11px !important;
+        height: 2.15rem !important;
+    }
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-icon-btn {
+        width: 2.15rem !important;
+        height: 2.15rem !important;
+        padding: 0 !important;
+    }
+</style>
+<div class="flex-1 bg-slate-100/70 text-slate-800 overflow-x-clip relative">
+    <div id="kitchen-layout-shell" class="w-full flex flex-col xl:flex-row items-stretch">
         
-        <!-- LEFT: KITCHEN DISPLAY (จอคุมเตาย่าง & หม้อซุป) -->
-        <div class="flex-1 min-w-0 space-y-6 w-full" id="kitchen-main-orders-area">
+        <!-- LEFT: KITCHEN DISPLAY (ขยายเต็มหน้าต่างเมื่อพับแถบแชทขวา) -->
+        <div class="flex-1 min-w-0 p-3 sm:p-4 lg:p-5 space-y-5 w-full transition-all duration-300" id="kitchen-main-orders-area">
         
         @php
             $renderPlatformLogo = function (?string $plat, string $boxCls = 'w-5 h-5 rounded-md', string $iconCls = 'w-3.5 h-3.5'): string {
@@ -206,8 +274,8 @@
                     </svg>
                 </div>
 
-                <!-- 3 / 4 Items per Row Toggle (Matches POS Grid Toggle UI) -->
-                <div class="flex items-center bg-white border border-slate-200/90 rounded-full p-0.5 shadow-2xs shrink-0" title="เลือกการแสดงผลจำนวนรายการต่อแถว">
+                <!-- 3 / 4 / 5 Items per Row Toggle -->
+                <div class="flex items-center bg-white border border-slate-200/90 rounded-full p-0.5 shadow-2xs shrink-0" title="เลือกการแสดงผลจำนวนรายการต่อแถว (3 / 4 / 5)">
                     <button type="button" onclick="setKitchenGridColumns(3)" id="btn-kitchen-grid-3"
                             class="kitchen-grid-toggle-btn px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
                             title="แสดง 3 รายการต่อแถว">
@@ -230,7 +298,31 @@
                         </svg>
                         <span class="text-[11px] leading-none">4</span>
                     </button>
+
+                    <button type="button" onclick="setKitchenGridColumns(5)" id="btn-kitchen-grid-5"
+                            class="kitchen-grid-toggle-btn px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
+                            title="แสดง 5 รายการต่อแถว">
+                        <svg class="w-4 h-3.5 fill-current" viewBox="0 0 24 20">
+                            <rect x="1" y="7" width="3" height="6" rx="0.8"/>
+                            <rect x="5.75" y="7" width="3" height="6" rx="0.8"/>
+                            <rect x="10.5" y="7" width="3" height="6" rx="0.8"/>
+                            <rect x="15.25" y="7" width="3" height="6" rx="0.8"/>
+                            <rect x="20" y="7" width="3" height="6" rx="0.8"/>
+                        </svg>
+                        <span class="text-[11px] leading-none">5</span>
+                    </button>
                 </div>
+
+                <!-- Reopen Chat Button inside Toolbar (visible when side chat panel is collapsed) -->
+                <button type="button" id="btn-kitchen-toolbar-open-chat" onclick="toggleKitchenRightPanel(true)"
+                        title="สไลด์เปิดแถบแชทขวา"
+                        class="hidden h-8 px-2.5 rounded-full bg-slate-100 hover:bg-slate-200/90 text-slate-800 border border-slate-200/90 items-center gap-1.5 text-[11.5px] font-bold cursor-pointer transition-colors shrink-0 shadow-2xs">
+                    <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                        <rect x="3" y="4" width="18" height="16" rx="2"/>
+                        <path stroke-linecap="round" d="M15 4v16"/>
+                    </svg>
+                    <span>เปิดแถบขวา</span>
+                </button>
 
                 <!-- Sort & Filter Dropdown -->
                 <div class="relative shrink-0">
@@ -270,7 +362,7 @@
                 <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">ย่างเตาถ่านและต้มซุปเสร็จครบทุกรายการแล้ว ระบบจะตรวจจับและดึงออเดอร์ใหม่เข้ามาอัตโนมัติ</p>
             </div>
         @else
-            <div id="kitchen-orders-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div id="kitchen-orders-grid" data-cols="4" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
                 @foreach($allKitchenOrders as $order)
                     @php
                         $extPlatform = strtolower(trim((string) ($order->external_platform ?? '')));
@@ -324,7 +416,7 @@
                         @endphp
                         <div class="flex-1 flex flex-col">
                             <!-- 1. Top Mascot Banner (รายการที่ชำระแล้วพื้นหลังไม่มีสี / ยังไม่ชำระพื้นหลังชมพู) -->
-                            <div class="relative h-44 {{ $isPaidOrder ? 'bg-white' : 'bg-gradient-to-b from-[#FFE4E6] via-[#FFF1F2] to-[#FECDD3]' }} overflow-hidden shrink-0">
+                            <div class="kitchen-card-banner relative h-44 {{ $isPaidOrder ? 'bg-white' : 'bg-gradient-to-b from-[#FFE4E6] via-[#FFF1F2] to-[#FECDD3]' }} overflow-hidden shrink-0">
                                 @if(!$isPaidOrder)
                                     <!-- Soft Clouds -->
                                     <div class="absolute top-5 left-12 w-12 h-4 bg-white/80 rounded-full blur-[0.5px]"></div>
@@ -344,18 +436,18 @@
                                 @endif
 
                                 <!-- Top Bar Controls -->
-                                <div class="relative z-20 flex items-center justify-between gap-1.5 px-3 pt-3.5">
+                                <div class="relative z-20 flex items-center justify-between gap-1.5 px-2.5 pt-3">
                                     <button type="button"
                                             onclick="openOrderInSideChat('{{ $order->order_no }}')"
                                             aria-label="เปิดแชทกับลูกค้า"
                                             title="เปิดแชทกับลูกค้ารายนี้ในหน้าต่างแชทขวามือสุด"
-                                            class="w-8 h-8 rounded-full bg-white hover:bg-slate-50 text-slate-700 hover:text-[#D90012] shadow-md border border-slate-200/80 flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0">
+                                            class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white hover:bg-slate-50 text-slate-700 hover:text-[#D90012] shadow-md border border-slate-200/80 flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0">
                                         <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                                         </svg>
                                     </button>
 
-                                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white shadow-md border border-rose-200 whitespace-nowrap min-w-0">
+                                    <div class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white shadow-md border border-rose-200 whitespace-nowrap min-w-0 max-w-[calc(100%-2.35rem)] overflow-hidden">
                                         @if($extPlatformMeta)
                                             @php
                                                 $cardPlatCls = match($extPlatform) {
@@ -365,18 +457,18 @@
                                                     default => $extPlatformMeta['badge_cls'],
                                                 };
                                             @endphp
-                                            <span class="inline-flex items-center gap-1 pr-2 py-0.5 pl-0.5 rounded-full text-[10.5px] font-black {{ $cardPlatCls }} shadow-2xs shrink-0 whitespace-nowrap">
-                                                {!! $renderPlatformLogo($extPlatform, 'w-4 h-4 rounded-full ring-1 ring-white/40', 'w-2.5 h-2.5') !!}
-                                                <span>{{ $extPlatformMeta['short'] }}{{ $extOrderId ? ' #' . $extOrderId : '' }}</span>
+                                            <span class="inline-flex items-center gap-1 pr-1.5 py-0.5 pl-0.5 rounded-full text-[10px] font-black {{ $cardPlatCls }} shadow-2xs min-w-0">
+                                                {!! $renderPlatformLogo($extPlatform, 'w-3.5 h-3.5 rounded-full ring-1 ring-white/40 shrink-0', 'w-2.5 h-2.5') !!}
+                                                <span class="truncate">{{ $extPlatformMeta['short'] }}{{ $extOrderId ? ' #' . $extOrderId : '' }}</span>
                                             </span>
                                         @endif
                                         @if($queueTimeText)
-                                            <span class="text-[12.5px] sm:text-[13px] font-black text-slate-900 tracking-tight leading-none tabular-nums whitespace-nowrap shrink-0">
+                                            <span class="text-[11.5px] sm:text-[12px] font-black text-slate-900 tracking-tight leading-none tabular-nums whitespace-nowrap shrink-0">
                                                 {{ $queueTimeText }} น.
                                             </span>
-                                            <span class="w-px h-3.5 bg-slate-300 shrink-0"></span>
+                                            <span class="w-px h-3 bg-slate-300 shrink-0"></span>
                                         @endif
-                                        <span class="text-[#D90012] font-black text-[12.5px] sm:text-[13px] leading-none whitespace-nowrap shrink-0">
+                                        <span class="text-[#D90012] font-black text-[11.5px] sm:text-[12px] leading-none whitespace-nowrap shrink-0">
                                             คิว {{ $order->queue_number }}
                                         </span>
                                     </div>
@@ -384,7 +476,7 @@
 
                                 <!-- Centered Mala Street Red Mascot Character SVG -->
                                 <div class="relative z-10 flex justify-center -mt-3">
-                                    <svg class="w-28 h-28 drop-shadow-md" viewBox="0 0 120 120" fill="none">
+                                    <svg class="kitchen-card-mascot w-24 h-24 sm:w-26 sm:h-26 drop-shadow-md" viewBox="0 0 120 120" fill="none">
                                         <!-- Ground shadow -->
                                         <ellipse cx="60" cy="110" rx="26" ry="5" fill="#BE123C" fill-opacity="0.18"/>
                                         <!-- Legs -->
@@ -426,27 +518,27 @@
                                 </div>
                             </div>
 
-                            <!-- 2. White Sheet Container (ตามภาพที่ 2 เป๊ะ) -->
-                            <div class="-mt-4 rounded-t-[24px] bg-white relative z-20 px-5 pt-2.5 pb-4 flex-1 shadow-[0_-6px_24px_rgba(0,0,0,0.06)]">
-                                <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-3.5"></div>
+                            <!-- 2. White Sheet Container -->
+                            <div class="kitchen-card-sheet -mt-4 rounded-t-[24px] bg-white relative z-20 px-4 pt-2.5 pb-3.5 flex-1 shadow-[0_-6px_24px_rgba(0,0,0,0.06)] min-w-0">
+                                <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-3"></div>
 
                                 <!-- Synchronized Red-Themed Live Order Timeline -->
                                 @include('online.partials.order-timeline-stepper', ['variant' => 'sheet', 'order' => $order, 'channel' => $orderChannel])
 
-                                <hr class="border-slate-100 my-4">
+                                <hr class="border-slate-100 my-3">
 
                                 <!-- Store Name -->
-                                <div class="text-[15px] font-bold text-slate-900 mb-3">หม่าล่าสตรีท (Mala Street)</div>
+                                <div class="kitchen-card-store-title text-[14.5px] font-bold text-slate-900 mb-2.5 truncate">หม่าล่าสตรีท (Mala Street)</div>
 
                                 <!-- Payment & Totals Summary -->
-                                <div class="space-y-2.5 text-[13px]">
-                                    <div class="flex items-center justify-between text-slate-600">
-                                        <span>ยอดรวม</span>
-                                        <span class="font-bold text-slate-900 text-[14px]">฿{{ number_format((float) $order->total_amount, 2) }}</span>
+                                <div class="kitchen-card-totals space-y-2 text-[12.5px]">
+                                    <div class="flex items-center justify-between gap-2 text-slate-600 min-w-0">
+                                        <span class="shrink-0 whitespace-nowrap">ยอดรวม</span>
+                                        <span class="font-bold text-slate-900 text-[13.5px] tabular-nums whitespace-nowrap">฿{{ number_format((float) $order->total_amount, 2) }}</span>
                                     </div>
-                                    <div class="flex items-center justify-between text-slate-600">
-                                        <span>คูปอง</span>
-                                        <span class="{{ ($order->discount ?? 0) > 0 ? 'font-bold text-[#D90012]' : 'text-slate-700' }}">
+                                    <div class="flex items-center justify-between gap-2 text-slate-600 min-w-0">
+                                        <span class="shrink-0 whitespace-nowrap">คูปอง</span>
+                                        <span class="truncate text-right min-w-0 {{ ($order->discount ?? 0) > 0 ? 'font-bold text-[#D90012] tabular-nums' : 'text-slate-700' }}">
                                             @if(($order->discount ?? 0) > 0)
                                                 -฿{{ number_format((float) $order->discount, 2) }}
                                             @else
@@ -454,31 +546,31 @@
                                             @endif
                                         </span>
                                     </div>
-                                    <div class="flex items-center justify-between text-slate-600 gap-2">
-                                        <span>วิธีชำระเงิน</span>
-                                        <span class="flex items-center gap-1.5 font-medium text-slate-800 flex-wrap justify-end">
+                                    <div class="flex items-center justify-between gap-2 text-slate-600 min-w-0">
+                                        <span class="shrink-0 whitespace-nowrap">วิธีชำระเงิน</span>
+                                        <span class="flex items-center gap-1 font-medium text-slate-800 flex-nowrap justify-end min-w-0">
                                             @if($order->payment_status !== 'paid')
                                                 <button type="button"
                                                         onclick="if(confirm('ยืนยันได้รับยอดชำระเงินสำหรับคิว {{ $order->queue_number }} แล้วใช่หรือไม่?')) updateStatus({{ $order->id }}, '{{ $orderChannel === 'pos' ? ($order->status === 'ready' ? 'ready' : 'cooking') : 'confirmed' }}', true)"
                                                         title="คลิกเพื่อยืนยันรับเงินแล้ว"
-                                                        class="px-5 py-1.5 rounded-xl bg-[#C8102E] hover:bg-[#A80B24] active:scale-[0.98] text-white text-[16px] font-black tracking-wide shadow-md shadow-rose-700/25 whitespace-nowrap cursor-pointer transition-all">
+                                                        class="px-3 py-1 rounded-lg bg-[#C8102E] hover:bg-[#A80B24] active:scale-[0.98] text-white text-[11.5px] font-extrabold tracking-wide shadow-sm shadow-rose-700/20 whitespace-nowrap cursor-pointer transition-all shrink-0">
                                                     ยังไม่ได้ชำระ
                                                 </button>
                                             @elseif(($order->payment_method ?? 'promptpay') === 'promptpay')
-                                                <span class="px-1.5 py-0.5 rounded bg-rose-50 text-[#D90012] border border-rose-200 text-[10px] font-extrabold">PromptPay</span>
-                                                <span>โอนจ่าย / QR</span>
+                                                <span class="px-1.5 py-0.5 rounded bg-rose-50 text-[#D90012] border border-rose-200 text-[10px] font-extrabold whitespace-nowrap shrink-0">PromptPay</span>
+                                                <span class="truncate text-[11.5px]">โอน/QR</span>
                                             @else
-                                                <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-extrabold">เงินสด</span>
-                                                <span>ชำระหน้าร้าน</span>
+                                                <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-extrabold whitespace-nowrap shrink-0">เงินสด</span>
+                                                <span class="truncate text-[11.5px]">หน้าร้าน</span>
                                             @endif
                                         </span>
                                     </div>
                                 </div>
 
-                                <hr class="border-slate-100 my-4">
+                                <hr class="border-slate-100 my-3">
 
                                 <!-- Order Items List -->
-                                <div class="space-y-3">
+                                <div class="space-y-2.5">
                                     @foreach($order->items as $idx => $item)
                                         @php
                                             $cookLabel = $item->cooking_type === 'grill'
@@ -496,32 +588,32 @@
                                                 default => $item->spiciness_level ?: 'เผ็ดกลาง',
                                             };
                                         @endphp
-                                        <div class="flex items-start gap-3 {{ $idx >= 2 ? 'extra-kitchen-item-' . $order->id : '' }}">
+                                        <div class="flex items-start gap-2 min-w-0 {{ $idx >= 2 ? 'extra-kitchen-item-' . $order->id : '' }}">
                                             <div class="w-5 h-5 rounded-[4px] border border-slate-300 text-[11px] font-bold text-slate-800 flex items-center justify-center shrink-0 mt-0.5">
                                                 {{ $item->quantity_sticks }}
                                             </div>
                                             <div class="flex-1 min-w-0">
-                                                <div class="text-[13px] font-medium text-slate-900 leading-snug">{{ $item->product_name }}</div>
-                                                <div class="text-[11px] text-slate-400 leading-snug mt-0.5">{{ $cookLabel }} • {{ $spiceLabel }}</div>
+                                                <div class="text-[12.5px] font-semibold text-slate-900 leading-snug break-words">{{ $item->product_name }}</div>
+                                                <div class="text-[10.5px] text-slate-400 leading-snug mt-0.5">{{ $cookLabel }} · {{ $spiceLabel }}</div>
                                                 @if(!empty($item->special_instructions))
-                                                    <div class="text-[11px] text-amber-700 font-medium leading-snug mt-0.5">หมายเหตุ: {{ $item->special_instructions }}</div>
+                                                    <div class="text-[10.5px] text-amber-700 font-medium leading-snug mt-0.5 break-words">หมายเหตุ: {{ $item->special_instructions }}</div>
                                                 @endif
                                             </div>
-                                            <div class="text-[12px] font-semibold text-slate-600 shrink-0">
+                                            <div class="text-[11.5px] font-semibold text-slate-700 shrink-0 tabular-nums whitespace-nowrap">
                                                 ฿{{ number_format((float) $item->subtotal, 2) }}
                                             </div>
                                         </div>
                                     @endforeach
 
-                                    <!-- Expandable Order Breakdown (เปิดแสดงครบตามภาพที่ 2 และย่อ/ขยายได้) -->
-                                    <div id="kitchen-order-extra-summary-{{ $order->id }}" class="pt-2.5 mt-2 border-t border-slate-100 space-y-1.5 text-[11.5px] text-slate-500">
-                                        <div class="flex items-center justify-between">
-                                            <span>จำนวนทั้งหมด</span>
-                                            <span class="font-bold text-slate-700">{{ $order->items->sum('quantity_sticks') }} ไม้ ({{ $order->items->count() }} รายการ)</span>
+                                    <!-- Expandable Order Breakdown -->
+                                    <div id="kitchen-order-extra-summary-{{ $order->id }}" class="pt-2 mt-2 border-t border-slate-100 space-y-1.5 text-[11px] text-slate-500">
+                                        <div class="flex items-center justify-between gap-2 min-w-0">
+                                            <span class="shrink-0 whitespace-nowrap">จำนวนทั้งหมด</span>
+                                            <span class="font-bold text-slate-700 tabular-nums whitespace-nowrap">{{ $order->items->sum('quantity_sticks') }} ไม้ ({{ $order->items->count() }} รายการ)</span>
                                         </div>
-                                        <div class="flex items-center justify-between">
-                                            <span>ค่าน้ำซุปหม่าล่า <span class="text-[10.5px] text-slate-400">(ขั้นต่ำ ฿45 ฟรี)</span></span>
-                                            <span class="font-bold {{ ($order->soup_extra ?? 0) > 0 ? 'text-[#E50914]' : 'text-slate-700' }}">฿{{ number_format((float) ($order->soup_extra ?? 0), 2) }}</span>
+                                        <div class="flex items-center justify-between gap-2 min-w-0">
+                                            <span class="truncate min-w-0">ค่าน้ำซุปหม่าล่า <span class="text-[10px] text-slate-400">(ฟรี ≥฿45)</span></span>
+                                            <span class="font-bold tabular-nums whitespace-nowrap shrink-0 {{ ($order->soup_extra ?? 0) > 0 ? 'text-[#E50914]' : 'text-slate-700' }}">฿{{ number_format((float) ($order->soup_extra ?? 0), 2) }}</span>
                                         </div>
                                         @if(!empty($order->notes))
                                             <div class="pt-1 text-slate-600">
@@ -545,19 +637,19 @@
 
                         <!-- 3. Action Buttons & Details Modal Trigger -->
                         @if($isHistory)
-                            <div class="p-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+                            <div class="kitchen-card-footer p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
                                 <button type="button" onclick="openOrderModal({{ $order->id }})"
-                                    class="p-2.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold shadow-xs transition-colors flex items-center justify-center cursor-pointer" title="ดูรายละเอียดแบบขยาย">
+                                    class="kitchen-card-icon-btn w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold shadow-xs transition-colors flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
                                     <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
                                 </button>
-                                <div class="flex-1 py-2.5 px-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap">
-                                    <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                                <div class="kitchen-card-btn flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11.5px] font-extrabold flex items-center justify-center gap-1 whitespace-nowrap">
+                                    <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
-                                    <span>ทำรายการสำเร็จแล้ว{{ $order->updated_at ? ' • ' . $order->updated_at->timezone('Asia/Bangkok')->format('H:i') : '' }}</span>
+                                    <span class="truncate">สำเร็จแล้ว{{ $order->updated_at ? ' · ' . $order->updated_at->timezone('Asia/Bangkok')->format('H:i') : '' }}</span>
                                 </div>
                             </div>
                         @elseif($orderChannel === 'delivery')
@@ -565,19 +657,19 @@
                                 $deliveryStep = (int) ($order->kitchen_step ?: ($order->status === 'ready' ? 3 : ($order->status === 'cooking' ? 2 : 1)));
                                 $cookingStartedTs = $order->cooking_started_at ? $order->cooking_started_at->timestamp : null;
                             @endphp
-                            <div class="p-3.5 bg-slate-50 border-t border-slate-200 flex items-center gap-2">
+                            <div class="kitchen-card-footer p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
                                 @if($deliveryStep === 1)
-                                    <!-- Step 1: 3 ปุ่ม -> 1.รับออร์เดอร์  2.แก้ไข  3.ยกเลิก (ไอคอนวงกลมมีกากบาท) -->
+                                    <!-- Step 1: 3 ปุ่ม -> 1.รับออร์เดอร์  2.แก้ไข  3.ยกเลิก -->
                                     <button type="button" onclick="updateDeliveryStep({{ $order->id }}, 'accept')"
-                                        class="flex-1 py-2.5 px-3 rounded-2xl bg-[#E50914] hover:bg-[#C8102E] active:scale-[0.99] text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                                        <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-[#E50914] hover:bg-[#C8102E] active:scale-[0.99] text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
-                                        <span>รับออร์เดอร์</span>
+                                        <span class="truncate">รับออร์เดอร์</span>
                                     </button>
 
                                     <button type="button" onclick="openDeliveryEditModal({{ $order->id }})"
-                                        class="py-2.5 px-3.5 rounded-2xl bg-white hover:bg-slate-100 active:scale-[0.99] text-slate-800 border border-slate-200 text-xs font-bold shadow-2xs transition-all flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer">
+                                        class="kitchen-card-btn h-9 px-2.5 rounded-xl bg-white hover:bg-slate-100 active:scale-[0.99] text-slate-800 border border-slate-200 text-xs font-bold shadow-2xs transition-all flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                         </svg>
@@ -585,28 +677,28 @@
                                     </button>
 
                                     <button type="button" onclick="openPinCancelModal({{ $order->id }})"
-                                        class="w-10 h-10 rounded-full bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-400 shadow-2xs transition-all flex items-center justify-center shrink-0 cursor-pointer"
+                                        class="kitchen-card-icon-btn w-9 h-9 rounded-full bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-400 shadow-2xs transition-all flex items-center justify-center shrink-0 cursor-pointer"
                                         title="ยกเลิกออร์เดอร์">
-                                        <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
                                             <circle cx="12" cy="12" r="9" />
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 9l-6 6M9 9l6 6" />
                                         </svg>
                                     </button>
                                 @elseif($deliveryStep === 2)
-                                    <!-- Step 2: 3 ปุ่ม -> 1.เริ่มทำออร์เดอร์ (สีเขียวเข้มสดใส -> หายเป็นนับถอยหลัง 10 นาที)  2.พร้อมส่ง  3.สี่เหลี่ยมมนย้อนกลับสเต็ป 1 -->
+                                    <!-- Step 2: 3 ปุ่ม -> 1.เริ่มทำออร์เดอร์ / นับถอยหลัง 10 นาที  2.พร้อมส่ง  3.ย้อนกลับสเต็ป 1 -->
                                     @if(!$cookingStartedTs)
                                         <button type="button" onclick="updateDeliveryStep({{ $order->id }}, 'start_cooking')"
-                                            class="flex-1 py-2.5 px-2.5 rounded-2xl bg-[#059669] hover:bg-[#047857] active:scale-[0.99] text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                                            <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                            class="kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-[#059669] hover:bg-[#047857] active:scale-[0.99] text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
                                             </svg>
-                                            <span>เริ่มทำออร์เดอร์</span>
+                                            <span class="truncate">เริ่มทำออร์เดอร์</span>
                                         </button>
                                     @else
-                                        <div class="delivery-countdown-pill flex-1 py-2.5 px-2.5 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black flex items-center justify-center gap-1.5 whitespace-nowrap"
+                                        <div class="delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black flex items-center justify-center gap-1 whitespace-nowrap"
                                              data-started-ts="{{ $cookingStartedTs }}"
                                              data-duration="600">
-                                            <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                             </svg>
                                             <span class="countdown-text font-mono">10:00</span>
@@ -614,15 +706,15 @@
                                     @endif
 
                                     <button type="button" onclick="updateDeliveryStep({{ $order->id }}, 'mark_ready')"
-                                        class="flex-1 py-2.5 px-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                                        <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
                                         </svg>
-                                        <span>พร้อมส่ง</span>
+                                        <span class="truncate">พร้อมส่ง</span>
                                     </button>
 
                                     <button type="button" onclick="updateDeliveryStep({{ $order->id }}, 'back_to_step1')"
-                                        class="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs transition-all flex items-center justify-center shrink-0 cursor-pointer"
+                                        class="kitchen-card-icon-btn w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs transition-all flex items-center justify-center shrink-0 cursor-pointer"
                                         title="ย้อนกลับไปแก้ไขในสเต็ปที่ 1">
                                         <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l-4-4 4-4" />
@@ -630,22 +722,22 @@
                                         </svg>
                                     </button>
                                 @else
-                                    <!-- Step 3: 2 ปุ่ม -> 1.ไปที่โลเคชั่น  2.ส่งออร์เดอร์สำเร็จ (เปิดป๊อปอัปสรุปยอดก่อนยืนยันปิดบิล) -->
+                                    <!-- Step 3: 2 ปุ่ม -> 1.ไปที่โลเคชั่น  2.ส่งออร์เดอร์สำเร็จ -->
                                     <button type="button" onclick="openDeliveryLocation({{ $order->id }})"
-                                        class="flex-1 py-2.5 px-3 rounded-2xl bg-white hover:bg-slate-100 active:scale-[0.99] text-slate-800 border border-slate-200 text-xs font-bold shadow-2xs transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                                        <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-white hover:bg-slate-100 active:scale-[0.99] text-slate-800 border border-slate-200 text-xs font-bold shadow-2xs transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                         </svg>
-                                        <span>ไปที่โลเคชั่น</span>
+                                        <span class="truncate">ไปที่โลเคชั่น</span>
                                     </button>
 
                                     <button type="button" onclick="openDeliveryCompleteModal({{ $order->id }})"
-                                        class="flex-1 py-2.5 px-3 rounded-2xl bg-[#059669] hover:bg-[#047857] active:scale-[0.99] text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                                        <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] active:scale-[0.99] text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
-                                        <span>ส่งออร์เดอร์สำเร็จ</span>
+                                        <span class="truncate">ส่งออร์เดอร์สำเร็จ</span>
                                     </button>
                                 @endif
                             </div>
@@ -655,18 +747,18 @@
                                 $posIsStopped = ($order->status === 'ready' || $order->status === 'completed');
                                 $posStoppedTs = ($order->updated_at ?? $order->created_at)?->timestamp ?? time();
                             @endphp
-                            <div class="px-2.5 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
+                            <div class="kitchen-card-footer px-2.5 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
                                 <!-- ปุ่ม 1: ดูรายละเอียด -->
                                 <button type="button" onclick="openOrderModal({{ $order->id }})"
-                                    class="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold shadow-xs transition-colors flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
+                                    class="kitchen-card-icon-btn w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold shadow-xs transition-colors flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
                                     <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
                                 </button>
 
-                                <!-- ปุ่ม 2 (ข้างซ้ายปุ่มพร้อมรับแล้ว): ปุ่มจับเวลา 10 นาที (เริ่มทันที และหยุดเมื่อกดพร้อมรับแล้ว / เลยเวลาขึ้นติดลบแถบสีแดง) -->
-                                <div class="pos-countdown-pill h-9 px-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
+                                <!-- ปุ่ม 2: นับเวลา 10 นาที -->
+                                <div class="pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
                                      data-started-ts="{{ $posStartedTs }}"
                                      data-duration="600"
                                      data-stopped="{{ $posIsStopped ? '1' : '0' }}"
@@ -680,7 +772,7 @@
                                 <!-- ปุ่ม 3: พร้อมรับแล้ว / ส่งมอบอาหารแล้ว -->
                                 @if($order->status !== 'ready')
                                     <button type="button" onclick="updateStatus({{ $order->id }}, 'ready')"
-                                        class="flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-[11.5px] font-bold shadow-sm shadow-emerald-600/20 transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-[11.5px] font-bold shadow-sm shadow-emerald-600/20 transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                                         </svg>
@@ -688,7 +780,7 @@
                                     </button>
                                 @else
                                     <button type="button" onclick="updateStatus({{ $order->id }}, 'completed')"
-                                        class="flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-[11.5px] font-bold shadow-xs transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-[11.5px] font-bold shadow-xs transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
@@ -697,9 +789,9 @@
                                 @endif
                             </div>
                         @else
-                            <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center gap-2">
+                            <div class="kitchen-card-footer p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
                                 <button onclick="openOrderModal({{ $order->id }})" 
-                                    class="p-3 rounded-2xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold shadow-xs transition-colors flex items-center justify-center" title="ดูรายละเอียดแบบขยาย">
+                                    class="kitchen-card-icon-btn w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold shadow-xs transition-colors flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
                                     <!-- Monochrome Eye / Expand SVG -->
                                     <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -709,27 +801,27 @@
 
                                 @if($order->status === 'pending' || $order->status === 'confirmed')
                                     <button onclick="updateStatus({{ $order->id }}, 'cooking')"
-                                        class="flex-1 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white text-xs font-bold shadow-md shadow-rose-600/20 transition-all flex items-center justify-center space-x-1.5 whitespace-nowrap">
-                                        <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white text-xs font-bold shadow-md shadow-rose-600/20 transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
                                         </svg>
-                                        <span>เริ่มย่าง/ต้ม</span>
+                                        <span class="truncate">เริ่มย่าง/ต้ม</span>
                                     </button>
                                 @elseif($order->status === 'cooking')
                                     <button onclick="updateStatus({{ $order->id }}, 'ready')"
-                                        class="flex-1 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center space-x-1.5 whitespace-nowrap">
-                                        <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                                         </svg>
-                                        <span>พร้อมรับแล้ว</span>
+                                        <span class="truncate">พร้อมรับแล้ว</span>
                                     </button>
                                 @elseif($order->status === 'ready')
                                     <button onclick="updateStatus({{ $order->id }}, 'completed')"
-                                        class="flex-1 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center space-x-1.5 whitespace-nowrap">
-                                        <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
-                                        <span>ส่งมอบอาหารแล้ว</span>
+                                        <span class="truncate">ส่งมอบอาหารแล้ว</span>
                                     </button>
                                 @endif
                             </div>
@@ -747,14 +839,69 @@
         </div>
         </div> <!-- End of LEFT: KITCHEN DISPLAY (จอคุมเตาย่าง & หม้อซุป) -->
 
-        <!-- RIGHT: PERMANENTLY OPEN ADMIN CHAT (ฝั่งขวามือสุด เปิดค้างอยู่ตลอด) -->
-        <aside class="w-full xl:w-[420px] 2xl:w-[430px] shrink-0 xl:sticky xl:top-[88px] h-[calc(100vh-6.5rem)] min-h-[580px] max-h-[860px] flex flex-col bg-white rounded-3xl border-2 border-slate-200/90 shadow-xl overflow-hidden transition-all ring-1 ring-slate-200/60" id="kitchen-side-chat-panel">
-            <iframe id="kitchen-side-chat-frame" 
-                    src="{{ route('kitchen.chat', array_filter(['order_no' => request('chat_order') ?: request('order_no')])) }}" 
-                    class="w-full h-full border-0 flex-1 bg-white"
-                    title="แชทลูกค้า (ฝั่งแอดมิน / จอครัว) เปิดค้างตลอดเวลา">
-            </iframe>
+        <!-- RIGHT: DOCKED SLIDEABLE ADMIN CHAT (+10% Wider, Flush Right Edge) -->
+        <aside id="kitchen-side-chat-panel" data-collapsed="false"
+               class="w-full xl:w-[464px] 2xl:w-[476px] shrink-0 xl:sticky xl:top-[80px] h-[640px] xl:h-[calc(100vh-80px)] flex flex-col bg-white border-t xl:border-t-0 xl:border-l border-slate-200/95 shadow-xl overflow-hidden xl:rounded-none rounded-t-3xl">
+            <div class="w-full xl:w-[464px] 2xl:w-[476px] h-full flex flex-col min-h-0 bg-white">
+                <!-- Card Top Collapse Header (Exact พับแถบขวา + » Icons inside Card) -->
+                <div class="px-3.5 py-2 bg-white border-b border-slate-200/90 flex items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                        <span class="text-xs font-extrabold text-slate-900 truncate">แชทลูกค้า (ทุกแพลตฟอร์ม)</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <a href="{{ route('pos.omnichannel.chat') }}" target="_blank" title="เปิดกล่องข้อความเต็มหน้าจอ"
+                           class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors">
+                            <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                            </svg>
+                        </a>
+                        <button type="button" id="btn-toggle-kitchen-right-panel" onclick="toggleKitchenRightPanel(false)"
+                                title="สไลด์พับแถบแชทขวาเพื่อให้การ์ดออเดอร์ขยายเต็มหน้าจอ"
+                                class="h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-800 inline-flex items-center gap-1 text-[11px] font-bold cursor-pointer transition-colors">
+                            <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                                <path stroke-linecap="round" d="M15 4v16"/>
+                            </svg>
+                            <span>พับแถบขวา</span>
+                        </button>
+                        <button type="button" id="btn-collapse-kitchen-right" onclick="toggleKitchenRightPanel(false)"
+                                title="พับเก็บไปทางขวา" aria-label="สไลด์พับแถบขวา"
+                                class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer transition-colors">
+                            <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <iframe id="kitchen-side-chat-frame" 
+                        src="{{ route('kitchen.chat', array_filter(['order_no' => request('chat_order') ?: request('order_no')])) }}" 
+                        class="w-full h-full border-0 flex-1 bg-white"
+                        title="แชทลูกค้า (ฝั่งแอดมิน / จอครัว) เปิดค้างตลอดเวลา">
+                </iframe>
+            </div>
         </aside>
+
+        <!-- Floating Right-Edge Reopen Handle when Chat Panel is Collapsed -->
+        <button type="button" id="kitchen-right-reopen-tab" onclick="toggleKitchenRightPanel(true)"
+                title="สไลด์เปิดแถบแชทลูกค้าฝั่งขวา" aria-label="สไลด์เปิดแถบแชทขวา"
+                class="hidden fixed right-0 top-1/2 -translate-y-1/2 z-40 w-8 py-3 rounded-l-2xl bg-white/95 hover:bg-slate-100 border border-r-0 border-slate-300 shadow-lg text-slate-700 hover:text-slate-950 flex-col items-center justify-center gap-1.5 cursor-pointer transition">
+            <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7M19 19l-7-7 7-7"/>
+            </svg>
+            <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                <path stroke-linecap="round" d="M15 4v16"/>
+            </svg>
+        </button>
+        <script>
+            try {
+                if (localStorage.getItem('kitchen_side_chat_open') === '0') {
+                    document.getElementById('kitchen-side-chat-panel')?.setAttribute('data-collapsed', 'true');
+                }
+            } catch (e) {}
+        </script>
 
     </div>
 </div>
@@ -1014,8 +1161,49 @@
         }
     }
 
+    // Slide open/collapse right chat panel cleanly + persist
+    function syncKitchenRightPanelUi() {
+        const panel = document.getElementById('kitchen-side-chat-panel');
+        if (!panel) return;
+        const isCollapsed = panel.getAttribute('data-collapsed') === 'true';
+        panel.setAttribute('aria-hidden', isCollapsed ? 'true' : 'false');
+
+        const reopenTab = document.getElementById('kitchen-right-reopen-tab');
+        if (reopenTab) {
+            reopenTab.classList.toggle('hidden', !isCollapsed);
+            reopenTab.classList.toggle('flex', isCollapsed);
+        }
+
+        const toolbarOpenBtn = document.getElementById('btn-kitchen-toolbar-open-chat');
+        if (toolbarOpenBtn) {
+            toolbarOpenBtn.classList.toggle('hidden', !isCollapsed);
+            toolbarOpenBtn.classList.toggle('inline-flex', isCollapsed);
+        }
+    }
+
+    function setKitchenRightPanelOpen(open, persist = true) {
+        const panel = document.getElementById('kitchen-side-chat-panel');
+        if (!panel) return;
+        panel.setAttribute('data-collapsed', open ? 'false' : 'true');
+        syncKitchenRightPanelUi();
+        if (persist) {
+            try {
+                localStorage.setItem('kitchen_side_chat_open', open ? '1' : '0');
+            } catch (e) {}
+        }
+    }
+
+    function toggleKitchenRightPanel(forceOpen = null) {
+        const panel = document.getElementById('kitchen-side-chat-panel');
+        if (!panel) return;
+        const isCollapsed = panel.getAttribute('data-collapsed') === 'true';
+        const nextOpen = forceOpen === null ? isCollapsed : Boolean(forceOpen);
+        setKitchenRightPanelOpen(nextOpen, true);
+    }
+
     // Smooth scrolling to chat panel on mobile/tablet or highlight on desktop
     function scrollToKitchenChat() {
+        setKitchenRightPanelOpen(true, true);
         const chatPanel = document.getElementById('kitchen-side-chat-panel');
         if (chatPanel) {
             chatPanel.scrollIntoView({ behavior: 'smooth' });
@@ -1115,8 +1303,9 @@
         }
     }
 
-    // === Kitchen Grid Columns (Default 4 per row on every open), Channel Tabs, Live Search & Sort/Filter ===
-    let kitchenGridColumns = 4;
+    // === Kitchen Grid Columns (3 / 4 / 5 per row), Channel Tabs, Live Search & Sort/Filter ===
+    const savedGridCols = Number(localStorage.getItem('kitchen_grid_columns') || 4);
+    let kitchenGridColumns = [3, 4, 5].includes(savedGridCols) ? savedGridCols : 4;
     let kitchenSortMode = localStorage.getItem('kitchen_sort_mode_v2') || 'newest';
     let kitchenChannelTab = localStorage.getItem('kitchen_channel_tab') || 'all';
 
@@ -1149,22 +1338,28 @@
     }
 
     function setKitchenGridColumns(cols) {
-        kitchenGridColumns = cols === 4 ? 4 : 3;
+        const parsed = Number(cols);
+        kitchenGridColumns = [3, 4, 5].includes(parsed) ? parsed : 4;
         localStorage.setItem('kitchen_grid_columns', String(kitchenGridColumns));
 
-        const btn3 = document.getElementById('btn-kitchen-grid-3');
-        const btn4 = document.getElementById('btn-kitchen-grid-4');
         const activeCls = 'kitchen-grid-toggle-btn px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all bg-[#E50914] text-white shadow-2xs cursor-pointer';
         const inactiveCls = 'kitchen-grid-toggle-btn px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer';
 
-        if (btn3) btn3.className = kitchenGridColumns === 3 ? activeCls : inactiveCls;
-        if (btn4) btn4.className = kitchenGridColumns === 4 ? activeCls : inactiveCls;
+        [3, 4, 5].forEach((n) => {
+            const btn = document.getElementById(`btn-kitchen-grid-${n}`);
+            if (btn) btn.className = kitchenGridColumns === n ? activeCls : inactiveCls;
+        });
 
         const grid = document.getElementById('kitchen-orders-grid');
         if (grid) {
-            grid.className = kitchenGridColumns === 4
-                ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4'
-                : 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5';
+            grid.dataset.cols = String(kitchenGridColumns);
+            if (kitchenGridColumns === 5) {
+                grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3';
+            } else if (kitchenGridColumns === 4) {
+                grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5';
+            } else {
+                grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5';
+            }
         }
     }
 
@@ -1345,6 +1540,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+        syncKitchenRightPanelUi();
         const sortEl = document.getElementById('kitchen-sort-select');
         if (sortEl) sortEl.value = kitchenSortMode;
         applyKitchenOrderFiltersAndLayout();
@@ -1366,14 +1562,14 @@
                 const secs = remaining % 60;
                 textEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
                 pill.className = remaining <= 120
-                    ? 'delivery-countdown-pill flex-1 py-2.5 px-2.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-black flex items-center justify-center gap-1.5 whitespace-nowrap'
-                    : 'delivery-countdown-pill flex-1 py-2.5 px-2.5 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black flex items-center justify-center gap-1.5 whitespace-nowrap';
+                    ? 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-black flex items-center justify-center gap-1 whitespace-nowrap'
+                    : 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black flex items-center justify-center gap-1 whitespace-nowrap';
             } else {
                 const over = Math.abs(remaining);
                 const mins = Math.floor(over / 60);
                 const secs = over % 60;
                 textEl.textContent = `+${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-                pill.className = 'delivery-countdown-pill flex-1 py-2.5 px-2.5 rounded-2xl bg-rose-50 border border-rose-300 text-rose-700 text-xs font-black flex items-center justify-center gap-1.5 whitespace-nowrap';
+                pill.className = 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-700 text-xs font-black flex items-center justify-center gap-1 whitespace-nowrap';
             }
         });
 
@@ -1391,16 +1587,16 @@
                 const secs = remaining % 60;
                 textEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
                 pill.className = isStopped
-                    ? 'pos-countdown-pill h-9 px-2.5 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-[11.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0'
+                    ? 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-[11.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0'
                     : (remaining <= 120
-                        ? 'pos-countdown-pill h-9 px-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[11.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0'
-                        : 'pos-countdown-pill h-9 px-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0');
+                        ? 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[11.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0'
+                        : 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0');
             } else {
                 const over = Math.abs(remaining);
                 const mins = Math.floor(over / 60);
                 const secs = over % 60;
                 textEl.textContent = `-${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-                pill.className = 'pos-countdown-pill h-9 px-2.5 rounded-xl bg-[#E50914] border border-[#C8102E] text-white text-[11.5px] font-black shadow-sm flex items-center justify-center gap-1 whitespace-nowrap shrink-0';
+                pill.className = 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-[#E50914] border border-[#C8102E] text-white text-[11.5px] font-black shadow-sm flex items-center justify-center gap-1 whitespace-nowrap shrink-0';
             }
         });
     }

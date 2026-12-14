@@ -62,7 +62,7 @@
 @endphp
 
 <div data-order-timeline>
-    <div data-tl-title class="{{ $isCompact ? 'text-[14.5px]' : 'text-[20px]' }} font-extrabold leading-tight {{ $status === 'cancelled' ? 'text-slate-500' : 'text-[#D90012]' }}">
+    <div data-tl-title class="{{ $isCompact ? 'text-[14.5px]' : 'text-[17.5px]' }} font-extrabold leading-tight {{ $status === 'cancelled' ? 'text-slate-500' : 'text-[#D90012]' }}">
         {{ $titleText }}
     </div>
     <div data-tl-subtitle class="{{ $isCompact ? 'text-[10.5px]' : 'text-[12px]' }} text-slate-500 mt-0.5 font-medium">
@@ -155,8 +155,8 @@
         @endif
     </div>
 
-    <div class="flex items-center justify-between gap-2">
-        <span class="{{ $isCompact ? 'text-[10.5px]' : 'text-[12px]' }} text-slate-500 font-medium">
+    <div class="flex items-center justify-between gap-2 min-w-0">
+        <span class="{{ $isCompact ? 'text-[10.5px]' : 'text-[11px]' }} text-slate-500 font-medium truncate min-w-0 font-mono">
             Order no. {{ $order->order_no }}
         </span>
         @if($isCompact)
