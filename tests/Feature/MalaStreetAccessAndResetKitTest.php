@@ -184,4 +184,29 @@ class MalaStreetAccessAndResetKitTest extends TestCase
             ->assertJsonCount(2, 'payrollCards')
             ->assertJsonPath('employeeUiPermissions.is_self_only', false);
     }
+
+    public function test_access_page_all_tabs_render_cleanly_with_compact_wrapped_nav(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Compact Access',
+            'email' => 'admin-compact@malastreet.com',
+            'password' => Hash::make('password123'),
+        ]);
+        $tabs = ['users', 'permissions', 'autologout', 'register', 'audit', 'reset', 'cashier'];
+
+        foreach ($tabs as $tab) {
+            $res = $this->actingAs($admin)->get('/admin/access?tab=' . $tab);
+            $res->assertOk();
+            $res->assertSee('flex-wrap items-center gap-1', false);
+            $res->assertSee('text-base sm:text-lg font-black text-slate-900', false);
+            $res->assertSee('subtab-btn shrink-0 py-1 px-2.5', false);
+            $res->assertSee('subtab-btn-users', false);
+            $res->assertSee('subtab-btn-permissions', false);
+            $res->assertSee('subtab-btn-autologout', false);
+            $res->assertSee('subtab-btn-register', false);
+            $res->assertSee('subtab-btn-audit', false);
+            $res->assertSee('subtab-btn-reset', false);
+            $res->assertSee('subtab-btn-cashier', false);
+        }
+    }
 }

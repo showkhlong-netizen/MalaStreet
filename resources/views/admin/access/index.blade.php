@@ -1,45 +1,45 @@
 @extends('layouts.app', ['title' => 'การเข้าถึง & สิทธิ์การใช้งาน - หม่าล่าสตรีท'])
 
 @section('content')
-<div class="min-h-screen bg-[#F8FAFC] py-4 sm:py-6 px-3 sm:px-6 lg:px-8">
-    <div class="max-w-7xl 2xl:max-w-[1536px] mx-auto space-y-4 sm:space-y-5">
+<div class="min-h-screen bg-[#F8FAFC] py-2.5 sm:py-3.5 px-2.5 sm:px-4 lg:px-6">
+    <div class="max-w-7xl 2xl:max-w-[1440px] mx-auto space-y-2.5 sm:space-y-3">
 
         <!-- ========================================================================= -->
         <!-- 1. TOP BREADCRUMB & HEADER AREA (Matches Image 2)                         -->
         <!-- ========================================================================= -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
             <div>
-                <span class="text-xs font-bold text-slate-400 tracking-wide uppercase">
+                <span class="text-[10px] font-bold text-slate-400 tracking-wide uppercase">
                     การเข้าถึง &amp; สิทธิ์การใช้งาน
                 </span>
-                <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-0.5">
+                <h1 class="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
                     การเข้าถึง
                 </h1>
-                <p class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+                <p class="text-[11px] text-slate-500 font-medium mt-0.5">
                     จัดการพนักงาน แอดมิน และสิทธิ์การใช้งานทุกหน้าของระบบ
                 </p>
             </div>
 
             <!-- Top Right Action Buttons (Matches Image 2) -->
-            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <!-- Live Thailand Time (พ.ศ.) & Cloud Sync Status Badge -->
-                <div class="flex flex-col items-end justify-center px-3 py-1 rounded-xl bg-slate-900/95 border border-slate-800 text-right shadow-xs">
-                    <div class="flex items-center gap-1.5 text-[11px] font-bold text-amber-400 leading-tight">
-                        <span id="realtime-sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" title="ซิงค์ข้อมูลเรียลไทม์ออนไลน์ปกติ"></span>
+                <div class="flex flex-col items-end justify-center px-2.5 py-1 rounded-lg bg-slate-900/95 border border-slate-800 text-right shadow-2xs">
+                    <div class="flex items-center gap-1 text-[10px] font-bold text-amber-400 leading-tight">
+                        <span id="realtime-sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" title="ซิงค์ข้อมูลเรียลไทม์ออนไลน์ปกติ"></span>
                         <span id="global-thai-date-text">{{ \App\Support\ThaiDate::format(now(), false) }}</span>
                     </div>
-                    <div class="flex items-center gap-1 text-[10px] text-slate-300 font-medium">
+                    <div class="flex items-center gap-1 text-[9.5px] text-slate-300 font-medium">
                         <span>🕒 เวลาไทย:</span>
                         <span id="global-thai-time-text" class="font-bold text-white tabular-nums">{{ now()->timezone('Asia/Bangkok')->format('H:i:s') }} น.</span>
-                        <span id="clock-sync-source" class="text-[9px] text-emerald-400">(เน็ตซิงค์)</span>
+                        <span id="clock-sync-source" class="text-[8.5px] text-emerald-400">(เน็ตซิงค์)</span>
                     </div>
                 </div>
 
                 <!-- 1. จำลองมุมมองพนักงานที่เลือก -->
                 <button type="button"
                         onclick="openSimulateViewModal()"
-                        class="py-2.5 px-3.5 sm:px-4 rounded-xl bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-bold text-xs border border-slate-200/90 shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
-                    <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        class="py-1.5 px-2.5 sm:px-3 rounded-lg bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-bold text-[10.5px] border border-slate-200/90 shadow-2xs flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                    <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                     </svg>
@@ -49,8 +49,8 @@
                 <!-- 2. เพิ่มพนักงาน / แอดมิน (สลับไปหน้าลงทะเบียนสร้างบัญชีจริงทันที) -->
                 <button type="button"
                         onclick="switchSubTab('register')"
-                        class="py-2.5 px-3.5 sm:px-4 rounded-xl bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-bold text-xs border border-slate-200/90 shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
-                    <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        class="py-1.5 px-2.5 sm:px-3 rounded-lg bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-bold text-[10.5px] border border-slate-200/90 shadow-2xs flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                    <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                     </svg>
                     <span>เพิ่มพนักงาน / แอดมิน</span>
@@ -60,8 +60,8 @@
                 <button type="button"
                         onclick="saveAllPermissions()"
                         id="btn-save-permissions"
-                        class="py-2.5 px-4 sm:px-5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-95 text-white font-bold text-xs shadow-md shadow-blue-500/25 flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        class="py-1.5 px-3 sm:px-3.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-95 text-white font-bold text-[10.5px] shadow-sm shadow-blue-500/20 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
                     </svg>
                     <span>บันทึกการเปลี่ยนแปลง</span>
@@ -70,15 +70,15 @@
         </div>
 
         <!-- ========================================================================= -->
-        <!-- 2. SUB-NAVIGATION PILLS BAR (Matches Image 2 & Image 1)                   -->
+        <!-- 2. SUB-NAVIGATION PILLS BAR (Compact flex-wrap so all 7 tabs align cleanly) -->
         <!-- ========================================================================= -->
-        <div class="bg-white rounded-2xl p-2 border border-slate-200/90 shadow-2xs flex items-center gap-2 overflow-x-auto scrollbar-none">
+        <div class="bg-white rounded-xl p-1.5 border border-slate-200/90 shadow-2xs flex flex-wrap items-center gap-1">
             <!-- 1. จัดการพนักงานและแอดมิน -->
             <button type="button"
                     id="subtab-btn-users"
                     onclick="switchSubTab('users')"
-                    class="subtab-btn shrink-0 py-2 px-3.5 rounded-xl text-xs {{ $currentTab === 'users' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-transparent' }} flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
-                <svg class="w-4 h-4 {{ $currentTab === 'users' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    class="subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] {{ $currentTab === 'users' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent' }} flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 {{ $currentTab === 'users' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
                 <span>จัดการพนักงานและแอดมิน</span>
@@ -88,8 +88,8 @@
             <button type="button"
                     id="subtab-btn-permissions"
                     onclick="switchSubTab('permissions')"
-                    class="subtab-btn shrink-0 py-2 px-3.5 rounded-xl text-xs font-bold {{ $currentTab === 'permissions' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-transparent' }} flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
-                <svg class="w-4 h-4 {{ $currentTab === 'permissions' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    class="subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] {{ $currentTab === 'permissions' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent' }} flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 {{ $currentTab === 'permissions' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                 </svg>
                 <span>สิทธิ์การเข้าถึง</span>
@@ -103,27 +103,27 @@
             <button type="button"
                     id="subtab-btn-autologout"
                     onclick="switchSubTab('autologout')"
-                    class="subtab-btn shrink-0 py-2 px-3.5 rounded-xl text-xs font-semibold {{ $currentTab === 'autologout' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-transparent' }} flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
-                <svg class="w-4 h-4 {{ $currentTab === 'autologout' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    class="subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] {{ $currentTab === 'autologout' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent' }} flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 {{ $currentTab === 'autologout' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <circle cx="12" cy="12" r="9" />
                     <path stroke-linecap="round" d="M12 7v5l3 2" />
                 </svg>
                 <span>ระบบเช็คเอาท์อัตโนมัติ</span>
-                <span id="subtab-autologout-badge" class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">{{ $curLabel }}</span>
+                <span id="subtab-autologout-badge" class="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">{{ $curLabel }}</span>
             </button>
 
             <!-- 4. ลงทะเบียนขอสิทธิ์ (เปิดใช้งานได้จริงตามภาพที่ 1) -->
             <button type="button"
                     id="subtab-btn-register"
                     onclick="switchSubTab('register')"
-                    class="subtab-btn shrink-0 py-2 px-3.5 rounded-xl text-xs font-semibold {{ $currentTab === 'register' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-transparent' }} flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
-                <svg class="w-4 h-4 {{ $currentTab === 'register' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    class="subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] {{ $currentTab === 'register' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent' }} flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 {{ $currentTab === 'register' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                 </svg>
                 <span>ลงทะเบียนขอสิทธิ์</span>
-                <span class="px-1.5 py-0.2 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">สร้างบัญชีจริง</span>
+                <span class="px-1.5 py-0.2 rounded bg-blue-100 text-blue-700 text-[9px] font-bold">สร้างบัญชีจริง</span>
                 @if(!empty($pendingRegistrations) && count($pendingRegistrations) > 0)
-                    <span id="subtab-pending-badge" class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold animate-pulse shadow-xs">
+                    <span id="subtab-pending-badge" class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[9px] font-bold animate-pulse shadow-2xs">
                         {{ count($pendingRegistrations) }} รออนุมัติ
                     </span>
                 @endif
@@ -133,56 +133,56 @@
             <button type="button"
                     id="subtab-btn-audit"
                     onclick="switchSubTab('audit')"
-                    class="subtab-btn shrink-0 py-2 px-3.5 rounded-xl text-xs font-semibold {{ $currentTab === 'audit' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-transparent' }} flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
-                <svg class="w-4 h-4 {{ $currentTab === 'audit' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    class="subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] {{ $currentTab === 'audit' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent' }} flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 {{ $currentTab === 'audit' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
                 <span>ประวัติการทำงาน (Audit Log)</span>
-                <span id="subtab-audit-count-badge" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">{{ isset($auditLogs) ? count($auditLogs) : 0 }} รายการ</span>
+                <span id="subtab-audit-count-badge" class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold">{{ isset($auditLogs) ? count($auditLogs) : 0 }} รายการ</span>
             </button>
 
             <!-- 6. ระบบรีเซ็ทข้อมูล (ถังสำรอง 30 วัน) -->
             <button type="button"
                     id="subtab-btn-reset"
                     onclick="switchSubTab('reset')"
-                    class="subtab-btn shrink-0 py-2 px-3.5 rounded-xl text-xs font-semibold {{ $currentTab === 'reset' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-transparent' }} flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
-                <svg class="w-4 h-4 {{ $currentTab === 'reset' ? 'text-[#2563EB]' : 'text-rose-500' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    class="subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] {{ $currentTab === 'reset' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent' }} flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 {{ $currentTab === 'reset' ? 'text-[#2563EB]' : 'text-rose-500' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
                 <span>ระบบรีเซ็ทข้อมูล</span>
-                <span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] font-bold">สำรอง 30 วัน</span>
+                <span class="px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">สำรอง 30 วัน</span>
             </button>
 
             <!-- 7. จัดการแคชเชียร์ & QR พร้อมเพย์ -->
             <button type="button"
                     id="subtab-btn-cashier"
                     onclick="switchSubTab('cashier')"
-                    class="subtab-btn shrink-0 py-2 px-3.5 rounded-xl text-xs font-semibold {{ $currentTab === 'cashier' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-transparent' }} flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
-                <svg class="w-4 h-4 {{ $currentTab === 'cashier' ? 'text-[#2563EB]' : 'text-emerald-600' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    class="subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] {{ $currentTab === 'cashier' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent' }} flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 {{ $currentTab === 'cashier' ? 'text-[#2563EB]' : 'text-emerald-600' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h6v6H3V3zm12 0h6v6h-6V3zM3 15h6v6H3v-6zm12 0h2v2h-2v-2zm4 0h2v2h-2v-2zm-4 4h2v2h-2v-2zm4 0h2v2h-2v-2z" />
                 </svg>
                 <span>จัดการแคชเชียร์</span>
-                <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">QR พร้อมเพย์</span>
+                <span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold">QR พร้อมเพย์</span>
             </button>
         </div>
 
         <!-- ========================================================================= -->
         <!-- 3. MAIN 2-COLUMN SPLIT LAYOUT (Matches Image 2)                           -->
         <!-- ========================================================================= -->
-        <div id="access-main-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start w-full">
+        <div id="access-main-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-3.5 items-start w-full">
 
             <!-- --------------------------------------------------------------------- -->
             <!-- LEFT COLUMN: ผู้ใช้งาน (Users / Staff List) (Col-span-4 / Col-span-3)   -->
             <!-- การ์ดผู้ใช้งานลอยตามเมื่อเลื่อนหน้าต่างสิทธิ์การเข้าถึง (Sticky Floating Card) -->
             <!-- --------------------------------------------------------------------- -->
             <div id="col-users-list" 
-                 class="{{ in_array($currentTab, ['autologout', 'audit', 'register', 'reset', 'cashier']) ? 'hidden ' : '' }}lg:col-span-4 xl:col-span-3 lg:sticky lg:top-[88px] self-start bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-3.5 z-20 transition-all"
+                 class="{{ in_array($currentTab, ['autologout', 'audit', 'register', 'reset', 'cashier']) ? 'hidden ' : '' }}lg:col-span-4 xl:col-span-3 lg:sticky lg:top-[76px] self-start bg-white rounded-2xl p-2.5 sm:p-3 border border-slate-200/90 shadow-xs space-y-2.5 z-20 transition-all"
                  style="{{ in_array($currentTab, ['autologout', 'audit', 'register', 'reset', 'cashier']) ? 'display: none;' : '' }}">
                 <!-- Header with count badge and quick actions -->
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <h2 class="text-base font-black text-slate-800 whitespace-nowrap">ผู้ใช้งาน</h2>
-                        <span id="user-count-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold text-xs whitespace-nowrap">
+                <div class="flex items-center justify-between gap-1.5">
+                    <div class="flex items-center gap-1.5">
+                        <h2 class="text-xs sm:text-sm font-black text-slate-800 whitespace-nowrap">ผู้ใช้งาน</h2>
+                        <span id="user-count-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px] whitespace-nowrap">
                             {{ count($users) }} รายการ
                         </span>
                     </div>
@@ -190,24 +190,24 @@
                     <button type="button"
                             onclick="switchSubTab('register')"
                             title="สร้างบัญชีใหม่"
-                            class="px-2.5 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition-all flex items-center gap-1">
+                            class="px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold transition-all flex items-center gap-1 cursor-pointer">
                         <span>+ เพิ่ม</span>
                     </button>
                 </div>
 
                 @if(!$isTestCleared)
                     <!-- Notice banner to delete test accounts with 1 click -->
-                    <div id="test-accounts-banner" class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-2 shadow-2xs">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <span class="text-base shrink-0">⚠️</span>
+                    <div id="test-accounts-banner" class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[10.5px] text-amber-900 flex items-center justify-between gap-2 shadow-2xs">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="text-sm shrink-0">⚠️</span>
                             <div class="min-w-0">
-                                <div class="font-bold text-[11px] leading-tight text-amber-900">มีบัญชีทดสอบในภาพที่ 2</div>
-                                <div class="text-[10px] text-amber-700">ลบออกเพื่อแสดงเฉพาะบัญชีจริง</div>
+                                <div class="font-bold text-[10px] leading-tight text-amber-900">มีบัญชีทดสอบในภาพที่ 2</div>
+                                <div class="text-[9.5px] text-amber-700">ลบออกเพื่อแสดงเฉพาะบัญชีจริง</div>
                             </div>
                         </div>
                         <button type="button"
                                 onclick="clearTestAccountsNow()"
-                                class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-[10.5px] shrink-0 transition-all cursor-pointer shadow-xs whitespace-nowrap flex items-center gap-1">
+                                class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-[9.5px] shrink-0 transition-all cursor-pointer shadow-2xs whitespace-nowrap flex items-center gap-1">
                             <span>🗑️ ลบเทสทั้งหมด</span>
                         </button>
                     </div>
@@ -219,15 +219,15 @@
                            id="search-user-input"
                            oninput="filterUsers(this.value)"
                            placeholder="ค้นหาชื่อผู้ใช้ หรือบทบาท..."
-                           class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-slate-700 placeholder-slate-400 focus:outline-blue-500 focus:bg-white transition-all">
-                    <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                           class="w-full text-[11px] bg-slate-50 border border-slate-200 rounded-lg pl-7 pr-2.5 py-1.5 text-slate-700 placeholder-slate-400 focus:outline-blue-500 focus:bg-white transition-all">
+                    <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <circle cx="11" cy="11" r="8" />
                         <path stroke-linecap="round" d="M21 21l-4.35-4.35" />
                     </svg>
                 </div>
 
                 <!-- Users Scrollable List (ภายในกล่องลอยตัว เลื่อนดูรายชื่อได้สะดวกไม่ล้นจอ) -->
-                <div id="users-list-container" class="space-y-2 max-h-[calc(100vh-280px)] min-h-[300px] overflow-y-auto pr-1 scrollbar-thin">
+                <div id="users-list-container" class="space-y-1.5 max-h-[calc(100vh-230px)] min-h-[240px] overflow-y-auto pr-0.5 scrollbar-thin">
                     @foreach($users as $u)
                         @php
                             $isSelected = ($u['id'] === ($selectedUser['id'] ?? ''));
@@ -236,44 +236,44 @@
                              data-user-id="{{ $u['id'] }}"
                              data-user-name="{{ $u['name'] }}"
                              data-user-role="{{ $u['role'] }}"
-                             class="group user-card p-3 rounded-2xl flex items-center justify-between gap-2.5 cursor-pointer transition-all {{ $isSelected ? 'border-2 border-[#2563EB] bg-[#EFF6FF]/70 shadow-2xs' : 'border border-slate-200/80 bg-white hover:bg-slate-50 hover:border-slate-300' }}">
+                             class="group user-card p-2 rounded-xl flex items-center justify-between gap-2 cursor-pointer transition-all {{ $isSelected ? 'border-2 border-[#2563EB] bg-[#EFF6FF]/70 shadow-2xs' : 'border border-slate-200/80 bg-white hover:bg-slate-50 hover:border-slate-300' }}">
                             
-                            <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="flex items-center gap-2 min-w-0">
                                 <!-- Avatar: Image or Initials -->
                                 @if(!empty($u['avatar']))
-                                    <img src="{{ $u['avatar'] }}" alt="{{ $u['name'] }}" class="w-10 h-10 rounded-xl object-cover shrink-0 shadow-2xs border border-slate-200" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');">
-                                    <div class="hidden w-10 h-10 rounded-xl {{ $u['color'] ?? 'bg-slate-800' }} text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                                    <img src="{{ $u['avatar'] }}" alt="{{ $u['name'] }}" class="w-8 h-8 rounded-lg object-cover shrink-0 shadow-2xs border border-slate-200" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');">
+                                    <div class="hidden w-8 h-8 rounded-lg {{ $u['color'] ?? 'bg-slate-800' }} text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-2xs">
                                         {{ $u['initials'] ?? 'US' }}
                                     </div>
                                 @else
-                                    <div class="w-10 h-10 rounded-xl {{ $u['color'] ?? 'bg-slate-800' }} text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                                    <div class="w-8 h-8 rounded-lg {{ $u['color'] ?? 'bg-slate-800' }} text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-2xs">
                                         {{ $u['initials'] ?? 'US' }}
                                     </div>
                                 @endif
 
                                 <div class="min-w-0">
-                                    <div class="font-bold text-xs sm:text-sm text-slate-800 truncate flex items-center gap-1.5">
+                                    <div class="font-bold text-[11px] sm:text-xs text-slate-800 truncate flex items-center gap-1">
                                         <span>{{ $u['name'] }}</span>
                                         @if(!empty($u['is_test']))
-                                            <span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200">เทส</span>
+                                            <span class="px-1 py-0.2 rounded text-[8.5px] font-bold bg-amber-100 text-amber-800 border border-amber-200">เทส</span>
                                         @endif
                                     </div>
-                                    <div class="text-[11px] text-slate-400 font-medium truncate">
+                                    <div class="text-[10px] text-slate-400 font-medium truncate">
                                         {{ $u['role_label'] ?? $u['role'] }}
                                     </div>
                                     @if(!empty($u['email']))
-                                        <div class="text-[10px] text-blue-600 font-mono truncate">
+                                        <div class="text-[9px] text-blue-600 font-mono truncate">
                                             {{ $u['email'] }}
                                         </div>
                                     @endif
                                 </div>
                             </div>
 
-                            <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="flex items-center gap-1 shrink-0">
                                 @if(!empty($u['is_current']))
                                     <!-- บัญชีปัจจุบันที่กำลังเข้าสู่ระบบและใช้งานอยู่จริงบนเครื่องนี้ -->
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10.5px] font-bold border border-emerald-300 shadow-2xs whitespace-nowrap" title="บัญชีปัจจุบันที่กำลังเข้าสู่ระบบ">
-                                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[9.5px] font-bold border border-emerald-300 shadow-2xs whitespace-nowrap" title="บัญชีปัจจุบันที่กำลังเข้าสู่ระบบ">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                         ใช้งานอยู่
                                     </span>
                                 @elseif(($u['status'] ?? 'offline') === 'online')
@@ -281,7 +281,7 @@
                                     <button type="button"
                                             onclick="event.stopPropagation(); quickSwitchUser('{{ $u['id'] }}', '{{ addslashes($u['name']) }}')"
                                             title="คลิกเพื่อสลับเข้าใช้งานบัญชีนี้ทันที"
-                                            class="group/btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50/70 hover:bg-blue-600 text-emerald-700 hover:text-white text-[10.5px] font-bold border border-emerald-200 hover:border-blue-600 transition-all cursor-pointer whitespace-nowrap shadow-2xs">
+                                            class="group/btn inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50/70 hover:bg-blue-600 text-emerald-700 hover:text-white text-[9.5px] font-bold border border-emerald-200 hover:border-blue-600 transition-all cursor-pointer whitespace-nowrap shadow-2xs">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 group-hover/btn:bg-white"></span>
                                         <span class="group-hover/btn:hidden">ออนไลน์</span>
                                         <span class="hidden group-hover/btn:inline font-bold">สลับเข้าใช้</span>
@@ -291,7 +291,7 @@
                                     <button type="button"
                                             onclick="event.stopPropagation(); quickSwitchUser('{{ $u['id'] }}', '{{ addslashes($u['name']) }}')"
                                             title="คลิกเพื่อสลับเข้าใช้งานบัญชีนี้ทันที"
-                                            class="group/btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-600 text-slate-500 hover:text-white text-[10.5px] font-medium hover:font-bold border border-slate-200 hover:border-blue-600 transition-all cursor-pointer whitespace-nowrap shadow-2xs">
+                                            class="group/btn inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 hover:bg-blue-600 text-slate-500 hover:text-white text-[9.5px] font-medium hover:font-bold border border-slate-200 hover:border-blue-600 transition-all cursor-pointer whitespace-nowrap shadow-2xs">
                                         <span class="w-1.5 h-1.5 rounded-full bg-slate-400 group-hover/btn:bg-white"></span>
                                         <span class="group-hover/btn:hidden">ออฟไลน์</span>
                                         <span class="hidden group-hover/btn:inline font-bold">สลับเข้าใช้</span>
@@ -302,8 +302,8 @@
                                 <button type="button"
                                         onclick="event.stopPropagation(); deleteSingleUser('{{ $u['id'] }}', '{{ addslashes($u['name']) }}')"
                                         title="ลบบัญชีนี้"
-                                        class="p-1 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        class="p-1 rounded-md text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                     </svg>
                                 </button>
@@ -317,32 +317,32 @@
             <!-- RIGHT COLUMN: สิทธิ์การเข้าถึง & หน้าต่างจัดการ (Col-span-8 หรือ Col-span-12) -->
             <!-- --------------------------------------------------------------------- -->
             <div id="col-main-content" 
-                 class="{{ in_array($currentTab, ['autologout', 'audit', 'register', 'reset', 'cashier']) ? 'w-full ' : 'lg:col-span-8 xl:col-span-9 w-full ' }}space-y-4"
+                 class="{{ in_array($currentTab, ['autologout', 'audit', 'register', 'reset', 'cashier']) ? 'w-full ' : 'lg:col-span-8 xl:col-span-9 w-full ' }}space-y-3"
                  style="{{ in_array($currentTab, ['autologout', 'audit', 'register', 'reset', 'cashier']) ? 'grid-column: 1 / -1; width: 100%;' : '' }}">
 
                 <!-- ================================================================= -->
                 <!-- PANEL 1: สิทธิ์การเข้าถึง (Permission Matrix)                       -->
                 <!-- ================================================================= -->
-                <div id="panel-permissions" class="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-4 {{ $currentTab === 'permissions' ? '' : 'hidden' }}">
+                <div id="panel-permissions" class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-xs space-y-2.5 {{ $currentTab === 'permissions' ? '' : 'hidden' }}">
                 
                 <!-- Card Header Row -->
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h2 class="text-lg font-black text-slate-900 whitespace-nowrap">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <h2 class="text-sm sm:text-base font-black text-slate-900 whitespace-nowrap">
                             สิทธิ์การเข้าถึง
                         </h2>
                         <!-- Selected User Badge Pill (Matches Image 2) -->
-                        <span id="active-user-badge" class="px-3 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] text-xs font-bold whitespace-nowrap">
+                        <span id="active-user-badge" class="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] text-[10.5px] font-bold whitespace-nowrap">
                             {{ $selectedUser['name'] }} ({{ $selectedUser['role'] }})
                         </span>
                     </div>
 
                     <!-- Right Quick Actions & Branch Dropdown Pill -->
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
                         <button type="button"
                                 onclick="copyPermissions()"
-                                class="py-1 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
-                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                class="py-1 px-2 rounded-lg text-[10.5px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                             </svg>
                             <span>คัดลอกสิทธิ์</span>
@@ -350,8 +350,8 @@
 
                         <button type="button"
                                 onclick="resetPermissionsDefault()"
-                                class="py-1 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
-                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                class="py-1 px-2 rounded-lg text-[10.5px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                             </svg>
                             <span>รีเซ็ตเป็นค่าเริ่มต้น</span>
@@ -361,47 +361,47 @@
                         <div class="relative" id="branch-selector-dropdown-root">
                             <button type="button"
                                     onclick="toggleAllowedBranchesDropdown(event)"
-                                    class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer hover:bg-amber-100 transition-all whitespace-nowrap">
+                                    class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer hover:bg-amber-100 transition-all whitespace-nowrap">
                                 <span id="allowed-branches-pill-label">🏢 สาขาที่อนุญาต ({{ count($selectedUserBranchIds ?? []) ?: max(1, count($allBranches ?? [])) }} สาขา - สลับได้)</span>
-                                <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <svg class="w-3 h-3 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                                 </svg>
                             </button>
 
-                            <div id="allowed-branches-dropdown-menu" class="hidden absolute right-0 mt-2 w-72 rounded-2xl bg-white shadow-2xl border border-slate-200 p-3 z-40 space-y-2 text-left">
-                                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                                    <span class="text-xs font-black text-slate-800">🏢 เลือกสาขาที่อนุญาตให้เข้าถึง</span>
-                                    <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">สลับสาขาได้</span>
+                            <div id="allowed-branches-dropdown-menu" class="hidden absolute right-0 mt-1.5 w-64 rounded-xl bg-white shadow-xl border border-slate-200 p-2.5 z-40 space-y-1.5 text-left">
+                                <div class="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                                    <span class="text-[11px] font-black text-slate-800">🏢 เลือกสาขาที่อนุญาตให้เข้าถึง</span>
+                                    <span class="text-[9px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">สลับสาขาได้</span>
                                 </div>
-                                <div class="space-y-1.5 max-h-56 overflow-y-auto">
+                                <div class="space-y-1 max-h-52 overflow-y-auto">
                                     @forelse($allBranches ?? [] as $branchObj)
                                         @php
                                             $isBranchChecked = in_array((int) $branchObj->id, $selectedUserBranchIds ?? [], true);
                                         @endphp
-                                        <label class="flex items-start gap-2.5 p-2 rounded-xl hover:bg-slate-50 border border-slate-100 cursor-pointer transition-colors">
+                                        <label class="flex items-start gap-2 p-1.5 rounded-lg hover:bg-slate-50 border border-slate-100 cursor-pointer transition-colors">
                                             <input type="checkbox"
-                                                   class="allowed-branch-chk mt-0.5 w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-slate-300 cursor-pointer"
+                                                   class="allowed-branch-chk mt-0.5 w-3.5 h-3.5 rounded text-amber-600 focus:ring-amber-500 border-slate-300 cursor-pointer"
                                                    value="{{ $branchObj->id }}"
                                                    {{ $isBranchChecked ? 'checked' : '' }}
                                                    onchange="updateAllowedBranchesLabel()">
                                             <div class="min-w-0 flex-1">
-                                                <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                                <div class="text-[11px] font-bold text-slate-800 flex items-center gap-1">
                                                     <span>{{ $branchObj->name }}</span>
                                                     @if($branchObj->is_main)
-                                                        <span class="px-1.5 py-0.2 rounded bg-rose-50 text-rose-600 border border-rose-200 text-[9px] font-bold">สาขาหลัก</span>
+                                                        <span class="px-1 py-0.2 rounded bg-rose-50 text-rose-600 border border-rose-200 text-[8.5px] font-bold">สาขาหลัก</span>
                                                     @endif
                                                 </div>
-                                                <div class="text-[10px] text-slate-400 truncate">{{ $branchObj->code }} • {{ $branchObj->address ?: 'หม่าล่าสตรีท' }}</div>
+                                                <div class="text-[9.5px] text-slate-400 truncate">{{ $branchObj->code }} • {{ $branchObj->address ?: 'หม่าล่าสตรีท' }}</div>
                                             </div>
                                         </label>
                                     @empty
-                                        <div class="text-xs text-slate-400 py-2 text-center">ยังไม่มีข้อมูลสาขาในระบบ</div>
+                                        <div class="text-[11px] text-slate-400 py-2 text-center">ยังไม่มีข้อมูลสาขาในระบบ</div>
                                     @endforelse
                                 </div>
-                                <div class="pt-2 border-t border-slate-100 flex justify-end">
+                                <div class="pt-1.5 border-t border-slate-100 flex justify-end">
                                     <button type="button"
                                             onclick="saveAllPermissions(); document.getElementById('allowed-branches-dropdown-menu').classList.add('hidden');"
-                                            class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] cursor-pointer shadow-2xs">
+                                            class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10.5px] cursor-pointer shadow-2xs">
                                         ✓ บันทึกสาขาที่เลือก
                                     </button>
                                 </div>
@@ -411,25 +411,25 @@
                 </div>
 
                 <!-- Sub-bar: Bulk Action Toggles (Matches Image 2: เลือกทั้งหมด, ยกเลิกทั้งหมด, สิทธิ์ขั้นสูง) -->
-                <div class="flex flex-wrap items-center gap-2 pt-1 pb-1">
+                <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
                     <button type="button"
                             onclick="toggleSelectAllPermissions(true)"
-                            class="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap">
-                        <span class="w-3.5 h-3.5 rounded bg-blue-600 text-white flex items-center justify-center text-[10px]">✓</span>
+                            class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition-all whitespace-nowrap">
+                        <span class="w-3 h-3 rounded bg-blue-600 text-white flex items-center justify-center text-[9px]">✓</span>
                         <span>เลือกทั้งหมด</span>
                     </button>
 
                     <button type="button"
                             onclick="toggleSelectAllPermissions(false)"
-                            class="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap">
-                        <span class="w-3.5 h-3.5 rounded border border-slate-400 bg-white inline-block"></span>
+                            class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition-all whitespace-nowrap">
+                        <span class="w-3 h-3 rounded border border-slate-400 bg-white inline-block"></span>
                         <span>ยกเลิกทั้งหมด</span>
                     </button>
 
                     <button type="button"
                             onclick="showToast('สิทธิ์ขั้นสูง (Root Security Privileges): กำลังตรวจสอบ')"
-                            class="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap">
-                        <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition-all whitespace-nowrap">
+                        <svg class="w-3 h-3 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                             <circle cx="12" cy="12" r="3" />
                         </svg>
@@ -440,16 +440,16 @@
                 <!-- ============================================================= -->
                 <!-- PERMISSION MODULES LIST (Accordion Sections matching Image 2) -->
                 <!-- ============================================================= -->
-                <div class="space-y-3 pt-1">
+                <div class="space-y-2 pt-0.5">
                     @foreach($permissionModules as $modIndex => $module)
-                        <div class="permission-module rounded-2xl border border-slate-200/90 overflow-hidden bg-white shadow-2xs">
+                        <div class="permission-module rounded-xl border border-slate-200/90 overflow-hidden bg-white shadow-2xs">
                             <!-- Accordion Header -->
-                            <div class="p-3.5 bg-slate-50/70 hover:bg-slate-100/60 flex items-center justify-between gap-3 cursor-pointer select-none transition-all"
+                            <div class="p-2.5 bg-slate-50/70 hover:bg-slate-100/60 flex items-center justify-between gap-2 cursor-pointer select-none transition-all"
                                  onclick="toggleAccordion('module-body-{{ $module['id'] }}', 'chevron-{{ $module['id'] }}')">
                                 
-                                <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="flex items-center gap-2 min-w-0">
                                     <!-- Collapsible Arrow -->
-                                    <svg id="chevron-{{ $module['id'] }}" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <svg id="chevron-{{ $module['id'] }}" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                                     </svg>
 
@@ -467,33 +467,33 @@
                                            id="chk-mod-{{ $module['id'] }}"
                                            {{ $isModuleChecked ? 'checked' : '' }}
                                            onclick="event.stopPropagation(); toggleModuleCheckboxes('{{ $module['id'] }}', this.checked)"
-                                           class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+                                           class="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
 
-                                    <span class="text-base">{{ $module['icon'] }}</span>
+                                    <span class="text-sm">{{ $module['icon'] }}</span>
 
                                     <!-- Module Name & Badge -->
-                                    <span class="font-bold text-xs sm:text-sm text-slate-800">
+                                    <span class="font-bold text-[11.5px] sm:text-xs text-slate-800">
                                         {{ $module['name'] }}
                                     </span>
                                 </div>
 
-                                <div class="flex items-center gap-2 shrink-0">
-                                    <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[10.5px] border border-blue-100 whitespace-nowrap">
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[9.5px] border border-blue-100 whitespace-nowrap">
                                         {{ $module['badge'] }}
                                     </span>
                                 </div>
                             </div>
 
                             <!-- Accordion Body -->
-                            <div id="module-body-{{ $module['id'] }}" class="p-3.5 sm:p-4 space-y-3 border-t border-slate-100 divide-y divide-slate-100">
+                            <div id="module-body-{{ $module['id'] }}" class="p-2.5 sm:p-3 space-y-2 border-t border-slate-100 divide-y divide-slate-100">
                                 @foreach($module['items'] as $item)
                                     @php
                                         $itemPerm = $userPermissions[$item['id']] ?? null;
                                         $isItemChecked = !empty($itemPerm);
                                     @endphp
-                                    <div class="pt-3 first:pt-0 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                    <div class="pt-2 first:pt-0 flex flex-col md:flex-row md:items-center justify-between gap-2">
                                         <!-- Item Checkbox, Icon, Name & Description -->
-                                        <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                                        <div class="flex items-start gap-2 min-w-0 flex-1">
                                             <input type="checkbox"
                                                    name="perm_item_{{ $item['id'] }}"
                                                    id="chk-item-{{ $item['id'] }}"
@@ -501,22 +501,22 @@
                                                    data-module-id="{{ $module['id'] }}"
                                                    {{ $isItemChecked ? 'checked' : '' }}
                                                    onchange="handleItemCheckboxChange('{{ $item['id'] }}', '{{ $module['id'] }}', this.checked)"
-                                                   class="item-checkbox mod-{{ $module['id'] }}-chk mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+                                                   class="item-checkbox mod-{{ $module['id'] }}-chk mt-0.5 w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
                                             <div class="min-w-0">
-                                                <div class="flex items-center gap-1.5">
-                                                    <span class="text-sm">{{ $item['icon'] }}</span>
-                                                    <label for="chk-item-{{ $item['id'] }}" class="font-bold text-xs sm:text-sm text-slate-800 cursor-pointer leading-tight">
+                                                <div class="flex items-center gap-1">
+                                                    <span class="text-xs">{{ $item['icon'] }}</span>
+                                                    <label for="chk-item-{{ $item['id'] }}" class="font-bold text-[11px] sm:text-xs text-slate-800 cursor-pointer leading-tight">
                                                         {{ $item['name'] }}
                                                     </label>
                                                 </div>
-                                                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                                                <p class="text-[10px] text-slate-400 mt-0.5 leading-snug">
                                                     {{ $item['description'] }}
                                                 </p>
                                             </div>
                                         </div>
 
                                         <!-- Granular Action Pills: [ดู] [เพิ่ม] [แก้ไข] [ลบ] [สลับสาขา] [ส่งออก] (Matches Image 2) -->
-                                        <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                                        <div class="flex items-center gap-1 shrink-0 flex-wrap">
                                             @foreach($item['available_actions'] as $act)
                                                 @php
                                                     $isActActive = !empty($itemPerm[$act]);
@@ -535,7 +535,7 @@
                                                         data-item="{{ $item['id'] }}"
                                                         data-action="{{ $act }}"
                                                         onclick="toggleActionPill(this)"
-                                                        class="action-pill px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition-all cursor-pointer whitespace-nowrap {{ $isActActive ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-slate-100 text-slate-400 border-slate-200 line-through' }}">
+                                                        class="action-pill px-2 py-0.5 rounded-md text-[9.5px] font-bold border transition-all cursor-pointer whitespace-nowrap {{ $isActActive ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-slate-100 text-slate-400 border-slate-200 line-through' }}">
                                                     {{ $actLabel }}
                                                 </button>
                                             @endforeach
@@ -545,14 +545,14 @@
 
                                 @if(!empty($module['alert_card']))
                                     <!-- Dashed Red Alert Box in Section (Matches Image 2) -->
-                                    <div class="mt-3 p-2.5 rounded-xl border border-dashed border-rose-300 bg-rose-50/50 flex items-center justify-between text-xs text-rose-700">
+                                    <div class="mt-2 p-2 rounded-lg border border-dashed border-rose-300 bg-rose-50/50 flex items-center justify-between text-[11px] text-rose-700">
                                         <div class="flex items-center gap-1.5 font-bold">
                                             <span>🛡️</span>
                                             <span>{{ $module['alert_card'] }}</span>
                                         </div>
                                         <button type="button"
                                                 onclick="testBranchAlert()"
-                                                class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px] cursor-pointer transition-all shadow-2xs">
+                                                class="px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-bold text-[9.5px] cursor-pointer transition-all shadow-2xs">
                                             ทดสอบแจ้งเตือน
                                         </button>
                                     </div>
@@ -567,27 +567,27 @@
             <!-- ===================================================================== -->
             <!-- PANEL 2: ลงทะเบียนขอสิทธิ์ & สร้างบัญชีผู้ใช้งานจริง (2 แถบ เหมือนภาพตัวอย่างที่ 2) -->
             <!-- ===================================================================== -->
-            <div id="panel-register" class="w-full max-w-full bg-white rounded-3xl p-3.5 sm:p-5 border border-slate-200/90 shadow-sm space-y-4 {{ $currentTab === 'register' ? '' : 'hidden' }} max-h-[calc(100vh-120px)] overflow-y-auto scrollbar-thin">
+            <div id="panel-register" class="w-full max-w-full bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-xs space-y-3 {{ $currentTab === 'register' ? '' : 'hidden' }}">
                 
-                <!-- 1. Header Bar: Icon + Title + Subtitle + Buttons (เหมือนหน้าระบบเช็คเอาท์อัตโนมัติ) -->
-                <div class="flex flex-col xl:flex-row xl:items-center justify-between pb-3.5 border-b border-slate-100 gap-3.5">
+                <!-- 1. Header Bar: Icon + Title + Subtitle + Buttons -->
+                <div class="flex flex-col xl:flex-row xl:items-center justify-between pb-2.5 border-b border-slate-100 gap-2.5">
                     <div class="space-y-0.5 min-w-0">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-xs border border-slate-800 shrink-0">
-                                <svg class="w-5 h-5 text-slate-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center shadow-2xs border border-slate-800 shrink-0">
+                                <svg class="w-4 h-4 text-slate-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                                 </svg>
                             </span>
                             <div class="min-w-0">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <h2 class="text-base sm:text-lg font-black text-slate-900 leading-tight">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h2 class="text-sm sm:text-base font-black text-slate-900 leading-tight">
                                         ลงทะเบียนขอสิทธิ์ &amp; สร้างบัญชีผู้ใช้จริง (User Accounts &amp; Registration Approval)
                                     </h2>
-                                    <span id="header-pending-badge" class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10.5px] font-bold">
+                                    <span id="header-pending-badge" class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[9.5px] font-bold">
                                         ● คำขอรออนุมัติ: <strong id="header-pending-count">{{ count($pendingRegistrations ?? []) }}</strong> รายการ
                                     </span>
                                 </div>
-                                <p class="text-[11px] text-slate-500 font-medium pt-0.5">
+                                <p class="text-[10.5px] text-slate-500 font-medium pt-0.5">
                                     ระบบสร้างบัญชีผู้ใช้งานใหม่ และการตรวจสอบอนุมัติคำขอลงทะเบียนพนักงานบัญชีใหม่จากหน้า Login
                                 </p>
                             </div>
@@ -595,74 +595,74 @@
                     </div>
 
                     <!-- ชุดปุ่มฝั่งขวา: ล้างฟอร์ม + ปิดหน้าต่าง -->
-                    <div class="flex items-center gap-2 shrink-0 self-end xl:self-center">
+                    <div class="flex items-center gap-1.5 shrink-0 self-end xl:self-center">
                         <button type="button"
                                 onclick="resetRegisterForm()"
-                                class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-bold transition-all cursor-pointer">
+                                class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-[10.5px] font-bold transition-all cursor-pointer">
                             ล้างฟอร์ม
                         </button>
                         <button type="button"
                                 onclick="switchSubTab('permissions')"
                                 title="ปิดกลับหน้าสิทธิ์การเข้าถึง"
-                                class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 text-xs font-bold transition-all cursor-pointer flex items-center justify-center">
+                                class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 text-[10.5px] font-bold transition-all cursor-pointer flex items-center justify-center">
                             ✕
                         </button>
                     </div>
                 </div>
 
-                <!-- 2 แถบในแถวเดียวกัน เรียงตามหัวข้อ เหมือนตัวอย่างภาพที่ 2 จากหน้าระบบเช็คเอาท์อัตโนมัติ -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4.5 xl:gap-5 items-stretch">
+                <!-- 2 แถบในแถวเดียวกัน เรียงตามหัวข้อ -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-3.5 items-stretch">
                     
                     <!-- ============================================================= -->
                     <!-- แถบที่ 1: 1. สร้างบัญชีผู้ใช้งานใหม่ (แอดมิน / พนักงาน / ลูกค้า)     -->
                     <!-- ============================================================= -->
-                    <div class="bg-white rounded-[20px] p-4 sm:p-5 border border-slate-200/90 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4">
-                        <div class="space-y-4">
-                            <!-- Header แถบที่ 1 (ตรงตามแบบภาพที่ 2 เป๊ะๆ) -->
-                            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                                <div class="flex items-center gap-2.5">
-                                    <span class="w-10 h-10 rounded-2xl bg-blue-500/10 text-blue-600 border border-blue-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-                                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between space-y-3">
+                        <div class="space-y-3">
+                            <!-- Header แถบที่ 1 -->
+                            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 border border-blue-200/80 flex items-center justify-center shrink-0 shadow-2xs">
+                                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                                         </svg>
                                     </span>
                                     <div>
-                                        <h3 class="text-sm sm:text-base font-black text-slate-900 leading-tight">1. สร้างบัญชีผู้ใช้งานใหม่</h3>
-                                        <p class="text-[11px] text-slate-500 font-medium">กำหนดโปรไฟล์ ชื่อ อีเมล รหัสผ่าน และสิทธิ์</p>
+                                        <h3 class="text-xs sm:text-sm font-black text-slate-900 leading-tight">1. สร้างบัญชีผู้ใช้งานใหม่</h3>
+                                        <p class="text-[10px] text-slate-500 font-medium">กำหนดโปรไฟล์ ชื่อ อีเมล รหัสผ่าน และสิทธิ์</p>
                                     </div>
                                 </div>
-                                <span class="text-[10px] font-bold text-blue-800 bg-blue-100/90 px-2.5 py-0.5 rounded-lg border border-blue-200/80 shadow-2xs">แถบ 1</span>
+                                <span class="text-[9px] font-bold text-blue-800 bg-blue-100/90 px-2 py-0.5 rounded-md border border-blue-200/80 shadow-2xs">แถบ 1</span>
                             </div>
 
                             <!-- Registration Form -->
-                            <form id="form-register-user" onsubmit="submitRegisterUser(event)" enctype="multipart/form-data" class="space-y-3.5">
+                            <form id="form-register-user" onsubmit="submitRegisterUser(event)" enctype="multipart/form-data" class="space-y-2.5">
                                 @csrf
 
                                 <!-- 1. รูปภาพโปรไฟล์ / ภาพประกอบ (Image Upload with Preview) -->
-                                <div class="p-2.5 sm:p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
-                                    <label class="block text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                                        <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <div class="p-2 sm:p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                                    <label class="block text-[10.5px] font-bold text-slate-800 flex items-center gap-1">
+                                        <svg class="w-3.5 h-3.5 text-slate-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z" />
                                         </svg>
                                         <span>รูปภาพประกอบ / ภาพถ่ายโปรไฟล์พนักงานหรือผู้ใช้</span>
                                     </label>
-                                    <div class="flex flex-col sm:flex-row items-center gap-3">
+                                    <div class="flex flex-col sm:flex-row items-center gap-2.5">
                                         <div class="relative shrink-0">
                                             <img id="reg-avatar-preview"
                                                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23CBD5E1'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E"
                                                  alt="Avatar Preview"
-                                                 class="w-14 h-14 rounded-xl object-cover bg-white border-2 border-dashed border-slate-300 p-0.5 shadow-xs">
-                                            <div id="reg-avatar-indicator" class="hidden absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[9px] font-bold">
+                                                 class="w-11 h-11 rounded-lg object-cover bg-white border border-dashed border-slate-300 p-0.5 shadow-2xs">
+                                            <div id="reg-avatar-indicator" class="hidden absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[8px] font-bold">
                                                 ✓
                                             </div>
                                         </div>
 
                                         <div class="space-y-1 flex-1 text-center sm:text-left">
-                                            <div class="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
+                                            <div class="flex flex-wrap items-center gap-1.5 justify-center sm:justify-start">
                                                 <label for="reg-avatar-input"
-                                                       class="px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 border border-slate-300 hover:border-blue-400 text-slate-700 hover:text-blue-600 font-bold text-xs cursor-pointer shadow-2xs transition-all flex items-center gap-1.5">
-                                                    <svg class="w-3.5 h-3.5 text-blue-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                       class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-300 hover:border-blue-400 text-slate-700 hover:text-blue-600 font-bold text-[10.5px] cursor-pointer shadow-2xs transition-all flex items-center gap-1">
+                                                    <svg class="w-3 h-3 text-blue-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                     </svg>
                                                     <span>เลือกภาพถ่ายโปรไฟล์...</span>
@@ -677,11 +677,11 @@
                                                 <button type="button"
                                                         onclick="removeRegisterAvatar()"
                                                         id="btn-remove-avatar"
-                                                        class="hidden px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-semibold transition-all cursor-pointer">
+                                                        class="hidden px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-[10.5px] font-semibold transition-all cursor-pointer">
                                                     ลบรูปภาพ
                                                 </button>
                                             </div>
-                                            <p class="text-[10.5px] text-slate-400">
+                                            <p class="text-[9.5px] text-slate-400">
                                                 รองรับไฟล์ภาพ JPG, PNG, WEBP (ขนาดไม่เกิน 5MB) สามารถใส่ภาพเพื่อยืนยันตัวตนได้ทันที
                                             </p>
                                         </div>
@@ -689,15 +689,15 @@
                                 </div>
 
                                 <!-- 2. ข้อมูลส่วนบุคคล (ชื่อ, เมล, เบอร์, รหัสผ่าน) -->
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <!-- Full Name -->
                                     <div>
-                                        <label class="block text-xs font-bold text-slate-700 mb-0.5">
+                                        <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">
                                             ชื่อ-นามสกุล <span class="text-rose-500">*</span>
                                         </label>
                                         <div class="relative">
-                                            <span class="absolute left-2.5 top-2.5 text-slate-400 pointer-events-none">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <span class="absolute left-2.5 top-2 text-slate-400 pointer-events-none">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
                                                 </svg>
                                             </span>
@@ -706,18 +706,18 @@
                                                    id="reg-input-name"
                                                    required
                                                    placeholder="เช่น นายอับดุลเลาะห์ สุขสวัสดิ์"
-                                                   class="w-full text-xs sm:text-sm pl-9 pr-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 focus:outline-blue-500 focus:bg-white bg-slate-50 text-slate-800 transition-all font-medium">
+                                                   class="w-full text-[11px] pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 focus:outline-blue-500 focus:bg-white bg-slate-50 text-slate-800 transition-all font-medium">
                                         </div>
                                     </div>
 
                                     <!-- Email -->
                                     <div>
-                                        <label class="block text-xs font-bold text-slate-700 mb-0.5">
+                                        <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">
                                             อีเมลเข้าใช้งาน (Login Email) <span class="text-rose-500">*</span>
                                         </label>
                                         <div class="relative">
-                                            <span class="absolute left-2.5 top-2.5 text-slate-400 pointer-events-none">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <span class="absolute left-2.5 top-2 text-slate-400 pointer-events-none">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
                                                 </svg>
                                             </span>
@@ -726,18 +726,18 @@
                                                    id="reg-input-email"
                                                    required
                                                    placeholder="เช่น abdullah@malastreet.com"
-                                                   class="w-full text-xs sm:text-sm pl-9 pr-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 focus:outline-blue-500 focus:bg-white bg-slate-50 text-slate-800 transition-all font-medium">
+                                                   class="w-full text-[11px] pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 focus:outline-blue-500 focus:bg-white bg-slate-50 text-slate-800 transition-all font-medium">
                                         </div>
                                     </div>
 
                                     <!-- Phone -->
                                     <div>
-                                        <label class="block text-xs font-bold text-slate-700 mb-0.5">
+                                        <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">
                                             เบอร์โทรศัพท์ <span class="text-slate-400 font-normal">(สำหรับติดต่อ)</span>
                                         </label>
                                         <div class="relative">
-                                            <span class="absolute left-2.5 top-2.5 text-slate-400 pointer-events-none">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <span class="absolute left-2.5 top-2 text-slate-400 pointer-events-none">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
                                                 </svg>
                                             </span>
@@ -745,18 +745,18 @@
                                                    name="phone"
                                                    id="reg-input-phone"
                                                    placeholder="เช่น 089-123-4567"
-                                                   class="w-full text-xs sm:text-sm pl-9 pr-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 focus:outline-blue-500 focus:bg-white bg-slate-50 text-slate-800 transition-all font-medium">
+                                                   class="w-full text-[11px] pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 focus:outline-blue-500 focus:bg-white bg-slate-50 text-slate-800 transition-all font-medium">
                                         </div>
                                     </div>
 
                                     <!-- Password -->
                                     <div>
-                                        <label class="block text-xs font-bold text-slate-700 mb-0.5">
+                                        <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">
                                             รหัสผ่าน / PIN เข้าสู่ระบบ <span class="text-rose-500">*</span>
                                         </label>
                                         <div class="relative">
-                                            <span class="absolute left-2.5 top-2.5 text-slate-400 pointer-events-none">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <span class="absolute left-2.5 top-2 text-slate-400 pointer-events-none">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
                                                 </svg>
                                             </span>
@@ -765,13 +765,13 @@
                                                    id="reg-input-password"
                                                    required
                                                    value="password123"
-                                                   placeholder="กำหนดรหัสผ่าน / PIN ได้ง่ายๆ (เช่น 1234 หรือ password123)"
-                                                   class="w-full text-xs sm:text-sm pl-9 pr-9 py-1.5 sm:py-2 rounded-xl border border-slate-200 focus:outline-blue-500 focus:bg-white bg-slate-50 text-slate-800 transition-all font-medium font-mono">
+                                                   placeholder="กำหนดรหัสผ่าน / PIN ได้ง่ายๆ (เช่น 1234)"
+                                                   class="w-full text-[11px] pl-8 pr-8 py-1.5 rounded-lg border border-slate-200 focus:outline-blue-500 focus:bg-white bg-slate-50 text-slate-800 transition-all font-medium font-mono">
                                             <button type="button"
                                                     onclick="togglePasswordVisibility('reg-input-password', this)"
-                                                    class="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                                                    class="absolute right-2 top-2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
                                                     title="แสดง/ซ่อนรหัสผ่าน">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                                 </svg>
@@ -782,65 +782,65 @@
 
                                 <!-- 3. สถานะว่าเป็นแอดมินหรือพนักงาน หรือลูกค้า (3 Interactive Cards) -->
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-800 mb-1.5">
+                                    <label class="block text-[10.5px] font-bold text-slate-800 mb-1">
                                         สถานะและบทบาทการใช้งาน <span class="text-rose-500">*</span>
                                     </label>
-                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                         <!-- 1. แอดมิน (Admin) -->
                                         <label id="card-role-admin"
-                                               class="role-selector-card p-2 sm:p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-rose-400 cursor-pointer transition-all flex flex-col justify-between space-y-1 select-none"
+                                               class="role-selector-card p-2 rounded-xl border-2 border-slate-200 bg-white hover:border-rose-400 cursor-pointer transition-all flex flex-col justify-between space-y-1 select-none"
                                                onclick="selectRoleCard('Admin')">
                                             <div class="flex items-center justify-between">
-                                                <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <span class="w-6 h-6 rounded-md bg-rose-50 text-rose-600 flex items-center justify-center">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
                                                     </svg>
                                                 </span>
                                                 <input type="radio" name="role" value="Admin" id="role-admin" class="w-3.5 h-3.5 text-rose-600 focus:ring-rose-500 border-slate-300">
                                             </div>
                                             <div>
-                                                <div class="font-black text-xs sm:text-sm text-slate-900">แอดมิน (Admin)</div>
-                                                <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">
-                                                    ผู้ดูแลระบบสูงสุด สิทธิ์เต็มทุกหน้าต่าง ทุกปุ่ม จัดการสาขา และกำหนดสิทธิ์ผู้อื่นได้
+                                                <div class="font-black text-[11px] sm:text-xs text-slate-900">แอดมิน (Admin)</div>
+                                                <p class="text-[9.5px] text-slate-500 mt-0.5 leading-snug">
+                                                    ผู้ดูแลระบบสูงสุด สิทธิ์เต็มทุกหน้าต่าง จัดการสาขา และกำหนดสิทธิ์ผู้อื่นได้
                                                 </p>
                                             </div>
                                         </label>
 
                                         <!-- 2. พนักงาน (Employee) -->
                                         <label id="card-role-employee"
-                                               class="role-selector-card p-2 sm:p-2.5 rounded-xl border-2 border-[#2563EB] bg-blue-50/50 cursor-pointer transition-all flex flex-col justify-between space-y-1 select-none"
+                                               class="role-selector-card p-2 rounded-xl border-2 border-[#2563EB] bg-blue-50/50 cursor-pointer transition-all flex flex-col justify-between space-y-1 select-none"
                                                onclick="selectRoleCard('Employee')">
                                             <div class="flex items-center justify-between">
-                                                <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <span class="w-6 h-6 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
                                                     </svg>
                                                 </span>
                                                 <input type="radio" name="role" value="Employee" id="role-employee" checked class="w-3.5 h-3.5 text-blue-600 focus:ring-blue-500 border-slate-300">
                                             </div>
                                             <div>
-                                                <div class="font-black text-xs sm:text-sm text-slate-900">พนักงาน (Employee)</div>
-                                                <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">
-                                                    ทีมงานหน้าร้าน แคชเชียร์ POS, จอครัว, เช็คสต็อกไม้ และสแกนใบหน้าเข้า-ออกงาน
+                                                <div class="font-black text-[11px] sm:text-xs text-slate-900">พนักงาน (Employee)</div>
+                                                <p class="text-[9.5px] text-slate-500 mt-0.5 leading-snug">
+                                                    ทีมงานหน้าร้าน POS, จอครัว, เช็คสต็อกไม้ และสแกนใบหน้าเข้า-ออกงาน
                                                 </p>
                                             </div>
                                         </label>
 
                                         <!-- 3. ลูกค้า (Customer) -->
                                         <label id="card-role-customer"
-                                               class="role-selector-card p-2 sm:p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 cursor-pointer transition-all flex flex-col justify-between space-y-1 select-none"
+                                               class="role-selector-card p-2 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 cursor-pointer transition-all flex flex-col justify-between space-y-1 select-none"
                                                onclick="selectRoleCard('Customer')">
                                             <div class="flex items-center justify-between">
-                                                <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <span class="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
                                                     </svg>
                                                 </span>
                                                 <input type="radio" name="role" value="Customer" id="role-customer" class="w-3.5 h-3.5 text-emerald-600 focus:ring-emerald-500 border-slate-300">
                                             </div>
                                             <div>
-                                                <div class="font-black text-xs sm:text-sm text-slate-900">ลูกค้า (Customer)</div>
-                                                <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">
+                                                <div class="font-black text-[11px] sm:text-xs text-slate-900">ลูกค้า (Customer)</div>
+                                                <p class="text-[9.5px] text-slate-500 mt-0.5 leading-snug">
                                                     ลูกค้าสั่งอาหารออนไลน์ ชำระเงิน สั่งมารับหน้าร้าน และติดตามสถานะอาหาร
                                                 </p>
                                             </div>
@@ -849,12 +849,12 @@
                                 </div>
 
                                 <!-- 4. สาขา & ตัวเลือกลบบัญชีทดสอบ -->
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
                                     <div>
-                                        <label class="block text-xs font-bold text-slate-700 mb-0.5">
+                                        <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">
                                             สาขาประจำ
                                         </label>
-                                        <select name="branch" id="reg-input-branch" class="w-full text-xs sm:text-sm px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium">
+                                        <select name="branch" id="reg-input-branch" class="w-full text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium">
                                             <option value="ทุกสาขา">🏢 ทุกสาขา (แอดมิน / ลูกค้า)</option>
                                             <option value="สาขายะลา">📍 สาขายะลา (ศูนย์บริการหลัก &amp; คลังสต็อก)</option>
                                             <option value="สาขาปัตตานี">📍 สาขาปัตตานี (ศูนย์บริการและจุดรับคืน)</option>
@@ -862,25 +862,25 @@
                                     </div>
 
                                     <!-- Auto-clean test accounts toggle -->
-                                    <div class="p-2 px-2.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2">
+                                    <div class="p-2 rounded-lg bg-rose-50 border border-rose-200 flex items-start gap-1.5">
                                         <input type="checkbox"
                                                name="clear_test_accounts"
                                                id="reg-chk-clear-test"
                                                value="1"
                                                checked
                                                class="mt-0.5 w-3.5 h-3.5 rounded text-rose-600 focus:ring-rose-500 border-slate-300 cursor-pointer">
-                                        <label for="reg-chk-clear-test" class="text-[11px] text-rose-900 font-medium cursor-pointer leading-tight">
-                                            <span class="font-bold text-rose-800 block">🗑️ ลบบัญชีทดสอบทั้งหมด (ตามภาพที่ 2) โดยอัตโนมัติ</span>
-                                            เมื่อสร้างบัญชีจริงนี้ บัญชีตัวอย่างทั้งหมดในภาพที่ 2 จะถูกลบออก และแสดงเฉพาะบัญชีจริงที่คุณสร้างเท่านั้น
+                                        <label for="reg-chk-clear-test" class="text-[10px] text-rose-900 font-medium cursor-pointer leading-tight">
+                                            <span class="font-bold text-rose-800 block">🗑️ ลบบัญชีทดสอบทั้งหมดอัตโนมัติ</span>
+                                            เมื่อสร้างบัญชีจริง ระบบจะซ่อนบัญชีตัวอย่างและแสดงเฉพาะบัญชีจริง
                                         </label>
                                     </div>
                                 </div>
 
                                 <!-- Submit Button แถบ 1 -->
-                                <div class="pt-2.5 border-t border-slate-100 flex items-center justify-end">
+                                <div class="pt-2 border-t border-slate-100 flex items-center justify-end">
                                     <button type="submit"
                                             id="btn-submit-register"
-                                            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-95 text-white font-bold text-xs shadow-md shadow-blue-500/25 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+                                            class="w-full sm:w-auto px-4 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-95 text-white font-bold text-[11px] shadow-sm shadow-blue-500/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                                         </svg>
@@ -891,94 +891,94 @@
                         </div>
 
                         <!-- Footer แถบ 1 -->
-                        <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+                        <div class="pt-2 border-t border-slate-100 text-[10px] text-slate-500 flex items-center justify-between">
                             <span>บทบาทที่เลือก:</span>
-                            <span id="selected-role-preview-badge" class="font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-200">พนักงาน (Employee)</span>
+                            <span id="selected-role-preview-badge" class="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">พนักงาน (Employee)</span>
                         </div>
                     </div>
 
                     <!-- ============================================================= -->
                     <!-- แถบที่ 2: 2. คำขอลงทะเบียนพนักงานบัญชีใหม่ (รอแอดมินอนุมัติ)           -->
                     <!-- ============================================================= -->
-                    <div id="card-pending-registrations" class="bg-white rounded-[20px] p-4 sm:p-5 border border-slate-200/90 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4">
-                        <div class="space-y-4">
-                            <!-- Header แถบที่ 2 (ตรงตามแบบภาพที่ 2 เป๊ะๆ) -->
-                            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                                <div class="flex items-center gap-2.5">
-                                    <span class="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 border border-amber-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-                                        <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <div id="card-pending-registrations" class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between space-y-3">
+                        <div class="space-y-3">
+                            <!-- Header แถบที่ 2 -->
+                            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 border border-amber-200/80 flex items-center justify-center shrink-0 shadow-2xs">
+                                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
                                         </svg>
                                     </span>
                                     <div>
-                                        <h3 class="text-sm sm:text-base font-black text-slate-900 leading-tight">2. คำขอลงทะเบียนพนักงานบัญชีใหม่</h3>
-                                        <p class="text-[11px] text-slate-500 font-medium">คำขอจากหน้า Login • รอแอดมินกดอนุญาต</p>
+                                        <h3 class="text-xs sm:text-sm font-black text-slate-900 leading-tight">2. คำขอลงทะเบียนพนักงานบัญชีใหม่</h3>
+                                        <p class="text-[10px] text-slate-500 font-medium">คำขอจากหน้า Login • รอแอดมินกดอนุญาต</p>
                                     </div>
                                 </div>
-                                <span class="text-[10px] font-bold text-amber-800 bg-amber-100/90 px-2.5 py-0.5 rounded-lg border border-amber-200/80 shadow-2xs">แถบ 2</span>
+                                <span class="text-[9px] font-bold text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-md border border-amber-200/80 shadow-2xs">แถบ 2</span>
                             </div>
 
                             <!-- รายการคำขอรออนุมัติ -->
-                            <div class="space-y-3">
-                                <div class="flex items-center justify-between text-xs pb-1 border-b border-slate-100/80">
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between text-[11px] pb-1 border-b border-slate-100/80">
                                     <span class="text-slate-500 font-medium">รายการที่รอดำเนินการ:</span>
-                                    <span id="badge-pending-count" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10.5px] font-bold border border-amber-200 shadow-2xs">
+                                    <span id="badge-pending-count" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9.5px] font-bold border border-amber-200 shadow-2xs">
                                         {{ count($pendingRegistrations ?? []) }} คำขอรออนุมัติ
                                     </span>
                                 </div>
 
-                                <div id="pending-registrations-list" class="space-y-2.5 max-h-[580px] overflow-y-auto pr-1 scrollbar-thin">
+                                <div id="pending-registrations-list" class="space-y-2 max-h-[460px] overflow-y-auto pr-0.5 scrollbar-thin">
                                     @forelse(($pendingRegistrations ?? []) as $req)
-                                        <div id="pending-card-{{ $req['id'] }}" class="p-3 sm:p-3.5 rounded-2xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-slate-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-                                            <div class="flex items-center gap-3 min-w-0">
+                                        <div id="pending-card-{{ $req['id'] }}" class="p-2.5 rounded-xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-slate-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+                                            <div class="flex items-center gap-2 min-w-0">
                                                 @if(!empty($req['avatar']))
-                                                    <img src="{{ $req['avatar'] }}" alt="{{ $req['name'] }}" class="w-12 h-12 rounded-2xl object-cover border border-slate-200 shadow-xs shrink-0">
+                                                    <img src="{{ $req['avatar'] }}" alt="{{ $req['name'] }}" class="w-9 h-9 rounded-lg object-cover border border-slate-200 shadow-2xs shrink-0">
                                                 @else
-                                                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 to-rose-600 text-white font-black text-base flex items-center justify-center shrink-0 shadow-xs">
+                                                    <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 to-rose-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
                                                         {{ mb_substr($req['name'], 0, 2) }}
                                                     </div>
                                                 @endif
                                                 <div class="min-w-0 space-y-0.5">
-                                                    <div class="flex items-center gap-2 flex-wrap">
-                                                        <h4 class="text-sm font-black text-slate-900 truncate">{{ $req['name'] }}</h4>
-                                                        <span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-bold">
+                                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                                        <h4 class="text-xs font-black text-slate-900 truncate">{{ $req['name'] }}</h4>
+                                                        <span class="px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 border border-blue-200 text-[9px] font-bold">
                                                             {{ $req['position'] ?? 'พนักงานบัญชี' }}
                                                         </span>
-                                                        <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                                                        <span class="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-200 text-[9px] font-bold">
                                                             ⏳ รอแอดมินอนุมัติ
                                                         </span>
                                                     </div>
-                                                    <div class="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
+                                                    <div class="flex items-center gap-1.5 text-[10.5px] text-slate-500 flex-wrap">
                                                         <span class="font-mono text-slate-700">✉ {{ $req['email'] }}</span>
                                                         @if(!empty($req['phone']) && $req['phone'] !== '-')
                                                             <span>• 📞 {{ $req['phone'] }}</span>
                                                         @endif
-                                                        <span class="text-[10.5px] text-slate-400">• {{ $req['created_at'] ?? 'เมื่อสักครู่' }}</span>
+                                                        <span class="text-[9.5px] text-slate-400">• {{ $req['created_at'] ?? 'เมื่อสักครู่' }}</span>
                                                     </div>
                                                 </div>
                                             </div>
 
-                                            <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                                            <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
                                                 <button type="button"
                                                         onclick="approveRegistrationRequest('{{ $req['id'] }}', '{{ addslashes($req['name']) }}')"
-                                                        class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
-                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                                        class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-[10.5px] shadow-2xs transition-all flex items-center gap-1 cursor-pointer">
+                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                                                     </svg>
                                                     <span>กดอนุญาต / อนุมัติใช้งาน</span>
                                                 </button>
                                                 <button type="button"
                                                         onclick="rejectRegistrationRequest('{{ $req['id'] }}', '{{ addslashes($req['name']) }}')"
-                                                        class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-bold text-xs transition-all cursor-pointer">
+                                                        class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-bold text-[10.5px] transition-all cursor-pointer">
                                                     ✕ ปฏิเสธ
                                                 </button>
                                             </div>
                                         </div>
                                     @empty
-                                        <div id="pending-empty-state" class="py-10 text-center space-y-2 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
-                                            <span class="text-3xl block">📭</span>
-                                            <p class="text-xs font-bold text-slate-700">ไม่มีคำขอลงทะเบียนใหม่ที่รอดำเนินการ</p>
-                                            <p class="text-[10.5px] text-slate-400 max-w-xs mx-auto">
+                                        <div id="pending-empty-state" class="py-7 text-center space-y-1.5 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
+                                            <span class="text-2xl block">📭</span>
+                                            <p class="text-[11px] font-bold text-slate-700">ไม่มีคำขอลงทะเบียนใหม่ที่รอดำเนินการ</p>
+                                            <p class="text-[10px] text-slate-400 max-w-xs mx-auto">
                                                 เมื่อพนักงานบัญชีกดลงทะเบียนจากหน้าเข้าสู่ระบบ รายการจะมาปรากฏที่แถบ 2 นี้เพื่อให้แอดมินกดอนุญาต
                                             </p>
                                         </div>
@@ -988,9 +988,9 @@
                         </div>
 
                         <!-- Footer แถบ 2 -->
-                        <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+                        <div class="pt-2 border-t border-slate-100 text-[10px] text-slate-500 flex items-center justify-between">
                             <span class="flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                 <span>ระบบรักษาความปลอดภัย: แอดมินต้องกดอนุญาตก่อนเปิดใช้งาน</span>
                             </span>
                         </div>
@@ -1003,15 +1003,15 @@
             <!-- ===================================================================== -->
             <!-- PANEL 3: จัดการพนักงานและแอดมิน (2 การ์ดคู่กันตรงตามภาพที่ 2 และ ภาพที่ 1 เป๊ะๆ 100%) -->
             <!-- ===================================================================== -->
-            <div id="panel-users" class="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start {{ $currentTab === 'users' ? '' : 'hidden' }}">
+            <div id="panel-users" class="grid grid-cols-1 xl:grid-cols-12 gap-3 sm:gap-3.5 items-start {{ $currentTab === 'users' ? '' : 'hidden' }}">
                 
                 <!-- CARD 1 (ฝั่งซ้าย): ข้อมูล & สิทธิการทำงานพนักงาน (ภาพที่ 2) -->
-                <div class="xl:col-span-7 bg-white rounded-3xl p-3 sm:p-4 border border-slate-200/90 shadow-sm space-y-2.5 max-h-[calc(100vh-120px)] overflow-y-auto scrollbar-thin">
+                <div class="xl:col-span-7 bg-white rounded-2xl p-3 sm:p-3.5 border border-slate-200/90 shadow-xs space-y-2.5">
                 
                 <!-- 1. Header Bar: Icon 👥 + Title + Close Button ✕ -->
                 <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <div class="flex items-center gap-2 text-slate-900 font-black text-sm sm:text-base">
-                        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <div class="flex items-center gap-1.5 text-slate-900 font-black text-xs sm:text-sm">
+                        <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                         </svg>
                         <span>ข้อมูล &amp; สิทธิการทำงานพนักงาน</span>
@@ -1020,37 +1020,37 @@
                     <button type="button"
                             onclick="switchSubTab('permissions')"
                             title="ปิดกลับไปหน้าสิทธิ์"
-                            class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center text-xs font-bold transition-all cursor-pointer">
+                            class="w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center text-[10px] font-bold transition-all cursor-pointer">
                         ✕
                     </button>
                 </div>
 
                 <!-- 2. Top Profile Card -->
-                <div class="px-3.5 py-2.5 rounded-2xl border border-slate-200/80 bg-white flex items-center gap-3 shadow-2xs">
+                <div class="px-2.5 py-2 rounded-xl border border-slate-200/80 bg-white flex items-center gap-2.5 shadow-2xs">
                     <!-- Circle Avatar -->
-                    <div id="emp-card-avatar" class="w-11 h-11 rounded-full bg-[#3B82F6] flex items-center justify-center text-white text-xl font-bold shrink-0 shadow-xs">
+                    <div id="emp-card-avatar" class="w-9 h-9 rounded-full bg-[#3B82F6] flex items-center justify-center text-white text-sm font-bold shrink-0 shadow-2xs">
                         {{ $selectedUser['initials'] ?? 'อ' }}
                     </div>
-                    <div class="min-w-0 flex-1 space-y-1">
-                        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <h3 id="emp-card-name" class="font-black text-base text-slate-900 truncate leading-tight">
+                    <div class="min-w-0 flex-1 space-y-0.5">
+                        <div class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                            <h3 id="emp-card-name" class="font-black text-xs sm:text-sm text-slate-900 truncate leading-tight">
                                 {{ $selectedUser['name'] ?? 'อารีนา เจ๊ะอามะ' }}
                             </h3>
-                            <span id="emp-card-subtitle" class="text-[11px] text-slate-400 font-medium whitespace-nowrap">
+                            <span id="emp-card-subtitle" class="text-[10px] text-slate-400 font-medium whitespace-nowrap">
                                 • {{ $selectedUser['position'] ?? 'พนักงานบริการประจำ' }}
                             </span>
                         </div>
-                        <div class="flex flex-wrap items-center gap-1.5">
+                        <div class="flex flex-wrap items-center gap-1">
                             <!-- Purple Badge: พนักงาน -->
-                            <span id="emp-card-badge-role" class="px-2.5 py-0.5 rounded-full bg-[#FAF5FF] text-[#7E22CE] border border-[#F3E8FF] text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap">
-                                <svg class="w-3 h-3 text-purple-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <span id="emp-card-badge-role" class="px-2 py-0.5 rounded-full bg-[#FAF5FF] text-[#7E22CE] border border-[#F3E8FF] text-[9.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap">
+                                <svg class="w-2.5 h-2.5 text-purple-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0M12 12.75h.008v.008H12v-.008z" />
                                 </svg>
                                 <span id="emp-card-role-text">{{ $selectedUser['role_label'] ?? 'พนักงาน' }}</span>
                             </span>
                             <!-- Amber Badge: พนง. บริการประจำ -->
-                            <span id="emp-card-badge-pos" class="px-2.5 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309] border border-[#FEF3C7] text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap">
-                                <svg class="w-3 h-3 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <span id="emp-card-badge-pos" class="px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309] border border-[#FEF3C7] text-[9.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap">
+                                <svg class="w-2.5 h-2.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
                                 </svg>
                                 <span id="emp-card-pos-text">{{ $selectedUser['position'] ?? 'พนง. บริการประจำ' }}</span>
@@ -1060,13 +1060,13 @@
                 </div>
 
                 <!-- 3. Horizontal Sub-Tabs (Compact Bar) -->
-                <div class="flex items-center gap-1 sm:gap-2 border-b border-slate-200/80 pt-0 pb-0 overflow-x-auto scrollbar-none">
+                <div class="flex items-center gap-1 border-b border-slate-200/80 pt-0 pb-0 overflow-x-auto scrollbar-none">
                     <!-- Tab 1: ข้อมูล & บทบาท -->
                     <button type="button"
                             id="emp-tab-btn-profile"
                             onclick="switchEmpSubTab('profile')"
-                            class="emp-tab-nav py-1 px-2 text-xs font-semibold text-slate-500 hover:text-slate-900 border-b-2 border-transparent transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            class="emp-tab-nav py-1 px-2 text-[10.5px] font-semibold text-slate-500 hover:text-slate-900 border-b-2 border-transparent transition-all cursor-pointer whitespace-nowrap flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
                         </svg>
                         <span>ข้อมูล &amp; บทบาท</span>
@@ -1076,8 +1076,8 @@
                     <button type="button"
                             id="emp-tab-btn-schedule"
                             onclick="switchEmpSubTab('schedule')"
-                            class="emp-tab-nav py-1 px-2 text-xs font-bold text-[#6366F1] border-b-2 border-[#6366F1] transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            class="emp-tab-nav py-1 px-2 text-[10.5px] font-bold text-[#6366F1] border-b-2 border-[#6366F1] transition-all cursor-pointer whitespace-nowrap flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
                         </svg>
                         <span>ตารางงาน</span>
@@ -1087,8 +1087,8 @@
                     <button type="button"
                             id="emp-tab-btn-leave"
                             onclick="switchEmpSubTab('leave')"
-                            class="emp-tab-nav py-1 px-2 text-xs font-semibold text-slate-500 hover:text-slate-900 border-b-2 border-transparent transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            class="emp-tab-nav py-1 px-2 text-[10.5px] font-semibold text-slate-500 hover:text-slate-900 border-b-2 border-transparent transition-all cursor-pointer whitespace-nowrap flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
                         </svg>
                         <span>สิทธิลา &amp; มาสาย</span>
@@ -1098,21 +1098,21 @@
                     <button type="button"
                             id="emp-tab-btn-more"
                             onclick="switchEmpSubTab('more')"
-                            class="emp-tab-nav py-1 px-2 text-xs font-semibold text-slate-500 hover:text-slate-900 border-b-2 border-transparent transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            class="emp-tab-nav py-1 px-2 text-[10.5px] font-semibold text-slate-500 hover:text-slate-900 border-b-2 border-transparent transition-all cursor-pointer whitespace-nowrap flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
                         </svg>
                         <span>ข้อมูลเพิ่มเติม</span>
                     </button>
                 </div>
 
-                <!-- 4. TAB CONTENT 2: 📅 ตารางงาน (Matching Image 2 in Exact Detail) -->
-                <div id="emp-tab-content-schedule" class="space-y-2.5 pt-0.5">
+                <!-- 4. TAB CONTENT 2: 📅 ตารางงาน -->
+                <div id="emp-tab-content-schedule" class="space-y-2 pt-0.5">
                     <!-- Section 1: วันทำงานประจำสัปดาห์ * -->
-                    <div class="space-y-2">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div class="flex items-center gap-1.5 font-black text-xs sm:text-sm text-slate-900">
-                                <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <div class="space-y-1.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                            <div class="flex items-center gap-1 font-black text-[11px] sm:text-xs text-slate-900">
+                                <svg class="w-3.5 h-3.5 text-slate-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
                                 </svg>
                                 <span>วันทำงานประจำสัปดาห์</span>
@@ -1123,43 +1123,43 @@
                             <div class="flex items-center gap-1 overflow-x-auto scrollbar-none">
                                 <button type="button"
                                         onclick="setWeekFilter('all', this)"
-                                        class="week-filter-pill px-2.5 py-0.5 rounded-full bg-[#0F172A] text-white text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap shadow-xs">
+                                        class="week-filter-pill px-2 py-0.5 rounded-full bg-[#0F172A] text-white text-[9.5px] font-bold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap shadow-2xs">
                                     <span>ทั้งหมด</span>
-                                    <span id="badge-count-all" class="bg-[#334155] text-white px-1.5 py-0.2 rounded-full text-[9.5px] font-bold">5</span>
+                                    <span id="badge-count-all" class="bg-[#334155] text-white px-1 py-0.2 rounded-full text-[8.5px] font-bold">5</span>
                                 </button>
 
                                 <button type="button"
                                         onclick="setWeekFilter('w1', this)"
-                                        class="week-filter-pill px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                                        class="week-filter-pill px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[9.5px] font-semibold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
                                     <span>WEEK 1</span>
-                                    <span id="badge-count-w1" class="text-slate-500 text-[9.5px] font-bold">5</span>
+                                    <span id="badge-count-w1" class="text-slate-500 text-[8.5px] font-bold">5</span>
                                 </button>
 
                                 <button type="button"
                                         onclick="setWeekFilter('w2', this)"
-                                        class="week-filter-pill px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                                        class="week-filter-pill px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[9.5px] font-semibold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
                                     <span>WEEK 2</span>
-                                    <span id="badge-count-w2" class="text-slate-500 text-[9.5px] font-bold">5</span>
+                                    <span id="badge-count-w2" class="text-slate-500 text-[8.5px] font-bold">5</span>
                                 </button>
 
                                 <button type="button"
                                         onclick="setWeekFilter('w3', this)"
-                                        class="week-filter-pill px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                                        class="week-filter-pill px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[9.5px] font-semibold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
                                     <span>WEEK 3</span>
-                                    <span id="badge-count-w3" class="text-slate-500 text-[9.5px] font-bold">5</span>
+                                    <span id="badge-count-w3" class="text-slate-500 text-[8.5px] font-bold">5</span>
                                 </button>
 
                                 <button type="button"
                                         onclick="setWeekFilter('w4', this)"
-                                        class="week-filter-pill px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                                        class="week-filter-pill px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[9.5px] font-semibold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
                                     <span>WEEK 4</span>
-                                    <span id="badge-count-w4" class="text-slate-500 text-[9.5px] font-bold">5</span>
+                                    <span id="badge-count-w4" class="text-slate-500 text-[8.5px] font-bold">5</span>
                                 </button>
                             </div>
                         </div>
 
-                        <!-- 7 Day Cards Row (Matching Image 2: จ อ พ พฤ ศ are dark, ส อา are white) -->
-                        <div class="grid grid-cols-7 gap-1.5 sm:gap-2">
+                        <!-- 7 Day Cards Row -->
+                        <div class="grid grid-cols-7 gap-1 sm:gap-1.5">
                             @php
                                 $workingDays = $activeEmployeeData['schedule']['days'] ?? ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์'];
                                 $dayList = [
@@ -1179,18 +1179,18 @@
                                 <button type="button"
                                         data-day="{{ $d['name'] }}"
                                         onclick="toggleDayCard(this)"
-                                        class="day-card py-1 sm:py-1.5 rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer select-none {{ $isWorkDay ? 'bg-[#0F172A] text-white shadow-xs border-2 border-[#0F172A]' : 'bg-white text-slate-400 hover:text-slate-600 border-2 border-slate-200' }}">
-                                    <span class="text-xs sm:text-sm font-black leading-none">{{ $d['short'] }}</span>
-                                    <span class="text-[9px] sm:text-[9.5px] font-medium mt-0.5 {{ $isWorkDay ? 'opacity-90' : '' }}">{{ $d['name'] }}</span>
+                                        class="day-card py-1 rounded-lg flex flex-col items-center justify-center transition-all cursor-pointer select-none {{ $isWorkDay ? 'bg-[#0F172A] text-white shadow-2xs border-2 border-[#0F172A]' : 'bg-white text-slate-400 hover:text-slate-600 border border-slate-200' }}">
+                                    <span class="text-[11px] font-black leading-none">{{ $d['short'] }}</span>
+                                    <span class="text-[8.5px] font-medium mt-0.5 {{ $isWorkDay ? 'opacity-90' : '' }}">{{ $d['name'] }}</span>
                                 </button>
                             @endforeach
                         </div>
                     </div>
 
                     <!-- Section 2: ขอบเขตเวลาการทำงาน * (Container Card) -->
-                    <div class="rounded-2xl border border-slate-200/90 bg-[#F8FAFC]/80 p-2.5 sm:p-3 space-y-2 shadow-2xs">
-                        <div class="flex items-center gap-1.5 font-bold text-xs text-slate-800">
-                            <svg class="w-3.5 h-3.5 text-slate-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <div class="rounded-xl border border-slate-200/90 bg-[#F8FAFC]/80 p-2 sm:p-2.5 space-y-2 shadow-2xs">
+                        <div class="flex items-center gap-1 font-bold text-[11px] text-slate-800">
+                            <svg class="w-3 h-3 text-slate-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                             <span>ขอบเขตเวลาการทำงาน</span>
@@ -1198,12 +1198,12 @@
                         </div>
 
                         <!-- Segmented Switcher: เวลาเหมือนกันทั้งสัปดาห์ / กำหนดเวลาแยกตามวัน -->
-                        <div class="inline-flex p-0.5 rounded-xl bg-slate-200/80 gap-0.5">
+                        <div class="inline-flex p-0.5 rounded-lg bg-slate-200/80 gap-0.5">
                             <button type="button"
                                     id="btn-mode-same"
                                     onclick="setTimeMode('same')"
-                                    class="px-3 py-1 rounded-lg text-[11px] font-bold transition-all bg-white text-slate-900 shadow-2xs flex items-center gap-1.5 cursor-pointer">
-                                <svg class="w-3 h-3 text-slate-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    class="px-2.5 py-1 rounded-md text-[10px] font-bold transition-all bg-white text-slate-900 shadow-2xs flex items-center gap-1 cursor-pointer">
+                                <svg class="w-2.5 h-2.5 text-slate-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
                                 <span>เวลาเหมือนกันทั้งสัปดาห์</span>
@@ -1211,8 +1211,8 @@
                             <button type="button"
                                     id="btn-mode-diff"
                                     onclick="setTimeMode('diff')"
-                                    class="px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5 cursor-pointer">
-                                <svg class="w-3 h-3 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    class="px-2.5 py-1 rounded-md text-[10px] font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1 cursor-pointer">
+                                <svg class="w-2.5 h-2.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
                                 </svg>
                                 <span>กำหนดเวลาแยกตามวัน</span>
@@ -1234,9 +1234,9 @@
                         @endphp
 
                         <!-- Time Inputs: เวลาเข้างาน & เวลาเลิกงาน (24 ชม.) -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div class="relative" id="time-picker-wrap-start">
-                                <label class="block text-[11px] font-bold text-slate-600 mb-0.5">เวลาเข้างาน <span class="text-[10px] font-medium text-slate-400">(24 ชม.)</span></label>
+                                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">เวลาเข้างาน <span class="text-[9px] font-medium text-slate-400">(24 ชม.)</span></label>
                                 <div class="relative flex items-center">
                                     <input type="text"
                                            id="emp-time-start"
@@ -1246,11 +1246,11 @@
                                            inputmode="numeric"
                                            onfocus="openTimePicker('emp-time-start')"
                                            onchange="handleTimeInputChange(this)"
-                                           class="w-full text-xs sm:text-sm font-bold font-mono pl-3 pr-20 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-indigo-500 shadow-2xs cursor-pointer">
+                                           class="w-full text-[11px] font-bold font-mono pl-2.5 pr-16 py-1 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-indigo-500 shadow-2xs cursor-pointer">
                                     <button type="button"
                                             onclick="toggleTimePicker('emp-time-start')"
-                                            class="absolute right-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 text-[10.5px] font-bold transition-colors cursor-pointer">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            class="absolute right-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 text-[9.5px] font-bold transition-colors cursor-pointer">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
                                         <span>เลือก</span>
@@ -1259,7 +1259,7 @@
                             </div>
 
                             <div class="relative" id="time-picker-wrap-end">
-                                <label class="block text-[11px] font-bold text-slate-600 mb-0.5">เวลาเลิกงาน <span class="text-[10px] font-medium text-slate-400">(24 ชม.)</span></label>
+                                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">เวลาเลิกงาน <span class="text-[9px] font-medium text-slate-400">(24 ชม.)</span></label>
                                 <div class="relative flex items-center">
                                     <input type="text"
                                            id="emp-time-end"
@@ -1269,11 +1269,11 @@
                                            inputmode="numeric"
                                            onfocus="openTimePicker('emp-time-end')"
                                            onchange="handleTimeInputChange(this)"
-                                           class="w-full text-xs sm:text-sm font-bold font-mono pl-3 pr-20 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-indigo-500 shadow-2xs cursor-pointer">
+                                           class="w-full text-[11px] font-bold font-mono pl-2.5 pr-16 py-1 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-indigo-500 shadow-2xs cursor-pointer">
                                     <button type="button"
                                             onclick="toggleTimePicker('emp-time-end')"
-                                            class="absolute right-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 text-[10.5px] font-bold transition-colors cursor-pointer">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            class="absolute right-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 text-[9.5px] font-bold transition-colors cursor-pointer">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
                                         <span>เลือก</span>
@@ -1283,27 +1283,27 @@
                         </div>
 
                         <!-- 24-Hour Time Picker Popover -->
-                        <div id="time-picker-popover" class="hidden rounded-2xl border border-indigo-200 bg-white p-3 shadow-lg space-y-2.5">
-                            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                                <div class="flex items-center gap-2">
-                                    <span id="tp-target-label" class="text-xs font-bold text-slate-700">เลือกเวลา</span>
-                                    <span id="tp-preview" class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 font-mono text-xs font-extrabold">09:00 น.</span>
+                        <div id="time-picker-popover" class="hidden rounded-xl border border-indigo-200 bg-white p-2.5 shadow-lg space-y-2">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                                <div class="flex items-center gap-1.5">
+                                    <span id="tp-target-label" class="text-[11px] font-bold text-slate-700">เลือกเวลา</span>
+                                    <span id="tp-preview" class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-mono text-[11px] font-extrabold">09:00 น.</span>
                                 </div>
-                                <button type="button" onclick="closeTimePicker()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer">
+                                <button type="button" onclick="closeTimePicker()" class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold cursor-pointer">
                                     ตกลง
                                 </button>
                             </div>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                                 <div>
-                                    <div class="text-[11px] font-bold text-slate-500 mb-1.5">ชั่วโมง (00 - 23)</div>
+                                    <div class="text-[10px] font-bold text-slate-500 mb-1">ชั่วโมง (00 - 23)</div>
                                     <div id="tp-hours-grid" class="grid grid-cols-6 gap-1"></div>
                                 </div>
                                 <div>
-                                    <div class="flex items-center justify-between mb-1.5">
-                                        <span class="text-[11px] font-bold text-slate-500">นาที (00 - 59)</span>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-[10px] font-bold text-slate-500">นาที (00 - 59)</span>
                                         <div class="flex items-center gap-1">
-                                            <button type="button" onclick="nudgeTimeMinute(-1)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700 cursor-pointer">-1 นาที</button>
-                                            <button type="button" onclick="nudgeTimeMinute(1)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700 cursor-pointer">+1 นาที</button>
+                                            <button type="button" onclick="nudgeTimeMinute(-1)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[9px] font-bold text-slate-700 cursor-pointer">-1 นาที</button>
+                                            <button type="button" onclick="nudgeTimeMinute(1)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[9px] font-bold text-slate-700 cursor-pointer">+1 นาที</button>
                                         </div>
                                     </div>
                                     <div id="tp-minutes-grid" class="grid grid-cols-4 gap-1"></div>
@@ -1312,33 +1312,33 @@
                         </div>
 
                         <!-- Shift Preset Pills -->
-                        <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <div class="flex flex-wrap items-center gap-1 pt-0.5">
                             <button type="button"
                                     data-preset-start="09:00"
                                     data-preset-end="18:00"
                                     onclick="setTimePreset('09:00', '18:00', this)"
-                                    class="time-preset-pill px-2.5 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-[10.5px] font-semibold text-slate-600 cursor-pointer transition-all">
+                                    class="time-preset-pill px-2 py-0.5 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-[9.5px] font-semibold text-slate-600 cursor-pointer transition-all">
                                 09:00 - 18:00
                             </button>
                             <button type="button"
                                     data-preset-start="10:00"
                                     data-preset-end="19:00"
                                     onclick="setTimePreset('10:00', '19:00', this)"
-                                    class="time-preset-pill px-2.5 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-[10.5px] font-semibold text-slate-600 cursor-pointer transition-all">
+                                    class="time-preset-pill px-2 py-0.5 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-[9.5px] font-semibold text-slate-600 cursor-pointer transition-all">
                                 10:00 - 19:00
                             </button>
                             <button type="button"
                                     data-preset-start="12:00"
                                     data-preset-end="21:00"
                                     onclick="setTimePreset('12:00', '21:00', this)"
-                                    class="time-preset-pill px-2.5 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-[10.5px] font-semibold text-slate-600 cursor-pointer transition-all">
+                                    class="time-preset-pill px-2 py-0.5 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-[9.5px] font-semibold text-slate-600 cursor-pointer transition-all">
                                 12:00 - 21:00
                             </button>
                             <button type="button"
                                     data-preset-start="13:00"
                                     data-preset-end="22:00"
                                     onclick="setTimePreset('13:00', '22:00', this)"
-                                    class="time-preset-pill px-2.5 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-[10.5px] font-semibold text-slate-600 cursor-pointer transition-all">
+                                    class="time-preset-pill px-2 py-0.5 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-[9.5px] font-semibold text-slate-600 cursor-pointer transition-all">
                                 13:00 - 22:00
                             </button>
                         </div>
@@ -1346,22 +1346,22 @@
 
                     <!-- Section 3: บันทึกตารางงาน / เงื่อนไขเวลาทำงาน -->
                     <div class="space-y-1">
-                        <label class="block text-xs font-bold text-slate-800">
+                        <label class="block text-[10.5px] font-bold text-slate-800">
                             บันทึกตารางงาน / เงื่อนไขเวลาทำงาน
                         </label>
                         <textarea id="emp-schedule-notes"
                                   rows="2"
                                   placeholder="เช่น ทำงานเฉพาะเสาร์-อาทิตย์, เข้างานตามกะคอนเทนต์"
-                                  class="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-indigo-500 font-medium">{{ $activeEmployeeData['schedule']['notes'] ?? 'เช่น ทำงานเฉพาะเสาร์-อาทิตย์, เข้างานตามกะคอนเทนต์' }}</textarea>
+                                  class="w-full rounded-lg border border-slate-200 bg-white p-2 text-[11px] text-slate-800 placeholder-slate-400 focus:outline-indigo-500 font-medium">{{ $activeEmployeeData['schedule']['notes'] ?? 'เช่น ทำงานเฉพาะเสาร์-อาทิตย์, เข้างานตามกะคอนเทนต์' }}</textarea>
                     </div>
 
                     <!-- Save Action Bar -->
-                    <div class="flex items-center justify-end gap-2.5 pt-1.5 border-t border-slate-100">
+                    <div class="flex items-center justify-end gap-2 pt-1.5 border-t border-slate-100">
                         <button type="button"
                                 id="btn-save-emp-schedule"
                                 onclick="saveActiveEmployeeData()"
-                                class="px-5 py-2 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-1.5">
-                            <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                class="px-3.5 py-1.5 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-[11px] shadow-xs transition-all cursor-pointer flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                             </svg>
                             <span>บันทึกตารางงาน &amp; สิทธิพนักงาน</span>
@@ -1370,57 +1370,57 @@
                 </div>
 
                 <!-- 5. TAB CONTENT 1: 👤 ข้อมูล & บทบาท -->
-                <div id="emp-tab-content-profile" class="space-y-2.5 pt-0.5 hidden">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div id="emp-tab-content-profile" class="space-y-2 pt-0.5 hidden">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-0.5">ชื่อ-นามสกุล</label>
-                            <input type="text" id="emp-edit-name" value="{{ $selectedUser['name'] ?? '' }}" class="w-full text-xs sm:text-sm px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
+                            <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">ชื่อ-นามสกุล</label>
+                            <input type="text" id="emp-edit-name" value="{{ $selectedUser['name'] ?? '' }}" class="w-full text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-0.5">ตำแหน่งงาน (Position)</label>
-                            <input type="text" id="emp-edit-position" value="{{ $selectedUser['position'] ?? 'พนง. บริการประจำ' }}" class="w-full text-xs sm:text-sm px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
+                            <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">ตำแหน่งงาน (Position)</label>
+                            <input type="text" id="emp-edit-position" value="{{ $selectedUser['position'] ?? 'พนง. บริการประจำ' }}" class="w-full text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-0.5">เบอร์โทรศัพท์</label>
-                            <input type="tel" id="emp-edit-phone" value="{{ $selectedUser['phone'] ?? '' }}" class="w-full text-xs sm:text-sm px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
+                            <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">เบอร์โทรศัพท์</label>
+                            <input type="tel" id="emp-edit-phone" value="{{ $selectedUser['phone'] ?? '' }}" class="w-full text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-0.5">อีเมลเข้าสู่ระบบ</label>
-                            <input type="email" id="emp-edit-email" value="{{ $selectedUser['email'] ?? '' }}" class="w-full text-xs sm:text-sm px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
+                            <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">อีเมลเข้าสู่ระบบ</label>
+                            <input type="email" id="emp-edit-email" value="{{ $selectedUser['email'] ?? '' }}" class="w-full text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-0.5">สาขาประจำการ</label>
-                            <select id="emp-edit-branch" class="w-full text-xs sm:text-sm px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium">
+                            <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">สาขาประจำการ</label>
+                            <select id="emp-edit-branch" class="w-full text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium">
                                 <option value="สาขายะลา" {{ ($selectedUser['branch'] ?? '') === 'สาขายะลา' ? 'selected' : '' }}>สาขายะลา (สาขาหลัก)</option>
                                 <option value="สาขาปัตตานี" {{ ($selectedUser['branch'] ?? '') === 'สาขาปัตตานี' ? 'selected' : '' }}>สาขาปัตตานี</option>
                                 <option value="ทุกสาขา" {{ ($selectedUser['branch'] ?? '') === 'ทุกสาขา' ? 'selected' : '' }}>ทุกสาขา</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-800 mb-0.5 flex items-center gap-1.5">
+                            <label class="block text-[10.5px] font-bold text-slate-800 mb-0.5 flex items-center gap-1">
                                 <span class="w-1.5 h-1.5 rounded-full bg-violet-600"></span>
                                 <span>บทบาทระบบ (Role)</span>
                             </label>
                             <div class="relative">
-                                <select id="emp-edit-role" class="w-full text-xs sm:text-sm px-3 py-1.5 sm:py-2 pr-8 rounded-xl font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-0 shadow-sm shadow-indigo-500/25 focus:outline-none focus:ring-2 focus:ring-violet-400 cursor-pointer appearance-none">
+                                <select id="emp-edit-role" class="w-full text-[11px] px-2.5 py-1.5 pr-7 rounded-lg font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-0 shadow-2xs focus:outline-none focus:ring-2 focus:ring-violet-400 cursor-pointer appearance-none">
                                     <option value="Employee" class="bg-slate-900 text-white font-medium" {{ ($selectedUser['role'] ?? '') === 'Employee' ? 'selected' : '' }}>พนักงาน (Employee)</option>
                                     <option value="Admin" class="bg-slate-900 text-white font-medium" {{ ($selectedUser['role'] ?? '') === 'Admin' ? 'selected' : '' }}>แอดมิน (Admin)</option>
                                     <option value="Customer" class="bg-slate-900 text-white font-medium" {{ ($selectedUser['role'] ?? '') === 'Customer' ? 'selected' : '' }}>ลูกค้า (Customer)</option>
                                 </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-white">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-white">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                                     </svg>
                                 </div>
                             </div>
                         </div>
                         <div class="sm:col-span-2">
-                            <label class="block text-xs font-bold text-slate-700 mb-0.5">
+                            <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">
                                 รหัสผ่าน / PIN เข้าสู่ระบบ (เปลี่ยนรหัสผ่าน)
                             </label>
                             <div class="relative">
-                                <span class="absolute left-2.5 top-2.5 text-slate-400 pointer-events-none">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <span class="absolute left-2.5 top-2 text-slate-400 pointer-events-none">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
                                     </svg>
                                 </span>
@@ -1429,19 +1429,19 @@
                                        value="{{ $activeEmployeeData['profile']['password'] ?? '' }}"
                                        autocomplete="new-password"
                                        placeholder="ตั้งรหัสผ่าน / PIN ใหม่ได้เลย (ตั้งแต่ 1–4 ตัวขึ้นไป เช่น 1234)"
-                                       class="w-full text-xs sm:text-sm pl-9 pr-9 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500 font-mono">
+                                       class="w-full text-[11px] pl-8 pr-8 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500 font-mono">
                                 <button type="button"
                                         onclick="togglePasswordVisibility('emp-edit-password', this)"
-                                        class="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                                        class="absolute right-2 top-2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
                                         title="แสดง/ซ่อนรหัสผ่าน">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
                                 </button>
                             </div>
-                            <span id="emp-password-status-hint" class="text-[9.5px] mt-1 flex items-center gap-1 {{ !empty($activeEmployeeData['profile']['password']) ? 'text-emerald-600 font-semibold' : 'text-slate-500' }}">
-                                <svg class="w-3.5 h-3.5 {{ !empty($activeEmployeeData['profile']['password']) ? 'text-emerald-500' : 'text-amber-500' }} shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <span id="emp-password-status-hint" class="text-[9px] mt-1 flex items-center gap-1 {{ !empty($activeEmployeeData['profile']['password']) ? 'text-emerald-600 font-semibold' : 'text-slate-500' }}">
+                                <svg class="w-3 h-3 {{ !empty($activeEmployeeData['profile']['password']) ? 'text-emerald-500' : 'text-amber-500' }} shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a3.75 3.75 0 10-7.5 0 3.75 3.75 0 007.5 0zm0 0v-1.5a1.5 1.5 0 013 0v1.5" />
                                 </svg>
                                 @if(!empty($activeEmployeeData['profile']['password']))
@@ -1452,88 +1452,88 @@
                             </span>
                         </div>
                     </div>
-                    <div class="flex justify-end pt-1.5">
-                        <button type="button" onclick="saveActiveEmployeeData(this)" class="px-4 py-1.5 rounded-xl bg-indigo-600 text-white font-bold text-xs cursor-pointer hover:bg-indigo-700 flex items-center gap-1.5">บันทึกข้อมูลส่วนตัว</button>
+                    <div class="flex justify-end pt-1">
+                        <button type="button" onclick="saveActiveEmployeeData(this)" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-[11px] cursor-pointer hover:bg-indigo-700 flex items-center gap-1">บันทึกข้อมูลส่วนตัว</button>
                     </div>
                 </div>
 
 
                 <!-- 7. TAB CONTENT 4: 🛡️ สิทธิลา & มาสาย -->
-                <div id="emp-tab-content-leave" class="space-y-3 pt-0.5 hidden">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div id="emp-tab-content-leave" class="space-y-2.5 pt-0.5 hidden">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <!-- 1. สิทธิลากิจ (รายเดือน & รายปี) -->
-                        <div class="p-3 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2">
-                            <div class="flex items-center gap-1.5 font-bold text-xs text-slate-800">
+                        <div class="p-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs space-y-1.5">
+                            <div class="flex items-center gap-1.5 font-bold text-[11px] text-slate-800">
                                 <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
                                 <span>1. สิทธิลากิจ</span>
                             </div>
-                            <div class="grid grid-cols-2 gap-2">
+                            <div class="grid grid-cols-2 gap-1.5">
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">รายเดือน (วัน/เดือน)</label>
-                                    <input type="number" step="0.5" id="emp-edit-personal-month" value="{{ $activeEmployeeData['leave']['personal_leave_month'] ?? 1 }}" class="w-full text-xs px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
+                                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">รายเดือน (วัน/เดือน)</label>
+                                    <input type="number" step="0.5" id="emp-edit-personal-month" value="{{ $activeEmployeeData['leave']['personal_leave_month'] ?? 1 }}" class="w-full text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">รายปี (วัน/ปี)</label>
-                                    <input type="number" step="0.5" id="emp-edit-personal-year" value="{{ $activeEmployeeData['leave']['personal_leave_year'] ?? $activeEmployeeData['leave']['personal_leave'] ?? 6 }}" class="w-full text-xs px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
+                                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">รายปี (วัน/ปี)</label>
+                                    <input type="number" step="0.5" id="emp-edit-personal-year" value="{{ $activeEmployeeData['leave']['personal_leave_year'] ?? $activeEmployeeData['leave']['personal_leave'] ?? 6 }}" class="w-full text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
                                 </div>
                             </div>
                         </div>
 
                         <!-- 2. สิทธิลาป่วย (รายเดือน & รายปี) -->
-                        <div class="p-3 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2">
-                            <div class="flex items-center gap-1.5 font-bold text-xs text-slate-800">
+                        <div class="p-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs space-y-1.5">
+                            <div class="flex items-center gap-1.5 font-bold text-[11px] text-slate-800">
                                 <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
                                 <span>2. สิทธิลาป่วย</span>
                             </div>
-                            <div class="grid grid-cols-2 gap-2">
+                            <div class="grid grid-cols-2 gap-1.5">
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">รายเดือน (วัน/เดือน)</label>
-                                    <input type="number" step="0.5" id="emp-edit-sick-month" value="{{ $activeEmployeeData['leave']['sick_leave_month'] ?? 1 }}" class="w-full text-xs px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
+                                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">รายเดือน (วัน/เดือน)</label>
+                                    <input type="number" step="0.5" id="emp-edit-sick-month" value="{{ $activeEmployeeData['leave']['sick_leave_month'] ?? 1 }}" class="w-full text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">รายปี (วัน/ปี)</label>
-                                    <input type="number" step="0.5" id="emp-edit-sick-year" value="{{ $activeEmployeeData['leave']['sick_leave_year'] ?? $activeEmployeeData['leave']['sick_leave'] ?? 30 }}" class="w-full text-xs px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
+                                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">รายปี (วัน/ปี)</label>
+                                    <input type="number" step="0.5" id="emp-edit-sick-year" value="{{ $activeEmployeeData['leave']['sick_leave_year'] ?? $activeEmployeeData['leave']['sick_leave'] ?? 30 }}" class="w-full text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
                                 </div>
                             </div>
                         </div>
 
                         <!-- 3. อนุโลมเข้าสาย (ครั้ง/เดือน, กี่นาที & ค่าปรับเข้าสาย) -->
-                        <div class="p-3 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2">
-                            <div class="flex items-center gap-1.5 font-bold text-xs text-slate-800">
+                        <div class="p-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs space-y-1.5">
+                            <div class="flex items-center gap-1.5 font-bold text-[11px] text-slate-800">
                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                 <span>3. อนุโลมเข้าสาย</span>
                             </div>
-                            <div class="grid grid-cols-2 gap-2">
+                            <div class="grid grid-cols-2 gap-1.5">
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">กี่ครั้ง (ครั้ง/เดือน)</label>
-                                    <input type="number" id="emp-edit-grace-times" value="{{ $activeEmployeeData['leave']['late_grace_times_month'] ?? 3 }}" class="w-full text-xs px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
+                                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">กี่ครั้ง (ครั้ง/เดือน)</label>
+                                    <input type="number" id="emp-edit-grace-times" value="{{ $activeEmployeeData['leave']['late_grace_times_month'] ?? 3 }}" class="w-full text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">กี่นาที (นาที/ครั้ง)</label>
-                                    <input type="number" id="emp-edit-grace-minutes" value="{{ $activeEmployeeData['leave']['late_grace_minutes'] ?? 15 }}" class="w-full text-xs px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
+                                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">กี่นาที (นาที/ครั้ง)</label>
+                                    <input type="number" id="emp-edit-grace-minutes" value="{{ $activeEmployeeData['leave']['late_grace_minutes'] ?? 15 }}" class="w-full text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
                                 </div>
                                 <div class="col-span-2">
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">ค่าปรับเข้าสาย (บาท/ครั้ง)</label>
-                                    <input type="number" min="0" step="1" id="emp-edit-late-fine" value="{{ $activeEmployeeData['leave']['late_fine_amount'] ?? 0 }}" placeholder="0" class="w-full text-xs px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
+                                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">ค่าปรับเข้าสาย (บาท/ครั้ง)</label>
+                                    <input type="number" min="0" step="1" id="emp-edit-late-fine" value="{{ $activeEmployeeData['leave']['late_fine_amount'] ?? 0 }}" placeholder="0" class="w-full text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
                                 </div>
                             </div>
                         </div>
 
                         <!-- 4. สิทธิ์ลาพักร้อนรายปี -->
-                        <div class="p-3 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2">
-                            <div class="flex items-center gap-1.5 font-bold text-xs text-slate-800">
+                        <div class="p-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs space-y-1.5">
+                            <div class="flex items-center gap-1.5 font-bold text-[11px] text-slate-800">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                 <span>4. สิทธิ์ลาพักร้อนรายปี</span>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">จำนวนวัน (วัน/ปี)</label>
-                                <input type="number" step="0.5" id="emp-edit-annual" value="{{ $activeEmployeeData['leave']['annual_leave'] ?? 6 }}" class="w-full text-xs px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
+                                <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">จำนวนวัน (วัน/ปี)</label>
+                                <input type="number" step="0.5" id="emp-edit-annual" value="{{ $activeEmployeeData['leave']['annual_leave'] ?? 6 }}" class="w-full text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
                             </div>
                         </div>
                     </div>
-                    <div class="flex justify-end pt-1.5">
-                        <button type="button" onclick="saveActiveEmployeeData(this)" class="px-4 py-1.5 rounded-xl bg-indigo-600 text-white font-bold text-xs cursor-pointer hover:bg-indigo-700 flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <div class="flex justify-end pt-1">
+                        <button type="button" onclick="saveActiveEmployeeData(this)" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-[11px] cursor-pointer hover:bg-indigo-700 flex items-center gap-1">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                             </svg>
                             <span>บันทึกสิทธิลา &amp; มาสาย</span>
@@ -1542,31 +1542,31 @@
                 </div>
 
                 <!-- 8. TAB CONTENT 5: 📄 ข้อมูลเพิ่มเติม -->
-                <div id="emp-tab-content-more" class="space-y-2.5 pt-0.5 hidden">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div id="emp-tab-content-more" class="space-y-2 pt-0.5 hidden">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-0.5">เลขประจำตัวประชาชน (13 หลัก)</label>
-                            <input type="text" id="emp-edit-idcard" value="{{ $activeEmployeeData['more_info']['id_card'] ?? '1-9400-00123-45-6' }}" class="w-full text-xs sm:text-sm px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500 font-mono">
+                            <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">เลขประจำตัวประชาชน (13 หลัก)</label>
+                            <input type="text" id="emp-edit-idcard" value="{{ $activeEmployeeData['more_info']['id_card'] ?? '1-9400-00123-45-6' }}" class="w-full text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500 font-mono">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-0.5">วันที่เริ่มงาน</label>
-                            <input type="date" id="emp-edit-startdate" value="{{ $activeEmployeeData['more_info']['start_date'] ?? '2025-01-01' }}" class="w-full text-xs sm:text-sm px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
+                            <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">วันที่เริ่มงาน</label>
+                            <input type="date" id="emp-edit-startdate" value="{{ $activeEmployeeData['more_info']['start_date'] ?? '2025-01-01' }}" class="w-full text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
                         </div>
                         <div class="sm:col-span-2">
-                            <label class="block text-xs font-bold text-slate-700 mb-0.5">ผู้ติดต่อกรณีฉุกเฉิน และเบอร์โทร</label>
-                            <input type="text" id="emp-edit-emergency" value="{{ $activeEmployeeData['more_info']['emergency_contact'] ?? 'นายมะดีเยาะ (บิดา) 089-111-2222' }}" class="w-full text-xs sm:text-sm px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
+                            <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">ผู้ติดต่อกรณีฉุกเฉิน และเบอร์โทร</label>
+                            <input type="text" id="emp-edit-emergency" value="{{ $activeEmployeeData['more_info']['emergency_contact'] ?? 'นายมะดีเยาะ (บิดา) 089-111-2222' }}" class="w-full text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-indigo-500">
                         </div>
                     </div>
-                    <div class="flex justify-end pt-1.5">
-                        <button type="button" onclick="saveActiveEmployeeData(this)" class="px-4 py-1.5 rounded-xl bg-indigo-600 text-white font-bold text-xs cursor-pointer hover:bg-indigo-700 flex items-center gap-1.5">บันทึกข้อมูลเพิ่มเติม</button>
+                    <div class="flex justify-end pt-1">
+                        <button type="button" onclick="saveActiveEmployeeData(this)" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-[11px] cursor-pointer hover:bg-indigo-700 flex items-center gap-1">บันทึกข้อมูลเพิ่มเติม</button>
                     </div>
                 </div>
 
                 </div>
                 <!-- END CARD 1 (ฝั่งซ้าย): ข้อมูล & สิทธิการทำงานพนักงาน -->
 
-                <!-- CARD 2 (ฝั่งขวา): ประเภทการจ้างงาน & เงินเดือน (ตรงตามภาพที่ 1 เป๊ะๆ 100%) -->
-                <div id="card-emp-wage-kpi" class="xl:col-span-5 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4 max-h-[calc(100vh-120px)] overflow-y-auto scrollbar-thin">
+                <!-- CARD 2 (ฝั่งขวา): ประเภทการจ้างงาน & เงินเดือน -->
+                <div id="card-emp-wage-kpi" class="xl:col-span-5 bg-white rounded-2xl p-3 sm:p-3.5 border border-slate-200/90 shadow-xs space-y-2.5">
                     @php
                         $wageKpi = $activeEmployeeData['wage_kpi'] ?? [
                             'wage_type' => 'daily',
@@ -1588,34 +1588,34 @@
                     @endphp
 
                     <!-- 1. Header -->
-                    <div class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <div class="flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-6 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z" />
                         </svg>
-                        <h3 class="text-sm font-bold text-slate-800">ประเภทการจ้างงาน &amp; เงินเดือน</h3>
+                        <h3 class="text-xs sm:text-sm font-bold text-slate-800">ประเภทการจ้างงาน &amp; เงินเดือน</h3>
                     </div>
 
-                    <!-- 1.1 ประเภทการจ้างงาน & ค่าจ้างต่อวัน (อยู่บรรทัดเดียวกัน) -->
-                    <div class="grid grid-cols-2 gap-3 items-end">
+                    <!-- 1.1 ประเภทการจ้างงาน & ค่าจ้างต่อวัน -->
+                    <div class="grid grid-cols-2 gap-2 items-end">
                         <div>
-                            <label class="block text-xs font-bold text-slate-800 mb-1">ประเภทการจ้างงาน</label>
+                            <label class="block text-[10.5px] font-bold text-slate-800 mb-0.5">ประเภทการจ้างงาน</label>
                             <div class="relative">
-                                <select id="wage-employment-type" class="w-full text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-indigo-500 shadow-2xs cursor-pointer appearance-none">
+                                <select id="wage-employment-type" class="w-full text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-indigo-500 shadow-2xs cursor-pointer appearance-none">
                                     <option value="daily" {{ ($wageKpi['wage_type'] ?? 'daily') === 'daily' ? 'selected' : '' }}>รายวัน (Daily)</option>
                                     <option value="monthly" {{ ($wageKpi['wage_type'] ?? '') === 'monthly' ? 'selected' : '' }}>รายเดือน (Monthly)</option>
                                     <option value="part_time" {{ ($wageKpi['wage_type'] ?? '') === 'part_time' ? 'selected' : '' }}>พาร์ทไทม์ (Part-time)</option>
                                     <option value="hourly" {{ ($wageKpi['wage_type'] ?? '') === 'hourly' ? 'selected' : '' }}>รายชั่วโมง (Hourly)</option>
                                 </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-700">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-700">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                                     </svg>
                                 </div>
                             </div>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-800 mb-1">ค่าจ้างต่อวัน (฿)</label>
-                            <input type="number" id="wage-daily-amount" value="{{ $wageKpi['daily_wage'] ?? 250 }}" oninput="recalcMonthlySalarySummary()" class="w-full text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-indigo-500 shadow-2xs">
+                            <label class="block text-[10.5px] font-bold text-slate-800 mb-0.5">ค่าจ้างต่อวัน (฿)</label>
+                            <input type="number" id="wage-daily-amount" value="{{ $wageKpi['daily_wage'] ?? 250 }}" oninput="recalcMonthlySalarySummary()" class="w-full text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-indigo-500 shadow-2xs">
                         </div>
                     </div>
 
@@ -1628,79 +1628,79 @@
                             ? (float)$wageKpi['monthly_wage'] 
                             : $initMonthlyAvg;
                     @endphp
-                    <div id="wage-monthly-summary-box" class="p-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md space-y-1">
+                    <div id="wage-monthly-summary-box" class="p-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm space-y-0.5">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-bold uppercase tracking-wide text-indigo-100">สรุปยอดเงินเดือนรวม (เฉลี่ย 1 เดือน)</span>
-                            <span id="wage-monthly-badge" class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold text-white select-none">
+                            <span class="text-[10px] font-bold uppercase tracking-wide text-indigo-100">สรุปยอดเงินเดือนรวม (เฉลี่ย 1 เดือน)</span>
+                            <span id="wage-monthly-badge" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[9px] font-bold text-white select-none">
                                 {{ isset($wageKpi['monthly_wage']) && $wageKpi['monthly_wage'] !== '' ? 'แก้ไขด้วยตนเอง' : 'คำนวณอัตโนมัติ' }}
                             </span>
                         </div>
                         <div class="flex items-baseline gap-1 py-0.5">
-                            <span class="text-2xl sm:text-3xl font-black text-white select-none">฿</span>
+                            <span class="text-lg sm:text-xl font-black text-white select-none">฿</span>
                             <input type="number"
                                    id="wage-monthly-total-input"
                                    value="{{ $savedMonthlyWage }}"
                                    oninput="markMonthlyWageManual(this.value)"
                                    placeholder="{{ $initMonthlyAvg }}"
-                                   class="w-full text-2xl sm:text-3xl font-black tracking-tight text-white bg-transparent border-0 border-b border-transparent hover:border-white/40 focus:border-white focus:outline-none p-0 focus:ring-0 leading-none cursor-text transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                   class="w-full text-lg sm:text-xl font-black tracking-tight text-white bg-transparent border-0 border-b border-transparent hover:border-white/40 focus:border-white focus:outline-none p-0 focus:ring-0 leading-none cursor-text transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                    title="คลิกที่ตัวเลขเพื่อพิมพ์แก้ไขยอดเงินเดือนได้ทันที">
-                            <span class="text-sm font-bold text-indigo-100 shrink-0 select-none">/ เดือน</span>
+                            <span class="text-xs font-bold text-indigo-100 shrink-0 select-none">/ เดือน</span>
                         </div>
-                        <div id="wage-monthly-formula" class="text-[11px] font-medium text-indigo-100">
+                        <div id="wage-monthly-formula" class="text-[10px] font-medium text-indigo-100">
                             ฿{{ number_format($initDailyWage) }}/วัน × {{ $initWorkDays }} วัน/สัปดาห์ (เฉลี่ย 30 วัน/เดือน)
                         </div>
                     </div>
 
                     <!-- 3. Sub-box: อัตรา OT พิเศษอื่นๆ -->
-                    <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5">
-                        <h4 class="text-xs font-bold text-slate-800">อัตรา OT พิเศษอื่นๆ</h4>
-                        <div class="grid grid-cols-2 gap-3">
+                    <div class="p-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs space-y-2">
+                        <h4 class="text-[11px] font-bold text-slate-800">อัตรา OT พิเศษอื่นๆ</h4>
+                        <div class="grid grid-cols-2 gap-2">
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-700 mb-1">OT รายครั้ง (฿/ครั้ง)</label>
-                                <input type="text" id="wage-ot-per-time" value="{{ $wageKpi['ot_per_time'] ?? '' }}" placeholder="เช่น 50" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-indigo-500 shadow-2xs">
+                                <label class="block text-[10px] font-bold text-slate-700 mb-0.5">OT รายครั้ง (฿/ครั้ง)</label>
+                                <input type="text" id="wage-ot-per-time" value="{{ $wageKpi['ot_per_time'] ?? '' }}" placeholder="เช่น 50" class="w-full text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-indigo-500 shadow-2xs">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-700 mb-1">OT ส่งของ (฿/เที่ยว)</label>
-                                <input type="number" id="wage-ot-delivery" value="{{ $wageKpi['ot_delivery'] ?? '' }}" placeholder="เช่น 50" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-indigo-500 shadow-2xs">
+                                <label class="block text-[10px] font-bold text-slate-700 mb-0.5">OT ส่งของ (฿/เที่ยว)</label>
+                                <input type="number" id="wage-ot-delivery" value="{{ $wageKpi['ot_delivery'] ?? '' }}" placeholder="เช่น 50" class="w-full text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-indigo-500 shadow-2xs">
                             </div>
                         </div>
                     </div>
 
                     <!-- 4. Purple Sub-box: KPI และค่าตอบแทนพิเศษ -->
-                    <div class="p-3.5 rounded-2xl bg-[#FAF5FF]/80 border border-[#E9D5FF] shadow-2xs space-y-3">
+                    <div class="p-2.5 rounded-xl bg-[#FAF5FF]/80 border border-[#E9D5FF] shadow-2xs space-y-2">
                         <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-1.5 font-black text-xs sm:text-sm text-[#7E22CE]">
-                                <svg class="w-4 h-4 text-[#7E22CE] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <div class="flex items-center gap-1 font-black text-[11px] sm:text-xs text-[#7E22CE]">
+                                <svg class="w-3.5 h-3.5 text-[#7E22CE] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <circle cx="12" cy="12" r="9" />
                                     <path stroke-linecap="round" d="M12 12l3-3m-6 3a3 3 0 116 0 3 3 0 01-6 0z" />
                                 </svg>
                                 <span>KPI และค่าตอบแทนพิเศษ</span>
                             </div>
-                            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-                                <input type="checkbox" id="wage-enable-kpi" {{ !empty($wageKpi['kpi_enabled']) ? 'checked' : '' }} onchange="toggleKpiFields(this.checked)" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+                            <label class="flex items-center gap-1 text-[10.5px] font-semibold text-slate-700 cursor-pointer select-none">
+                                <input type="checkbox" id="wage-enable-kpi" {{ !empty($wageKpi['kpi_enabled']) ? 'checked' : '' }} onchange="toggleKpiFields(this.checked)" class="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
                                 <span>เปิดใช้ KPI</span>
                             </label>
                         </div>
 
-                        <div id="kpi-inputs-container" class="space-y-3 transition-opacity {{ !empty($wageKpi['kpi_enabled']) ? '' : 'opacity-40 pointer-events-none' }}">
-                            <div class="grid grid-cols-2 gap-3">
+                        <div id="kpi-inputs-container" class="space-y-2 transition-opacity {{ !empty($wageKpi['kpi_enabled']) ? '' : 'opacity-40 pointer-events-none' }}">
+                            <div class="grid grid-cols-2 gap-2">
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">ค่าตอบแทน KPI (฿/รอบ)</label>
-                                    <input type="number" id="wage-kpi-amount" value="{{ $wageKpi['kpi_amount'] ?? 0 }}" oninput="recalcKpiBanner()" class="w-full text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-indigo-500 shadow-2xs">
+                                    <label class="block text-[10px] font-bold text-slate-700 mb-0.5">ค่าตอบแทน KPI (฿/รอบ)</label>
+                                    <input type="number" id="wage-kpi-amount" value="{{ $wageKpi['kpi_amount'] ?? 0 }}" oninput="recalcKpiBanner()" class="w-full text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-indigo-500 shadow-2xs">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">รอบประเมิน KPI (ครั้ง/เดือน)</label>
-                                    <input type="number" id="wage-kpi-rounds" value="{{ $wageKpi['kpi_rounds'] ?? 3 }}" oninput="recalcKpiBanner()" class="w-full text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-indigo-500 shadow-2xs">
+                                    <label class="block text-[10px] font-bold text-slate-700 mb-0.5">รอบประเมิน KPI (ครั้ง/เดือน)</label>
+                                    <input type="number" id="wage-kpi-rounds" value="{{ $wageKpi['kpi_rounds'] ?? 3 }}" oninput="recalcKpiBanner()" class="w-full text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-indigo-500 shadow-2xs">
                                 </div>
                             </div>
 
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-700 mb-1">ชื่อเรียกกรอบประเมิน</label>
-                                <input type="text" id="wage-kpi-period-name" value="{{ $wageKpi['kpi_period_name'] ?? 'สัปดาห์' }}" oninput="recalcKpiBanner()" class="w-full text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-indigo-500 shadow-2xs">
+                                <label class="block text-[10px] font-bold text-slate-700 mb-0.5">ชื่อเรียกกรอบประเมิน</label>
+                                <input type="text" id="wage-kpi-period-name" value="{{ $wageKpi['kpi_period_name'] ?? 'สัปดาห์' }}" oninput="recalcKpiBanner()" class="w-full text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-indigo-500 shadow-2xs">
                             </div>
 
-                            <div class="rounded-xl bg-white border border-slate-200/90 px-3 py-2 text-[11px] text-slate-600 flex items-center gap-1.5 shadow-2xs">
-                                <svg class="w-3.5 h-3.5 text-indigo-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <div class="rounded-lg bg-white border border-slate-200/90 px-2.5 py-1.5 text-[10px] text-slate-600 flex items-center gap-1 shadow-2xs">
+                                <svg class="w-3 h-3 text-indigo-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <circle cx="12" cy="12" r="10" /><path stroke-linecap="round" d="M12 16v-4m0-4h.01" />
                                 </svg>
                                 <span id="wage-kpi-calc-banner">
@@ -1709,10 +1709,10 @@
                             </div>
                         </div>
 
-                        <div class="border-t border-dashed border-purple-200 pt-1"></div>
+                        <div class="border-t border-dashed border-purple-200 pt-0.5"></div>
 
-                        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
-                            <input type="checkbox" id="wage-kpi-show-detail" {{ !empty($wageKpi['show_in_evaluation']) ? 'checked' : '' }} class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer">
+                        <label class="flex items-center gap-1.5 text-[10.5px] text-slate-600 cursor-pointer select-none">
+                            <input type="checkbox" id="wage-kpi-show-detail" {{ !empty($wageKpi['show_in_evaluation']) ? 'checked' : '' }} class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer">
                             <span>แสดงข้อมูลแบบละเอียดในหน้า "ผลการประเมินของฉัน"</span>
                         </label>
                     </div>
@@ -1725,7 +1725,7 @@
             <!-- ===================================================================== -->
             <!-- PANEL 4: ระบบเช็คเอาท์อัตโนมัติ (Auto-Logout & Security Policies Card)   -->
             <!-- ===================================================================== -->
-            <div id="panel-autologout" class="w-full max-w-full bg-white rounded-3xl p-3.5 sm:p-5 border border-slate-200/90 shadow-sm space-y-4 {{ $currentTab === 'autologout' ? '' : 'hidden' }} max-h-[calc(100vh-120px)] overflow-y-auto scrollbar-thin">
+            <div id="panel-autologout" class="w-full max-w-full bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-xs space-y-3 {{ $currentTab === 'autologout' ? '' : 'hidden' }}">
                 @php
                     $curTimeout = (int)($autoLogoutSettings['timeout_minutes'] ?? 15);
                     $curAction = $autoLogoutSettings['timeout_action'] ?? 'lock_screen';
@@ -1733,43 +1733,43 @@
                     $actHeaderLabel = ($curAction === 'lock_screen') ? 'ล็อกหน้าจอ (PIN)' : (($curAction === 'full_logout') ? 'ล็อกเอาท์' : 'สลับพนักงาน');
                 @endphp
                 
-                <!-- 1. Header Bar: Icon Clock SVG + Title + Subtitle + ชุดปุ่มบันทึกและคืนค่าเริ่มต้นอยู่บรรทัดเดียวกันฝั่งขวาสุด -->
-                <div class="flex flex-col xl:flex-row xl:items-center justify-between pb-3.5 border-b border-slate-100 gap-3.5">
+                <!-- 1. Header Bar -->
+                <div class="flex flex-col xl:flex-row xl:items-center justify-between pb-2.5 border-b border-slate-100 gap-2.5">
                     <div class="space-y-0.5 min-w-0">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-xs border border-slate-800 shrink-0">
-                                <svg class="w-5 h-5 text-slate-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center shadow-2xs border border-slate-800 shrink-0">
+                                <svg class="w-4 h-4 text-slate-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
                             </span>
                             <div class="min-w-0">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <h2 class="text-base sm:text-lg font-black text-slate-900 leading-tight">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h2 class="text-sm sm:text-base font-black text-slate-900 leading-tight">
                                         ระบบเช็คเอาท์อัตโนมัติ (Auto-Logout &amp; Security Policies)
                                     </h2>
-                                    <span id="panel-autologout-status-text" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10.5px] font-bold">
+                                    <span id="panel-autologout-status-text" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9.5px] font-bold">
                                         ● สถานะ: <strong>{{ $curLabel }}</strong> • {{ $actHeaderLabel }}
                                     </span>
                                 </div>
-                                <p class="text-[11px] text-slate-500 font-medium pt-0.5">
+                                <p class="text-[10.5px] text-slate-500 font-medium pt-0.5">
                                     นโยบายความปลอดภัยและการตัดสิทธิ์การใช้งานแคชเชียร์ ยอดขาย และเงินสด
                                 </p>
                             </div>
                         </div>
                     </div>
 
-                    <!-- ชุดปุ่มกดบันทึกทั้งชุด อยู่บรรทัดเดียวกันกับหัวข้อ แต่อยู่ฝั่งขวามือสุดขอบการ์ดตามสั่ง -->
-                    <div class="flex items-center gap-2 shrink-0 self-end xl:self-center">
+                    <!-- Action Buttons Right -->
+                    <div class="flex items-center gap-1.5 shrink-0 self-end xl:self-center">
                         <button type="button"
                                 onclick="resetAutoLogoutDefaults()"
-                                class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-xs transition-all cursor-pointer shadow-2xs">
+                                class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-[10.5px] transition-all cursor-pointer shadow-2xs">
                             คืนค่าเริ่มต้น
                         </button>
                         <button type="button"
                                 id="btn-save-autologout-panel"
                                 onclick="saveAutoCheckoutSettingsFromPanel()"
-                                class="px-4 sm:px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-95 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all flex items-center gap-1.5 cursor-pointer">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-95 text-white font-bold text-[10.5px] shadow-sm shadow-blue-500/20 transition-all flex items-center gap-1 cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
                             <span>บันทึกการตั้งค่าระบบเช็คเอาท์</span>
@@ -1777,37 +1777,37 @@
                         <button type="button"
                                 onclick="switchSubTab('permissions')"
                                 title="ปิดกลับหน้าสิทธิ์การเข้าถึง"
-                                class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 text-xs font-bold transition-all cursor-pointer flex items-center justify-center">
+                                class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 text-[10.5px] font-bold transition-all cursor-pointer flex items-center justify-center">
                             ✕
                         </button>
                     </div>
                 </div>
 
                 <!-- Form Container -->
-                <form id="form-autologout-settings" onsubmit="event.preventDefault(); saveAutoCheckoutSettingsFromPanel();" class="space-y-4">
+                <form id="form-autologout-settings" onsubmit="event.preventDefault(); saveAutoCheckoutSettingsFromPanel();" class="space-y-3">
                     
-                    <!-- 3 แถบในแถวเดียวกัน เรียงตามหัวข้อ เหมือนภาพตัวอย่างที่ 4 (หน้าตรวจจับราคา) -->
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4.5 xl:gap-5 items-stretch">
+                    <!-- 3 Columns Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch">
                         
                         <!-- ============================================================= -->
                         <!-- แถบที่ 1: 1. ระยะเวลาพักหน้าจอก่อนล็อกอัตโนมัติ (Idle Timeout)      -->
                         <!-- ============================================================= -->
-                        <div class="bg-white rounded-[20px] p-4 sm:p-5 border border-slate-200/90 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+                        <div class="bg-white rounded-2xl p-3 sm:p-3.5 border border-slate-200/90 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between space-y-2.5">
                             <div>
                                 <!-- Header แถบที่ 1 -->
-                                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                                    <div class="flex items-center gap-2.5">
-                                        <span class="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 border border-amber-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-                                            <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 border border-amber-200/80 flex items-center justify-center shrink-0 shadow-2xs">
+                                            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                                             </svg>
                                         </span>
                                         <div>
-                                            <h3 class="text-sm sm:text-base font-black text-slate-900 leading-tight">1. ระยะเวลาพักหน้าจอ</h3>
-                                            <p class="text-[11px] text-slate-500 font-medium">Idle Timeout ก่อนล็อกอัตโนมัติ</p>
+                                            <h3 class="text-xs sm:text-sm font-black text-slate-900 leading-tight">1. ระยะเวลาพักหน้าจอ</h3>
+                                            <p class="text-[10px] text-slate-500 font-medium">Idle Timeout ก่อนล็อกอัตโนมัติ</p>
                                         </div>
                                     </div>
-                                    <span class="text-[10px] font-bold text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-lg border border-amber-200/80 shadow-2xs">แถบ 1</span>
+                                    <span class="text-[9px] font-bold text-amber-800 bg-amber-100/90 px-1.5 py-0.5 rounded-md border border-amber-200/80 shadow-2xs">แถบ 1</span>
                                 </div>
 
                                 @php
@@ -1847,7 +1847,7 @@
                                             'badge_color' => 'bg-amber-100 text-amber-900 border border-amber-300 font-bold', 
                                             'desc' => 'สมดุลที่สุด แคชเชียร์และบริการทำงานได้ต่อเนื่อง',
                                             'icon_type' => 'star',
-                                            'icon_bg' => 'bg-amber-100 text-amber-600 border border-amber-300 shadow-2xs ring-2 ring-amber-300/40',
+                                            'icon_bg' => 'bg-amber-100 text-amber-600 border border-amber-300 shadow-2xs ring-1 ring-amber-300/40',
                                         ],
                                         [
                                             'value' => 30, 
@@ -1879,76 +1879,76 @@
                                     ];
                                 @endphp
 
-                                <!-- รายการตัวเลือกเวลา (จัดเป็นการ์ดคล้ายหน้าตรวจจับราคา) -->
-                                <div class="space-y-2 pt-3" id="timeout-options-container">
+                                <!-- รายการตัวเลือกเวลา -->
+                                <div class="space-y-1.5 pt-2" id="timeout-options-container">
                                     @foreach($timeoutOptions as $opt)
                                         @php $isSelected = ($curTimeout === $opt['value']); @endphp
-                                        <label class="timeout-card relative flex items-center justify-between gap-3 p-3 rounded-2xl border transition-all cursor-pointer {{ $isSelected ? 'bg-amber-50/70 border-amber-400 ring-2 ring-amber-400/25 shadow-xs' : 'bg-slate-50/50 border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 shadow-2xs' }}">
-                                            <!-- ไอคอนเด่น (สไตล์ Thumbnail รูปภาพในภาพที่ 4) -->
-                                            <span class="w-10 h-10 rounded-xl {{ $opt['icon_bg'] }} flex items-center justify-center shrink-0">
+                                        <label class="timeout-card relative flex items-center justify-between gap-2 p-2 rounded-xl border transition-all cursor-pointer {{ $isSelected ? 'bg-amber-50/70 border-amber-400 ring-1 ring-amber-400/25 shadow-2xs' : 'bg-slate-50/50 border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 shadow-2xs' }}">
+                                            <!-- ไอคอน -->
+                                            <span class="w-7 h-7 rounded-lg {{ $opt['icon_bg'] }} flex items-center justify-center shrink-0">
                                                 @if($opt['icon_type'] === 'flash')
-                                                    <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>
+                                                    <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>
                                                 @elseif($opt['icon_type'] === 'shield')
-                                                    <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>
+                                                    <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>
                                                 @elseif($opt['icon_type'] === 'clock')
-                                                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                                    <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                                 @elseif($opt['icon_type'] === 'star')
-                                                    <svg class="w-5 h-5 text-amber-600" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clip-rule="evenodd" /></svg>
+                                                    <svg class="w-3.5 h-3.5 text-amber-600" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clip-rule="evenodd" /></svg>
                                                 @elseif($opt['icon_type'] === 'coffee')
-                                                    <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8.25v-1.5m0 1.5c-1.355 0-2.697.056-4.024.166C6.845 8.51 6 9.473 6 10.608v2.513m6-4.871c1.355 0 2.697.056 4.024.166C17.155 8.51 18 9.473 18 10.608v2.513M15 8.25v-1.5m-6 1.5v-1.5m12 9.75-1.5.75a3.375 3.375 0 01-3 0L15 16.5m-6 0-1.5.75a3.375 3.375 0 01-3 0L3 16.5" /></svg>
+                                                    <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8.25v-1.5m0 1.5c-1.355 0-2.697.056-4.024.166C6.845 8.51 6 9.473 6 10.608v2.513m6-4.871c1.355 0 2.697.056 4.024.166C17.155 8.51 18 9.473 18 10.608v2.513M15 8.25v-1.5m-6 1.5v-1.5m12 9.75-1.5.75a3.375 3.375 0 01-3 0L15 16.5m-6 0-1.5.75a3.375 3.375 0 01-3 0L3 16.5" /></svg>
                                                 @elseif($opt['icon_type'] === 'building')
-                                                    <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" /></svg>
+                                                    <svg class="w-3.5 h-3.5 text-purple-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" /></svg>
                                                 @else
-                                                    <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>
+                                                    <svg class="w-3.5 h-3.5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>
                                                 @endif
                                             </span>
 
-                                            <!-- ข้อมูลตรงกลาง: หัวข้อเด่น + ป้ายกำกับ + รายละเอียด -->
+                                            <!-- ข้อมูลตรงกลาง -->
                                             <div class="min-w-0 flex-1">
-                                                <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span class="text-sm font-black text-slate-900 tracking-tight">{{ $opt['title'] }}</span>
-                                                    <span class="text-[9.5px] px-2 py-0.5 rounded-md {{ $opt['badge_color'] }} font-bold shadow-2xs">{{ $opt['badge'] }}</span>
+                                                <div class="flex items-center gap-1 flex-wrap">
+                                                    <span class="text-xs font-black text-slate-900 tracking-tight">{{ $opt['title'] }}</span>
+                                                    <span class="text-[8.5px] px-1.5 py-0.2 rounded {{ $opt['badge_color'] }} font-bold shadow-2xs">{{ $opt['badge'] }}</span>
                                                 </div>
-                                                <p class="text-[10.5px] text-slate-500 leading-snug pt-0.5 truncate">{{ $opt['desc'] }}</p>
+                                                <p class="text-[9.5px] text-slate-500 leading-snug pt-0.5 truncate">{{ $opt['desc'] }}</p>
                                             </div>
 
-                                            <!-- ปุ่ม Radio ด้านขวา -->
+                                            <!-- Radio -->
                                             <input type="radio" 
                                                    name="panel_timeout_minutes" 
                                                    value="{{ $opt['value'] }}" 
                                                    {{ $isSelected ? 'checked' : '' }}
                                                    onchange="handleTimeoutOptionChange(this)"
-                                                   class="w-4 h-4 text-amber-600 border-slate-300 focus:ring-amber-500 cursor-pointer shrink-0">
+                                                   class="w-3.5 h-3.5 text-amber-600 border-slate-300 focus:ring-amber-500 cursor-pointer shrink-0">
                                         </label>
                                     @endforeach
                                 </div>
                             </div>
 
-                            <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+                            <div class="pt-2 border-t border-slate-100 text-[10px] text-slate-500 flex items-center justify-between">
                                 <span>เวลาที่เลือก:</span>
-                                <span class="font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200">{{ $curLabel }}</span>
+                                <span class="font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">{{ $curLabel }}</span>
                             </div>
                         </div>
 
                         <!-- ============================================================= -->
                         <!-- แถบที่ 2: 2. รูปแบบเมื่อหมดเวลา (Timeout Action Mode)                -->
                         <!-- ============================================================= -->
-                        <div class="bg-white rounded-[20px] p-4 sm:p-5 border border-slate-200/90 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+                        <div class="bg-white rounded-2xl p-3 sm:p-3.5 border border-slate-200/90 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between space-y-2.5">
                             <div>
                                 <!-- Header แถบที่ 2 -->
-                                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                                    <div class="flex items-center gap-2.5">
-                                        <span class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 border border-indigo-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-                                            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 border border-indigo-200/80 flex items-center justify-center shrink-0 shadow-2xs">
+                                            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
                                             </svg>
                                         </span>
                                         <div>
-                                            <h3 class="text-sm sm:text-base font-black text-slate-900 leading-tight">2. รูปแบบเมื่อหมดเวลา</h3>
-                                            <p class="text-[11px] text-slate-500 font-medium">Timeout Action Mode</p>
+                                            <h3 class="text-xs sm:text-sm font-black text-slate-900 leading-tight">2. รูปแบบเมื่อหมดเวลา</h3>
+                                            <p class="text-[10px] text-slate-500 font-medium">Timeout Action Mode</p>
                                         </div>
                                     </div>
-                                    <span class="text-[10px] font-bold text-indigo-800 bg-indigo-100/90 px-2 py-0.5 rounded-lg border border-indigo-200/80 shadow-2xs">แถบ 2</span>
+                                    <span class="text-[9px] font-bold text-indigo-800 bg-indigo-100/90 px-1.5 py-0.5 rounded-md border border-indigo-200/80 shadow-2xs">แถบ 2</span>
                                 </div>
 
                                 @php
@@ -1957,7 +1957,7 @@
                                         [
                                             'value' => 'lock_screen',
                                             'icon_type' => 'lock',
-                                            'icon_bg' => 'bg-emerald-100 text-emerald-600 border border-emerald-300 shadow-2xs ring-2 ring-emerald-300/40',
+                                            'icon_bg' => 'bg-emerald-100 text-emerald-600 border border-emerald-300 shadow-2xs ring-1 ring-emerald-300/40',
                                             'title' => 'ล็อกหน้าจอชั่วคราว (Lock Screen & PIN)',
                                             'badge' => '⭐ แนะนำสำหรับแคชเชียร์',
                                             'badge_color' => 'bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold',
@@ -1966,7 +1966,7 @@
                                         [
                                             'value' => 'full_logout',
                                             'icon_type' => 'logout',
-                                            'icon_bg' => 'bg-rose-100 text-rose-600 border border-rose-300 shadow-2xs ring-2 ring-rose-300/40',
+                                            'icon_bg' => 'bg-rose-100 text-rose-600 border border-rose-300 shadow-2xs ring-1 ring-rose-300/40',
                                             'title' => 'ล็อกเอาท์เต็มรูปแบบ (Full Logout)',
                                             'badge' => '🛡️ ปลอดภัยสูงสุด',
                                             'badge_color' => 'bg-rose-100 text-rose-800 border border-rose-200 font-bold',
@@ -1975,7 +1975,7 @@
                                         [
                                             'value' => 'quick_pin',
                                             'icon_type' => 'switch',
-                                            'icon_bg' => 'bg-blue-100 text-blue-600 border border-blue-300 shadow-2xs ring-2 ring-blue-300/40',
+                                            'icon_bg' => 'bg-blue-100 text-blue-600 border border-blue-300 shadow-2xs ring-1 ring-blue-300/40',
                                             'title' => 'สลับรหัสพนักงาน (Quick Cashier PIN)',
                                             'badge' => '⚡ สะดวกสลับกะ',
                                             'badge_color' => 'bg-blue-100 text-blue-800 border border-blue-200 font-bold',
@@ -1984,54 +1984,54 @@
                                     ];
                                 @endphp
 
-                                <!-- รายการรูปแบบ (จัดเป็นการ์ดสไตล์เดียวกับแถบ 1 และหน้าตรวจจับราคา) -->
-                                <div class="space-y-2.5 pt-3" id="action-options-container">
+                                <!-- รายการรูปแบบ -->
+                                <div class="space-y-2 pt-2" id="action-options-container">
                                     @foreach($actionOptions as $act)
                                         @php $isActSelected = ($curAction === $act['value']); @endphp
-                                        <label class="action-card relative flex items-start justify-between gap-3 p-3.5 rounded-2xl border transition-all cursor-pointer {{ $isActSelected ? 'bg-indigo-50/70 border-indigo-500 ring-2 ring-indigo-500/25 shadow-xs' : 'bg-slate-50/50 border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 shadow-2xs' }}">
+                                        <label class="action-card relative flex items-start justify-between gap-2 p-2.5 rounded-xl border transition-all cursor-pointer {{ $isActSelected ? 'bg-indigo-50/70 border-indigo-500 ring-1 ring-indigo-500/25 shadow-2xs' : 'bg-slate-50/50 border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 shadow-2xs' }}">
                                             <!-- ไอคอนเด่นด้านซ้าย -->
-                                            <span class="w-10 h-10 rounded-xl {{ $act['icon_bg'] }} flex items-center justify-center shrink-0 mt-0.5">
+                                            <span class="w-8 h-8 rounded-lg {{ $act['icon_bg'] }} flex items-center justify-center shrink-0 mt-0.5">
                                                 @if($act['icon_type'] === 'lock')
-                                                    <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
                                                     </svg>
                                                 @elseif($act['icon_type'] === 'logout')
-                                                    <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                                    <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
                                                     </svg>
                                                 @else
-                                                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                                                     </svg>
                                                 @endif
                                             </span>
 
-                                            <!-- ข้อมูลตรงกลาง: หัวข้อ + ป้ายกำกับ + รายละเอียด -->
+                                            <!-- ข้อมูลตรงกลาง -->
                                             <div class="min-w-0 flex-1">
-                                                <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span class="text-xs sm:text-sm font-black text-slate-900 tracking-tight">{{ $act['title'] }}</span>
+                                                <div class="flex items-center gap-1 flex-wrap">
+                                                    <span class="text-[11.5px] sm:text-xs font-black text-slate-900 tracking-tight">{{ $act['title'] }}</span>
                                                 </div>
                                                 <div class="pt-0.5">
-                                                    <span class="text-[9.5px] px-2 py-0.5 rounded-md {{ $act['badge_color'] }} inline-block shadow-2xs">{{ $act['badge'] }}</span>
+                                                    <span class="text-[8.5px] px-1.5 py-0.2 rounded {{ $act['badge_color'] }} inline-block shadow-2xs">{{ $act['badge'] }}</span>
                                                 </div>
-                                                <p class="text-[10.5px] text-slate-500 leading-snug pt-1">{{ $act['desc'] }}</p>
+                                                <p class="text-[9.5px] text-slate-500 leading-snug pt-0.5">{{ $act['desc'] }}</p>
                                             </div>
 
-                                            <!-- ปุ่ม Radio ด้านขวา -->
+                                            <!-- Radio -->
                                             <input type="radio" 
                                                    name="panel_timeout_action" 
                                                    value="{{ $act['value'] }}" 
                                                    {{ $isActSelected ? 'checked' : '' }}
                                                    onchange="handleActionModeChange(this)"
-                                                   class="mt-1 w-4 h-4 text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer shrink-0">
+                                                   class="mt-0.5 w-3.5 h-3.5 text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer shrink-0">
                                         </label>
                                     @endforeach
                                 </div>
                             </div>
 
-                            <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+                            <div class="pt-2 border-t border-slate-100 text-[10px] text-slate-500 flex items-center justify-between">
                                 <span>รูปแบบที่เลือก:</span>
-                                <span class="font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-md border border-indigo-200">
+                                <span class="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
                                     {{ $curAction === 'lock_screen' ? 'ล็อกหน้าจอชั่วคราว (PIN)' : ($curAction === 'full_logout' ? 'ล็อกเอาท์เต็มรูปแบบ' : 'สลับรหัสพนักงาน') }}
                                 </span>
                             </div>
@@ -2040,40 +2040,40 @@
                         <!-- ============================================================= -->
                         <!-- แถบที่ 3: 3. ข้อยกเว้น & นโยบาย (Exceptions & Policies)              -->
                         <!-- ============================================================= -->
-                        <div class="bg-white rounded-[20px] p-4 sm:p-5 border border-slate-200/90 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+                        <div class="bg-white rounded-2xl p-3 sm:p-3.5 border border-slate-200/90 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between space-y-2.5">
                             <div>
                                 <!-- Header แถบที่ 3 -->
-                                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                                    <div class="flex items-center gap-2.5">
-                                        <span class="w-10 h-10 rounded-2xl bg-blue-500/10 text-blue-600 border border-blue-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-                                            <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 border border-blue-200/80 flex items-center justify-center shrink-0 shadow-2xs">
+                                            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
                                             </svg>
                                         </span>
                                         <div>
-                                            <h3 class="text-sm sm:text-base font-black text-slate-900 leading-tight">3. ข้อยกเว้น &amp; นโยบาย</h3>
-                                            <p class="text-[11px] text-slate-500 font-medium">Screen Exceptions &amp; Policies</p>
+                                            <h3 class="text-xs sm:text-sm font-black text-slate-900 leading-tight">3. ข้อยกเว้น &amp; นโยบาย</h3>
+                                            <p class="text-[10px] text-slate-500 font-medium">Screen Exceptions &amp; Policies</p>
                                         </div>
                                     </div>
-                                    <span class="text-[10px] font-bold text-blue-800 bg-blue-100/90 px-2 py-0.5 rounded-lg border border-blue-200/80 shadow-2xs">แถบ 3</span>
+                                    <span class="text-[9px] font-bold text-blue-800 bg-blue-100/90 px-1.5 py-0.5 rounded-md border border-blue-200/80 shadow-2xs">แถบ 3</span>
                                 </div>
 
-                                <!-- รายการข้อยกเว้นและนโยบาย (6 รายการ จัดเป็นการ์ดการตั้งค่า) -->
-                                <div class="space-y-2 pt-3">
+                                <!-- รายการข้อยกเว้นและนโยบาย (6 รายการ) -->
+                                <div class="space-y-1.5 pt-2">
                                     <!-- 1. Exempt Kitchen -->
-                                    <label class="flex items-start justify-between gap-3 p-2.5 rounded-2xl bg-slate-50/50 border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 transition-all cursor-pointer shadow-2xs">
-                                        <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                                            <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 border border-emerald-200">
-                                                <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <label class="flex items-start justify-between gap-2 p-2 rounded-xl bg-slate-50/50 border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 transition-all cursor-pointer shadow-2xs">
+                                        <div class="flex items-start gap-2 min-w-0 flex-1">
+                                            <span class="w-6 h-6 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 border border-emerald-200">
+                                                <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0H3" />
                                                 </svg>
                                             </span>
                                             <div class="min-w-0">
-                                                <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span class="text-xs font-black text-slate-800">ยกเว้นจอในครัว (KDS)</span>
-                                                    <span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">เปิดตลอด</span>
+                                                <div class="flex items-center gap-1 flex-wrap">
+                                                    <span class="text-[11px] font-black text-slate-800">ยกเว้นจอในครัว (KDS)</span>
+                                                    <span class="text-[8.5px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">เปิดตลอด</span>
                                                 </div>
-                                                <p class="text-[10px] text-slate-500 leading-snug pt-0.5">จอครัวไม่ล็อก เพื่อให้พ่อครัวเห็นออเดอร์เสมอ</p>
+                                                <p class="text-[9.5px] text-slate-500 leading-snug pt-0.5">จอครัวไม่ล็อก เพื่อให้พ่อครัวเห็นออเดอร์เสมอ</p>
                                             </div>
                                         </div>
                                         <input type="checkbox" 
@@ -2081,23 +2081,23 @@
                                                name="panel_exempt_kitchen" 
                                                value="1" 
                                                {{ !empty($autoLogoutSettings['exempt_kitchen']) ? 'checked' : '' }}
-                                               class="mt-1.5 w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0">
+                                               class="mt-1 w-3.5 h-3.5 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0">
                                     </label>
 
                                     <!-- 2. Exempt Customer -->
-                                    <label class="flex items-start justify-between gap-3 p-2.5 rounded-2xl bg-slate-50/50 border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 transition-all cursor-pointer shadow-2xs">
-                                        <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                                            <span class="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 mt-0.5 border border-sky-200">
-                                                <svg class="w-4 h-4 text-sky-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <label class="flex items-start justify-between gap-2 p-2 rounded-xl bg-slate-50/50 border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 transition-all cursor-pointer shadow-2xs">
+                                        <div class="flex items-start gap-2 min-w-0 flex-1">
+                                            <span class="w-6 h-6 rounded-md bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 mt-0.5 border border-sky-200">
+                                                <svg class="w-3.5 h-3.5 text-sky-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
                                                 </svg>
                                             </span>
                                             <div class="min-w-0">
-                                                <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span class="text-xs font-black text-slate-800">ยกเว้นจอสั่งลูกค้า (QR)</span>
-                                                    <span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-bold border border-sky-200">ไม่ตัดเซสชัน</span>
+                                                <div class="flex items-center gap-1 flex-wrap">
+                                                    <span class="text-[11px] font-black text-slate-800">ยกเว้นจอสั่งลูกค้า (QR)</span>
+                                                    <span class="text-[8.5px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-bold border border-sky-200">ไม่ตัดเซสชัน</span>
                                                 </div>
-                                                <p class="text-[10px] text-slate-500 leading-snug pt-0.5">ลูกค้าสแกนสั่งและดูเมนูได้ต่อเนื่อง</p>
+                                                <p class="text-[9.5px] text-slate-500 leading-snug pt-0.5">ลูกค้าสแกนสั่งและดูเมนูได้ต่อเนื่อง</p>
                                             </div>
                                         </div>
                                         <input type="checkbox" 
@@ -2105,23 +2105,23 @@
                                                name="panel_exempt_customer" 
                                                value="1" 
                                                {{ !empty($autoLogoutSettings['exempt_customer']) ? 'checked' : '' }}
-                                               class="mt-1.5 w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0">
+                                               class="mt-1 w-3.5 h-3.5 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0">
                                     </label>
 
                                     <!-- 3. Lock on Window Blur -->
-                                    <label class="flex items-start justify-between gap-3 p-2.5 rounded-2xl bg-slate-50/50 border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 transition-all cursor-pointer shadow-2xs">
-                                        <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                                            <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5 border border-amber-200">
-                                                <svg class="w-4 h-4 text-amber-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <label class="flex items-start justify-between gap-2 p-2 rounded-xl bg-slate-50/50 border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 transition-all cursor-pointer shadow-2xs">
+                                        <div class="flex items-start gap-2 min-w-0 flex-1">
+                                            <span class="w-6 h-6 rounded-md bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5 border border-amber-200">
+                                                <svg class="w-3.5 h-3.5 text-amber-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
                                                 </svg>
                                             </span>
                                             <div class="min-w-0">
-                                                <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span class="text-xs font-black text-slate-800">ล็อกเมื่อสลับแท็บ (Blur)</span>
-                                                    <span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-bold border border-amber-200">เข้มงวด</span>
+                                                <div class="flex items-center gap-1 flex-wrap">
+                                                    <span class="text-[11px] font-black text-slate-800">ล็อกเมื่อสลับแท็บ (Blur)</span>
+                                                    <span class="text-[8.5px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-bold border border-amber-200">เข้มงวด</span>
                                                 </div>
-                                                <p class="text-[10px] text-slate-500 leading-snug pt-0.5">เมื่อสลับไปแอปอื่นหรือย่อหน้าต่าง ล็อกทันที</p>
+                                                <p class="text-[9.5px] text-slate-500 leading-snug pt-0.5">เมื่อสลับไปแอปอื่นหรือย่อหน้าต่าง ล็อกทันที</p>
                                             </div>
                                         </div>
                                         <input type="checkbox" 
@@ -2129,23 +2129,23 @@
                                                name="panel_lock_on_blur" 
                                                value="1" 
                                                {{ !empty($autoLogoutSettings['lock_on_blur']) ? 'checked' : '' }}
-                                               class="mt-1.5 w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0">
+                                               class="mt-1 w-3.5 h-3.5 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0">
                                     </label>
 
                                     <!-- 4. Warning Countdown -->
-                                    <label class="flex items-start justify-between gap-3 p-2.5 rounded-2xl bg-slate-50/50 border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 transition-all cursor-pointer shadow-2xs">
-                                        <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                                            <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 mt-0.5 border border-indigo-200">
-                                                <svg class="w-4 h-4 text-indigo-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <label class="flex items-start justify-between gap-2 p-2 rounded-xl bg-slate-50/50 border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 transition-all cursor-pointer shadow-2xs">
+                                        <div class="flex items-start gap-2 min-w-0 flex-1">
+                                            <span class="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 mt-0.5 border border-indigo-200">
+                                                <svg class="w-3.5 h-3.5 text-indigo-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
                                                 </svg>
                                             </span>
                                             <div class="min-w-0">
-                                                <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span class="text-xs font-black text-slate-800">เตือนนับถอยหลัง 30 วิ</span>
-                                                    <span class="text-[9px] px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800 font-bold border border-indigo-200">ป๊อปอัป</span>
+                                                <div class="flex items-center gap-1 flex-wrap">
+                                                    <span class="text-[11px] font-black text-slate-800">เตือนนับถอยหลัง 30 วิ</span>
+                                                    <span class="text-[8.5px] px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800 font-bold border border-indigo-200">ป๊อปอัป</span>
                                                 </div>
-                                                <p class="text-[10px] text-slate-500 leading-snug pt-0.5">มีปุ่ม "ใช้งานต่อ" ก่อนตัดเซสชันจริง</p>
+                                                <p class="text-[9.5px] text-slate-500 leading-snug pt-0.5">มีปุ่ม "ใช้งานต่อ" ก่อนตัดเซสชันจริง</p>
                                             </div>
                                         </div>
                                         <input type="checkbox" 
@@ -2153,23 +2153,23 @@
                                                name="panel_warning_countdown" 
                                                value="1" 
                                                {{ !empty($autoLogoutSettings['warning_countdown']) ? 'checked' : '' }}
-                                               class="mt-1.5 w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0">
+                                               class="mt-1 w-3.5 h-3.5 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0">
                                     </label>
 
                                     <!-- 5. Require PIN on Shift Close -->
-                                    <label class="flex items-start justify-between gap-3 p-2.5 rounded-2xl bg-slate-50/50 border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 transition-all cursor-pointer shadow-2xs">
-                                        <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                                            <span class="w-8 h-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center shrink-0 mt-0.5 border border-purple-200">
-                                                <svg class="w-4 h-4 text-purple-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <label class="flex items-start justify-between gap-2 p-2 rounded-xl bg-slate-50/50 border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 transition-all cursor-pointer shadow-2xs">
+                                        <div class="flex items-start gap-2 min-w-0 flex-1">
+                                            <span class="w-6 h-6 rounded-md bg-purple-100 text-purple-700 flex items-center justify-center shrink-0 mt-0.5 border border-purple-200">
+                                                <svg class="w-3.5 h-3.5 text-purple-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
                                                 </svg>
                                             </span>
                                             <div class="min-w-0">
-                                                <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span class="text-xs font-black text-slate-800">PIN แอดมินก่อนปิดกะ</span>
-                                                    <span class="text-[9px] px-1.5 py-0.2 rounded bg-purple-100 text-purple-800 font-bold border border-purple-200">บังคับยืนยัน</span>
+                                                <div class="flex items-center gap-1 flex-wrap">
+                                                    <span class="text-[11px] font-black text-slate-800">PIN แอดมินก่อนปิดกะ</span>
+                                                    <span class="text-[8.5px] px-1.5 py-0.2 rounded bg-purple-100 text-purple-800 font-bold border border-purple-200">บังคับยืนยัน</span>
                                                 </div>
-                                                <p class="text-[10px] text-slate-500 leading-snug pt-0.5">ปิดรอบขาย/นับเงิน ต้องให้แอดมินใส่ PIN</p>
+                                                <p class="text-[9.5px] text-slate-500 leading-snug pt-0.5">ปิดรอบขาย/นับเงิน ต้องให้แอดมินใส่ PIN</p>
                                             </div>
                                         </div>
                                         <input type="checkbox" 
@@ -2177,23 +2177,23 @@
                                                name="panel_require_pin_shift_close" 
                                                value="1" 
                                                {{ !empty($autoLogoutSettings['require_pin_shift_close']) ? 'checked' : '' }}
-                                               class="mt-1.5 w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0">
+                                               class="mt-1 w-3.5 h-3.5 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0">
                                     </label>
 
                                     <!-- 6. Security Audit Log -->
-                                    <label class="flex items-start justify-between gap-3 p-2.5 rounded-2xl bg-slate-50/50 border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 transition-all cursor-pointer shadow-2xs">
-                                        <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                                            <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 border border-emerald-200">
-                                                <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <label class="flex items-start justify-between gap-2 p-2 rounded-xl bg-slate-50/50 border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/90 transition-all cursor-pointer shadow-2xs">
+                                        <div class="flex items-start gap-2 min-w-0 flex-1">
+                                            <span class="w-6 h-6 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 border border-emerald-200">
+                                                <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z" />
                                                 </svg>
                                             </span>
                                             <div class="min-w-0">
-                                                <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span class="text-xs font-black text-slate-800">บันทึกประวัติ (Audit Log)</span>
-                                                    <span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">เรียลไทม์</span>
+                                                <div class="flex items-center gap-1 flex-wrap">
+                                                    <span class="text-[11px] font-black text-slate-800">บันทึกประวัติ (Audit Log)</span>
+                                                    <span class="text-[8.5px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">เรียลไทม์</span>
                                                 </div>
-                                                <p class="text-[10px] text-slate-500 leading-snug pt-0.5">เก็บบันทึกประวัติทุกครั้งที่ล็อกเอาท์/สลับสิทธิ์</p>
+                                                <p class="text-[9.5px] text-slate-500 leading-snug pt-0.5">เก็บบันทึกประวัติทุกครั้งที่ล็อกเอาท์/สลับสิทธิ์</p>
                                             </div>
                                         </div>
                                         <input type="checkbox" 
@@ -2201,14 +2201,14 @@
                                                name="panel_audit_log" 
                                                value="1" 
                                                {{ !empty($autoLogoutSettings['audit_log']) ? 'checked' : '' }}
-                                               class="mt-1.5 w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0">
+                                               class="mt-1 w-3.5 h-3.5 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0">
                                     </label>
                                 </div>
                             </div>
 
-                            <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+                            <div class="pt-2 border-t border-slate-100 text-[10px] text-slate-500 flex items-center justify-between">
                                 <span>นโยบายความปลอดภัย:</span>
-                                <span class="font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-200">6 รายการพร้อมทำงาน</span>
+                                <span class="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">6 รายการพร้อมทำงาน</span>
                             </div>
                         </div>
 
@@ -2216,9 +2216,9 @@
                     <!-- สิ้นสุด 3 แถบในแถวเดียวกัน -->
 
                     <!-- Footer Status Note -->
-                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11.5px] text-slate-500">
-                        <div class="flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10.5px] text-slate-500">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                             <span>การเปลี่ยนแปลงทั้งหมดจะมีผลทันทีเมื่อกดปุ่ม <strong>"บันทึกการตั้งค่าระบบเช็คเอาท์"</strong> ที่มุมขวาบน</span>
                         </div>
                         <span class="text-slate-400 hidden sm:inline">หม่าล่าสตรีท ระบบความปลอดภัยอัตโนมัติ</span>
@@ -2231,56 +2231,56 @@
             <!-- ===================================================================== -->
             <!-- PANEL 5: ประวัติการทำงานของระบบ (Audit Trail & Real-Time Activity Log) -->
             <!-- ===================================================================== -->
-            <div id="panel-audit" class="w-full max-w-full bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-4 {{ $currentTab === 'audit' ? '' : 'hidden' }}">
+            <div id="panel-audit" class="w-full max-w-full bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-xs space-y-3 {{ $currentTab === 'audit' ? '' : 'hidden' }}">
                 <!-- Header -->
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                    <div class="flex items-start gap-3">
-                        <span class="w-10 h-10 rounded-2xl bg-slate-900 text-white flex items-center justify-center shadow-sm shrink-0 text-lg">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100">
+                    <div class="flex items-start gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center shadow-2xs shrink-0 text-sm">
                             📋
                         </span>
                         <div>
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <h2 class="text-base sm:text-lg font-black text-slate-900">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <h2 class="text-sm sm:text-base font-black text-slate-900 leading-tight">
                                     ประวัติการทำงานของระบบ (Audit Trail &amp; Activity Log)
                                 </h2>
-                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold flex items-center gap-1">
+                                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9.5px] font-bold flex items-center gap-1">
                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
                                     ซิงค์เรียลไทม์ • เวลาประเทศไทย (พ.ศ.)
                                 </span>
                             </div>
-                            <p class="text-xs text-slate-500 mt-0.5">
+                            <p class="text-[10.5px] text-slate-500 mt-0.5">
                                 บันทึกทุกการเพิ่ม แก้ไข ลบ สลับสถานะ เช็คอิน และจัดการระบบ พร้อมระบุชื่อบัญชีผู้ทำรายการ บทบาท สาขา และเวลา พ.ศ.
                             </p>
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-1.5 shrink-0">
                         <button type="button"
                                 onclick="loadAuditLogsLive()"
                                 id="btn-refresh-audit-logs"
-                                class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs border border-blue-200 transition-all cursor-pointer flex items-center gap-1.5">
+                                class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[10.5px] border border-blue-200 transition-all cursor-pointer flex items-center gap-1">
                             <span>🔄 อัปเดตข้อมูลล่าสุด</span>
                         </button>
                         <button type="button"
                                 onclick="switchSubTab('permissions')"
-                                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all cursor-pointer">
+                                class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10.5px] transition-all cursor-pointer">
                             ✕ ปิดกลับหน้าสิทธิ์
                         </button>
                     </div>
                 </div>
 
                 <!-- Filter Bar -->
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200/80">
                     <div class="sm:col-span-5 relative">
                         <input type="text"
                                id="audit-search-input"
                                oninput="filterAuditLogsClientSide()"
                                placeholder="ค้นหาชื่อผู้ทำรายการ, รายละเอียด, เลขบิล, วัตถุดิบ..."
-                               class="w-full text-xs bg-white border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-slate-800 focus:outline-blue-500 font-medium">
-                        <span class="absolute left-2.5 top-2.5 text-slate-400 text-xs">🔍</span>
+                               class="w-full text-[11px] bg-white border border-slate-200 rounded-lg pl-7 pr-2.5 py-1.5 text-slate-800 focus:outline-blue-500 font-medium">
+                        <span class="absolute left-2 top-1.5 text-slate-400 text-[11px]">🔍</span>
                     </div>
                     <div class="sm:col-span-3">
-                        <select id="audit-module-filter" onchange="filterAuditLogsClientSide()" class="w-full text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 font-semibold">
+                        <select id="audit-module-filter" onchange="filterAuditLogsClientSide()" class="w-full text-[11px] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 font-semibold">
                             <option value="all">ทุกหน้าต่าง / ทุกโมดูล (ทั้งหมด)</option>
                             <option value="pos">🛒 แคชเชียร์หน้าร้าน (POS)</option>
                             <option value="kitchen">🍳 จอครัว (KDS)</option>
@@ -2295,7 +2295,7 @@
                         </select>
                     </div>
                     <div class="sm:col-span-4">
-                        <select id="audit-user-filter" onchange="filterAuditLogsClientSide()" class="w-full text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 font-semibold">
+                        <select id="audit-user-filter" onchange="filterAuditLogsClientSide()" class="w-full text-[11px] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 font-semibold">
                             <option value="all">ผู้ใช้งานทุกคน (All Users)</option>
                             @foreach($users as $u)
                                 <option value="{{ strtolower($u['name'] ?? '') }}">👤 {{ $u['name'] }} ({{ $u['role'] ?? 'Staff' }})</option>
@@ -2305,18 +2305,18 @@
                 </div>
 
                 <!-- Audit Logs Table -->
-                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wider">
-                                <th class="py-3 px-3.5 whitespace-nowrap">วัน-เวลาไทย (พ.ศ.)</th>
-                                <th class="py-3 px-3.5 whitespace-nowrap">ผู้ทำรายการ (Actor)</th>
-                                <th class="py-3 px-3.5 whitespace-nowrap">หน้าต่าง / โมดูล</th>
-                                <th class="py-3 px-3.5 whitespace-nowrap">การกระทำ</th>
-                                <th class="py-3 px-3.5">รายละเอียดการเปลี่ยนแปลง &amp; รายการที่ดำเนินการ</th>
+                            <tr class="bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider">
+                                <th class="py-2 px-2.5 whitespace-nowrap">วัน-เวลาไทย (พ.ศ.)</th>
+                                <th class="py-2 px-2.5 whitespace-nowrap">ผู้ทำรายการ (Actor)</th>
+                                <th class="py-2 px-2.5 whitespace-nowrap">หน้าต่าง / โมดูล</th>
+                                <th class="py-2 px-2.5 whitespace-nowrap">การกระทำ</th>
+                                <th class="py-2 px-2.5">รายละเอียดการเปลี่ยนแปลง &amp; รายการที่ดำเนินการ</th>
                             </tr>
                         </thead>
-                        <tbody id="audit-logs-tbody" class="divide-y divide-slate-100 text-xs bg-white">
+                        <tbody id="audit-logs-tbody" class="divide-y divide-slate-100 text-[11px] bg-white">
                             @forelse($auditLogs ?? [] as $log)
                                 @php
                                     $actBadge = match($log->action) {
@@ -2336,34 +2336,34 @@
                                     data-module="{{ strtolower($log->module ?? '') }}"
                                     data-user="{{ strtolower($log->user_name ?? '') }}"
                                     data-search="{{ strtolower(($log->user_name ?? '') . ' ' . ($log->description ?? '') . ' ' . ($log->target_name ?? '') . ' ' . $modName) }}">
-                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono text-[11px] text-slate-600 font-semibold">
+                                    <td class="py-2 px-2.5 whitespace-nowrap font-mono text-[10px] text-slate-600 font-semibold">
                                         {{ $log->thai_datetime ?: \App\Support\ThaiDate::format($log->created_at) }}
                                     </td>
-                                    <td class="py-3 px-3.5 whitespace-nowrap">
-                                        <div class="flex items-center gap-2">
-                                            <span class="w-7 h-7 rounded-full bg-blue-600 text-white font-black text-[10px] flex items-center justify-center shrink-0">
+                                    <td class="py-2 px-2.5 whitespace-nowrap">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-black text-[9px] flex items-center justify-center shrink-0">
                                                 {{ mb_substr($log->user_name ?? 'U', 0, 2) }}
                                             </span>
                                             <div>
-                                                <div class="font-bold text-slate-900 leading-tight">{{ $log->user_name ?? 'ไม่ระบุ' }}</div>
-                                                <div class="text-[10px] text-slate-500">{{ $log->user_role ?? 'Staff' }} • {{ $log->branch ?? 'สาขายะลา' }}</div>
+                                                <div class="font-bold text-[11px] text-slate-900 leading-tight">{{ $log->user_name ?? 'ไม่ระบุ' }}</div>
+                                                <div class="text-[9.5px] text-slate-500">{{ $log->user_role ?? 'Staff' }} • {{ $log->branch ?? 'สาขายะลา' }}</div>
                                             </div>
                                         </div>
                                     </td>
-                                    <td class="py-3 px-3.5 whitespace-nowrap">
-                                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-[11px]">
+                                    <td class="py-2 px-2.5 whitespace-nowrap">
+                                        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[10px]">
                                             {{ $modName }}
                                         </span>
                                     </td>
-                                    <td class="py-3 px-3.5 whitespace-nowrap">
-                                        <span class="px-2.5 py-1 rounded-full border text-[10.5px] font-bold {{ $actBadge['cls'] }}">
+                                    <td class="py-2 px-2.5 whitespace-nowrap">
+                                        <span class="px-2 py-0.5 rounded-full border text-[9.5px] font-bold {{ $actBadge['cls'] }}">
                                             {{ $actBadge['label'] }}
                                         </span>
                                     </td>
-                                    <td class="py-3 px-3.5">
-                                        <div class="font-semibold text-slate-800">{{ $log->description }}</div>
+                                    <td class="py-2 px-2.5">
+                                        <div class="font-semibold text-[11px] text-slate-800">{{ $log->description }}</div>
                                         @if(!empty($log->target_name))
-                                            <div class="text-[10.5px] text-slate-500 mt-0.5">
+                                            <div class="text-[9.5px] text-slate-500 mt-0.5">
                                                 เป้าหมาย: <span class="font-bold text-slate-700">{{ $log->target_name }}</span>
                                             </div>
                                         @endif
@@ -2371,7 +2371,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="py-10 text-center text-slate-400 font-medium">
+                                    <td colspan="5" class="py-8 text-center text-xs text-slate-400 font-medium">
                                         ยังไม่มีประวัติการทำงานในระบบ
                                     </td>
                                 </tr>
@@ -2385,7 +2385,7 @@
             <!-- ================================================================= -->
             <!-- PANEL 6: ระบบรีเซ็ทข้อมูล & ถังสำรอง 30 วัน (Data Reset Hub)        -->
             <!-- ================================================================= -->
-            <div id="panel-reset" class="w-full max-w-full bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-4 {{ $currentTab === 'reset' ? '' : 'hidden' }}">
+            <div id="panel-reset" class="w-full max-w-full bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-xs space-y-3 {{ $currentTab === 'reset' ? '' : 'hidden' }}">
                 @include('access.partials.reset_tab', ['resetBranches' => $resetBranches ?? collect()])
             </div>
             <!-- END PANEL 6: ระบบรีเซ็ทข้อมูล -->
@@ -2393,7 +2393,7 @@
             <!-- ================================================================= -->
             <!-- PANEL 7: จัดการแคชเชียร์ & QR พร้อมเพย์ (Cashier & QR Hub)        -->
             <!-- ================================================================= -->
-            <div id="panel-cashier" class="w-full max-w-full bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-4 {{ $currentTab === 'cashier' ? '' : 'hidden' }}">
+            <div id="panel-cashier" class="w-full max-w-full bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-xs space-y-3 {{ $currentTab === 'cashier' ? '' : 'hidden' }}">
                 @include('access.partials.cashier_tab', [
                     'promptPaySettings' => $promptPaySettings ?? null,
                     'webhookConfig' => $webhookConfig ?? null,
@@ -2409,60 +2409,60 @@
 <!-- ========================================================================= -->
 <!-- MODAL 1: จำลองมุมมองพนักงานที่เลือก (Simulate Employee View Modal)        -->
 <!-- ========================================================================= -->
-<div id="modal-simulate-view" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-200">
+<div id="modal-simulate-view" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs hidden flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-200">
         <!-- Header -->
-        <div class="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white p-5 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <span class="text-xl">👁️</span>
+        <div class="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white p-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="text-base">👁️</span>
                 <div>
-                    <h3 class="font-bold text-base leading-tight">จำลองมุมมองพนักงาน</h3>
-                    <p class="text-xs text-blue-200 mt-0.5" id="sim-user-title">มุมมองของ: Test (Admin)</p>
+                    <h3 class="font-bold text-sm leading-tight">จำลองมุมมองพนักงาน</h3>
+                    <p class="text-[11px] text-blue-200 mt-0.5" id="sim-user-title">มุมมองของ: Test (Admin)</p>
                 </div>
             </div>
-            <button type="button" onclick="closeSimulateViewModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center text-sm font-bold cursor-pointer">
+            <button type="button" onclick="closeSimulateViewModal()" class="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center text-xs font-bold cursor-pointer">
                 ✕
             </button>
         </div>
 
-        <div class="p-6 space-y-4 text-xs sm:text-sm">
-            <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 space-y-1">
-                <div class="font-bold flex items-center gap-1.5">
+        <div class="p-4 space-y-3 text-xs">
+            <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 space-y-1">
+                <div class="font-bold flex items-center gap-1 text-[11px]">
                     <span>💡 ข้อมูลการจำลองสิทธิ์:</span>
                 </div>
-                <p class="text-xs text-blue-800">
+                <p class="text-[10.5px] text-blue-800">
                     เมื่อพนักงานคนนี้ล็อกอินเข้าสู่ระบบ จะสามารถมองเห็นและเข้าใช้งานเฉพาะเมนูที่ได้รับสิทธิ์ตามที่กำหนดไว้ทางขวามือเท่านั้น
                 </p>
             </div>
 
             <!-- Permission Preview Breakdown -->
-            <div class="space-y-2 border border-slate-200 rounded-2xl p-4 divide-y divide-slate-100">
-                <div class="pb-2 flex items-center justify-between">
+            <div class="space-y-1.5 border border-slate-200 rounded-xl p-3 divide-y divide-slate-100 text-[11px]">
+                <div class="pb-1.5 flex items-center justify-between">
                     <span class="font-semibold text-slate-700">🛒 แคชเชียร์หน้าร้าน (POS)</span>
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">✓ เข้าถึงได้เต็มรูปแบบ</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px]">✓ เข้าถึงได้เต็มรูปแบบ</span>
                 </div>
-                <div class="py-2 flex items-center justify-between">
+                <div class="py-1.5 flex items-center justify-between">
                     <span class="font-semibold text-slate-700">🍳 จอทำอาหารในครัว (KDS)</span>
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">✓ เข้าถึงได้</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px]">✓ เข้าถึงได้</span>
                 </div>
-                <div class="py-2 flex items-center justify-between">
+                <div class="py-1.5 flex items-center justify-between">
                     <span class="font-semibold text-slate-700">📊 แดชบอร์ดภาพรวมร้าน</span>
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">✓ เข้าถึงได้</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px]">✓ เข้าถึงได้</span>
                 </div>
-                <div class="py-2 flex items-center justify-between">
+                <div class="py-1.5 flex items-center justify-between">
                     <span class="font-semibold text-slate-700">📈 ระบบตรวจจับราคา &amp; สแกนบิล</span>
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">✓ เข้าถึงได้</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px]">✓ เข้าถึงได้</span>
                 </div>
-                <div class="pt-2 flex items-center justify-between">
+                <div class="pt-1.5 flex items-center justify-between">
                     <span class="font-semibold text-slate-700">💰 ฟิกคอส &amp; บัญชีการเงิน</span>
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">✓ สิทธิ์ระดับผู้ดูแล</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px]">✓ สิทธิ์ระดับผู้ดูแล</span>
                 </div>
             </div>
 
-            <div class="flex justify-end pt-2">
+            <div class="flex justify-end pt-1">
                 <button type="button"
                         onclick="closeSimulateViewModal()"
-                        class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition-all cursor-pointer">
+                        class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-[11px] transition-all cursor-pointer">
                     ปิดหน้าต่าง
                 </button>
             </div>
@@ -2473,32 +2473,32 @@
 <!-- ========================================================================= -->
 <!-- MODAL 2: เพิ่มพนักงาน / แอดมินใหม่ (Add User Modal)                       -->
 <!-- ========================================================================= -->
-<div id="modal-add-user" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-200">
+<div id="modal-add-user" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs hidden flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-200">
         <!-- Header -->
-        <div class="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white p-5 flex items-center justify-between">
+        <div class="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white p-3.5 flex items-center justify-between">
             <div class="flex items-center gap-2">
-                <span class="text-xl">👤+</span>
-                <h3 class="font-bold text-base">เพิ่มพนักงาน / แอดมินใหม่</h3>
+                <span class="text-base">👤+</span>
+                <h3 class="font-bold text-sm">เพิ่มพนักงาน / แอดมินใหม่</h3>
             </div>
-            <button type="button" onclick="closeAddUserModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center text-sm font-bold cursor-pointer">
+            <button type="button" onclick="closeAddUserModal()" class="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center text-xs font-bold cursor-pointer">
                 ✕
             </button>
         </div>
 
-        <form onsubmit="submitNewUser(event)" class="p-6 space-y-4 text-xs sm:text-sm">
+        <form onsubmit="submitNewUser(event)" class="p-4 space-y-3 text-xs">
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อ-นามสกุล / ชื่อเรียก:</label>
+                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">ชื่อ-นามสกุล / ชื่อเรียก:</label>
                 <input type="text"
                        id="new-user-name"
                        required
                        placeholder="เช่น นายมานะ ใจดี (แคชเชียร์ 2)"
-                       class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-blue-500 focus:bg-white">
+                       class="w-full text-[11px] bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-blue-500 focus:bg-white">
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">บทบาท / ตำแหน่ง (Role):</label>
-                <select id="new-user-role" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-blue-500 focus:bg-white font-medium">
+                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">บทบาท / ตำแหน่ง (Role):</label>
+                <select id="new-user-role" class="w-full text-[11px] bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-blue-500 focus:bg-white font-medium">
                     <option value="Admin">ผู้ดูแลระบบสูงสุด (Super Admin)</option>
                     <option value="Store Manager">ผู้จัดการร้าน (Store Manager)</option>
                     <option value="Cashier">แคชเชียร์หน้าร้าน (Cashier)</option>
@@ -2508,19 +2508,19 @@
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">สาขาประจำการ:</label>
-                <select id="new-user-branch" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-blue-500 focus:bg-white font-medium">
+                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">สาขาประจำการ:</label>
+                <select id="new-user-branch" class="w-full text-[11px] bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-blue-500 focus:bg-white font-medium">
                     <option value="สาขายะลา">สาขายะลา (สาขาหลัก)</option>
                     <option value="สาขาปัตตานี">สาขาปัตตานี</option>
                     <option value="ทุกสาขา">ทุกสาขา (เข้าถึงได้ทุกที่)</option>
                 </select>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-                <button type="button" onclick="closeAddUserModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition-all">
+            <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeAddUserModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] cursor-pointer transition-all">
                     ยกเลิก
                 </button>
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs shadow-md shadow-blue-500/25 flex items-center gap-1.5 cursor-pointer transition-all">
+                <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-[11px] shadow-sm shadow-blue-500/20 flex items-center gap-1 cursor-pointer transition-all">
                     <span>บันทึกผู้ใช้</span>
                 </button>
             </div>
@@ -2531,52 +2531,52 @@
 <!-- ========================================================================= -->
 <!-- MODAL 3: ระบบเช็คเอาท์อัตโนมัติ (Auto Checkout Modal)                     -->
 <!-- ========================================================================= -->
-<div id="modal-auto-checkout" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-200">
+<div id="modal-auto-checkout" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs hidden flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-200">
         <!-- Header -->
-        <div class="bg-gradient-to-r from-slate-900 to-indigo-950 text-white p-5 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <span class="w-7 h-7 rounded-lg bg-white/10 text-white flex items-center justify-center shrink-0">
-                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <div class="bg-gradient-to-r from-slate-900 to-indigo-950 text-white p-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-md bg-white/10 text-white flex items-center justify-center shrink-0">
+                    <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                 </span>
-                <h3 class="font-bold text-base">ระบบเช็คเอาท์อัตโนมัติ (Auto-Logout)</h3>
+                <h3 class="font-bold text-sm">ระบบเช็คเอาท์อัตโนมัติ (Auto-Logout)</h3>
             </div>
-            <button type="button" onclick="closeAutoCheckoutModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center text-sm font-bold cursor-pointer">
+            <button type="button" onclick="closeAutoCheckoutModal()" class="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center text-xs font-bold cursor-pointer">
                 ✕
             </button>
         </div>
 
-        <div class="p-6 space-y-4 text-xs sm:text-sm">
-            <p class="text-slate-600 leading-relaxed">
+        <div class="p-4 space-y-3 text-xs">
+            <p class="text-[11px] text-slate-600 leading-relaxed">
                 เพื่อความปลอดภัยของระบบแคชเชียร์และยอดเงิน ระบบจะทำการล็อกหน้าจอหรือล็อกเอาท์อัตโนมัติเมื่อไม่มีการใช้งานตามเวลาที่กำหนด:
             </p>
 
-            <div class="space-y-2">
-                <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+            <div class="space-y-1.5 text-[11px]">
+                <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
                     <input type="radio" name="auto_logout_time" value="5" class="text-blue-600">
                     <span class="font-bold text-slate-800">5 นาที (ปลอดภัยสูงสุด)</span>
                 </label>
-                <label class="flex items-center gap-2.5 p-3 rounded-xl border-2 border-blue-500 bg-blue-50/50 cursor-pointer">
+                <label class="flex items-center gap-2 p-2.5 rounded-lg border-2 border-blue-500 bg-blue-50/50 cursor-pointer">
                     <input type="radio" name="auto_logout_time" value="15" checked class="text-blue-600">
                     <span class="font-bold text-blue-900">15 นาที (แนะนำสำหรับร้านอาหาร)</span>
                 </label>
-                <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
                     <input type="radio" name="auto_logout_time" value="30" class="text-blue-600">
                     <span class="font-bold text-slate-800">30 นาที</span>
                 </label>
-                <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
                     <input type="radio" name="auto_logout_time" value="60" class="text-blue-600">
                     <span class="font-bold text-slate-800">1 ชั่วโมง</span>
                 </label>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                <button type="button" onclick="closeAutoCheckoutModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">
+            <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeAutoCheckoutModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] cursor-pointer">
                     ยกเลิก
                 </button>
-                <button type="button" onclick="saveAutoCheckoutSettings()" class="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs shadow-md transition-all cursor-pointer">
+                <button type="button" onclick="saveAutoCheckoutSettings()" class="px-4 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-[11px] shadow-sm transition-all cursor-pointer">
                     บันทึกการตั้งค่า
                 </button>
             </div>
@@ -2639,9 +2639,9 @@
             const itemId = chk.dataset.itemId;
             document.querySelectorAll(`.action-pill[data-item="${itemId}"]`).forEach(btn => {
                 if (isChecked) {
-                    btn.className = "action-pill px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200";
+                    btn.className = "action-pill px-2 py-0.5 rounded-md text-[9.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200";
                 } else {
-                    btn.className = "action-pill px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-slate-100 text-slate-400 border-slate-200 line-through";
+                    btn.className = "action-pill px-2 py-0.5 rounded-md text-[9.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-slate-100 text-slate-400 border-slate-200 line-through";
                 }
             });
         });
@@ -2651,9 +2651,9 @@
     function handleItemCheckboxChange(itemId, moduleId, isChecked) {
         document.querySelectorAll(`.action-pill[data-item="${itemId}"]`).forEach(btn => {
             if (isChecked) {
-                btn.className = "action-pill px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200";
+                btn.className = "action-pill px-2 py-0.5 rounded-md text-[9.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200";
             } else {
-                btn.className = "action-pill px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-slate-100 text-slate-400 border-slate-200 line-through";
+                btn.className = "action-pill px-2 py-0.5 rounded-md text-[9.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-slate-100 text-slate-400 border-slate-200 line-through";
             }
         });
 
@@ -2670,9 +2670,9 @@
         const itemChk = document.getElementById(`chk-item-${itemId}`);
 
         if (isCurrentActive) {
-            btn.className = "action-pill px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-slate-100 text-slate-400 border-slate-200 line-through";
+            btn.className = "action-pill px-2 py-0.5 rounded-md text-[9.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-slate-100 text-slate-400 border-slate-200 line-through";
         } else {
-            btn.className = "action-pill px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200";
+            btn.className = "action-pill px-2 py-0.5 rounded-md text-[9.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200";
             if (itemChk && !itemChk.checked) {
                 itemChk.checked = true;
                 const modId = itemChk.dataset.moduleId;
@@ -2692,9 +2692,9 @@
         });
         document.querySelectorAll('.action-pill').forEach(btn => {
             if (isChecked) {
-                btn.className = "action-pill px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200";
+                btn.className = "action-pill px-2 py-0.5 rounded-md text-[9.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200";
             } else {
-                btn.className = "action-pill px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-slate-100 text-slate-400 border-slate-200 line-through";
+                btn.className = "action-pill px-2 py-0.5 rounded-md text-[9.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-slate-100 text-slate-400 border-slate-200 line-through";
             }
         });
         showToast(isChecked ? "เลือกสิทธิ์ทั้งหมดเรียบร้อย" : "ยกเลิกสิทธิ์ทั้งหมดเรียบร้อย");
@@ -2716,9 +2716,9 @@
                 const act = btn.dataset.action;
                 const actActive = Boolean(defaultRolePerms[itemId] && defaultRolePerms[itemId][act]);
                 if (actActive) {
-                    btn.className = "action-pill px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200";
+                    btn.className = "action-pill px-2 py-0.5 rounded-md text-[9.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200";
                 } else {
-                    btn.className = "action-pill px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-slate-100 text-slate-400 border-slate-200 line-through";
+                    btn.className = "action-pill px-2 py-0.5 rounded-md text-[9.5px] font-bold border transition-all cursor-pointer whitespace-nowrap bg-slate-100 text-slate-400 border-slate-200 line-through";
                 }
             });
         });
@@ -2791,7 +2791,7 @@
             });
             const json = await res.json();
             setTimeout(() => {
-                if (btn) btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg><span>บันทึกการเปลี่ยนแปลง</span>`;
+                if (btn) btn.innerHTML = `<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg><span>บันทึกการเปลี่ยนแปลง</span>`;
                 showToast(json.message || ("บันทึกสิทธิ์ของ " + currentSelectedUserName + " เรียบร้อยแล้ว!"));
             }, 300);
         } catch (e) {
@@ -2888,8 +2888,8 @@
         const btnReset = document.getElementById('subtab-btn-reset');
         const btnCashier = document.getElementById('subtab-btn-cashier');
 
-        const activeClasses = "subtab-btn shrink-0 py-2 px-3.5 rounded-xl text-xs font-bold text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap";
-        const inactiveClasses = "subtab-btn shrink-0 py-2 px-3.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap border-transparent";
+        const activeClasses = "subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] font-bold text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap";
+        const inactiveClasses = "subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap border border-transparent";
 
         if (btnUsers) btnUsers.className = inactiveClasses;
         if (btnPermissions) btnPermissions.className = inactiveClasses;
@@ -3016,26 +3016,26 @@
     // Auto-Logout Panel Interactive Functions
     function handleTimeoutOptionChange(radio) {
         document.querySelectorAll('.timeout-card').forEach(card => {
-            card.classList.remove('bg-amber-50/70', 'border-amber-400', 'ring-2', 'ring-amber-400/20', 'ring-amber-400/25', 'shadow-sm');
-            card.classList.add('bg-white', 'border-slate-200');
+            card.classList.remove('bg-amber-50/70', 'border-amber-400', 'ring-1', 'ring-2', 'ring-amber-400/20', 'ring-amber-400/25', 'shadow-sm');
+            card.classList.add('bg-slate-50/50', 'border-slate-200/80');
         });
         const parent = radio.closest('.timeout-card');
         if (parent) {
-            parent.classList.remove('bg-white', 'border-slate-200');
-            parent.classList.add('bg-amber-50/70', 'border-amber-400', 'ring-2', 'ring-amber-400/25', 'shadow-sm');
+            parent.classList.remove('bg-slate-50/50', 'border-slate-200/80', 'bg-white', 'border-slate-200');
+            parent.classList.add('bg-amber-50/70', 'border-amber-400', 'ring-1', 'ring-amber-400/25', 'shadow-2xs');
         }
         updateAutoLogoutStatusPreview();
     }
 
     function handleActionModeChange(radio) {
         document.querySelectorAll('.action-card').forEach(card => {
-            card.classList.remove('bg-indigo-50/70', 'border-indigo-500', 'ring-2', 'ring-indigo-500/20', 'ring-indigo-500/25', 'shadow-sm');
-            card.classList.add('bg-white', 'border-slate-200');
+            card.classList.remove('bg-indigo-50/70', 'border-indigo-500', 'ring-1', 'ring-2', 'ring-indigo-500/20', 'ring-indigo-500/25', 'shadow-sm');
+            card.classList.add('bg-slate-50/50', 'border-slate-200/80');
         });
         const parent = radio.closest('.action-card');
         if (parent) {
-            parent.classList.remove('bg-white', 'border-slate-200');
-            parent.classList.add('bg-indigo-50/70', 'border-indigo-500', 'ring-2', 'ring-indigo-500/25', 'shadow-sm');
+            parent.classList.remove('bg-slate-50/50', 'border-slate-200/80', 'bg-white', 'border-slate-200');
+            parent.classList.add('bg-indigo-50/70', 'border-indigo-500', 'ring-1', 'ring-indigo-500/25', 'shadow-2xs');
         }
         updateAutoLogoutStatusPreview();
     }
@@ -3128,7 +3128,7 @@
         } finally {
             if (btn) {
                 btn.disabled = false;
-                btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> <span>บันทึกการตั้งค่าระบบเช็คเอาท์</span>`;
+                btn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg> <span>บันทึกการตั้งค่าระบบเช็คเอาท์</span>`;
             }
         }
     }
@@ -3353,12 +3353,12 @@
             const content = document.getElementById(`emp-tab-content-${t}`);
             if (t === tab) {
                 if (btn) {
-                    btn.className = "emp-tab-nav py-2.5 px-3 text-xs sm:text-sm font-bold text-[#6366F1] border-b-2 border-[#6366F1] transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5";
+                    btn.className = "emp-tab-nav py-1 px-2 text-[10.5px] font-bold text-[#6366F1] border-b-2 border-[#6366F1] transition-all cursor-pointer whitespace-nowrap flex items-center gap-1";
                 }
                 if (content) content.classList.remove('hidden');
             } else {
                 if (btn) {
-                    btn.className = "emp-tab-nav py-2.5 px-3 text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900 border-b-2 border-transparent transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5";
+                    btn.className = "emp-tab-nav py-1 px-2 text-[10.5px] font-semibold text-slate-500 hover:text-slate-900 border-b-2 border-transparent transition-all cursor-pointer whitespace-nowrap flex items-center gap-1";
                 }
                 if (content) content.classList.add('hidden');
             }
@@ -3370,10 +3370,10 @@
         const isActive = btn.classList.contains('bg-[#0F172A]');
         if (isActive) {
             // Deactivate
-            btn.className = "day-card py-3.5 sm:py-4 rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer select-none bg-white text-slate-400 hover:text-slate-600 border-2 border-slate-200";
+            btn.className = "day-card py-1 rounded-lg flex flex-col items-center justify-center transition-all cursor-pointer select-none bg-white text-slate-400 hover:text-slate-600 border border-slate-200";
         } else {
             // Activate
-            btn.className = "day-card py-3.5 sm:py-4 rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer select-none bg-[#0F172A] text-white shadow-xs border-2 border-[#0F172A]";
+            btn.className = "day-card py-1 rounded-lg flex flex-col items-center justify-center transition-all cursor-pointer select-none bg-[#0F172A] text-white shadow-2xs border-2 border-[#0F172A]";
         }
         recalculateDayCounts();
     }
@@ -3421,9 +3421,9 @@
     // C. Filter Weeks (ทั้งหมด, WEEK 1, WEEK 2, WEEK 3, WEEK 4)
     function setWeekFilter(filter, btn) {
         document.querySelectorAll('.week-filter-pill').forEach(p => {
-            p.className = "week-filter-pill px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap";
+            p.className = "week-filter-pill px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[9.5px] font-semibold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap";
         });
-        btn.className = "week-filter-pill px-3 py-1 rounded-full bg-[#0F172A] text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shadow-xs";
+        btn.className = "week-filter-pill px-2 py-0.5 rounded-full bg-[#0F172A] text-white text-[9.5px] font-bold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap shadow-2xs";
         showToast("สลับมุมมองสัปดาห์: " + btn.innerText.trim());
     }
 
@@ -3434,12 +3434,12 @@
         const btnSame = document.getElementById('btn-mode-same');
         const btnDiff = document.getElementById('btn-mode-diff');
         if (mode === 'same') {
-            if (btnSame) btnSame.className = "px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-slate-900 shadow-2xs flex items-center gap-1.5 cursor-pointer";
-            if (btnDiff) btnDiff.className = "px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5 cursor-pointer";
+            if (btnSame) btnSame.className = "px-2.5 py-1 rounded-md text-[10px] font-bold transition-all bg-white text-slate-900 shadow-2xs flex items-center gap-1 cursor-pointer";
+            if (btnDiff) btnDiff.className = "px-2.5 py-1 rounded-md text-[10px] font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1 cursor-pointer";
             showToast("เลือกโหมด: เวลาเหมือนกันทั้งสัปดาห์");
         } else {
-            if (btnDiff) btnDiff.className = "px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-slate-900 shadow-2xs flex items-center gap-1.5 cursor-pointer";
-            if (btnSame) btnSame.className = "px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5 cursor-pointer";
+            if (btnDiff) btnDiff.className = "px-2.5 py-1 rounded-md text-[10px] font-bold transition-all bg-white text-slate-900 shadow-2xs flex items-center gap-1 cursor-pointer";
+            if (btnSame) btnSame.className = "px-2.5 py-1 rounded-md text-[10px] font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1 cursor-pointer";
             showToast("เลือกโหมด: กำหนดเวลาแยกตามวัน");
         }
     }
@@ -3480,9 +3480,9 @@
             const pStart = p.dataset.presetStart || '';
             const pEnd = p.dataset.presetEnd || '';
             if (startVal && endVal && pStart === startVal && pEnd === endVal) {
-                p.className = "time-preset-pill px-2.5 py-1 rounded-full border-2 border-indigo-500 bg-indigo-50 text-[10.5px] font-bold text-indigo-700 cursor-pointer transition-all shadow-2xs";
+                p.className = "time-preset-pill px-2 py-0.5 rounded-full border-2 border-indigo-500 bg-indigo-50 text-[9.5px] font-bold text-indigo-700 cursor-pointer transition-all shadow-2xs";
             } else {
-                p.className = "time-preset-pill px-2.5 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-[10.5px] font-semibold text-slate-600 cursor-pointer transition-all";
+                p.className = "time-preset-pill px-2 py-0.5 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-[9.5px] font-semibold text-slate-600 cursor-pointer transition-all";
             }
         });
     }
@@ -3823,16 +3823,16 @@
                 if (card) {
                     card.style.opacity = '1';
                     card.style.pointerEvents = 'auto';
-                    card.className = "p-3 sm:p-3.5 rounded-2xl border border-emerald-300 bg-emerald-50/90 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs";
+                    card.className = "p-2.5 rounded-xl border border-emerald-300 bg-emerald-50/90 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs";
                     card.innerHTML = `
-                        <div class="flex items-center gap-2.5 text-emerald-900 min-w-0">
-                            <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-2xs">✓</span>
+                        <div class="flex items-center gap-2 text-emerald-900 min-w-0">
+                            <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">✓</span>
                             <div class="min-w-0">
-                                <div class="text-xs sm:text-sm font-bold truncate">อนุมัติ "${name}" เข้าสู่ระบบเรียบร้อยแล้ว!</div>
-                                <div class="text-[11px] text-emerald-700">บัญชีพนักงานบัญชีพร้อมใช้งาน สามารถเข้าสู่ระบบได้ทันที</div>
+                                <div class="text-xs font-bold truncate">อนุมัติ "${name}" เข้าสู่ระบบเรียบร้อยแล้ว!</div>
+                                <div class="text-[10px] text-emerald-700">บัญชีพนักงานบัญชีพร้อมใช้งาน สามารถเข้าสู่ระบบได้ทันที</div>
                             </div>
                         </div>
-                        <a href="{{ route('admin.access.index') }}?tab=users" class="px-3.5 py-1.5 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 font-bold text-xs transition-all shrink-0 text-center">
+                        <a href="{{ route('admin.access.index') }}?tab=users" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 font-bold text-[10.5px] transition-all shrink-0 text-center">
                             ดูในรายชื่อผู้ใช้ทั้งหมด →
                         </a>
                     `;
@@ -3933,10 +3933,10 @@
         const remainingCards = list.querySelectorAll('[id^="pending-card-"]');
         if (remainingCards.length === 0) {
             list.innerHTML = `
-                <div id="pending-empty-state" class="py-7 text-center space-y-1.5 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
+                <div id="pending-empty-state" class="py-7 text-center space-y-1.5 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
                     <span class="text-2xl block">📭</span>
-                    <p class="text-xs font-bold text-slate-700">ไม่มีคำขอลงทะเบียนใหม่ที่รอดำเนินการ</p>
-                    <p class="text-[10.5px] text-slate-400">เมื่อพนักงานบัญชีกดลงทะเบียนจากหน้าเข้าสู่ระบบ รายการจะมาปรากฏที่การ์ดนี้เพื่อให้แอดมินกดอนุญาต</p>
+                    <p class="text-[11px] font-bold text-slate-700">ไม่มีคำขอลงทะเบียนใหม่ที่รอดำเนินการ</p>
+                    <p class="text-[10px] text-slate-400">เมื่อพนักงานบัญชีกดลงทะเบียนจากหน้าเข้าสู่ระบบ รายการจะมาปรากฏที่แถบ 2 นี้เพื่อให้แอดมินกดอนุญาต</p>
                 </div>
             `;
         }
@@ -4016,25 +4016,25 @@
                                     data-module="${modKey}"
                                     data-user="${uName.toLowerCase()}"
                                     data-search="${searchBlob}">
-                            <td class="py-3 px-3.5 whitespace-nowrap font-mono text-[11px] text-slate-600 font-semibold">${log.thai_datetime || ''}</td>
-                            <td class="py-3 px-3.5 whitespace-nowrap">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-7 h-7 rounded-full bg-blue-600 text-white font-black text-[10px] flex items-center justify-center shrink-0">${uInitials}</span>
+                            <td class="py-2 px-2.5 whitespace-nowrap font-mono text-[10px] text-slate-600 font-semibold">${log.thai_datetime || ''}</td>
+                            <td class="py-2 px-2.5 whitespace-nowrap">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-black text-[9px] flex items-center justify-center shrink-0">${uInitials}</span>
                                     <div>
-                                        <div class="font-bold text-slate-900 leading-tight">${uName}</div>
-                                        <div class="text-[10px] text-slate-500">${log.user_role || 'Staff'} • ${log.branch || 'สาขายะลา'}</div>
+                                        <div class="font-bold text-[11px] text-slate-900 leading-tight">${uName}</div>
+                                        <div class="text-[9.5px] text-slate-500">${log.user_role || 'Staff'} • ${log.branch || 'สาขายะลา'}</div>
                                     </div>
                                 </div>
                             </td>
-                            <td class="py-3 px-3.5 whitespace-nowrap">
-                                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-[11px]">${modLabel}</span>
+                            <td class="py-2 px-2.5 whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[10px]">${modLabel}</span>
                             </td>
-                            <td class="py-3 px-3.5 whitespace-nowrap">
-                                <span class="px-2.5 py-1 rounded-full border text-[10.5px] font-bold ${actBadge.cls}">${actBadge.label}</span>
+                            <td class="py-2 px-2.5 whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded-full border text-[9.5px] font-bold ${actBadge.cls}">${actBadge.label}</span>
                             </td>
-                            <td class="py-3 px-3.5">
-                                <div class="font-semibold text-slate-800">${log.description || ''}</div>
-                                ${log.target_name ? `<div class="text-[10.5px] text-slate-500 mt-0.5">เป้าหมาย: <span class="font-bold text-slate-700">${log.target_name}</span></div>` : ''}
+                            <td class="py-2 px-2.5">
+                                <div class="font-semibold text-[11px] text-slate-800">${log.description || ''}</div>
+                                ${log.target_name ? `<div class="text-[9.5px] text-slate-500 mt-0.5">เป้าหมาย: <span class="font-bold text-slate-700">${log.target_name}</span></div>` : ''}
                             </td>
                         </tr>`;
                     }).join('');
@@ -4321,26 +4321,26 @@
             const isActive = item.id === CASHIER_QR_SETTINGS.active_qr_id || item.payload === CASHIER_QR_SETTINGS.payload;
             const imgSrc = item.image_data || `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=6&data=${encodeURIComponent(buildCashierLockedQrPayload(item.payload, 0))}`;
             return `
-                <div class="rounded-2xl border ${isActive ? 'border-emerald-400 bg-emerald-50/40 ring-2 ring-emerald-200/70' : 'border-slate-200 bg-white'} p-3.5 flex flex-col justify-between gap-3">
-                    <div class="flex items-start gap-3">
-                        <img src="${imgSrc}" alt="QR" class="w-16 h-16 rounded-xl border border-slate-200 object-contain bg-white p-1 shrink-0">
-                        <div class="min-w-0 flex-1 text-xs">
-                            <div class="flex items-center gap-1.5 flex-wrap">
+                <div class="rounded-xl border ${isActive ? 'border-emerald-400 bg-emerald-50/40 ring-1 ring-emerald-200/70' : 'border-slate-200 bg-white'} p-2.5 flex flex-col justify-between gap-2">
+                    <div class="flex items-start gap-2">
+                        <img src="${imgSrc}" alt="QR" class="w-12 h-12 rounded-lg border border-slate-200 object-contain bg-white p-0.5 shrink-0">
+                        <div class="min-w-0 flex-1 text-[11px]">
+                            <div class="flex items-center gap-1 flex-wrap">
                                 <span class="font-black text-slate-900 truncate">${item.label || item.account_no || 'QR พร้อมเพย์'}</span>
-                                ${isActive ? '<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9.5px] font-bold">กำลังใช้งาน</span>' : ''}
+                                ${isActive ? '<span class="px-1.5 py-0.2 rounded-full bg-emerald-600 text-white text-[8.5px] font-bold">กำลังใช้งาน</span>' : ''}
                             </div>
-                            <div class="text-[11px] text-slate-600 truncate mt-0.5">${item.store_name || ''}</div>
-                            <div class="text-[11px] font-mono text-slate-700 truncate">${item.account_no || ''}</div>
-                            <div class="text-[10px] text-slate-400 truncate">${item.account_name || ''} • ${item.created_at || ''}</div>
+                            <div class="text-[10px] text-slate-600 truncate mt-0.5">${item.store_name || ''}</div>
+                            <div class="text-[10px] font-mono text-slate-700 truncate">${item.account_no || ''}</div>
+                            <div class="text-[9.5px] text-slate-400 truncate">${item.account_name || ''} • ${item.created_at || ''}</div>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                    <div class="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
                         <button type="button" onclick="activateCashierQrPreset('${item.id}')"
-                                class="flex-1 py-1.5 px-2.5 rounded-xl ${isActive ? 'bg-emerald-600 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'} text-[11px] font-bold cursor-pointer transition-colors">
+                                class="flex-1 py-1 px-2 rounded-lg ${isActive ? 'bg-emerald-600 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'} text-[10px] font-bold cursor-pointer transition-colors">
                             ${isActive ? 'ใช้งานอยู่ (เจนซ้ำ)' : 'สลับมาใช้ QR นี้'}
                         </button>
                         <button type="button" onclick="deleteCashierQrPreset('${item.id}')"
-                                class="py-1.5 px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer transition-colors">
+                                class="py-1 px-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold cursor-pointer transition-colors">
                             ลบ
                         </button>
                     </div>
