@@ -53,11 +53,25 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $res->assertSee('รับบิล Grab / Shopee / LINE MAN');
         $res->assertSee('Webhook & Token', false);
 
-        // Existing channel tabs stay intact
+        // Redesigned 3-mode kitchen channel pill bar (matches Omnichannel Inbox strip)
         $res->assertSee('kitchen-channel-tabs', false);
-        $res->assertSee('สั่งรับหน้าร้าน (ออนไลน์)');
-        $res->assertSee('Delivery (จัดส่ง)');
-        $res->assertSee('หน้าร้าน (POS)');
+        $res->assertSee('kitchen-all-cycle-btn', false);
+        $res->assertSee('kitchen-all-switch-pips', false);
+        $res->assertSee('cycleKitchenAllSwitch()', false);
+        $res->assertSee('ทั้งหมด');
+        $res->assertSee('ออร์เดอร์ร้านทั้งหมด');
+        $res->assertSee('แอพไรเดอร์ทั้งหมด');
+        $res->assertSee('data-tab-group="inhouse"', false);
+        $res->assertSee('data-tab-group="rider"', false);
+        $res->assertSee('kitchen-tab-count px-2 py-0.5 rounded-full text-[14px] sm:text-[15px] font-black', false);
+        $res->assertSeeInOrder([
+            'ออร์เดอร์หน้าร้าน',
+            'ออร์เดอร์ Online-รับหน้าร้าน',
+            'จัดส่ง Delivery',
+            'GrabFood',
+            'ShopeeFood',
+            'LINE MAN',
+        ]);
     }
 
     public function test_omnichannel_chat_window_and_sidebar_chat_show_multi_platform_threads_and_origin_badges(): void

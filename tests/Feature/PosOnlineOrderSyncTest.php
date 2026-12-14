@@ -86,9 +86,12 @@ class PosOnlineOrderSyncTest extends TestCase
         $kitchenRes->assertSee('คุณทดสอบ ออนไลน์');
         $kitchenRes->assertSee('MS-ONL-20261115-001-3MI');
         $kitchenRes->assertSee('kitchen-channel-tabs');
-        $kitchenRes->assertSee('สั่งรับหน้าร้าน (ออนไลน์)');
-        $kitchenRes->assertSee('Delivery (จัดส่ง)');
-        $kitchenRes->assertSee('หน้าร้าน (POS)');
+        $kitchenRes->assertSee('kitchen-all-cycle-btn', false);
+        $kitchenRes->assertSeeInOrder([
+            'ออร์เดอร์หน้าร้าน',
+            'ออร์เดอร์ Online-รับหน้าร้าน',
+            'จัดส่ง Delivery',
+        ]);
         $kitchenRes->assertSee('data-channel="online_pickup"', false);
 
         // 2. POS Storefront no longer renders live orders card or customer chat drawer
