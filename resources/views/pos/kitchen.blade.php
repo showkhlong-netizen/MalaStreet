@@ -24,54 +24,54 @@
         }
     }
     #kitchen-orders-grid[data-cols="4"] .kitchen-card-banner {
-        height: 9.5rem;
+        height: 9rem;
     }
     #kitchen-orders-grid[data-cols="5"] .kitchen-card-banner {
-        height: 8.5rem;
+        height: 8rem;
     }
     #kitchen-orders-grid[data-cols="5"] .kitchen-card-mascot {
-        width: 5.5rem;
-        height: 5.5rem;
+        width: 5rem;
+        height: 5rem;
     }
     #kitchen-orders-grid[data-cols="4"] .kitchen-card-sheet {
-        padding: 0.55rem 0.9rem 0.85rem;
+        padding: 0.5rem 0.85rem 0.8rem;
     }
     #kitchen-orders-grid[data-cols="5"] .kitchen-card-sheet {
-        padding: 0.5rem 0.7rem 0.75rem;
+        padding: 0.45rem 0.65rem 0.7rem;
     }
     #kitchen-orders-grid[data-cols="4"] [data-tl-title] {
-        font-size: 16px !important;
+        font-size: 15px !important;
     }
     #kitchen-orders-grid[data-cols="5"] [data-tl-title] {
-        font-size: 14.5px !important;
+        font-size: 13.5px !important;
     }
     #kitchen-orders-grid[data-cols="5"] [data-tl-subtitle] {
-        font-size: 10.5px !important;
+        font-size: 10px !important;
     }
     #kitchen-orders-grid[data-cols="5"] .kitchen-card-store-title {
-        font-size: 13.5px !important;
-        margin-bottom: 0.5rem !important;
+        font-size: 12.5px !important;
+        margin-bottom: 0.45rem !important;
     }
     #kitchen-orders-grid[data-cols="5"] .kitchen-card-totals {
-        font-size: 11.5px !important;
+        font-size: 11px !important;
     }
     #kitchen-orders-grid[data-cols="5"] .kitchen-card-footer {
-        padding: 0.45rem !important;
+        padding: 0.4rem !important;
         gap: 0.25rem !important;
     }
     #kitchen-orders-grid[data-cols="5"] .kitchen-card-btn {
         padding-left: 0.35rem !important;
         padding-right: 0.35rem !important;
-        font-size: 10px !important;
-        height: 2.05rem !important;
+        font-size: 9.5px !important;
+        height: 1.9rem !important;
     }
     #kitchen-orders-grid[data-cols="5"] .kitchen-card-icon-btn {
-        width: 2.05rem !important;
-        height: 2.05rem !important;
+        width: 1.9rem !important;
+        height: 1.9rem !important;
         padding: 0 !important;
     }
 
-    /* Proportional 1:1.5 compact card silhouette + isolated row height */
+    /* Proportional 1:1.5 compact card silhouette + isolated row height (scaled down 1 level) */
     #kitchen-orders-grid .kitchen-order-card {
         container-type: inline-size;
     }
@@ -89,91 +89,92 @@
         display: none !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner {
-        height: clamp(60px, 31cqw, 138px) !important;
+        height: clamp(56px, 29.5cqw, 129px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar {
-        padding-top: clamp(5px, 2cqw, 11px) !important;
-        padding-left: clamp(6px, 2.5cqw, 10px) !important;
-        padding-right: clamp(6px, 2.5cqw, 10px) !important;
+        padding-top: clamp(4.5px, 1.9cqw, 10px) !important;
+        padding-left: clamp(5.5px, 2.3cqw, 9px) !important;
+        padding-right: clamp(5.5px, 2.3cqw, 9px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar > button {
-        width: clamp(22px, 7.6cqw, 30px) !important;
-        height: clamp(22px, 7.6cqw, 30px) !important;
+        width: clamp(21px, 7.2cqw, 28px) !important;
+        height: clamp(21px, 7.2cqw, 28px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar > div,
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar > div span {
-        font-size: clamp(9.5px, 3cqw, 12px) !important;
+        font-size: clamp(9px, 2.85cqw, 11.2px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-mascot-wrap {
-        margin-top: clamp(-14px, -3.2cqw, -6px) !important;
+        margin-top: clamp(-13px, -3.1cqw, -5.5px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-mascot {
-        width: clamp(42px, 21.5cqw, 90px) !important;
-        height: clamp(42px, 21.5cqw, 90px) !important;
+        width: clamp(39px, 20.2cqw, 84px) !important;
+        height: clamp(39px, 20.2cqw, 84px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-step] svg {
-        width: clamp(15px, 5.2cqw, 22px) !important;
-        height: clamp(15px, 5.2cqw, 22px) !important;
+        width: clamp(14px, 4.9cqw, 20.5px) !important;
+        height: clamp(14px, 4.9cqw, 20.5px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-step="1"] {
-        width: clamp(16px, 5.6cqw, 24px) !important;
-        height: clamp(16px, 5.6cqw, 24px) !important;
-        font-size: clamp(9px, 2.8cqw, 11px) !important;
+        width: clamp(15px, 5.3cqw, 22px) !important;
+        height: clamp(15px, 5.3cqw, 22px) !important;
+        font-size: clamp(8.8px, 2.65cqw, 10.5px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-sheet {
-        margin-top: clamp(-14px, -3.4cqw, -7px) !important;
-        padding: clamp(5px, 1.9cqw, 10px) clamp(8px, 3.3cqw, 16px) 0 !important;
+        margin-top: clamp(-13px, -3.2cqw, -6.5px) !important;
+        padding: clamp(4.5px, 1.75cqw, 9px) clamp(7.5px, 3.1cqw, 14.5px) 0 !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-handle {
-        margin-bottom: clamp(3px, 1.4cqw, 8px) !important;
-        width: clamp(24px, 10cqw, 40px);
+        margin-bottom: clamp(2.5px, 1.3cqw, 7px) !important;
+        width: clamp(22px, 9.5cqw, 37px);
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-title] {
-        font-size: clamp(11.5px, 4.4cqw, 16px) !important;
+        font-size: clamp(11px, 4.15cqw, 15px) !important;
         line-height: 1.15 !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-subtitle] {
-        font-size: clamp(9px, 3cqw, 11.5px) !important;
+        font-size: clamp(8.8px, 2.85cqw, 10.8px) !important;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-order-timeline] > div:nth-child(3) {
-        margin-top: clamp(3px, 1.5cqw, 9px) !important;
-        margin-bottom: clamp(3px, 1.4cqw, 8px) !important;
+        margin-top: clamp(3px, 1.4cqw, 8px) !important;
+        margin-bottom: clamp(3px, 1.3cqw, 7px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-divider {
-        margin-top: clamp(3px, 1.4cqw, 8px) !important;
-        margin-bottom: clamp(3px, 1.4cqw, 8px) !important;
+        margin-top: clamp(3px, 1.3cqw, 7px) !important;
+        margin-bottom: clamp(3px, 1.3cqw, 7px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-store-title {
-        font-size: clamp(10.5px, 3.6cqw, 13.5px) !important;
-        margin-bottom: clamp(2px, 1cqw, 6px) !important;
+        font-size: clamp(10px, 3.4cqw, 12.8px) !important;
+        margin-bottom: clamp(2px, 0.95cqw, 5.5px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-totals {
-        font-size: clamp(9.5px, 3.1cqw, 12px) !important;
+        font-size: clamp(9px, 2.95cqw, 11.2px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-totals > * + * {
-        margin-top: clamp(2px, 0.8cqw, 4px) !important;
+        margin-top: clamp(2px, 0.75cqw, 3.8px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-toggle-wrap {
-        padding-top: clamp(3px, 1.2cqw, 6px) !important;
-        padding-bottom: clamp(4px, 1.5cqw, 8px) !important;
+        padding-top: clamp(2.5px, 1.1cqw, 5.5px) !important;
+        padding-bottom: clamp(3.5px, 1.4cqw, 7px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-more-btn {
-        padding-top: clamp(3px, 1.3cqw, 6px) !important;
-        padding-bottom: clamp(3px, 1.3cqw, 6px) !important;
-        font-size: clamp(10px, 3.1cqw, 11.5px) !important;
+        padding-top: clamp(2.8px, 1.2cqw, 5.5px) !important;
+        padding-bottom: clamp(2.8px, 1.2cqw, 5.5px) !important;
+        font-size: clamp(9.5px, 2.95cqw, 11px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-footer {
-        padding: clamp(5px, 1.9cqw, 10px) clamp(6px, 2.5cqw, 12px) !important;
+        padding: clamp(4.5px, 1.75cqw, 9px) clamp(5.5px, 2.3cqw, 11px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-btn {
-        height: clamp(28px, 8.8cqw, 36px) !important;
+        height: clamp(26px, 8.3cqw, 33px) !important;
+        font-size: clamp(9.5px, 2.85cqw, 11px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-icon-btn {
-        width: clamp(28px, 8.8cqw, 36px) !important;
-        height: clamp(28px, 8.8cqw, 36px) !important;
+        width: clamp(26px, 8.3cqw, 33px) !important;
+        height: clamp(26px, 8.3cqw, 33px) !important;
     }
     .kitchen-push-btn {
         position: relative;
@@ -241,7 +242,7 @@
     <div id="kitchen-layout-shell" class="w-full flex flex-col xl:flex-row items-stretch">
         
         <!-- LEFT: KITCHEN DISPLAY (ขยายเต็มหน้าต่างเมื่อพับแถบแชทขวา) -->
-        <div class="flex-1 min-w-0 p-3 sm:p-4 lg:p-5 space-y-5 w-full transition-all duration-300" id="kitchen-main-orders-area">
+        <div class="flex-1 min-w-0 p-2 sm:p-2.5 lg:p-3 space-y-2.5 w-full transition-all duration-300" id="kitchen-main-orders-area">
         
         @php
             $renderPlatformLogo = function (?string $plat, string $boxCls = 'w-5 h-5 rounded-md', string $iconCls = 'w-3.5 h-3.5'): string {
@@ -260,40 +261,40 @@
         @endphp
 
         <!-- 1. NEW DETAILED OMNICHANNEL & EXTERNAL DELIVERY HUB BAR (Replaces Old Redundant Top Banner) -->
-        <div id="kitchen-external-hub-bar" class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-3.5">
+        <div id="kitchen-external-hub-bar" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-2.5 sm:p-3 space-y-2">
             <!-- Row 1: Hub Header + Primary Action Buttons -->
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#E50914] to-rose-700 text-white flex items-center justify-center shadow-sm shrink-0">
-                        <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#E50914] to-rose-700 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h1 class="text-[16.5px] sm:text-[18px] font-black text-slate-900 tracking-tight">ศูนย์รับออเดอร์ Delivery ภายนอก & รวมแชททุกแพลตฟอร์ม</h1>
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10.5px] font-bold">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <h1 class="text-[13px] sm:text-[14px] font-black text-slate-900 tracking-tight">ศูนย์รับออเดอร์ Delivery ภายนอก & รวมแชททุกแพลตฟอร์ม</h1>
+                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold">
+                                <span class="w-1 h-1 rounded-full bg-emerald-500 animate-pulse"></span>
                                 <span>Live Sync KDS + สต็อก</span>
                             </span>
                         </div>
-                        <p class="text-[11.5px] text-slate-500 font-medium mt-0.5 truncate">
+                        <p class="text-[9.5px] text-slate-500 font-medium mt-0.5 truncate">
                             รองรับออเดอร์จาก GrabFood, ShopeeFood, LINE MAN และดึงแชท LINE OA / Facebook / Instagram / TikTok เข้ามาตอบพร้อมกัน
                         </p>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 ml-auto shrink-0 self-end lg:self-center">
-                    <div class="flex flex-col gap-1.5 w-[230px] sm:w-[248px]">
+                <div class="flex items-center gap-1.5 ml-auto shrink-0 self-end lg:self-center">
+                    <div class="flex flex-col gap-1 w-[190px] sm:w-[206px]">
                         <button type="button" onclick="openExternalDeliveryModal('grabfood')"
-                            class="w-full py-1.5 px-3.5 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-xs font-extrabold shadow-sm shadow-[#E50914]/25 inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 whitespace-nowrap">
-                            <span class="text-sm leading-none">+</span>
+                            class="w-full py-1 px-2.5 rounded-lg bg-[#E50914] hover:bg-[#C8102E] text-white text-[10px] font-extrabold shadow-sm shadow-[#E50914]/25 inline-flex items-center justify-center gap-1 transition-all cursor-pointer active:scale-95 whitespace-nowrap">
+                            <span class="text-xs leading-none">+</span>
                             <span>รับบิล Grab / Shopee / LINE MAN</span>
                         </button>
 
                         <button type="button" onclick="openIntegrationHubModal()"
-                            class="w-full py-1.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
-                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                            class="w-full py-1 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[10px] font-bold inline-flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                            <svg class="w-3 h-3 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
@@ -302,9 +303,9 @@
                     </div>
 
                     <button type="button" onclick="syncKitchenOrdersSilently(true)" id="manual-refresh-btn"
-                        class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 inline-flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
+                        class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 inline-flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
                         title="รีเฟรชออเดอร์ล่าสุด">
-                        <svg id="manual-refresh-icon" class="w-4 h-4 stroke-current transition-transform duration-500 shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
+                        <svg id="manual-refresh-icon" class="w-3.5 h-3.5 stroke-current transition-transform duration-500 shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                         </svg>
                     </button>
@@ -352,93 +353,93 @@
             @endphp
 
             <!-- Row 2: Compact Single-Row Channel Filter Bar with 3-Mode Switch (Matches Omnichannel Inbox Style) -->
-            <div class="pt-2.5 border-t border-slate-100">
-                <div id="kitchen-channel-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1.5">
+            <div class="pt-1.5 border-t border-slate-100">
+                <div id="kitchen-channel-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-1">
                     <!-- 1. 3-Mode Cycle Switch: ทั้งหมด → ออร์เดอร์ร้านทั้งหมด → แอพไรเดอร์ทั้งหมด -->
                     <button type="button" id="kitchen-all-cycle-btn" data-channel-tab="all" data-cycle-mode="all" onclick="cycleKitchenAllSwitch()"
                             title="กดสลับโหมด 1: ทั้งหมด → 2: ออร์เดอร์ร้านทั้งหมด → 3: แอพไรเดอร์ทั้งหมด"
-                            class="kitchen-channel-tab kitchen-push-btn kitchen-tab-active shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap bg-[#0A66C2] text-white shadow-xs">
-                        {!! $kitchenTabIconSvg('all', 'w-4 h-4') !!}
+                            class="kitchen-channel-tab kitchen-push-btn kitchen-tab-active shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 whitespace-nowrap bg-[#0A66C2] text-white shadow-xs">
+                        {!! $kitchenTabIconSvg('all', 'w-3 h-3') !!}
                         <span id="kitchen-all-cycle-label">ทั้งหมด</span>
-                        <span id="tab-count-all" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[14px] sm:text-[15px] font-black leading-none tabular-nums bg-white/25 text-white">{{ $kitchenAllCountSSR }}</span>
-                        <span id="kitchen-all-switch-pips" class="ml-0.5 inline-flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-black/20" aria-hidden="true">
-                            <span data-switch-mode="all" class="kitchen-switch-pip transition-all w-3 h-1.5 rounded-full bg-white shadow-2xs"></span>
-                            <span data-switch-mode="inhouse" class="kitchen-switch-pip transition-all w-1.5 h-1.5 rounded-full bg-white/40"></span>
-                            <span data-switch-mode="rider" class="kitchen-switch-pip transition-all w-1.5 h-1.5 rounded-full bg-white/40"></span>
+                        <span id="tab-count-all" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-white/25 text-white">{{ $kitchenAllCountSSR }}</span>
+                        <span id="kitchen-all-switch-pips" class="ml-0.5 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-black/20" aria-hidden="true">
+                            <span data-switch-mode="all" class="kitchen-switch-pip transition-all w-2.5 h-1 rounded-full bg-white shadow-2xs"></span>
+                            <span data-switch-mode="inhouse" class="kitchen-switch-pip transition-all w-1 h-1 rounded-full bg-white/40"></span>
+                            <span data-switch-mode="rider" class="kitchen-switch-pip transition-all w-1 h-1 rounded-full bg-white/40"></span>
                         </span>
                     </button>
 
                     <!-- Mode 2 (In-house / Store Order Tabs): 1. ออร์เดอร์หน้าร้าน → 2. ออร์เดอร์ Online-รับหน้าร้าน → 3. จัดส่ง Delivery -->
                     <button type="button" data-channel-tab="pos" data-tab-group="inhouse" onclick="setKitchenChannelTab('pos')"
-                            class="kitchen-channel-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('pos', 'w-4 h-4') !!}
+                            class="kitchen-channel-tab shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap text-slate-700 hover:bg-slate-100">
+                        {!! $kitchenTabIconSvg('pos', 'w-3 h-3') !!}
                         <span>ออร์เดอร์หน้าร้าน</span>
-                        <span id="tab-count-pos" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[14px] sm:text-[15px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $kitchenChannelSSR['pos'] }}</span>
+                        <span id="tab-count-pos" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $kitchenChannelSSR['pos'] }}</span>
                     </button>
 
                     <button type="button" data-channel-tab="online_pickup" data-tab-group="inhouse" onclick="setKitchenChannelTab('online_pickup')"
-                            class="kitchen-channel-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('online_pickup', 'w-4 h-4') !!}
+                            class="kitchen-channel-tab shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap text-slate-700 hover:bg-slate-100">
+                        {!! $kitchenTabIconSvg('online_pickup', 'w-3 h-3') !!}
                         <span>ออร์เดอร์ Online-รับหน้าร้าน</span>
-                        <span id="tab-count-online_pickup" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[14px] sm:text-[15px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $kitchenChannelSSR['online_pickup'] }}</span>
+                        <span id="tab-count-online_pickup" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $kitchenChannelSSR['online_pickup'] }}</span>
                     </button>
 
                     <button type="button" data-channel-tab="delivery" data-tab-group="inhouse" onclick="setKitchenChannelTab('delivery')"
-                            class="kitchen-channel-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('delivery', 'w-4 h-4') !!}
+                            class="kitchen-channel-tab shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap text-slate-700 hover:bg-slate-100">
+                        {!! $kitchenTabIconSvg('delivery', 'w-3 h-3') !!}
                         <span>จัดส่ง Delivery</span>
-                        <span id="tab-count-delivery" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[14px] sm:text-[15px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $kitchenChannelSSR['delivery'] }}</span>
+                        <span id="tab-count-delivery" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $kitchenChannelSSR['delivery'] }}</span>
                     </button>
 
                     <!-- Mode 3 (Rider App Tabs): GrabFood → ShopeeFood → LINE MAN -->
                     <button type="button" data-channel-tab="grabfood" data-tab-group="rider" onclick="setKitchenChannelTab('grabfood')"
-                            class="kitchen-channel-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('grabfood', 'w-4 h-4') !!}
+                            class="kitchen-channel-tab shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap text-slate-700 hover:bg-slate-100">
+                        {!! $kitchenTabIconSvg('grabfood', 'w-3 h-3') !!}
                         <span>GrabFood</span>
-                        <span id="ext-count-grabfood" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[14px] sm:text-[15px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $externalDeliveryCounts['grabfood'] ?? 0 }}</span>
+                        <span id="ext-count-grabfood" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $externalDeliveryCounts['grabfood'] ?? 0 }}</span>
                     </button>
 
                     <button type="button" data-channel-tab="shopeefood" data-tab-group="rider" onclick="setKitchenChannelTab('shopeefood')"
-                            class="kitchen-channel-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('shopeefood', 'w-4 h-4') !!}
+                            class="kitchen-channel-tab shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap text-slate-700 hover:bg-slate-100">
+                        {!! $kitchenTabIconSvg('shopeefood', 'w-3 h-3') !!}
                         <span>ShopeeFood</span>
-                        <span id="ext-count-shopeefood" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[14px] sm:text-[15px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $externalDeliveryCounts['shopeefood'] ?? 0 }}</span>
+                        <span id="ext-count-shopeefood" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $externalDeliveryCounts['shopeefood'] ?? 0 }}</span>
                     </button>
 
                     <button type="button" data-channel-tab="lineman" data-tab-group="rider" onclick="setKitchenChannelTab('lineman')"
-                            class="kitchen-channel-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('lineman', 'w-4 h-4') !!}
+                            class="kitchen-channel-tab shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap text-slate-700 hover:bg-slate-100">
+                        {!! $kitchenTabIconSvg('lineman', 'w-3 h-3') !!}
                         <span>LINE MAN</span>
-                        <span id="ext-count-lineman" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[14px] sm:text-[15px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $externalDeliveryCounts['lineman'] ?? 0 }}</span>
+                        <span id="ext-count-lineman" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $externalDeliveryCounts['lineman'] ?? 0 }}</span>
                     </button>
 
                     <!-- History Tab (Visible in Mode 1) -->
                     <button type="button" data-channel-tab="history" data-tab-group="history" onclick="setKitchenChannelTab('history')"
-                            class="kitchen-channel-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('history', 'w-4 h-4') !!}
+                            class="kitchen-channel-tab shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap text-slate-700 hover:bg-slate-100">
+                        {!! $kitchenTabIconSvg('history', 'w-3 h-3') !!}
                         <span>ประวัติทำรายการ</span>
-                        <span id="tab-count-history" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[14px] sm:text-[15px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $completedOrders->count() }}</span>
+                        <span id="tab-count-history" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $completedOrders->count() }}</span>
                     </button>
                 </div>
             </div>
         </div>
 
         <!-- 1.5 Kitchen Search, 3/4 Column Toggle & Sort/Filter Bar (Floating Sticky Card Flush to Black Top Navbar) -->
-        <section id="kitchen-floating-toolbar" style="top: var(--app-header-h, 80px);" class="sticky z-30 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3 transition-shadow">
-            <div class="flex items-center gap-2.5 whitespace-nowrap shrink-0">
-                <span class="w-1.5 h-5 rounded-full bg-[#E50914] block shrink-0"></span>
-                <h2 class="text-[17px] font-black text-slate-900 tracking-tight whitespace-nowrap">รายการออเดอร์ในครัว</h2>
-                <span class="text-[13px] font-medium text-slate-500 whitespace-nowrap">(<span id="kitchen-visible-count">{{ $activeOrders->count() }}</span> บิล)</span>
+        <section id="kitchen-floating-toolbar" style="top: var(--app-header-h, 80px);" class="sticky z-30 bg-white/95 backdrop-blur-md rounded-xl border border-slate-200/90 shadow-sm px-3 py-2 flex flex-wrap items-center justify-between gap-2 transition-shadow">
+            <div class="flex items-center gap-2 whitespace-nowrap shrink-0">
+                <span class="w-1 h-4 rounded-full bg-[#E50914] block shrink-0"></span>
+                <h2 class="text-[13.5px] font-black text-slate-900 tracking-tight whitespace-nowrap">รายการออเดอร์ในครัว</h2>
+                <span class="text-[11px] font-medium text-slate-500 whitespace-nowrap">(<span id="kitchen-visible-count">{{ $activeOrders->count() }}</span> บิล)</span>
             </div>
 
-            <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-nowrap overflow-x-auto no-scrollbar">
+            <div class="flex items-center gap-1.5 w-full sm:w-auto justify-end flex-nowrap overflow-x-auto no-scrollbar">
                 <!-- Quick Search Input -->
-                <div class="relative flex-1 sm:w-56 sm:flex-initial">
+                <div class="relative flex-1 sm:w-44 sm:flex-initial">
                     <input type="text" id="kitchen-search-input"
                            oninput="applyKitchenOrderFiltersAndLayout()"
                            placeholder="ค้นหาคิว ชื่อ เบอร์ หรือเมนู..."
-                           class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200/90 rounded-full text-[12.5px] font-medium text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-[#E50914] shadow-2xs">
-                    <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                           class="w-full pl-7 pr-2.5 py-1 bg-white border border-slate-200/90 rounded-full text-[10.5px] font-medium text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-[#E50914] shadow-2xs">
+                    <svg class="w-3 h-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
                 </div>
@@ -446,47 +447,47 @@
                 <!-- 3 / 4 / 5 Items per Row Toggle -->
                 <div class="flex items-center bg-white border border-slate-200/90 rounded-full p-0.5 shadow-2xs shrink-0" title="เลือกการแสดงผลจำนวนรายการต่อแถว (3 / 4 / 5)">
                     <button type="button" onclick="setKitchenGridColumns(3)" id="btn-kitchen-grid-3"
-                            class="kitchen-grid-toggle-btn px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
+                            class="kitchen-grid-toggle-btn px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
                             title="แสดง 3 รายการต่อแถว">
-                        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20">
+                        <svg class="w-3 h-3 fill-current" viewBox="0 0 20 20">
                             <rect x="2" y="7" width="4" height="6" rx="1"/>
                             <rect x="8" y="7" width="4" height="6" rx="1"/>
                             <rect x="14" y="7" width="4" height="6" rx="1"/>
                         </svg>
-                        <span class="text-[11px] leading-none">3</span>
+                        <span class="text-[9.5px] leading-none">3</span>
                     </button>
 
                     <button type="button" onclick="setKitchenGridColumns(4)" id="btn-kitchen-grid-4"
-                            class="kitchen-grid-toggle-btn px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all bg-[#E50914] text-white shadow-2xs cursor-pointer"
+                            class="kitchen-grid-toggle-btn px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all bg-[#E50914] text-white shadow-2xs cursor-pointer"
                             title="แสดง 4 รายการต่อแถว">
-                        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20">
+                        <svg class="w-3 h-3 fill-current" viewBox="0 0 20 20">
                             <rect x="1.5" y="7" width="3.2" height="6" rx="0.8"/>
                             <rect x="6.1" y="7" width="3.2" height="6" rx="0.8"/>
                             <rect x="10.7" y="7" width="3.2" height="6" rx="0.8"/>
                             <rect x="15.3" y="7" width="3.2" height="6" rx="0.8"/>
                         </svg>
-                        <span class="text-[11px] leading-none">4</span>
+                        <span class="text-[9.5px] leading-none">4</span>
                     </button>
 
                     <button type="button" onclick="setKitchenGridColumns(5)" id="btn-kitchen-grid-5"
-                            class="kitchen-grid-toggle-btn px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
+                            class="kitchen-grid-toggle-btn px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
                             title="แสดง 5 รายการต่อแถว">
-                        <svg class="w-4 h-3.5 fill-current" viewBox="0 0 24 20">
+                        <svg class="w-3.5 h-3 fill-current" viewBox="0 0 24 20">
                             <rect x="1" y="7" width="3" height="6" rx="0.8"/>
                             <rect x="5.75" y="7" width="3" height="6" rx="0.8"/>
                             <rect x="10.5" y="7" width="3" height="6" rx="0.8"/>
                             <rect x="15.25" y="7" width="3" height="6" rx="0.8"/>
                             <rect x="20" y="7" width="3" height="6" rx="0.8"/>
                         </svg>
-                        <span class="text-[11px] leading-none">5</span>
+                        <span class="text-[9.5px] leading-none">5</span>
                     </button>
                 </div>
 
                 <!-- Reopen Chat Button inside Toolbar (visible when side chat panel is collapsed) -->
                 <button type="button" id="btn-kitchen-toolbar-open-chat" onclick="toggleKitchenRightPanel(true)"
                         title="สไลด์เปิดแถบแชทขวา"
-                        class="hidden h-8 px-2.5 rounded-full bg-slate-100 hover:bg-slate-200/90 text-slate-800 border border-slate-200/90 items-center gap-1.5 text-[11.5px] font-bold cursor-pointer transition-colors shrink-0 shadow-2xs">
-                    <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                        class="hidden h-6 px-2 rounded-full bg-slate-100 hover:bg-slate-200/90 text-slate-800 border border-slate-200/90 items-center gap-1 text-[10px] font-bold cursor-pointer transition-colors shrink-0 shadow-2xs">
+                    <svg class="w-3 h-3 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
                         <rect x="3" y="4" width="18" height="16" rx="2"/>
                         <path stroke-linecap="round" d="M15 4v16"/>
                     </svg>
@@ -496,7 +497,7 @@
                 <!-- Sort & Filter Dropdown -->
                 <div class="relative shrink-0">
                     <select id="kitchen-sort-select" onchange="onKitchenSortChange(this.value)"
-                            class="appearance-none bg-white border border-slate-200/90 hover:border-slate-300 rounded-full pl-3.5 pr-8 py-1.5 text-[12.5px] font-bold text-slate-700 shadow-2xs focus:outline-none focus:border-[#E50914] cursor-pointer">
+                            class="appearance-none bg-white border border-slate-200/90 hover:border-slate-300 rounded-full pl-2.5 pr-6 py-1 text-[10.5px] font-bold text-slate-700 shadow-2xs focus:outline-none focus:border-[#E50914] cursor-pointer">
                         <option value="newest">เรียงตาม : ออเดอร์ล่าสุดก่อน</option>
                         <option value="oldest">เรียงตาม : คิวมาก่อน (FIFO)</option>
                         <option value="online_first">แสดง : ออนไลน์ขึ้นก่อน</option>
@@ -508,7 +509,7 @@
                         <option value="filter_cooking">กรองเฉพาะ : กำลังปรุง</option>
                         <option value="filter_pending">กรองเฉพาะ : รอเริ่มทำ</option>
                     </select>
-                    <svg class="w-3.5 h-3.5 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <svg class="w-3 h-3 text-slate-500 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                     </svg>
                 </div>
@@ -521,17 +522,17 @@
             $allKitchenOrders = $activeOrders->concat($completedOrders ?? collect());
         @endphp
         @if($allKitchenOrders->isEmpty())
-            <div class="bg-white border border-slate-200/90 rounded-3xl p-16 text-center text-slate-400 shadow-sm">
-                <div class="w-16 h-16 rounded-3xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
-                    <svg class="w-8 h-8 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24">
+            <div class="bg-white border border-slate-200/90 rounded-2xl p-10 text-center text-slate-400 shadow-sm">
+                <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-6 h-6 stroke-current" fill="none" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                 </div>
-                <h3 class="text-base font-black text-slate-800">ไม่มีออเดอร์ค้างในครัว</h3>
-                <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">ย่างเตาถ่านและต้มซุปเสร็จครบทุกรายการแล้ว ระบบจะตรวจจับและดึงออเดอร์ใหม่เข้ามาอัตโนมัติ</p>
+                <h3 class="text-sm font-black text-slate-800">ไม่มีออเดอร์ค้างในครัว</h3>
+                <p class="text-[10.5px] text-slate-500 mt-1 max-w-sm mx-auto">ย่างเตาถ่านและต้มซุปเสร็จครบทุกรายการแล้ว ระบบจะตรวจจับและดึงออเดอร์ใหม่เข้ามาอัตโนมัติ</p>
             </div>
         @else
-            <div id="kitchen-orders-grid" data-cols="4" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 items-start">
+            <div id="kitchen-orders-grid" data-cols="4" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start">
                 @foreach($allKitchenOrders as $order)
                     @php
                         $extPlatform = strtolower(trim((string) ($order->external_platform ?? '')));
@@ -568,7 +569,7 @@
                         $isHistory = ($order->status === 'completed');
                     @endphp
 
-                    <div class="kitchen-order-card bg-white rounded-3xl border border-slate-200/90 {{ $statusBorder }} shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden {{ $isHistory ? 'hidden' : '' }}" 
+                    <div class="kitchen-order-card bg-white rounded-2xl border border-slate-200/90 {{ $statusBorder }} shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden {{ $isHistory ? 'hidden' : '' }}" 
                          id="order-card-{{ $order->id }}"
                          data-order-id="{{ $order->id }}"
                          data-order-type="{{ $order->order_type ?? 'pos' }}"
@@ -814,15 +815,15 @@
 
                         <!-- 3. Action Buttons & Details Modal Trigger -->
                         @if($isHistory)
-                            <div class="kitchen-card-footer p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+                            <div class="kitchen-card-footer p-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-1.5">
                                 <button type="button" onclick="openOrderModal({{ $order->id }})"
-                                    class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
-                                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                    class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-8 h-8 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[10.5px] font-bold flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
+                                    <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
                                 </button>
-                                <div class="kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-extrabold flex items-center justify-center gap-1 whitespace-nowrap">
+                                <div class="kitchen-card-btn flex-1 min-w-0 h-8 px-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold flex items-center justify-center gap-1 whitespace-nowrap">
                                     <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
@@ -834,11 +835,11 @@
                                 $deliveryStep = (int) ($order->kitchen_step ?: ($order->status === 'ready' ? 3 : ($order->status === 'cooking' ? 2 : 1)));
                                 $cookingStartedTs = $order->cooking_started_at ? $order->cooking_started_at->timestamp : null;
                             @endphp
-                            <div class="kitchen-card-footer p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
+                            <div class="kitchen-card-footer p-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
                                 @if($deliveryStep === 1)
                                     <!-- Step 1: 3 ปุ่ม -> 1.รับออร์เดอร์  2.แก้ไข  3.ยกเลิก -->
                                     <button type="button" onclick="updateDeliveryStep({{ $order->id }}, 'accept')"
-                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-8 px-2 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
@@ -846,7 +847,7 @@
                                     </button>
 
                                     <button type="button" onclick="openDeliveryEditModal({{ $order->id }})"
-                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-light h-9 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-light h-8 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                         </svg>
@@ -854,9 +855,9 @@
                                     </button>
 
                                     <button type="button" onclick="openPinCancelModal({{ $order->id }})"
-                                        class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-full bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-400 flex items-center justify-center shrink-0 cursor-pointer"
+                                        class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-8 h-8 rounded-full bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-400 flex items-center justify-center shrink-0 cursor-pointer"
                                         title="ยกเลิกออร์เดอร์">
-                                        <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                                        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
                                             <circle cx="12" cy="12" r="9" />
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 9l-6 6M9 9l6 6" />
                                         </svg>
@@ -865,14 +866,14 @@
                                     <!-- Step 2: 3 ปุ่ม -> 1.เริ่มทำออร์เดอร์ / นับถอยหลัง 10 นาที  2.พร้อมส่ง  3.ย้อนกลับสเต็ป 1 -->
                                     @if(!$cookingStartedTs)
                                         <button type="button" onclick="updateDeliveryStep({{ $order->id }}, 'start_cooking')"
-                                            class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                            class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-8 px-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                             <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
                                             </svg>
                                             <span class="truncate">เริ่มทำออร์เดอร์</span>
                                         </button>
                                     @else
-                                        <div class="delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap"
+                                        <div class="delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-8 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-black flex items-center justify-center gap-1 whitespace-nowrap"
                                              data-started-ts="{{ $cookingStartedTs }}"
                                              data-duration="600">
                                             <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
@@ -883,7 +884,7 @@
                                     @endif
 
                                     <button type="button" onclick="updateDeliveryStep({{ $order->id }}, 'mark_ready')"
-                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-8 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
                                         </svg>
@@ -891,9 +892,9 @@
                                     </button>
 
                                     <button type="button" onclick="updateDeliveryStep({{ $order->id }}, 'back_to_step1')"
-                                        class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center shrink-0 cursor-pointer"
+                                        class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-8 h-8 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center shrink-0 cursor-pointer"
                                         title="ย้อนกลับไปแก้ไขในสเต็ปที่ 1">
-                                        <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                                        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l-4-4 4-4" />
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 10h11a4 4 0 110 8h-1" />
                                         </svg>
@@ -901,7 +902,7 @@
                                 @else
                                     <!-- Step 3: 2 ปุ่ม -> 1.ไปที่โลเคชั่น  2.ส่งออร์เดอร์สำเร็จ -->
                                     <button type="button" onclick="openDeliveryLocation({{ $order->id }})"
-                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-light flex-1 min-w-0 h-9 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-light flex-1 min-w-0 h-8 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -910,7 +911,7 @@
                                     </button>
 
                                     <button type="button" onclick="openDeliveryCompleteModal({{ $order->id }})"
-                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-8 px-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
@@ -924,18 +925,18 @@
                                 $posIsStopped = ($order->status === 'ready' || $order->status === 'completed');
                                 $posStoppedTs = ($order->updated_at ?? $order->created_at)?->timestamp ?? time();
                             @endphp
-                            <div class="kitchen-card-footer px-2.5 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
+                            <div class="kitchen-card-footer px-2 py-2 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
                                 <!-- ปุ่ม 1: ดูรายละเอียด -->
                                 <button type="button" onclick="openOrderModal({{ $order->id }})"
-                                    class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
-                                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                    class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-8 h-8 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[10.5px] font-bold flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
+                                    <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
                                 </button>
 
                                 <!-- ปุ่ม 2: นับเวลา 10 นาที -->
-                                <div class="pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
+                                <div class="pos-countdown-pill kitchen-card-btn h-8 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
                                      data-started-ts="{{ $posStartedTs }}"
                                      data-duration="600"
                                      data-stopped="{{ $posIsStopped ? '1' : '0' }}"
@@ -943,13 +944,13 @@
                                     <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
-                                    <span class="countdown-text font-mono text-[10.5px] leading-none">10:00</span>
+                                    <span class="countdown-text font-mono text-[10px] leading-none">10:00</span>
                                 </div>
 
                                 <!-- ปุ่ม 3: พร้อมรับแล้ว / ส่งมอบอาหารแล้ว -->
                                 @if($order->status !== 'ready')
                                     <button type="button" onclick="updateStatus({{ $order->id }}, 'ready')"
-                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-8 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                                         </svg>
@@ -957,7 +958,7 @@
                                     </button>
                                 @else
                                     <button type="button" onclick="updateStatus({{ $order->id }}, 'completed')"
-                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-8 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
@@ -966,11 +967,11 @@
                                 @endif
                             </div>
                         @else
-                            <div class="kitchen-card-footer p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
+                            <div class="kitchen-card-footer p-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
                                 <button onclick="openOrderModal({{ $order->id }})" 
-                                    class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
+                                    class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-8 h-8 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[10.5px] font-bold flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
                                     <!-- Monochrome Eye / Expand SVG -->
-                                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                    <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
@@ -978,7 +979,7 @@
 
                                 @if($order->status === 'pending' || $order->status === 'confirmed')
                                     <button onclick="updateStatus({{ $order->id }}, 'cooking')"
-                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-8 px-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
                                         </svg>
@@ -986,7 +987,7 @@
                                     </button>
                                 @elseif($order->status === 'cooking')
                                     <button onclick="updateStatus({{ $order->id }}, 'ready')"
-                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-8 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                                         </svg>
@@ -994,7 +995,7 @@
                                     </button>
                                 @elseif($order->status === 'ready')
                                     <button onclick="updateStatus({{ $order->id }}, 'completed')"
-                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-8 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
@@ -1007,30 +1008,30 @@
                 @endforeach
             </div>
         @endif
-            <div id="kitchen-filter-empty" class="hidden bg-white border border-slate-200/90 rounded-3xl p-12 text-center text-slate-400 shadow-sm mt-2">
-                <p class="text-sm font-black text-slate-700">ไม่พบออเดอร์ที่ตรงกับการค้นหาหรือตัวกรอง</p>
-                <button type="button" onclick="resetKitchenFilters()" class="mt-3 px-4 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-[#E50914] text-xs font-bold transition-colors cursor-pointer">
+            <div id="kitchen-filter-empty" class="hidden bg-white border border-slate-200/90 rounded-2xl p-8 text-center text-slate-400 shadow-sm mt-2">
+                <p class="text-xs font-black text-slate-700">ไม่พบออเดอร์ที่ตรงกับการค้นหาหรือตัวกรอง</p>
+                <button type="button" onclick="resetKitchenFilters()" class="mt-2.5 px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-[#E50914] text-[10.5px] font-bold transition-colors cursor-pointer">
                     ล้างตัวกรองทั้งหมด
                 </button>
             </div>
         </div>
         </div> <!-- End of LEFT: KITCHEN DISPLAY (จอคุมเตาย่าง & หม้อซุป) -->
 
-        <!-- RIGHT: DOCKED SLIDEABLE ADMIN CHAT (+10% Wider, Flush Right Edge) -->
+        <!-- RIGHT: DOCKED SLIDEABLE ADMIN CHAT (Scaled Down 2 Levels, Flush Right Edge) -->
         <aside id="kitchen-side-chat-panel" data-collapsed="false"
-               class="w-full xl:w-[464px] 2xl:w-[476px] shrink-0 xl:sticky xl:top-[80px] h-[640px] xl:h-[calc(100vh-80px)] flex flex-col bg-white border-t xl:border-t-0 xl:border-l border-slate-200/95 shadow-xl overflow-hidden xl:rounded-none rounded-t-3xl">
-            <div class="w-full xl:w-[464px] 2xl:w-[476px] h-full flex flex-col min-h-0 bg-white">
+               class="w-full xl:w-[392px] 2xl:w-[408px] shrink-0 xl:sticky xl:top-[80px] h-[560px] xl:h-[calc(100vh-80px)] flex flex-col bg-white border-t xl:border-t-0 xl:border-l border-slate-200/95 shadow-xl overflow-hidden xl:rounded-none rounded-t-2xl">
+            <div class="w-full xl:w-[392px] 2xl:w-[408px] h-full flex flex-col min-h-0 bg-white">
                 <!-- Card Top Collapse Header (Single Clean พับแถบขวา Button Only) -->
-                <div class="px-3.5 py-2 bg-white border-b border-slate-200/90 flex items-center justify-between gap-2 shrink-0">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                        <span class="text-xs font-extrabold text-slate-900 truncate">แชทลูกค้า (ทุกแพลตฟอร์ม)</span>
+                <div class="px-2.5 py-1.5 bg-white border-b border-slate-200/90 flex items-center justify-between gap-1.5 shrink-0">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                        <span class="text-[10.5px] font-extrabold text-slate-900 truncate">แชทลูกค้า (ทุกแพลตฟอร์ม)</span>
                     </div>
                     <div class="flex items-center shrink-0">
                         <button type="button" id="btn-toggle-kitchen-right-panel" onclick="toggleKitchenRightPanel(false)"
                                 title="สไลด์พับแถบแชทขวาเพื่อให้การ์ดออเดอร์ขยายเต็มหน้าจอ"
-                                class="kitchen-push-btn kitchen-push-btn-light h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-800 inline-flex items-center gap-1.5 text-[11px] font-bold cursor-pointer">
-                            <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                                class="kitchen-push-btn kitchen-push-btn-light h-6 px-2 rounded-md bg-slate-100 hover:bg-slate-200/80 text-slate-800 inline-flex items-center gap-1 text-[9.5px] font-bold cursor-pointer">
+                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
                                 <rect x="3" y="4" width="18" height="16" rx="2"/>
                                 <path stroke-linecap="round" d="M15 4v16"/>
                             </svg>
@@ -1050,8 +1051,8 @@
         <!-- Floating Right-Edge Reopen Handle when Chat Panel is Collapsed (Single Sidebar Icon) -->
         <button type="button" id="kitchen-right-reopen-tab" onclick="toggleKitchenRightPanel(true)"
                 title="สไลด์เปิดแถบแชทลูกค้าฝั่งขวา" aria-label="สไลด์เปิดแถบแชทขวา"
-                class="hidden fixed right-0 top-1/2 -translate-y-1/2 z-40 w-9 h-10 rounded-l-2xl bg-white/95 hover:bg-slate-100 active:scale-95 border border-r-0 border-slate-300 shadow-lg text-slate-800 hover:text-slate-950 items-center justify-center cursor-pointer transition">
-            <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                class="hidden fixed right-0 top-1/2 -translate-y-1/2 z-40 w-7 h-8 rounded-l-xl bg-white/95 hover:bg-slate-100 active:scale-95 border border-r-0 border-slate-300 shadow-lg text-slate-800 hover:text-slate-950 items-center justify-center cursor-pointer transition">
+            <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
                 <rect x="3" y="4" width="18" height="16" rx="2"/>
                 <path stroke-linecap="round" d="M15 4v16"/>
             </svg>
@@ -1068,41 +1069,41 @@
 </div>
 
 <!-- 4. Order Details Modal (ป๊อปอัปเรียบหรู พรีเมียม อ่านง่าย โทนสว่าง สะอาดตา พร้อมไอคอนสีเดียว) -->
-<div id="order-detail-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150">
+<div id="order-detail-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[88vh] animate-in fade-in zoom-in-95 duration-150">
         <!-- Modal Top Header (Light Elegant White & Slate-50) -->
-        <div class="p-6 bg-slate-50 border-b border-slate-200/90 flex justify-between items-center">
-            <div class="flex items-center space-x-3.5">
-                <div class="px-3.5 py-1.5 rounded-2xl bg-rose-600 text-white font-black text-2xl tracking-tight shadow-sm shadow-rose-900/20" id="modal-queue-tag">
+        <div class="p-3.5 bg-slate-50 border-b border-slate-200/90 flex justify-between items-center">
+            <div class="flex items-center space-x-2.5">
+                <div class="px-2.5 py-1 rounded-xl bg-rose-600 text-white font-black text-base tracking-tight shadow-sm shadow-rose-900/20" id="modal-queue-tag">
                     A01
                 </div>
                 <div>
-                    <div class="flex items-center space-x-2">
-                        <h3 class="font-black text-base text-slate-900" id="modal-order-no">MS-POS-001</h3>
-                        <span id="modal-channel-badge" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border flex items-center space-x-1"></span>
+                    <div class="flex items-center space-x-1.5">
+                        <h3 class="font-black text-xs sm:text-sm text-slate-900" id="modal-order-no">MS-POS-001</h3>
+                        <span id="modal-channel-badge" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold border flex items-center space-x-1"></span>
                     </div>
-                    <span class="text-xs text-slate-500 font-medium" id="modal-customer-info">ลูกค้าหน้าร้าน</span>
+                    <span class="text-[10.5px] text-slate-500 font-medium" id="modal-customer-info">ลูกค้าหน้าร้าน</span>
                 </div>
             </div>
-            <button onclick="closeOrderModal()" class="w-9 h-9 rounded-2xl bg-white border border-slate-200 text-slate-400 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-colors shadow-xs">
-                <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button onclick="closeOrderModal()" class="w-7 h-7 rounded-xl bg-white border border-slate-200 text-slate-400 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-colors shadow-xs cursor-pointer">
+                <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
-        <div class="p-6 overflow-y-auto space-y-4 text-xs">
+        <div class="p-3.5 overflow-y-auto space-y-2.5 text-[11px]">
             <!-- Pickup Info Box -->
-            <div class="p-4 bg-amber-50/70 rounded-2xl border border-amber-200/70 flex justify-between items-center">
-                <div class="flex items-center space-x-2 text-amber-950 font-medium">
-                    <svg class="w-4 h-4 text-amber-700 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+            <div class="p-2.5 bg-amber-50/70 rounded-xl border border-amber-200/70 flex justify-between items-center">
+                <div class="flex items-center space-x-1.5 text-amber-950 font-medium">
+                    <svg class="w-3.5 h-3.5 text-amber-700 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                     <span>เวลานัดรับสินค้า:</span>
                 </div>
-                <strong class="font-bold text-amber-900 text-sm" id="modal-pickup-time">ทันที</strong>
+                <strong class="font-bold text-amber-900 text-xs" id="modal-pickup-time">ทันที</strong>
             </div>
 
-            <div id="modal-notes-box" class="hidden p-3.5 bg-rose-50/70 rounded-2xl border border-rose-100 text-xs text-rose-950 flex items-start space-x-2">
-                <svg class="w-4 h-4 text-rose-600 stroke-current shrink-0 mt-0.5" fill="none" stroke-width="2" viewBox="0 0 24 24">
+            <div id="modal-notes-box" class="hidden p-2.5 bg-rose-50/70 rounded-xl border border-rose-100 text-[10.5px] text-rose-950 flex items-start space-x-1.5">
+                <svg class="w-3.5 h-3.5 text-rose-600 stroke-current shrink-0 mt-0.5" fill="none" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/>
                 </svg>
                 <div>
@@ -1113,16 +1114,16 @@
 
             <!-- Items Container -->
             <div>
-                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2.5">รายการไม้หม่าล่าที่สั่งทั้งหมด:</span>
-                <div class="space-y-2.5" id="modal-items-list">
+                <span class="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block mb-2">รายการไม้หม่าล่าที่สั่งทั้งหมด:</span>
+                <div class="space-y-2" id="modal-items-list">
                     <!-- Populated by JS -->
                 </div>
             </div>
         </div>
 
         <!-- Modal Footer Actions -->
-        <div class="p-4 bg-slate-50 border-t border-slate-200/90 flex items-center justify-between gap-3">
-            <button onclick="closeOrderModal()" class="py-2.5 px-4 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 shadow-xs">
+        <div class="p-3 bg-slate-50 border-t border-slate-200/90 flex items-center justify-between gap-2">
+            <button onclick="closeOrderModal()" class="py-1.5 px-3 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 hover:bg-slate-100 shadow-xs cursor-pointer">
                 ปิดหน้าต่าง
             </button>
             <div id="modal-action-slot" class="flex-1 max-w-xs">
@@ -1238,24 +1239,24 @@
             }
 
             html += `
-                <div class="p-3.5 bg-slate-50/80 rounded-2xl border border-slate-200/80 flex justify-between items-start text-xs">
-                    <div class="space-y-1.5 flex-1 pr-3">
-                        <div class="flex items-center font-bold text-slate-900 text-sm">
-                            <span class="text-rose-600 font-black mr-2">${item.quantity_sticks}x</span>
+                <div class="p-2.5 bg-slate-50/80 rounded-xl border border-slate-200/80 flex justify-between items-start text-[10.5px]">
+                    <div class="space-y-1 flex-1 pr-2">
+                        <div class="flex items-center font-bold text-slate-900 text-xs">
+                            <span class="text-rose-600 font-black mr-1.5">${item.quantity_sticks}x</span>
                             <span>${item.product_name}</span>
                         </div>
-                        <div class="flex flex-wrap gap-1.5 pt-0.5">
+                        <div class="flex flex-wrap gap-1 pt-0.5">
                             ${cookingBadge}
                             ${spiceBadge}
                         </div>
                         ${item.special_instructions ? `
-                            <div class="text-[10px] text-amber-950 bg-amber-50 px-2 py-1 rounded-lg border border-amber-200/50 mt-1 flex items-center space-x-1">
-                                <svg class="w-3 h-3 text-amber-700 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
+                            <div class="text-[9.5px] text-amber-950 bg-amber-50 px-1.5 py-0.5 rounded-md border border-amber-200/50 mt-1 flex items-center space-x-1">
+                                <svg class="w-2.5 h-2.5 text-amber-700 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
                                 <span>${item.special_instructions}</span>
                             </div>
                         ` : ''}
                     </div>
-                    <div class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 font-black text-slate-700 text-xs shrink-0 shadow-xs">
+                    <div class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 font-black text-slate-700 text-[10.5px] shrink-0 shadow-xs">
                         ${item.quantity_sticks} ไม้
                     </div>
                 </div>
@@ -1267,22 +1268,22 @@
         const actionSlot = document.getElementById('modal-action-slot');
         if (order.status === 'pending' || order.status === 'confirmed') {
             actionSlot.innerHTML = `
-                <button onclick="updateStatus(${order.id}, 'cooking')" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-md shadow-rose-600/20 transition-all flex items-center justify-center space-x-1.5">
-                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" /></svg>
+                <button onclick="updateStatus(${order.id}, 'cooking')" class="w-full py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold shadow-md shadow-rose-600/20 transition-all flex items-center justify-center space-x-1.5 cursor-pointer">
+                    <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" /></svg>
                     <span>เริ่มย่าง/ต้ม</span>
                 </button>
             `;
         } else if (order.status === 'cooking') {
             actionSlot.innerHTML = `
-                <button onclick="updateStatus(${order.id}, 'ready')" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center space-x-1.5">
-                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
+                <button onclick="updateStatus(${order.id}, 'ready')" class="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center space-x-1.5 cursor-pointer">
+                    <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
                     <span>พร้อมรับแล้ว</span>
                 </button>
             `;
         } else if (order.status === 'ready') {
             actionSlot.innerHTML = `
-                <button onclick="updateStatus(${order.id}, 'completed')" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center space-x-1.5">
-                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                <button onclick="updateStatus(${order.id}, 'completed')" class="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold shadow-xs transition-all flex items-center justify-center space-x-1.5 cursor-pointer">
+                    <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                     <span>ส่งมอบอาหารแล้ว</span>
                 </button>
             `;
@@ -1327,7 +1328,7 @@
         const st = order.status || 'confirmed';
         const isHistory = (st === 'completed');
 
-        const baseBorder = 'kitchen-order-card bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden ';
+        const baseBorder = 'kitchen-order-card bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden ';
         const borderStatusCls = st === 'cooking'
             ? 'border-t-4 border-t-rose-600 ring-2 ring-rose-500/10'
             : (st === 'ready'
@@ -1397,12 +1398,12 @@
         const oid = Number(order.id);
         const st = order.status || 'confirmed';
 
-        const eyeBtn = `<button type="button" onclick="openOrderModal(${oid})" class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย"><svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg></button>`;
+        const eyeBtn = `<button type="button" onclick="openOrderModal(${oid})" class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-8 h-8 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[10.5px] font-bold flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย"><svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg></button>`;
 
         if (st === 'completed') {
             return {
-                wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2',
-                html: `${eyeBtn}<div class="kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-extrabold flex items-center justify-center gap-1 whitespace-nowrap"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg><span class="truncate">สำเร็จแล้ว</span></div>`,
+                wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-1.5',
+                html: `${eyeBtn}<div class="kitchen-card-btn flex-1 min-w-0 h-8 px-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold flex items-center justify-center gap-1 whitespace-nowrap"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg><span class="truncate">สำเร็จแล้ว</span></div>`,
             };
         }
 
@@ -1412,49 +1413,49 @@
 
             if (step === 1) {
                 return {
-                    wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
+                    wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
                     html: `
-                        <button type="button" onclick="updateDeliveryStep(${oid}, 'accept')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                        <button type="button" onclick="updateDeliveryStep(${oid}, 'accept')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-8 px-2 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                             <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             <span class="truncate">รับออร์เดอร์</span>
                         </button>
-                        <button type="button" onclick="openDeliveryEditModal(${oid})" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-light h-9 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer">
+                        <button type="button" onclick="openDeliveryEditModal(${oid})" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-light h-8 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer">
                             <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                             <span>แก้ไข</span>
                         </button>
-                        <button type="button" onclick="openPinCancelModal(${oid})" class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-full bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-400 flex items-center justify-center shrink-0 cursor-pointer" title="ยกเลิกออร์เดอร์">
-                            <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 9l-6 6M9 9l6 6" /></svg>
+                        <button type="button" onclick="openPinCancelModal(${oid})" class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-8 h-8 rounded-full bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-400 flex items-center justify-center shrink-0 cursor-pointer" title="ยกเลิกออร์เดอร์">
+                            <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 9l-6 6M9 9l6 6" /></svg>
                         </button>`,
                 };
             }
 
             if (step === 2) {
                 const timerOrStart = !startedTs
-                    ? `<button type="button" onclick="updateDeliveryStep(${oid}, 'start_cooking')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" /></svg><span class="truncate">เริ่มทำออร์เดอร์</span></button>`
-                    : `<div class="delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap" data-started-ts="${startedTs}" data-duration="600"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg><span class="countdown-text font-mono">10:00</span></div>`;
+                    ? `<button type="button" onclick="updateDeliveryStep(${oid}, 'start_cooking')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-8 px-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" /></svg><span class="truncate">เริ่มทำออร์เดอร์</span></button>`
+                    : `<div class="delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-8 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-black flex items-center justify-center gap-1 whitespace-nowrap" data-started-ts="${startedTs}" data-duration="600"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg><span class="countdown-text font-mono">10:00</span></div>`;
 
                 return {
-                    wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
+                    wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
                     html: `
                         ${timerOrStart}
-                        <button type="button" onclick="updateDeliveryStep(${oid}, 'mark_ready')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                        <button type="button" onclick="updateDeliveryStep(${oid}, 'mark_ready')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-8 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                             <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" /></svg>
                             <span class="truncate">พร้อมส่ง</span>
                         </button>
-                        <button type="button" onclick="updateDeliveryStep(${oid}, 'back_to_step1')" class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center shrink-0 cursor-pointer" title="ย้อนกลับไปแก้ไขในสเต็ปที่ 1">
-                            <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l-4-4 4-4" /><path stroke-linecap="round" stroke-linejoin="round" d="M5 10h11a4 4 0 110 8h-1" /></svg>
+                        <button type="button" onclick="updateDeliveryStep(${oid}, 'back_to_step1')" class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-8 h-8 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center shrink-0 cursor-pointer" title="ย้อนกลับไปแก้ไขในสเต็ปที่ 1">
+                            <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l-4-4 4-4" /><path stroke-linecap="round" stroke-linejoin="round" d="M5 10h11a4 4 0 110 8h-1" /></svg>
                         </button>`,
                 };
             }
 
             return {
-                wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
+                wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
                 html: `
-                    <button type="button" onclick="openDeliveryLocation(${oid})" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-light flex-1 min-w-0 h-9 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                    <button type="button" onclick="openDeliveryLocation(${oid})" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-light flex-1 min-w-0 h-8 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                         <span class="truncate">ไปที่โลเคชั่น</span>
                     </button>
-                    <button type="button" onclick="openDeliveryCompleteModal(${oid})" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                    <button type="button" onclick="openDeliveryCompleteModal(${oid})" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-8 px-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                         <span class="truncate">ส่งออร์เดอร์สำเร็จ</span>
                     </button>`,
@@ -1469,16 +1470,16 @@
             const posStoppedTs = posIsStopped ? (stoppedSrc ? Math.floor(new Date(stoppedSrc).getTime() / 1000) : Math.floor(Date.now() / 1000)) : Math.floor(Date.now() / 1000);
 
             const posActionBtn = st !== 'ready'
-                ? `<button type="button" onclick="updateStatus(${oid}, 'ready')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg><span class="truncate">พร้อมรับแล้ว</span></button>`
-                : `<button type="button" onclick="updateStatus(${oid}, 'completed')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg><span class="truncate">ส่งมอบอาหารแล้ว</span></button>`;
+                ? `<button type="button" onclick="updateStatus(${oid}, 'ready')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-8 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg><span class="truncate">พร้อมรับแล้ว</span></button>`
+                : `<button type="button" onclick="updateStatus(${oid}, 'completed')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-8 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg><span class="truncate">ส่งมอบอาหารแล้ว</span></button>`;
 
             return {
-                wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph px-2.5 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
+                wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph px-2 py-2 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
                 html: `
                     ${eyeBtn}
-                    <div class="pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0" data-started-ts="${posStartedTs}" data-duration="600" data-stopped="${posIsStopped ? '1' : '0'}" data-stopped-ts="${posStoppedTs}">
+                    <div class="pos-countdown-pill kitchen-card-btn h-8 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0" data-started-ts="${posStartedTs}" data-duration="600" data-stopped="${posIsStopped ? '1' : '0'}" data-stopped-ts="${posStoppedTs}">
                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        <span class="countdown-text font-mono text-[10.5px] leading-none">10:00</span>
+                        <span class="countdown-text font-mono text-[10px] leading-none">10:00</span>
                     </div>
                     ${posActionBtn}`,
             };
@@ -1486,14 +1487,14 @@
 
         let onlineBtn = '';
         if (st === 'pending' || st === 'confirmed') {
-            onlineBtn = `<button onclick="updateStatus(${oid}, 'cooking')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" /></svg><span class="truncate">เริ่มย่าง/ต้ม</span></button>`;
+            onlineBtn = `<button onclick="updateStatus(${oid}, 'cooking')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-8 px-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" /></svg><span class="truncate">เริ่มย่าง/ต้ม</span></button>`;
         } else if (st === 'cooking') {
-            onlineBtn = `<button onclick="updateStatus(${oid}, 'ready')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg><span class="truncate">พร้อมรับแล้ว</span></button>`;
+            onlineBtn = `<button onclick="updateStatus(${oid}, 'ready')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-8 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg><span class="truncate">พร้อมรับแล้ว</span></button>`;
         } else {
-            onlineBtn = `<button onclick="updateStatus(${oid}, 'completed')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg><span class="truncate">ส่งมอบอาหารแล้ว</span></button>`;
+            onlineBtn = `<button onclick="updateStatus(${oid}, 'completed')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-8 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg><span class="truncate">ส่งมอบอาหารแล้ว</span></button>`;
         }
         return {
-            wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
+            wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
             html: eyeBtn + onlineBtn,
         };
     }
@@ -1860,7 +1861,7 @@
         const isActiveGroup = KITCHEN_ALL_CYCLE_MODES.includes(kitchenChannelTab);
         const mode = KITCHEN_ALL_CYCLE_MODES.includes(kitchenAllCycleMode) ? kitchenAllCycleMode : 'all';
         const meta = KITCHEN_ALL_CYCLE_META[mode] || KITCHEN_ALL_CYCLE_META.all;
-        const baseCls = 'kitchen-channel-tab kitchen-push-btn shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ';
+        const baseCls = 'kitchen-channel-tab kitchen-push-btn shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 whitespace-nowrap ';
 
         btn.dataset.channelTab = mode;
         btn.dataset.cycleMode = mode;
@@ -1872,19 +1873,19 @@
         const cntEl = document.getElementById('tab-count-all');
         if (cntEl) {
             cntEl.textContent = String(Number(kitchenAllCycleCountsCache[mode] ?? 0));
-            cntEl.className = 'kitchen-tab-count px-2 py-0.5 rounded-full text-[14px] sm:text-[15px] font-black leading-none tabular-nums ' +
+            cntEl.className = 'kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums ' +
                 (isActiveGroup ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-900');
         }
 
         const track = document.getElementById('kitchen-all-switch-pips');
         if (track) {
-            track.className = 'ml-0.5 inline-flex items-center gap-0.5 px-1.5 py-1 rounded-full ' +
+            track.className = 'ml-0.5 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full ' +
                 (isActiveGroup ? 'bg-black/20' : 'bg-slate-200/80');
             track.querySelectorAll('.kitchen-switch-pip').forEach((pip) => {
                 const isOn = pip.dataset.switchMode === mode;
                 pip.className = 'kitchen-switch-pip transition-all ' + (isActiveGroup
-                    ? (isOn ? 'w-3 h-1.5 rounded-full bg-white shadow-2xs' : 'w-1.5 h-1.5 rounded-full bg-white/40')
-                    : (isOn ? 'w-3 h-1.5 rounded-full bg-slate-700' : 'w-1.5 h-1.5 rounded-full bg-slate-400/70'));
+                    ? (isOn ? 'w-2.5 h-1 rounded-full bg-white shadow-2xs' : 'w-1 h-1 rounded-full bg-white/40')
+                    : (isOn ? 'w-2.5 h-1 rounded-full bg-slate-700' : 'w-1 h-1 rounded-full bg-slate-400/70'));
             });
         }
 
@@ -1904,12 +1905,12 @@
             const activeBg = KITCHEN_TAB_ACTIVE_CLS[tab] || KITCHEN_TAB_ACTIVE_CLS.all;
             const visibilityCls = btn.classList.contains('hidden') ? 'hidden' : 'inline-flex';
 
-            btn.className = `kitchen-channel-tab kitchen-push-btn shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer ${visibilityCls} items-center gap-1.5 whitespace-nowrap ` +
+            btn.className = `kitchen-channel-tab kitchen-push-btn shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${visibilityCls} items-center gap-1 whitespace-nowrap ` +
                 (isActive ? `kitchen-tab-active ${activeBg}` : 'kitchen-tab-idle bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50');
 
             const cntBadge = btn.querySelector('.kitchen-tab-count');
             if (cntBadge) {
-                cntBadge.className = 'kitchen-tab-count px-2 py-0.5 rounded-full text-[14px] sm:text-[15px] font-black leading-none tabular-nums ' +
+                cntBadge.className = 'kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums ' +
                     (isActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-900');
             }
         });
@@ -1920,8 +1921,8 @@
         kitchenGridColumns = [3, 4, 5].includes(parsed) ? parsed : 4;
         localStorage.setItem('kitchen_grid_columns', String(kitchenGridColumns));
 
-        const activeCls = 'kitchen-grid-toggle-btn px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all bg-[#E50914] text-white shadow-2xs cursor-pointer';
-        const inactiveCls = 'kitchen-grid-toggle-btn px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer';
+        const activeCls = 'kitchen-grid-toggle-btn px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all bg-[#E50914] text-white shadow-2xs cursor-pointer';
+        const inactiveCls = 'kitchen-grid-toggle-btn px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer';
 
         [3, 4, 5].forEach((n) => {
             const btn = document.getElementById(`btn-kitchen-grid-${n}`);
@@ -1932,11 +1933,11 @@
         if (grid) {
             grid.dataset.cols = String(kitchenGridColumns);
             if (kitchenGridColumns === 5) {
-                grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 items-start';
+                grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5 items-start';
             } else if (kitchenGridColumns === 4) {
-                grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 items-start';
+                grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start';
             } else {
-                grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-start';
+                grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start';
             }
         }
     }
@@ -2180,14 +2181,14 @@
                 const secs = remaining % 60;
                 textEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
                 pill.className = remaining <= 120
-                    ? 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap'
-                    : 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap';
+                    ? 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-8 px-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[10px] font-black flex items-center justify-center gap-1 whitespace-nowrap'
+                    : 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-8 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-black flex items-center justify-center gap-1 whitespace-nowrap';
             } else {
                 const over = Math.abs(remaining);
                 const mins = Math.floor(over / 60);
                 const secs = over % 60;
                 textEl.textContent = `+${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-                pill.className = 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-700 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap';
+                pill.className = 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-8 px-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-700 text-[10px] font-black flex items-center justify-center gap-1 whitespace-nowrap';
             }
         });
 
@@ -2205,16 +2206,16 @@
                 const secs = remaining % 60;
                 textEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
                 pill.className = isStopped
-                    ? 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0'
+                    ? 'pos-countdown-pill kitchen-card-btn h-8 px-2 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-[10px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0'
                     : (remaining <= 120
-                        ? 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0'
-                        : 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0');
+                        ? 'pos-countdown-pill kitchen-card-btn h-8 px-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[10px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0'
+                        : 'pos-countdown-pill kitchen-card-btn h-8 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0');
             } else {
                 const over = Math.abs(remaining);
                 const mins = Math.floor(over / 60);
                 const secs = over % 60;
                 textEl.textContent = `-${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-                pill.className = 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-[#E50914] border border-[#C8102E] text-white text-[10.5px] font-black shadow-sm flex items-center justify-center gap-1 whitespace-nowrap shrink-0';
+                pill.className = 'pos-countdown-pill kitchen-card-btn h-8 px-2 rounded-xl bg-[#E50914] border border-[#C8102E] text-white text-[10px] font-black shadow-sm flex items-center justify-center gap-1 whitespace-nowrap shrink-0';
             }
         });
     }
@@ -2355,13 +2356,13 @@
 
         container.innerHTML = filtered.map((p) => `
             <button type="button" onclick="addProductToEditingOrder(${p.id})"
-                class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white hover:bg-rose-50/70 border border-slate-200 hover:border-rose-300 text-left transition cursor-pointer">
+                class="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg bg-white hover:bg-rose-50/70 border border-slate-200 hover:border-rose-300 text-left transition cursor-pointer">
                 <div class="min-w-0 flex-1">
-                    <div class="text-xs font-bold text-slate-800 truncate">${String(p.name || '').replace(/</g, '&lt;')}</div>
-                    <div class="text-[10.5px] text-slate-500 font-semibold">฿${Number(p.price_per_stick || 0).toFixed(0)}/ไม้</div>
+                    <div class="text-[10.5px] font-bold text-slate-800 truncate">${String(p.name || '').replace(/</g, '&lt;')}</div>
+                    <div class="text-[9.5px] text-slate-500 font-semibold">฿${Number(p.price_per_stick || 0).toFixed(0)}/ไม้</div>
                 </div>
-                <span class="w-6 h-6 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
-                    <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2.4" viewBox="0 0 24 24">
+                <span class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0">
+                    <svg class="w-3 h-3 stroke-current" fill="none" stroke-width="2.4" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
                     </svg>
                 </span>
@@ -2428,29 +2429,29 @@
             listEl.innerHTML = editingDeliveryItems.map((it, idx) => {
                 const lineTotal = Number(it.unit_price || 0) * Number(it.quantity_sticks || 0);
                 return `
-                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
-                        <div class="flex items-center justify-between gap-2">
+                    <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                        <div class="flex items-center justify-between gap-1.5">
                             <div class="min-w-0 flex-1">
-                                <div class="text-xs font-extrabold text-slate-900 truncate">${String(it.product_name || '').replace(/</g, '&lt;')}</div>
-                                <div class="text-[11px] text-slate-500">฿${Number(it.unit_price || 0).toFixed(0)}/ไม้ • รวม <strong class="text-slate-900">฿${lineTotal.toFixed(2)}</strong></div>
+                                <div class="text-[11px] font-extrabold text-slate-900 truncate">${String(it.product_name || '').replace(/</g, '&lt;')}</div>
+                                <div class="text-[9.5px] text-slate-500">฿${Number(it.unit_price || 0).toFixed(0)}/ไม้ • รวม <strong class="text-slate-900">฿${lineTotal.toFixed(2)}</strong></div>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="flex items-center gap-1 shrink-0">
                                 <button type="button" onclick="changeEditingItemQty(${idx}, -1)"
-                                    class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 font-bold flex items-center justify-center cursor-pointer">-</button>
-                                <span class="w-7 text-center text-xs font-black text-slate-900">${it.quantity_sticks}</span>
+                                    class="w-6 h-6 rounded-md bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-[11px] font-bold flex items-center justify-center cursor-pointer">-</button>
+                                <span class="w-5 text-center text-[11px] font-black text-slate-900">${it.quantity_sticks}</span>
                                 <button type="button" onclick="changeEditingItemQty(${idx}, 1)"
-                                    class="w-7 h-7 rounded-lg bg-slate-900 text-white hover:bg-slate-800 font-bold flex items-center justify-center cursor-pointer">+</button>
+                                    class="w-6 h-6 rounded-md bg-slate-900 text-white hover:bg-slate-800 text-[11px] font-bold flex items-center justify-center cursor-pointer">+</button>
                                 <button type="button" onclick="removeEditingItem(${idx})"
-                                    class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-300 flex items-center justify-center ml-1 cursor-pointer" title="ลบรายการนี้">
-                                    <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                    class="w-6 h-6 rounded-md bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-300 flex items-center justify-center ml-0.5 cursor-pointer" title="ลบรายการนี้">
+                                    <svg class="w-3 h-3 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                     </svg>
                                 </button>
                             </div>
                         </div>
-                        <div class="grid grid-cols-2 gap-2 text-[11px]">
+                        <div class="grid grid-cols-2 gap-1.5 text-[10px]">
                             <select onchange="updateEditingItemField(${idx}, 'cooking_type', this.value)"
-                                class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold">
+                                class="px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-semibold">
                                 <option value="grill" ${it.cooking_type === 'grill' ? 'selected' : ''}>ปิ้งย่าง</option>
                                 <option value="soup" ${it.cooking_type === 'soup' ? 'selected' : ''}>ต้มน้ำซุป</option>
                             </select>
@@ -2749,74 +2750,74 @@
 </script>
 
 <!-- MODAL A: Delivery Step 1 - Edit Order Items Modal -->
-<div id="delivery-edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4"
+<div id="delivery-edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-3"
      onclick="if(event.target === this) closeDeliveryEditModal()">
-    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
         <!-- Header -->
-        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
-            <div class="flex items-center gap-3">
-                <span id="edit-deliv-queue-tag" class="px-3 py-1 rounded-xl bg-slate-900 text-white font-black text-lg">-</span>
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5">
+                <span id="edit-deliv-queue-tag" class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-black text-sm">-</span>
                 <div>
-                    <h3 class="font-black text-sm text-slate-900">แก้ไขรายการออร์เดอร์ (Delivery)</h3>
-                    <p class="text-[11px] text-slate-500">เลขบิล: <span id="edit-deliv-order-no" class="font-mono font-bold">-</span></p>
+                    <h3 class="font-black text-xs text-slate-900">แก้ไขรายการออร์เดอร์ (Delivery)</h3>
+                    <p class="text-[10px] text-slate-500">เลขบิล: <span id="edit-deliv-order-no" class="font-mono font-bold">-</span></p>
                 </div>
             </div>
-            <button type="button" onclick="closeDeliveryEditModal()" class="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center cursor-pointer">
-                <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+            <button type="button" onclick="closeDeliveryEditModal()" class="w-7 h-7 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center cursor-pointer">
+                <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
             </button>
         </div>
 
         <!-- Top Search Bar to Add More Menu Items -->
-        <div class="px-5 pt-3.5 pb-3 border-b border-slate-100 bg-slate-50/50 space-y-2.5 shrink-0">
+        <div class="px-4 pt-2.5 pb-2 border-b border-slate-100 bg-slate-50/50 space-y-2 shrink-0">
             <div class="relative">
                 <input type="text" id="edit-deliv-product-search" oninput="filterDeliveryEditProducts()"
                     placeholder="ค้นหาเมนูอาหารเพื่อเพิ่มเข้าออร์เดอร์..."
-                    class="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-slate-900">
-                <svg class="w-4 h-4 text-slate-400 stroke-current absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                    class="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-800 focus:outline-none focus:border-slate-900">
+                <svg class="w-3.5 h-3.5 text-slate-400 stroke-current absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
             </div>
-            <div id="edit-deliv-product-results" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-36 overflow-y-auto pr-0.5"></div>
+            <div id="edit-deliv-product-results" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-28 overflow-y-auto pr-0.5"></div>
         </div>
 
         <!-- Middle Existing Order Items + Address/Notes -->
-        <div class="p-5 overflow-y-auto flex-1 space-y-3">
-            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">รายการในออร์เดอร์</div>
-            <div id="edit-deliv-items-list" class="space-y-2"></div>
+        <div class="p-3.5 overflow-y-auto flex-1 space-y-2">
+            <div class="text-[9.5px] font-bold text-slate-500 uppercase tracking-wide">รายการในออร์เดอร์</div>
+            <div id="edit-deliv-items-list" class="space-y-1.5"></div>
 
-            <div class="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10.5px]">
                 <div>
-                    <label class="text-[11px] font-bold text-slate-600 block mb-1">ที่อยู่จัดส่ง / นัดรับ</label>
-                    <input type="text" id="edit-deliv-address" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                    <label class="text-[10px] font-bold text-slate-600 block mb-0.5">ที่อยู่จัดส่ง / นัดรับ</label>
+                    <input type="text" id="edit-deliv-address" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] text-slate-800">
                 </div>
                 <div>
-                    <label class="text-[11px] font-bold text-slate-600 block mb-1">หมายเหตุออร์เดอร์</label>
-                    <input type="text" id="edit-deliv-notes" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                    <label class="text-[10px] font-bold text-slate-600 block mb-0.5">หมายเหตุออร์เดอร์</label>
+                    <input type="text" id="edit-deliv-notes" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] text-slate-800">
                 </div>
             </div>
         </div>
 
         <!-- Bottom New Summary Bar -->
-        <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 space-y-3 shrink-0">
-            <div class="flex items-center justify-between text-xs">
-                <div class="flex items-center gap-3">
+        <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 space-y-2 shrink-0">
+            <div class="flex items-center justify-between text-[10.5px]">
+                <div class="flex items-center gap-2">
                     <span class="text-slate-500">รวม <strong id="edit-deliv-total-sticks" class="text-slate-900">0 ไม้</strong></span>
                     <span class="text-slate-400">ยอดเดิม: <span id="edit-deliv-old-total" class="line-through">฿0.00</span></span>
                 </div>
                 <div class="text-right">
                     <span class="text-slate-600 font-bold mr-1">ยอดใหม่สุทธิ:</span>
-                    <span id="edit-deliv-new-total" class="text-lg font-black text-[#E50914] font-mono">฿0.00</span>
+                    <span id="edit-deliv-new-total" class="text-sm font-black text-[#E50914] font-mono">฿0.00</span>
                 </div>
             </div>
-            <div class="grid grid-cols-2 gap-2.5">
+            <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="closeDeliveryEditModal()"
-                    class="py-2.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs cursor-pointer">
+                    class="py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold text-[11px] cursor-pointer">
                     ยกเลิก
                 </button>
                 <button type="button" id="btn-save-delivery-edit" onclick="saveDeliveryEditModal()"
-                    class="py-2.5 rounded-2xl bg-[#E50914] hover:bg-[#C8102E] text-white font-bold text-xs shadow-sm cursor-pointer">
+                    class="py-2 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white font-bold text-[11px] shadow-sm cursor-pointer">
                     บันทึกการแก้ไขออร์เดอร์
                 </button>
             </div>
@@ -2825,18 +2826,18 @@
 </div>
 
 <!-- MODAL B: Delivery Step 1 - Admin PIN Cancel Modal (ตรงตามภาพที่ 2 เป๊ะ) -->
-<div id="kitchen-pin-cancel-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+<div id="kitchen-pin-cancel-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3"
      onclick="if(event.target === this) closePinCancelModal()">
-    <div class="bg-white rounded-[28px] max-w-sm w-full p-6 sm:p-7 shadow-2xl border border-slate-100 text-center">
-        <div class="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center mx-auto mb-3 text-slate-800">
-            <svg class="w-6 h-6 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-4 sm:p-5 shadow-2xl border border-slate-100 text-center">
+        <div class="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center mx-auto mb-2 text-slate-800">
+            <svg class="w-4.5 h-4.5 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.97-3.05 9.15-7 10-3.95-.85-7-5.03-7-10V6l7-3z" />
                 <circle cx="12" cy="11" r="1.3" fill="currentColor" stroke="none" />
                 <path stroke-linecap="round" d="M12 12.3v2.4" />
             </svg>
         </div>
-        <h3 class="text-lg font-black text-slate-900 tracking-tight">รหัส PIN ผู้ดูแลระบบ</h3>
-        <p class="text-xs text-slate-500 mt-1">กรอกรหัส PIN (1122) เพื่อยืนยันการลบและยกเลิกออร์เดอร์</p>
+        <h3 class="text-sm font-black text-slate-900 tracking-tight">รหัส PIN ผู้ดูแลระบบ</h3>
+        <p class="text-[10.5px] text-slate-500 mt-0.5">กรอกรหัส PIN (1122) เพื่อยืนยันการลบและยกเลิกออร์เดอร์</p>
 
         <input type="password"
                id="kitchen-cancel-pin-input"
@@ -2845,17 +2846,17 @@
                autocomplete="off"
                placeholder="••••"
                onkeydown="if(event.key === 'Enter'){ event.preventDefault(); submitPinCancelOrder(); }"
-               class="mt-4 w-full px-4 py-3 rounded-2xl border border-slate-300 text-center text-lg font-bold tracking-[0.45em] text-slate-900 focus:outline-none focus:border-slate-900">
+               class="mt-3 w-full px-3 py-2 rounded-xl border border-slate-300 text-center text-base font-bold tracking-[0.45em] text-slate-900 focus:outline-none focus:border-slate-900">
 
-        <p id="kitchen-cancel-pin-error" class="hidden text-xs font-bold text-rose-600 mt-2"></p>
+        <p id="kitchen-cancel-pin-error" class="hidden text-[10.5px] font-bold text-rose-600 mt-1.5"></p>
 
-        <div class="grid grid-cols-2 gap-3 mt-4">
+        <div class="grid grid-cols-2 gap-2 mt-3">
             <button type="button" onclick="closePinCancelModal()"
-                class="py-2.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm cursor-pointer">
+                class="py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs cursor-pointer">
                 ยกเลิก
             </button>
             <button type="button" id="btn-confirm-pin-cancel" onclick="submitPinCancelOrder()"
-                class="py-2.5 rounded-2xl bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-sm shadow-md cursor-pointer">
+                class="py-2 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-xs shadow-md cursor-pointer">
                 ยืนยัน
             </button>
         </div>
@@ -2863,73 +2864,73 @@
 </div>
 
 <!-- MODAL C: Delivery Step 3 - Complete Delivery Summary & Payment Split Modal -->
-<div id="delivery-complete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4"
+<div id="delivery-complete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-3"
      onclick="if(event.target === this) closeDeliveryCompleteModal()">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div class="flex items-center gap-2.5">
-                <span id="complete-deliv-queue-tag" class="px-3 py-1 rounded-xl bg-emerald-600 text-white font-black text-base">-</span>
+    <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200 space-y-2.5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div class="flex items-center gap-2">
+                <span id="complete-deliv-queue-tag" class="px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white font-black text-sm">-</span>
                 <div>
-                    <h3 class="text-sm font-black text-slate-900">สรุปยอดก่อนยืนยันส่งสำเร็จ</h3>
-                    <p class="text-[11px] text-slate-500">ลูกค้า: <span id="complete-deliv-customer" class="font-bold text-slate-700">-</span></p>
+                    <h3 class="text-xs font-black text-slate-900">สรุปยอดก่อนยืนยันส่งสำเร็จ</h3>
+                    <p class="text-[10px] text-slate-500">ลูกค้า: <span id="complete-deliv-customer" class="font-bold text-slate-700">-</span></p>
                 </div>
             </div>
             <div class="text-right">
-                <span class="text-[10.5px] text-slate-400 block">ยอดตามบิล</span>
-                <strong id="complete-deliv-total" class="text-lg font-black text-[#E50914] font-mono">฿0.00</strong>
+                <span class="text-[9.5px] text-slate-400 block">ยอดตามบิล</span>
+                <strong id="complete-deliv-total" class="text-sm font-black text-[#E50914] font-mono">฿0.00</strong>
             </div>
         </div>
 
         <!-- Quick Split Mode Selector -->
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-3 gap-1.5">
             <button type="button" data-mode="transfer" onclick="setCompletePaymentMode('transfer')"
-                class="deliv-pay-mode-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap">
+                class="deliv-pay-mode-btn py-1.5 px-2 rounded-lg text-[10.5px] font-bold border transition cursor-pointer whitespace-nowrap">
                 เงินโอนทั้งหมด
             </button>
             <button type="button" data-mode="cash" onclick="setCompletePaymentMode('cash')"
-                class="deliv-pay-mode-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap">
+                class="deliv-pay-mode-btn py-1.5 px-2 rounded-lg text-[10.5px] font-bold border transition cursor-pointer whitespace-nowrap">
                 เงินสดทั้งหมด
             </button>
             <button type="button" data-mode="split" onclick="setCompletePaymentMode('split')"
-                class="deliv-pay-mode-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap">
+                class="deliv-pay-mode-btn py-1.5 px-2 rounded-lg text-[10.5px] font-bold border transition cursor-pointer whitespace-nowrap">
                 แบ่งจ่าย
             </button>
         </div>
 
         <!-- Cash & Transfer Inputs -->
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-2">
             <div>
-                <label class="text-[11px] font-bold text-slate-700 block mb-1">เงินสด (บาท)</label>
+                <label class="text-[10px] font-bold text-slate-700 block mb-0.5">เงินสด (บาท)</label>
                 <input type="number" step="0.01" min="0" id="complete-deliv-cash" oninput="onCompletePaymentInput('cash')"
-                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900">
+                    class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900">
             </div>
             <div>
-                <label class="text-[11px] font-bold text-slate-700 block mb-1">เงินโอน (บาท)</label>
+                <label class="text-[10px] font-bold text-slate-700 block mb-0.5">เงินโอน (บาท)</label>
                 <input type="number" step="0.01" min="0" id="complete-deliv-transfer" oninput="recalcCompletePaymentSummary()"
-                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900">
+                    class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900">
             </div>
         </div>
 
-        <div class="px-3.5 py-2 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-600">ยอดรับรวม: <strong id="complete-deliv-received-sum" class="font-mono text-slate-900">฿0.00</strong></span>
-            <span id="complete-deliv-match-status" class="text-[11px] font-bold text-emerald-700">ยอดตรงตามบิลครบถ้วน ✓</span>
+        <div class="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+            <span class="text-[10.5px] font-bold text-slate-600">ยอดรับรวม: <strong id="complete-deliv-received-sum" class="font-mono text-slate-900">฿0.00</strong></span>
+            <span id="complete-deliv-match-status" class="text-[10px] font-bold text-emerald-700">ยอดตรงตามบิลครบถ้วน ✓</span>
         </div>
 
         <!-- Delivery Note Textbox -->
         <div>
-            <label class="text-[11px] font-bold text-slate-700 block mb-1">หมายเหตุ</label>
+            <label class="text-[10px] font-bold text-slate-700 block mb-0.5">หมายเหตุ</label>
             <textarea id="complete-deliv-note" rows="2" placeholder="ระบุหมายเหตุเพิ่มเติม (ถ้ามี)..."
-                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-slate-900"></textarea>
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] text-slate-800 focus:outline-none focus:border-slate-900"></textarea>
         </div>
 
         <!-- 2 Bottom Buttons -->
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
             <button type="button" onclick="closeDeliveryCompleteModal()"
-                class="py-2.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs cursor-pointer whitespace-nowrap">
+                class="py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-[10.5px] cursor-pointer whitespace-nowrap">
                 กลับไปหน้าทำรายการ
             </button>
             <button type="button" id="btn-confirm-delivery-complete" onclick="confirmDeliveryCompleteModal()"
-                class="py-2.5 rounded-2xl bg-[#059669] hover:bg-[#047857] text-white font-bold text-xs shadow-sm cursor-pointer whitespace-nowrap">
+                class="py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold text-[10.5px] shadow-sm cursor-pointer whitespace-nowrap">
                 ยืนยันถูกต้องแล้ว
             </button>
         </div>
@@ -2937,80 +2938,80 @@
 </div>
 
 <!-- MODAL D: EXTERNAL FOOD DELIVERY IMPORT (GrabFood / ShopeeFood / LINE MAN + Gemini AI Parser) -->
-<div id="external-delivery-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4 overflow-y-auto"
+<div id="external-delivery-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-3 overflow-y-auto"
      onclick="if(event.target === this) closeExternalDeliveryModal()">
-    <div class="bg-white rounded-[26px] max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-        <div class="px-5 py-4 bg-gradient-to-r from-[#430000] via-[#790000] to-[#3B0000] text-white flex items-center justify-between gap-3">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+        <div class="px-4 py-3 bg-gradient-to-r from-[#430000] via-[#790000] to-[#3B0000] text-white flex items-center justify-between gap-2">
             <div>
-                <h3 class="text-base font-black leading-tight">นำเข้าออเดอร์ Delivery ภายนอกเข้าจอครัว KDS</h3>
-                <p class="text-[11px] text-rose-100/85 mt-0.5">แยกค่าย GrabFood / ShopeeFood / LINE MAN พร้อมตัดสต็อกไม้อัตโนมัติ</p>
+                <h3 class="text-sm font-black leading-tight">นำเข้าออเดอร์ Delivery ภายนอกเข้าจอครัว KDS</h3>
+                <p class="text-[9.5px] text-rose-100/85 mt-0.5">แยกค่าย GrabFood / ShopeeFood / LINE MAN พร้อมตัดสต็อกไม้อัตโนมัติ</p>
             </div>
-            <button type="button" onclick="closeExternalDeliveryModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">✕</button>
+            <button type="button" onclick="closeExternalDeliveryModal()" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs cursor-pointer">✕</button>
         </div>
 
-        <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <div class="p-3.5 space-y-2.5 max-h-[82vh] overflow-y-auto">
             <!-- Platform Selector -->
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-3 gap-1.5">
                 <button type="button" data-ext-plat="grabfood" onclick="selectExternalDeliveryPlatform('grabfood')"
-                    class="ext-plat-btn py-2.5 px-3 rounded-xl border-2 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all">
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#00B14F]"></span><span>GrabFood</span>
+                    class="ext-plat-btn py-1.5 px-2 rounded-lg border-2 text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all">
+                    <span class="w-2 h-2 rounded-full bg-[#00B14F]"></span><span>GrabFood</span>
                 </button>
                 <button type="button" data-ext-plat="shopeefood" onclick="selectExternalDeliveryPlatform('shopeefood')"
-                    class="ext-plat-btn py-2.5 px-3 rounded-xl border-2 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all">
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#EE4D2D]"></span><span>ShopeeFood</span>
+                    class="ext-plat-btn py-1.5 px-2 rounded-lg border-2 text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all">
+                    <span class="w-2 h-2 rounded-full bg-[#EE4D2D]"></span><span>ShopeeFood</span>
                 </button>
                 <button type="button" data-ext-plat="lineman" onclick="selectExternalDeliveryPlatform('lineman')"
-                    class="ext-plat-btn py-2.5 px-3 rounded-xl border-2 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all">
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#06C755]"></span><span>LINE MAN</span>
+                    class="ext-plat-btn py-1.5 px-2 rounded-lg border-2 text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all">
+                    <span class="w-2 h-2 rounded-full bg-[#06C755]"></span><span>LINE MAN</span>
                 </button>
             </div>
 
             <!-- AI Quick Parser Box -->
-            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-extrabold text-slate-800">⚡ วางข้อความจากแอปไรเดอร์ หรืออัปโหลดสกรีนช็อตให้ AI แกะรายการ</span>
-                    <label class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-[#E50914] border border-rose-200 text-[11px] font-bold cursor-pointer">
+                    <span class="text-[10.5px] font-extrabold text-slate-800">⚡ วางข้อความจากแอปไรเดอร์ หรืออัปโหลดสกรีนช็อตให้ AI แกะรายการ</span>
+                    <label class="px-2 py-0.5 rounded-md bg-white hover:bg-rose-50 text-[#E50914] border border-rose-200 text-[9.5px] font-bold cursor-pointer shrink-0">
                         <span>📸 แนบภาพหน้าจอ</span>
                         <input type="file" id="ext-deliv-image-input" accept="image/*" class="hidden" onchange="onExternalDeliveryImageSelected(this)">
                     </label>
                 </div>
                 <textarea id="ext-deliv-raw-text" rows="2" placeholder="วางข้อความบิล เช่น #GF-8821 หมูสามชั้นพันเห็ด 3 ไม้ เนื้อโคขุน 2 ไม้ เผ็ดกลาง..."
-                    class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#E50914]"></textarea>
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-800 focus:outline-none focus:border-[#E50914]"></textarea>
                 <div class="flex items-center justify-between gap-2">
-                    <span id="ext-deliv-img-status" class="text-[11px] text-slate-500"></span>
+                    <span id="ext-deliv-img-status" class="text-[10px] text-slate-500"></span>
                     <button type="button" id="btn-parse-ext-ai" onclick="parseExternalDeliveryWithAi()"
-                        class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                        class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10.5px] font-bold cursor-pointer">
                         🤖 ให้ AI แกะรายการอาหาร
                     </button>
                 </div>
             </div>
 
             <!-- Order Metadata -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10.5px]">
                 <div>
-                    <label class="text-[11px] font-bold text-slate-700 block mb-1">เลขออเดอร์ในแอป</label>
+                    <label class="text-[10px] font-bold text-slate-700 block mb-0.5">เลขออเดอร์ในแอป</label>
                     <input type="text" id="ext-deliv-order-id" placeholder="เช่น GF-8821"
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-800">
+                        class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-mono font-bold text-slate-800">
                 </div>
                 <div>
-                    <label class="text-[11px] font-bold text-slate-700 block mb-1">ชื่อลูกค้า / ไรเดอร์</label>
+                    <label class="text-[10px] font-bold text-slate-700 block mb-0.5">ชื่อลูกค้า / ไรเดอร์</label>
                     <input type="text" id="ext-deliv-customer" placeholder="ระบุชื่อ (ถ้ามี)"
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800">
+                        class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-semibold text-slate-800">
                 </div>
                 <div>
-                    <label class="text-[11px] font-bold text-slate-700 block mb-1">หมายเหตุครัว</label>
+                    <label class="text-[10px] font-bold text-slate-700 block mb-0.5">หมายเหตุครัว</label>
                     <input type="text" id="ext-deliv-notes" placeholder="แยกพริก / เผ็ดมาก"
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800">
+                        class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] text-slate-800">
                 </div>
             </div>
 
             <!-- Quick Product Picker -->
-            <div class="space-y-1.5">
-                <div class="text-[11px] font-bold text-slate-600">คลิกเพิ่มเมนูจากร้าน (หรือแก้ไขจำนวนด้านล่าง):</div>
-                <div class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+            <div class="space-y-1">
+                <div class="text-[10px] font-bold text-slate-600">คลิกเพิ่มเมนูจากร้าน (หรือแก้ไขจำนวนด้านล่าง):</div>
+                <div class="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
                     @foreach(($activeProducts ?? collect()) as $prod)
                         <button type="button" onclick="addExternalItemRow({{ $prod->id }}, '{{ addslashes($prod->name) }}', {{ (float) $prod->price_per_stick }})"
-                            class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-[#E50914] border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">
+                            class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-rose-50 hover:text-[#E50914] border border-slate-200 text-[10px] font-bold text-slate-700 cursor-pointer">
                             + {{ $prod->name }} (฿{{ number_format($prod->price_per_stick, 0) }})
                         </button>
                     @endforeach
@@ -3018,12 +3019,12 @@
             </div>
 
             <!-- Selected Items List -->
-            <div id="ext-deliv-items-list" class="space-y-2 max-h-40 overflow-y-auto"></div>
+            <div id="ext-deliv-items-list" class="space-y-1.5 max-h-32 overflow-y-auto"></div>
 
-            <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
-                <button type="button" onclick="closeExternalDeliveryModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">ยกเลิก</button>
+            <div class="flex items-center justify-end gap-2 pt-1.5 border-t border-slate-100">
+                <button type="button" onclick="closeExternalDeliveryModal()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">ยกเลิก</button>
                 <button type="button" id="btn-submit-ext-deliv" onclick="submitExternalDeliveryOrder()"
-                    class="px-5 py-2.5 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-xs font-extrabold shadow-sm cursor-pointer">
+                    class="px-3.5 py-1.5 rounded-lg bg-[#E50914] hover:bg-[#C8102E] text-white text-[11px] font-extrabold shadow-sm cursor-pointer">
                     ✓ ส่งเข้าคิวจอครัว KDS & ตัดสต็อก
                 </button>
             </div>
@@ -3031,10 +3032,11 @@
     </div>
 </div>
 
-<!-- MODAL E: INTEGRATION HUB & SOCIAL OAUTH (Shared Pancake-style Modal) -->
+<!-- MODAL E: INTEGRATION HUB & SOCIAL OAUTH (Shared Pancake-style Modal, Scaled Down 2 Levels) -->
 @include('pos.partials.omnichannel_connect_modal', [
     'integrationStatus' => $integrationStatus ?? [],
     'oauthReturnTo' => 'kitchen',
+    'compactModal' => true,
 ])
 
 <script>
@@ -3066,8 +3068,8 @@
         document.querySelectorAll('.ext-plat-btn').forEach((btn) => {
             const active = btn.dataset.extPlat === currentExtDelivPlatform;
             btn.className = active
-                ? 'ext-plat-btn py-2.5 px-3 rounded-xl border-2 border-[#E50914] bg-rose-50 text-[#E50914] text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all'
-                : 'ext-plat-btn py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all hover:bg-slate-50';
+                ? 'ext-plat-btn py-1.5 px-2 rounded-lg border-2 border-[#E50914] bg-rose-50 text-[#E50914] text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all'
+                : 'ext-plat-btn py-1.5 px-2 rounded-lg border-2 border-slate-200 bg-white text-slate-700 text-[10.5px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-all hover:bg-slate-50';
         });
     }
 
@@ -3103,17 +3105,17 @@
         const wrap = document.getElementById('ext-deliv-items-list');
         if (!wrap) return;
         if (extDelivItems.length === 0) {
-            wrap.innerHTML = '<div class="p-3 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded-xl">ยังไม่มีรายการ — กดเลือกเมนูด้านบน หรือใช้ปุ่ม AI แกะรายการอาหาร</div>';
+            wrap.innerHTML = '<div class="p-2 text-center text-[10px] text-slate-400 border border-dashed border-slate-200 rounded-lg">ยังไม่มีรายการ — กดเลือกเมนูด้านบน หรือใช้ปุ่ม AI แกะรายการอาหาร</div>';
             return;
         }
         wrap.innerHTML = extDelivItems.map((it, idx) => `
-            <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+            <div class="flex items-center justify-between gap-1.5 p-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px]">
                 <span class="font-bold text-slate-800 truncate flex-1">${it.product_name}</span>
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-1 shrink-0">
                     <input type="number" min="1" value="${it.quantity_sticks}" onchange="extDelivItems[${idx}].quantity_sticks = Math.max(1, parseInt(this.value || 1, 10))"
-                        class="w-12 px-1.5 py-1 rounded-lg border border-slate-300 text-center font-bold bg-white">
+                        class="w-10 px-1 py-0.5 rounded-md border border-slate-300 text-center font-bold bg-white">
                     <span class="text-slate-500">ไม้</span>
-                    <button type="button" onclick="extDelivItems.splice(${idx}, 1); renderExtDelivItemsList();" class="px-2 py-1 text-rose-600 font-bold cursor-pointer">✕</button>
+                    <button type="button" onclick="extDelivItems.splice(${idx}, 1); renderExtDelivItemsList();" class="px-1.5 py-0.5 text-rose-600 font-bold cursor-pointer">✕</button>
                 </div>
             </div>
         `).join('');

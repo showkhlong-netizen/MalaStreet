@@ -256,9 +256,17 @@ class KitchenDeliveryWorkflowTest extends TestCase
         $res->assertStatus(200);
 
         // Grid uses items-start in both initial SSR & 3/4/5 column modes so expanding 1 card never stretches row peers
-        $res->assertSee('id="kitchen-orders-grid" data-cols="4" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 items-start"', false);
-        $res->assertSee('xl:grid-cols-5 gap-3 items-start', false);
-        $res->assertSee('xl:grid-cols-3 gap-5 items-start', false);
+        $res->assertSee('id="kitchen-orders-grid" data-cols="4" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start"', false);
+        $res->assertSee('xl:grid-cols-5 gap-2.5 items-start', false);
+        $res->assertSee('xl:grid-cols-3 gap-4 items-start', false);
+
+        // Kitchen hub bar, tabs, toolbar & popups scaled down 2 levels cleanly; cards 1 level down keeping 1:1.5 ratio
+        $res->assertSee('id="kitchen-external-hub-bar" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-2.5 sm:p-3 space-y-2"', false);
+        $res->assertSee('text-[13.5px] font-black text-slate-900 tracking-tight whitespace-nowrap">รายการออเดอร์ในครัว</h2>', false);
+        $res->assertSee('const IS_COMPACT_MODAL = true;', false);
+        $res->assertSee('max-w-md w-full shadow-2xl overflow-hidden border border-slate-200', false);
+        $res->assertSee('max-w-xs w-full p-4 sm:p-5 shadow-2xl border border-slate-100 text-center', false);
+        $res->assertSee('height: clamp(56px, 29.5cqw, 129px) !important;', false);
 
         // Aspect ratio 1:1.5 (2 / 3) container-query compact rules & unrestricted expanded state
         $res->assertSee('container-type: inline-size;', false);

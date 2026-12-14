@@ -209,8 +209,8 @@
         <!-- ========================================================================= -->
         <div id="view-chat-inbox" class="{{ $hasActiveRoom ? 'hidden' : 'flex' }} flex-col flex-1 h-full min-h-0 bg-white">
 
-            <!-- 1.1 TOP PLATFORM TABS BAR (Synced 1:1 with Omnichannel 3-Mode Switch & Platform Tabs) -->
-            <div id="inbox-channel-tabs" class="px-3 py-2.5 border-b border-slate-200 bg-white flex items-center gap-1.5 overflow-x-auto hide-scrollbar shrink-0">
+            <!-- 1.1 TOP PLATFORM TABS BAR (Synced 1:1 with Omnichannel 3-Mode Switch & Platform Tabs, Compact 2 Levels) -->
+            <div id="inbox-channel-tabs" class="px-2 py-1.5 border-b border-slate-200 bg-white flex items-center gap-1 overflow-x-auto hide-scrollbar shrink-0">
                 @php
                     $kActiveClsMap = [
                         'all' => 'bg-[#0A66C2] text-white shadow-xs',
@@ -249,17 +249,17 @@
                                 data-cycle-mode="{{ $kInitAllMode }}"
                                 onclick="cycleInboxAllSwitch()"
                                 title="กดสลับโหมด 1: ข้อความทั้งหมด → 2: โซเชียลทั้งหมด → 3: เดลิเวอรี่ทั้งหมด"
-                                class="inbox-channel-pill pill-push-btn shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? 'pill-push-active ' . $actBgCls : 'pill-push-idle bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50' }}">
-                            {!! $channelIconSvg('all', 'w-4 h-4') !!}
+                                class="inbox-channel-pill pill-push-btn shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 whitespace-nowrap {{ $isTabActive ? 'pill-push-active ' . $actBgCls : 'pill-push-idle bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50' }}">
+                            {!! $channelIconSvg('all', 'w-3 h-3') !!}
                             <span id="inbox-all-cycle-label">{{ $curKAllMeta['label'] }}</span>
-                            <span id="inbox-all-cycle-count" class="inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold {{ $isTabActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500' }}">{{ $curKAllMeta['cnt'] }}</span>
-                            <span id="inbox-all-switch-pips" class="ml-0.5 inline-flex items-center gap-0.5 px-1.5 py-1 rounded-full {{ $isTabActive ? 'bg-black/20' : 'bg-slate-200/80' }}" aria-hidden="true">
+                            <span id="inbox-all-cycle-count" class="inbox-ch-count px-1 py-0.2 rounded-full text-[9px] font-semibold {{ $isTabActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500' }}">{{ $curKAllMeta['cnt'] }}</span>
+                            <span id="inbox-all-switch-pips" class="ml-0.5 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full {{ $isTabActive ? 'bg-black/20' : 'bg-slate-200/80' }}" aria-hidden="true">
                                 @foreach(['all', 'social', 'delivery'] as $sMode)
                                     @php
                                         $pipOn = $kInitAllMode === $sMode;
                                         $pipCls = $isTabActive
-                                            ? ($pipOn ? 'w-3 h-1.5 rounded-full bg-white shadow-2xs' : 'w-1.5 h-1.5 rounded-full bg-white/40')
-                                            : ($pipOn ? 'w-3 h-1.5 rounded-full bg-slate-700' : 'w-1.5 h-1.5 rounded-full bg-slate-400/70');
+                                            ? ($pipOn ? 'w-2.5 h-1 rounded-full bg-white shadow-2xs' : 'w-1 h-1 rounded-full bg-white/40')
+                                            : ($pipOn ? 'w-2.5 h-1 rounded-full bg-slate-700' : 'w-1 h-1 rounded-full bg-slate-400/70');
                                     @endphp
                                     <span data-switch-mode="{{ $sMode }}" class="inbox-switch-pip transition-all {{ $pipCls }}"></span>
                                 @endforeach
@@ -276,13 +276,13 @@
                                 data-inbox-channel="{{ $pt['key'] }}"
                                 data-plat-group="{{ $platGroup }}"
                                 onclick="setInboxChannelFilter('{{ $pt['key'] }}')"
-                                class="inbox-channel-pill pill-push-btn shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer {{ $showTabBtn ? 'inline-flex' : 'hidden' }} items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? 'pill-push-active ' . $actBgCls : 'pill-push-idle bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50' }}">
-                            {!! $channelIconSvg($pt['key'], 'w-4 h-4') !!}
+                                class="inbox-channel-pill pill-push-btn shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer {{ $showTabBtn ? 'inline-flex' : 'hidden' }} items-center gap-1 whitespace-nowrap {{ $isTabActive ? 'pill-push-active ' . $actBgCls : 'pill-push-idle bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50' }}">
+                            {!! $channelIconSvg($pt['key'], 'w-3 h-3') !!}
                             <span>{{ $pt['label'] }}</span>
                             @if($unreadSw > 0)
-                                <span class="inbox-ch-count inbox-ch-unread px-1.5 py-0.2 rounded-full bg-[#B91C1C] text-white text-[10px] font-extrabold leading-tight">{{ $unreadSw > 9 ? '9+' : $unreadSw }}</span>
+                                <span class="inbox-ch-count inbox-ch-unread px-1 py-0.2 rounded-full bg-[#B91C1C] text-white text-[8.5px] font-extrabold leading-tight">{{ $unreadSw > 9 ? '9+' : $unreadSw }}</span>
                             @else
-                                <span class="inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold {{ $isTabActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500' }}">{{ $cnt }}</span>
+                                <span class="inbox-ch-count px-1 py-0.2 rounded-full text-[9px] font-semibold {{ $isTabActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500' }}">{{ $cnt }}</span>
                             @endif
                         </button>
                     @endif
@@ -290,10 +290,10 @@
             </div>
 
             <!-- 1.2 SEARCH, MANAGE & QUICK FILTER PILLS -->
-            <div class="p-3 border-b border-slate-200/80 space-y-2 shrink-0 bg-white">
-                <div class="flex items-center gap-2">
+            <div class="p-2 border-b border-slate-200/80 space-y-1.5 shrink-0 bg-white">
+                <div class="flex items-center gap-1.5">
                     <div class="relative flex-1 min-w-0">
-                        <svg class="w-3.5 h-3.5 text-slate-400 stroke-current absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                        <svg class="w-3 h-3 text-slate-400 stroke-current absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke-width="2" viewBox="0 0 24 24">
                             <circle cx="11" cy="11" r="7"/>
                             <path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
                         </svg>
@@ -301,13 +301,13 @@
                                id="inbox-search-input"
                                oninput="filterInboxItems(this.value)"
                                placeholder="ค้นหาชื่อ, คิว, แพลตฟอร์ม..."
-                               class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#F0F2F5] focus:bg-white border border-transparent focus:border-[#0A66C2] text-xs text-slate-800 placeholder-slate-500 focus:outline-none transition font-prompt">
+                               class="w-full pl-7 pr-2.5 py-1 rounded-md bg-[#F0F2F5] focus:bg-white border border-transparent focus:border-[#0A66C2] text-[10.5px] text-slate-800 placeholder-slate-500 focus:outline-none transition font-prompt">
                     </div>
                     <button type="button"
                             onclick="window.location.reload()"
-                            class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11.5px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                            class="px-2 py-1 rounded-md bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
                             title="รีเฟรชรายการแชท">
-                        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                        <svg class="w-3 h-3 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M7 12h10m-7 6h4"/>
                         </svg>
                         <span>จัดการ</span>
@@ -315,21 +315,21 @@
                 </div>
 
                 <!-- Meta Quick Filter Chips -->
-                <div id="inbox-quick-filters" class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-1">
+                <div id="inbox-quick-filters" class="flex items-center gap-1 overflow-x-auto hide-scrollbar py-0.5">
                     <button type="button" data-qfilter="all" onclick="setInboxQuickFilter('all')"
-                            class="inbox-qfilter pill-push-btn pill-push-active shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-[#EBF5FF] text-[#0A66C2] border border-sky-200/80">
+                            class="inbox-qfilter pill-push-btn pill-push-active shrink-0 px-2 py-0.5 rounded-full text-[9.5px] font-semibold cursor-pointer bg-[#EBF5FF] text-[#0A66C2] border border-sky-200/80">
                         ทั้งหมด
                     </button>
                     <button type="button" data-qfilter="unread" onclick="setInboxQuickFilter('unread')"
-                            class="inbox-qfilter pill-push-btn pill-push-idle shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80">
+                            class="inbox-qfilter pill-push-btn pill-push-idle shrink-0 px-2 py-0.5 rounded-full text-[9.5px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80">
                         ยังไม่ได้อ่าน
                     </button>
                     <button type="button" data-qfilter="has_order" onclick="setInboxQuickFilter('has_order')"
-                            class="inbox-qfilter pill-push-btn pill-push-idle shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80">
+                            class="inbox-qfilter pill-push-btn pill-push-idle shrink-0 px-2 py-0.5 rounded-full text-[9.5px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80">
                         มีออเดอร์แล้ว
                     </button>
                     <button type="button" data-qfilter="delivery" onclick="setInboxQuickFilter('delivery')"
-                            class="inbox-qfilter pill-push-btn pill-push-idle shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80">
+                            class="inbox-qfilter pill-push-btn pill-push-idle shrink-0 px-2 py-0.5 rounded-full text-[9.5px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80">
                         Delivery ภายนอก
                     </button>
                 </div>
@@ -361,7 +361,7 @@
                         ), 'UTF-8');
                     @endphp
                     <button type="button"
-                         class="inbox-item-row w-full text-left px-3.5 py-3 hover:bg-slate-50 transition-all flex items-start gap-3 cursor-pointer {{ $unread > 0 ? 'bg-[#EBF5FF]/55' : '' }}"
+                         class="inbox-item-row w-full text-left px-2.5 py-2 hover:bg-slate-50 transition-all flex items-start gap-2 cursor-pointer {{ $unread > 0 ? 'bg-[#EBF5FF]/55' : '' }}"
                          data-channel="{{ $chKey }}"
                          data-thread-key="{{ $t['thread_key'] }}"
                          data-order-no="{{ $t['order_no'] ?? '' }}"
@@ -373,79 +373,79 @@
 
                         <!-- Round Avatar + Brand Rounded-Square App Icon -->
                         <div class="relative shrink-0 mt-0.5">
-                            <div class="w-10 h-10 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm">
+                            <div class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs">
                                 {{ mb_substr($t['customer_name'] ?: 'ล', 0, 1) }}
                             </div>
-                            <span class="absolute -bottom-0.5 -right-0.5 ring-2 ring-white rounded-[6px]" title="มาจาก {{ $chMeta['label'] }}">
-                                {!! $channelBrandTile($chKey, 'w-[18px] h-[18px] rounded-[5px]', 'w-3 h-3') !!}
+                            <span class="absolute -bottom-0.5 -right-0.5 ring-2 ring-white rounded-[4px]" title="มาจาก {{ $chMeta['label'] }}">
+                                {!! $channelBrandTile($chKey, 'w-[14px] h-[14px] rounded-[4px]', 'w-2.5 h-2.5') !!}
                             </span>
                         </div>
 
                         <div class="flex-1 min-w-0">
                             <!-- Top Row: Customer Name + Time -->
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[13px] font-bold text-slate-900 truncate">{{ $t['customer_name'] ?: 'ลูกค้า' }}</span>
-                                <span class="text-[11px] text-slate-400 font-medium tabular-nums shrink-0">{{ $timeStr }}</span>
+                            <div class="flex items-center justify-between gap-1.5">
+                                <span class="text-[11px] font-bold text-slate-900 truncate">{{ $t['customer_name'] ?: 'ลูกค้า' }}</span>
+                                <span class="text-[9.5px] text-slate-400 font-medium tabular-nums shrink-0">{{ $timeStr }}</span>
                             </div>
 
                             <!-- Middle Row: Last Message Preview + Unread Pill -->
-                            <div class="flex items-center justify-between gap-2 mt-0.5">
-                                <p class="text-[12px] {{ $unread > 0 ? 'font-bold text-slate-900' : 'text-slate-600' }} truncate">
+                            <div class="flex items-center justify-between gap-1.5 mt-0.5">
+                                <p class="text-[10.5px] {{ $unread > 0 ? 'font-bold text-slate-900' : 'text-slate-600' }} truncate">
                                     @if($isSenderShop)
                                         <span class="text-slate-500 font-medium">คุณ: </span>
                                     @endif
                                     <span>{{ $preview }}</span>
                                 </p>
                                 @if($unread > 0)
-                                    <span class="px-1.5 py-0.2 rounded-full bg-[#0A66C2] text-white text-[10px] font-bold shrink-0">{{ $unread }}</span>
+                                    <span class="px-1.5 py-0.2 rounded-full bg-[#0A66C2] text-white text-[9px] font-bold shrink-0">{{ $unread }}</span>
                                 @endif
                             </div>
 
                             <!-- Bottom Row: Brand/Page Profile Icon + Page/Origin Name + Queue Pill -->
-                            <div class="flex items-center flex-wrap gap-1 mt-1.5">
+                            <div class="flex items-center flex-wrap gap-1 mt-1">
                                 @if(!empty($t['page_name']))
-                                    <span class="inline-flex items-center gap-1.5 pl-0.5 pr-2.5 py-0.5 rounded-full bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold max-w-full">
+                                    <span class="inline-flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-full bg-[#F0F2F5] text-slate-800 text-[9px] font-bold max-w-full">
                                         @if(!empty($t['page_avatar']))
                                             <img src="{{ $t['page_avatar'] }}" alt="{{ $t['page_name'] }}"
                                                  onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
-                                                 class="w-4 h-4 rounded-full object-cover border border-white shrink-0">
-                                            <span style="display:none">{!! $channelBrandTile($chKey, 'w-4 h-4 rounded-full', 'w-2.5 h-2.5') !!}</span>
+                                                 class="w-3.5 h-3.5 rounded-full object-cover border border-white shrink-0">
+                                            <span style="display:none">{!! $channelBrandTile($chKey, 'w-3.5 h-3.5 rounded-full', 'w-2 h-2') !!}</span>
                                         @else
-                                            {!! $channelBrandTile($chKey, 'w-4 h-4 rounded-full', 'w-2.5 h-2.5') !!}
+                                            {!! $channelBrandTile($chKey, 'w-3.5 h-3.5 rounded-full', 'w-2 h-2') !!}
                                         @endif
                                         <span class="truncate">{{ $t['page_name'] }}</span>
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-md bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold max-w-full">
-                                        {!! $channelBrandTile($chKey, 'w-4 h-4 rounded-[4px]', 'w-2.5 h-2.5') !!}
+                                    <span class="inline-flex items-center gap-1 pl-1 pr-1.5 py-0.5 rounded-md bg-[#F0F2F5] text-slate-800 text-[9px] font-bold max-w-full">
+                                        {!! $channelBrandTile($chKey, 'w-3.5 h-3.5 rounded-[4px]', 'w-2 h-2') !!}
                                         <span class="truncate">มาจาก {{ $chMeta['label'] }}</span>
                                     </span>
                                 @endif
                                 @if(!empty($t['queue_number']))
-                                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-bold">คิว {{ $t['queue_number'] }}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[9px] font-bold">คิว {{ $t['queue_number'] }}</span>
                                 @endif
                                 @if(!empty($t['external_order_id']))
-                                    <span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 text-[10px] font-bold">#{{ $t['external_order_id'] }}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 text-[9px] font-bold">#{{ $t['external_order_id'] }}</span>
                                 @endif
                             </div>
                         </div>
                     </button>
                 @empty
-                    <div class="text-center py-16 px-4 text-slate-400">
-                        <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-xl mb-2">💬</div>
-                        <p class="text-xs font-bold text-slate-600">ยังไม่มีรายการแชทจากช่องทางใดๆ</p>
+                    <div class="text-center py-10 px-3 text-slate-400">
+                        <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-base mb-1.5">💬</div>
+                        <p class="text-[11px] font-bold text-slate-600">ยังไม่มีรายการแชทจากช่องทางใดๆ</p>
                     </div>
                 @endforelse
             </main>
 
             <!-- 1.4 COMPACT FOOTER BAR WITH ONLINE / OFFLINE SWITCH -->
-            <footer class="px-3.5 py-2 bg-slate-50/90 border-t border-slate-200 shrink-0 flex items-center justify-between gap-2 text-xs text-slate-600">
-                <span class="text-[11px] font-semibold flex items-center gap-1.5 min-w-0 truncate">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+            <footer class="px-2.5 py-1.5 bg-slate-50/90 border-t border-slate-200 shrink-0 flex items-center justify-between gap-1.5 text-[10.5px] text-slate-600">
+                <span class="text-[9.5px] font-semibold flex items-center gap-1 min-w-0 truncate">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
                     <span class="truncate">Online {{ $onlineThreadsCount }} • Offline {{ $offlineThreadsCount }}</span>
                 </span>
-                <div class="flex items-center gap-2 shrink-0">
-                    <span id="inbox-online-switch-label" class="text-[11px] font-bold text-emerald-700">ออนไลน์</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span id="inbox-online-switch-label" class="text-[9.5px] font-bold text-emerald-700">ออนไลน์</span>
                     <button type="button"
                             role="switch"
                             aria-checked="true"
@@ -465,69 +465,69 @@
         <!-- ========================================================================= -->
         <div id="view-chat-room" class="{{ $hasActiveRoom ? 'flex' : 'hidden' }} flex-col flex-1 h-full min-h-0 bg-[#F6F7F9]">
 
-            <!-- 2.1 CLEAN STICKY TOP HEADER (Matches Image 1) -->
-            <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3.5 py-2.5 shadow-xs relative shrink-0">
-                <div class="flex items-center justify-between gap-2">
+            <!-- 2.1 CLEAN STICKY TOP HEADER (Compact 2 Levels) -->
+            <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-2.5 py-1.5 shadow-xs relative shrink-0">
+                <div class="flex items-center justify-between gap-1.5">
                     <!-- Back Circle + Customer Avatar + Live Info -->
-                    <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="flex items-center gap-2 min-w-0">
                         <button type="button"
                                 onclick="backToInboxView()"
-                                class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-all shrink-0 active:scale-95 cursor-pointer"
+                                class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-all shrink-0 active:scale-95 cursor-pointer"
                                 title="กลับหน้ารวมแชท">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
                             </svg>
                         </button>
 
-                        <!-- Customer Avatar + Brand App Corner Badge (Matches Image 2) -->
+                        <!-- Customer Avatar + Brand App Corner Badge -->
                         <div class="relative shrink-0">
                             @if($roomCustomerAvatarUrl !== '')
                                 <img src="{{ $roomCustomerAvatarUrl }}"
                                      alt="{{ $roomCustomerName }}"
                                      onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-                                     class="w-10 h-10 rounded-full object-cover bg-slate-200 border border-slate-200/80 shadow-2xs">
+                                     class="w-8 h-8 rounded-full object-cover bg-slate-200 border border-slate-200/80 shadow-2xs">
                                 <div style="display:none"
-                                     class="w-10 h-10 rounded-full bg-slate-200 text-slate-700 items-center justify-center font-bold text-sm">
+                                     class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 items-center justify-center font-bold text-xs">
                                     {{ $roomInitial }}
                                 </div>
                             @else
-                                <div class="w-10 h-10 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm">
+                                <div class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs">
                                     {{ $roomInitial }}
                                 </div>
                             @endif
-                            <span class="absolute -bottom-0.5 -right-0.5 ring-2 ring-white rounded-[6px]" title="มาจาก {{ $activeChannelMeta['label'] }}">
-                                {!! $channelBrandTile($activeChannel, 'w-[18px] h-[18px] rounded-[5px]', 'w-3 h-3') !!}
+                            <span class="absolute -bottom-0.5 -right-0.5 ring-2 ring-white rounded-[4px]" title="มาจาก {{ $activeChannelMeta['label'] }}">
+                                {!! $channelBrandTile($activeChannel, 'w-[14px] h-[14px] rounded-[4px]', 'w-2.5 h-2.5') !!}
                             </span>
                         </div>
 
-                        <!-- Name + Page Profile Pill + Live AI Status (Matches Image 2) -->
+                        <!-- Name + Page Profile Pill + Live AI Status -->
                         <div class="min-w-0 leading-tight">
-                            <div class="flex items-center gap-1.5 min-w-0">
-                                <h1 class="text-[13.5px] font-bold text-slate-900 truncate" id="room-header-name">
+                            <div class="flex items-center gap-1 min-w-0">
+                                <h1 class="text-[11.5px] font-bold text-slate-900 truncate" id="room-header-name">
                                     {{ $roomCustomerName }}
                                 </h1>
                                 @if($roomPageName !== '')
                                     <span id="room-header-platform-badge"
-                                          class="inline-flex items-center gap-1.5 pl-0.5 pr-2 py-0.5 rounded-full bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold shrink-0 max-w-[165px]">
+                                          class="inline-flex items-center gap-1 pl-0.5 pr-1.5 py-0.5 rounded-full bg-[#F0F2F5] text-slate-800 text-[9px] font-bold shrink-0 max-w-[145px]">
                                         @if($roomPageAvatar !== '')
                                             <img src="{{ $roomPageAvatar }}" alt="{{ $roomPageName }}"
                                                  onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
-                                                 class="w-4 h-4 rounded-full object-cover border border-white shrink-0">
-                                            <span style="display:none">{!! $channelBrandTile($activeChannel, 'w-4 h-4 rounded-full', 'w-2.5 h-2.5') !!}</span>
+                                                 class="w-3.5 h-3.5 rounded-full object-cover border border-white shrink-0">
+                                            <span style="display:none">{!! $channelBrandTile($activeChannel, 'w-3.5 h-3.5 rounded-full', 'w-2 h-2') !!}</span>
                                         @else
-                                            {!! $channelBrandTile($activeChannel, 'w-4 h-4 rounded-full', 'w-2.5 h-2.5') !!}
+                                            {!! $channelBrandTile($activeChannel, 'w-3.5 h-3.5 rounded-full', 'w-2 h-2') !!}
                                         @endif
                                         <span class="truncate">{{ $roomPageName }}</span>
                                     </span>
                                 @else
                                     <span id="room-header-platform-badge"
-                                          class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold shrink-0 max-w-[165px]">
-                                        {!! $channelBrandTile($activeChannel, 'w-4 h-4 rounded-full', 'w-2.5 h-2.5') !!}
+                                          class="inline-flex items-center gap-1 pl-1 pr-1.5 py-0.5 rounded-full bg-[#F0F2F5] text-slate-800 text-[9px] font-bold shrink-0 max-w-[145px]">
+                                        {!! $channelBrandTile($activeChannel, 'w-3.5 h-3.5 rounded-full', 'w-2 h-2') !!}
                                         <span class="truncate">มาจาก {{ $activeChannelMeta['label'] }}</span>
                                     </span>
                                 @endif
                             </div>
-                            <div class="text-[10px] {{ $roomIsOnline ? 'text-emerald-600' : 'text-slate-500' }} font-medium flex items-center gap-1 truncate">
+                            <div class="text-[9px] {{ $roomIsOnline ? 'text-emerald-600' : 'text-slate-500' }} font-medium flex items-center gap-1 truncate">
                                 <span class="w-1.5 h-1.5 rounded-full {{ $roomIsOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400' }} shrink-0"></span>
                                 <span class="truncate">
                                     {{ $roomIsOnline ? 'กำลังออนไลน์' : 'ออฟไลน์' }} •
@@ -541,9 +541,9 @@
                     <div class="flex items-center gap-1 shrink-0">
                         <button type="button"
                                 onclick="openRoomContactModal()"
-                                class="w-8 h-8 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-600 text-slate-700 flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                                class="w-7 h-7 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-600 text-slate-700 flex items-center justify-center transition-all cursor-pointer active:scale-95"
                                 title="ข้อมูลติดต่อ & โทรลูกค้า">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                             </svg>
                         </button>
@@ -551,9 +551,9 @@
                         <button type="button"
                                 id="btn-room-ai-draft"
                                 onclick="suggestKitchenAiDraft()"
-                                class="w-8 h-8 rounded-full bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-700 flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                                class="w-7 h-7 rounded-full bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-700 flex items-center justify-center transition-all cursor-pointer active:scale-95"
                                 title="ให้ AI ช่วยร่างคำตอบลงช่องพิมพ์">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z" />
                             </svg>
                         </button>
@@ -563,18 +563,18 @@
                                 onclick="toggleRoomSettingsMenu()"
                                 aria-expanded="false"
                                 aria-label="ตั้งค่าและสวิตช์แชท"
-                                class="relative w-8 h-8 rounded-full bg-amber-50 hover:bg-amber-100 text-slate-800 flex items-center justify-center transition-all shrink-0 active:scale-95 border border-amber-200 cursor-pointer"
+                                class="relative w-7 h-7 rounded-full bg-amber-50 hover:bg-amber-100 text-slate-800 flex items-center justify-center transition-all shrink-0 active:scale-95 border border-amber-200 cursor-pointer"
                                 title="ตั้งค่า เปิด-ปิด AI และรายละเอียดแชท">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                             </svg>
-                            <span id="ai-room-dot" class="absolute top-0.5 right-0.5 w-2 h-2 rounded-full border border-white {{ ($aiAutoReplyEnabled ?? true) ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400' }}"></span>
+                            <span id="ai-room-dot" class="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full border border-white {{ ($aiAutoReplyEnabled ?? true) ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400' }}"></span>
                         </button>
                     </div>
                 </div>
 
-                <!-- 2.1b DROPDOWN SETTINGS & SWITCHES MENU (Hidden cleanly inside ☰) -->
-                <div id="room-settings-menu" class="hidden absolute right-3 top-14 z-50 w-72 rounded-2xl bg-white border border-slate-200 shadow-2xl p-3 space-y-2.5 text-xs">
+                <!-- 2.1b DROPDOWN SETTINGS & SWITCHES MENU (Compact 2 Levels) -->
+                <div id="room-settings-menu" class="hidden absolute right-2 top-11 z-50 w-60 rounded-xl bg-white border border-slate-200 shadow-2xl p-2.5 space-y-2 text-[10.5px]">
                     <div class="flex items-center justify-between pb-2 border-b border-slate-100">
                         <span class="font-extrabold text-slate-900">ตั้งค่าและสวิตช์ห้องแชท</span>
                         <button type="button" onclick="toggleRoomSettingsMenu(false)" class="w-6 h-6 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer text-xs">✕</button>
@@ -769,20 +769,20 @@
                 </div>
             </header>
 
-            <!-- 2.3 CHAT MESSAGES CONTAINER (Matches Image 1 Canvas & Cards) -->
-            <main id="chat-messages-container" class="flex-1 overflow-y-auto p-3.5 space-y-3.5 hide-scrollbar bg-[#F6F7F9]">
-                <div class="text-center my-2">
-                    <span class="bg-slate-200 text-slate-600 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+            <!-- 2.3 CHAT MESSAGES CONTAINER -->
+            <main id="chat-messages-container" class="flex-1 overflow-y-auto p-2.5 space-y-2 hide-scrollbar bg-[#F6F7F9]">
+                <div class="text-center my-1">
+                    <span class="bg-slate-200 text-slate-600 text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                         วันนี้ • วันที่ {{ now()->timezone('Asia/Bangkok')->format('d/m/Y') }}
                     </span>
                 </div>
 
-                <div id="messages-list" class="space-y-3">
+                <div id="messages-list" class="space-y-2">
                     @if($messages->isEmpty())
-                        <div class="text-center py-10 px-4" id="empty-chat-state">
-                            <div class="w-14 h-14 rounded-full bg-white text-slate-500 border border-slate-200 flex items-center justify-center mx-auto text-2xl mb-2.5 shadow-2xs">💬</div>
-                            <h3 class="text-xs font-bold text-slate-700">เริ่มสนทนากับลูกค้า</h3>
-                            <p class="text-[11px] text-slate-500 mt-1 max-w-xs mx-auto">
+                        <div class="text-center py-8 px-3" id="empty-chat-state">
+                            <div class="w-11 h-11 rounded-full bg-white text-slate-500 border border-slate-200 flex items-center justify-center mx-auto text-lg mb-2 shadow-2xs">💬</div>
+                            <h3 class="text-[11px] font-bold text-slate-700">เริ่มสนทนากับลูกค้า</h3>
+                            <p class="text-[10px] text-slate-500 mt-0.5 max-w-xs mx-auto">
                                 พิมพ์ข้อความหรือกดคำตอบด่วนด้านล่าง เพื่อแจ้งสถานะการทำอาหารให้ลูกค้ารายนี้
                             </p>
                         </div>
@@ -842,60 +842,60 @@
                                 </div>
                             @elseif($isShop)
                                 <div class="flex items-end justify-end gap-1.5 ml-auto max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150" data-msg-id="{{ $msg->id }}">
-                                    <div class="relative min-w-0 max-w-full bg-[#D90012] text-white rounded-2xl rounded-tr-xs px-3.5 py-2 shadow-2xs bubble-tail-right text-[12.5px] leading-relaxed">
+                                    <div class="relative min-w-0 max-w-full bg-[#D90012] text-white rounded-xl rounded-tr-xs px-2.5 py-1.5 shadow-2xs bubble-tail-right text-[11px] leading-snug">
                                         @if(!empty($msg->message))
                                             <div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">{!! $formatKitchenMsgText((string) $msg->message, false) !!}</div>
                                         @endif
                                         @if(count($attImageUrls) > 1)
-                                            <div class="mt-2 grid grid-cols-2 gap-1 rounded-xl overflow-hidden">
+                                            <div class="mt-1.5 grid grid-cols-2 gap-1 rounded-lg overflow-hidden">
                                                 @foreach($attImageUrls as $imgU)
                                                     <img src="{{ $imgU }}" alt="ภาพแนบ" class="w-full aspect-square object-cover cursor-pointer" onclick="viewFullImage('{{ $imgU }}')">
                                                 @endforeach
                                             </div>
                                         @elseif(count($attImageUrls) === 1)
-                                            <div class="mt-2 rounded-xl overflow-hidden">
-                                                <img src="{{ $attImageUrls[0] }}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('{{ $attImageUrls[0] }}')">
+                                            <div class="mt-1.5 rounded-lg overflow-hidden">
+                                                <img src="{{ $attImageUrls[0] }}" alt="ภาพแนบ" class="w-full max-h-40 object-cover cursor-pointer" onclick="viewFullImage('{{ $attImageUrls[0] }}')">
                                             </div>
                                         @endif
-                                        <div class="text-[9.5px] text-white/75 text-right mt-1 font-mono flex items-center justify-end gap-1">
+                                        <div class="text-[8.5px] text-white/75 text-right mt-0.5 font-mono flex items-center justify-end gap-1">
                                             <span>{{ $timeStr }}</span>
                                             <span>✓✓</span>
                                         </div>
                                     </div>
                                 </div>
                             @else
-                                <div class="flex items-start gap-2 max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150" data-msg-id="{{ $msg->id }}">
+                                <div class="flex items-start gap-1.5 max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150" data-msg-id="{{ $msg->id }}">
                                     @if($roomCustomerAvatarUrl !== '')
                                         <img src="{{ $roomCustomerAvatarUrl }}"
                                              alt="{{ $msg->customer_name ?: $roomCustomerName }}"
                                              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-                                             class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 bg-slate-200 border border-slate-200">
+                                             class="w-6 h-6 rounded-full object-cover shrink-0 mt-0.5 bg-slate-200 border border-slate-200">
                                         <div style="display:none"
-                                             class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] items-center justify-center shrink-0 mt-0.5">
+                                             class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px] items-center justify-center shrink-0 mt-0.5">
                                             {{ $roomInitial }}
                                         </div>
                                     @else
-                                        <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                                        <div class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
                                             {{ $roomInitial }}
                                         </div>
                                     @endif
-                                    <div class="relative min-w-0 max-w-full bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/80 bubble-tail-left text-[12.5px] leading-relaxed">
-                                        <div class="text-[10px] font-bold text-rose-600 mb-0.5 truncate">{{ $msg->customer_name ?: $roomCustomerName }}</div>
+                                    <div class="relative min-w-0 max-w-full bg-white text-slate-800 rounded-xl rounded-tl-xs px-2.5 py-1.5 shadow-2xs border border-slate-200/80 bubble-tail-left text-[11px] leading-snug">
+                                        <div class="text-[9px] font-bold text-rose-600 mb-0.5 truncate">{{ $msg->customer_name ?: $roomCustomerName }}</div>
                                         @if(!empty($msg->message))
                                             <div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">{!! $formatKitchenMsgText((string) $msg->message, true) !!}</div>
                                         @endif
                                         @if(count($attImageUrls) > 1)
-                                            <div class="mt-2 grid grid-cols-2 gap-1 rounded-xl overflow-hidden">
+                                            <div class="mt-1.5 grid grid-cols-2 gap-1 rounded-lg overflow-hidden">
                                                 @foreach($attImageUrls as $imgU)
                                                     <img src="{{ $imgU }}" alt="ภาพแนบ" class="w-full aspect-square object-cover cursor-pointer" onclick="viewFullImage('{{ $imgU }}')">
                                                 @endforeach
                                             </div>
                                         @elseif(count($attImageUrls) === 1)
-                                            <div class="mt-2 rounded-xl overflow-hidden">
-                                                <img src="{{ $attImageUrls[0] }}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('{{ $attImageUrls[0] }}')">
+                                            <div class="mt-1.5 rounded-lg overflow-hidden">
+                                                <img src="{{ $attImageUrls[0] }}" alt="ภาพแนบ" class="w-full max-h-40 object-cover cursor-pointer" onclick="viewFullImage('{{ $attImageUrls[0] }}')">
                                             </div>
                                         @endif
-                                        <div class="text-[9.5px] text-slate-400 text-right mt-1 font-mono">{{ $timeStr }}</div>
+                                        <div class="text-[8.5px] text-slate-400 text-right mt-0.5 font-mono">{{ $timeStr }}</div>
                                     </div>
                                 </div>
                             @endif
@@ -904,49 +904,49 @@
                 </div>
             </main>
 
-            <!-- 2.4 KITCHEN QUICK REPLIES CHIPS (Matches Image 1 Strip) -->
-            <div class="px-3.5 py-1.5 bg-slate-100/90 border-t border-slate-200/80 overflow-x-auto whitespace-nowrap hide-scrollbar flex items-center gap-1.5 shrink-0">
-                <span class="text-[10px] text-slate-400 font-bold shrink-0">ตอบด่วน:</span>
+            <!-- 2.4 KITCHEN QUICK REPLIES CHIPS -->
+            <div class="px-2.5 py-1 bg-slate-100/90 border-t border-slate-200/80 overflow-x-auto whitespace-nowrap hide-scrollbar flex items-center gap-1 shrink-0">
+                <span class="text-[9px] text-slate-400 font-bold shrink-0">ตอบด่วน:</span>
                 <button type="button" onclick="sendQuickReply('🔥 กำลังย่างเตาถ่านให้ร้อนๆ หอมกรุ่นครับ')"
-                        class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
+                        class="bg-white hover:bg-slate-50 text-slate-700 text-[9.5px] font-medium px-2 py-0.5 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
                     🔥 กำลังย่างเตาถ่าน
                 </button>
                 <button type="button" onclick="sendQuickReply('🍲 น้ำซุปกำลังเดือดเข้มข้น จัดเตรียมให้เรียบร้อยครับ')"
-                        class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
+                        class="bg-white hover:bg-slate-50 text-slate-700 text-[9.5px] font-medium px-2 py-0.5 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
                     🍲 กำลังต้มซุป
                 </button>
                 <button type="button" onclick="sendQuickReply('✅ ปรุงเสร็จเรียบร้อยแล้วครับ สามารถเข้ามารับที่หน้าร้านได้เลยครับ')"
-                        class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
+                        class="bg-white hover:bg-slate-50 text-slate-700 text-[9.5px] font-medium px-2 py-0.5 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
                     ✅ ปรุงเสร็จแล้ว มารับได้เลย
                 </button>
                 <button type="button" onclick="sendQuickReply('🌶️ รับทราบระดับความเผ็ดชาครับ ทางร้านปรับสูตรพิเศษให้ตามที่ขอครับ')"
-                        class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
+                        class="bg-white hover:bg-slate-50 text-slate-700 text-[9.5px] font-medium px-2 py-0.5 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
                     🌶️ ปรับความเผ็ดให้แล้ว
                 </button>
                 <button type="button" onclick="sendQuickReply('🛵 ไรเดอร์กำลังเดินทางมา รอสักครู่เดียวครับ')"
-                        class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
+                        class="bg-white hover:bg-slate-50 text-slate-700 text-[9.5px] font-medium px-2 py-0.5 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
                     🛵 ไรเดอร์กำลังมา
                 </button>
             </div>
 
-            <!-- 2.5 CHAT INPUT BAR (Matches Image 1 Camera + Pill Input + Crimson Arrow) -->
-            <footer class="bg-white border-t border-slate-200 px-3 py-2 shadow-lg z-30 shrink-0">
-                <div id="attached-image-preview-bar" class="hidden mb-2 p-2 bg-amber-50 border border-amber-200 rounded-xl items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <img id="attached-preview-img" src="" alt="แนบรูป" class="w-10 h-10 object-cover rounded-lg border border-amber-300 shadow-xs">
-                        <span class="text-[11px] text-amber-950 truncate font-bold">แนบภาพประกอบออเดอร์</span>
+            <!-- 2.5 CHAT INPUT BAR -->
+            <footer class="bg-white border-t border-slate-200 px-2.5 py-1.5 shadow-lg z-30 shrink-0">
+                <div id="attached-image-preview-bar" class="hidden mb-1.5 p-1.5 bg-amber-50 border border-amber-200 rounded-lg items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <img id="attached-preview-img" src="" alt="แนบรูป" class="w-8 h-8 object-cover rounded-md border border-amber-300 shadow-xs">
+                        <span class="text-[10px] text-amber-950 truncate font-bold">แนบภาพประกอบออเดอร์</span>
                     </div>
-                    <button type="button" onclick="cancelImageAttachment()" class="w-6 h-6 rounded-full bg-slate-200 hover:bg-rose-100 hover:text-rose-600 text-slate-600 flex items-center justify-center text-xs font-bold cursor-pointer">
+                    <button type="button" onclick="cancelImageAttachment()" class="w-5 h-5 rounded-full bg-slate-200 hover:bg-rose-100 hover:text-rose-600 text-slate-600 flex items-center justify-center text-[10px] font-bold cursor-pointer">
                         ✕
                     </button>
                 </div>
 
-                <form id="chat-form" onsubmit="handleChatSubmit(event)" class="flex items-center gap-2">
+                <form id="chat-form" onsubmit="handleChatSubmit(event)" class="flex items-center gap-1.5">
                     <button type="button"
                             onclick="document.getElementById('chat-image-input').click()"
-                            class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
+                            class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
                             title="ถ่ายภาพหรือแนบรูปภาพ">
-                        <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
@@ -957,12 +957,12 @@
                            id="chat-message-input"
                            placeholder="พิมพ์ข้อความตอบกลับลูกค้า..."
                            autocomplete="off"
-                           class="flex-1 bg-slate-100 focus:bg-white text-slate-900 text-[12.5px] rounded-full pl-3.5 pr-4 py-2 border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all">
+                           class="flex-1 bg-slate-100 focus:bg-white text-slate-900 text-[11px] rounded-full pl-3 pr-3.5 py-1.5 border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all">
 
                     <button type="submit"
                             id="send-button"
-                            class="w-9 h-9 rounded-full bg-[#D90012] hover:bg-[#B8000F] active:scale-95 text-white flex items-center justify-center shadow-md shadow-rose-900/30 transition-all cursor-pointer shrink-0">
-                        <svg class="w-4 h-4 ml-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            class="w-7 h-7 rounded-full bg-[#D90012] hover:bg-[#B8000F] active:scale-95 text-white flex items-center justify-center shadow-md shadow-rose-900/30 transition-all cursor-pointer shrink-0">
+                        <svg class="w-3.5 h-3.5 ml-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
                         </svg>
                     </button>
@@ -971,19 +971,19 @@
         </div>
 
         <!-- ========================================================================= -->
-        <!-- CONTACT / CUSTOMER INFO MODAL (Phone Circle Icon)                         -->
+        <!-- CONTACT / CUSTOMER INFO MODAL (Phone Circle Icon, Compact 2 Levels)        -->
         <!-- ========================================================================= -->
-        <div id="room-contact-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4" onclick="if (event.target === this) closeRoomContactModal()">
-            <div class="bg-white rounded-3xl p-5 max-w-xs w-full shadow-2xl relative space-y-3.5 text-center">
-                <button type="button" onclick="closeRoomContactModal()" class="absolute top-3.5 right-3.5 w-7 h-7 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center text-sm cursor-pointer">✕</button>
-                <div class="w-12 h-12 rounded-full bg-rose-50 text-[#D90012] flex items-center justify-center mx-auto text-xl border border-rose-200 font-bold">
+        <div id="room-contact-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-3" onclick="if (event.target === this) closeRoomContactModal()">
+            <div class="bg-white rounded-2xl p-4 max-w-[270px] w-full shadow-2xl relative space-y-2.5 text-center">
+                <button type="button" onclick="closeRoomContactModal()" class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center text-xs cursor-pointer">✕</button>
+                <div class="w-9 h-9 rounded-full bg-rose-50 text-[#D90012] flex items-center justify-center mx-auto text-sm border border-rose-200 font-bold">
                     {{ $roomInitial }}
                 </div>
                 <div>
-                    <h3 class="text-sm font-extrabold text-slate-900">{{ $roomCustomerName }}</h3>
-                    <p class="text-[11px] text-slate-500 mt-0.5">มาจาก {{ $activeChannelMeta['label'] }}@if($roomPageName !== '') · {{ $roomPageName }}@endif</p>
+                    <h3 class="text-xs font-extrabold text-slate-900">{{ $roomCustomerName }}</h3>
+                    <p class="text-[10px] text-slate-500 mt-0.5">มาจาก {{ $activeChannelMeta['label'] }}@if($roomPageName !== '') · {{ $roomPageName }}@endif</p>
                 </div>
-                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-left text-xs space-y-1.5">
+                <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-left text-[10.5px] space-y-1">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-slate-500">เบอร์โทรลูกค้า:</span>
                         <span class="font-bold text-slate-900">{{ $roomCustomerPhone !== '' ? $roomCustomerPhone : 'ไม่ได้ระบุ' }}</span>
@@ -994,68 +994,68 @@
                     </div>
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-slate-500">รหัสห้อง:</span>
-                        <span class="font-mono text-[10.5px] text-slate-700 truncate max-w-[165px]">{{ $roomSubLine ?: $activeThreadKey }}</span>
+                        <span class="font-mono text-[9.5px] text-slate-700 truncate max-w-[140px]">{{ $roomSubLine ?: $activeThreadKey }}</span>
                     </div>
                 </div>
-                <div class="flex gap-2">
-                    <button type="button" onclick="closeRoomContactModal()" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">ปิด</button>
+                <div class="flex gap-1.5">
+                    <button type="button" onclick="closeRoomContactModal()" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10.5px] cursor-pointer">ปิด</button>
                     @if($roomCustomerPhone !== '')
-                        <a href="tel:{{ $roomCustomerPhone }}" class="flex-1 py-2 rounded-xl bg-[#00C853] hover:bg-[#00B248] text-white font-bold text-xs flex items-center justify-center shadow-sm">โทรหาลูกค้า</a>
+                        <a href="tel:{{ $roomCustomerPhone }}" class="flex-1 py-1.5 rounded-lg bg-[#00C853] hover:bg-[#00B248] text-white font-bold text-[10.5px] flex items-center justify-center shadow-sm">โทรหาลูกค้า</a>
                     @else
-                        <a href="{{ route('kitchen.omnichannel_chat', ['thread_key' => $activeThreadKey]) }}" target="_blank" class="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-xs flex items-center justify-center">เปิดเต็มจอ ↗</a>
+                        <a href="{{ route('kitchen.omnichannel_chat', ['thread_key' => $activeThreadKey]) }}" target="_blank" class="flex-1 py-1.5 rounded-lg bg-slate-900 hover:bg-black text-white font-bold text-[10.5px] flex items-center justify-center">เปิดเต็มจอ ↗</a>
                     @endif
                 </div>
             </div>
         </div>
 
         <!-- ========================================================================= -->
-        <!-- QUICK CREATE BILL MODAL (+ เปิดบิลลงครัว from Chat)                       -->
+        <!-- QUICK CREATE BILL MODAL (+ เปิดบิลลงครัว from Chat, Compact 2 Levels)      -->
         <!-- ========================================================================= -->
-        <div id="room-quick-bill-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="if (event.target === this) closeRoomQuickBillModal()">
-            <div class="bg-white rounded-t-3xl sm:rounded-3xl p-5 max-w-sm w-full shadow-2xl space-y-3">
+        <div id="room-quick-bill-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-3" onclick="if (event.target === this) closeRoomQuickBillModal()">
+            <div class="bg-white rounded-t-2xl sm:rounded-2xl p-4 max-w-xs w-full shadow-2xl space-y-2.5">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-extrabold text-slate-900">เปิดบิลลงครัวจากแชท</h3>
-                    <button type="button" onclick="closeRoomQuickBillModal()" class="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer">✕</button>
+                    <h3 class="text-xs font-extrabold text-slate-900">เปิดบิลลงครัวจากแชท</h3>
+                    <button type="button" onclick="closeRoomQuickBillModal()" class="w-6 h-6 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center text-xs cursor-pointer">✕</button>
                 </div>
-                <form onsubmit="submitRoomQuickBill(event)" class="space-y-2.5 text-xs">
+                <form onsubmit="submitRoomQuickBill(event)" class="space-y-2 text-[10.5px]">
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1">ชื่อลูกค้า</label>
-                        <input type="text" id="qb-customer-name" value="{{ $roomCustomerName }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-slate-900 font-semibold">
+                        <label class="block text-[10px] font-bold text-slate-600 mb-0.5">ชื่อลูกค้า</label>
+                        <input type="text" id="qb-customer-name" value="{{ $roomCustomerName }}" class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-slate-900 font-semibold">
                     </div>
-                    <div class="grid grid-cols-3 gap-2">
+                    <div class="grid grid-cols-3 gap-1.5">
                         <div class="col-span-2">
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">รายการอาหาร</label>
-                            <input type="text" id="qb-item-name" required placeholder="เช่น เซตหม่าล่าปิ้งย่าง" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-slate-900">
+                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">รายการอาหาร</label>
+                            <input type="text" id="qb-item-name" required placeholder="เช่น เซตหม่าล่าปิ้งย่าง" class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-slate-900">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">จำนวน</label>
-                            <input type="number" id="qb-item-qty" min="1" value="1" required class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-slate-900 font-bold text-center">
+                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">จำนวน</label>
+                            <input type="number" id="qb-item-qty" min="1" value="1" required class="w-full px-2 py-1 rounded-lg border border-slate-200 text-slate-900 font-bold text-center">
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-2">
+                    <div class="grid grid-cols-2 gap-1.5">
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">ราคา/หน่วย (฿)</label>
-                            <input type="number" id="qb-item-price" min="0" value="100" required class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-slate-900 font-bold">
+                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">ราคา/หน่วย (฿)</label>
+                            <input type="number" id="qb-item-price" min="0" value="100" required class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-slate-900 font-bold">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">วิธีปรุง</label>
-                            <select id="qb-item-cook" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-900 font-semibold">
+                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">วิธีปรุง</label>
+                            <select id="qb-item-cook" class="w-full px-2 py-1 rounded-lg border border-slate-200 text-slate-900 font-semibold">
                                 <option value="grill">ปิ้งย่างเตาถ่าน</option>
                                 <option value="soup">ต้มซุปหม่าล่า</option>
                             </select>
                         </div>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1">หมายเหตุถึงครัว</label>
-                        <input type="text" id="qb-notes" placeholder="ระดับความเผ็ดชา / จัดส่ง..." class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-slate-900">
+                        <label class="block text-[10px] font-bold text-slate-600 mb-0.5">หมายเหตุถึงครัว</label>
+                        <input type="text" id="qb-notes" placeholder="ระดับความเผ็ดชา / จัดส่ง..." class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-slate-900">
                     </div>
-                    <div class="flex gap-2 pt-1">
+                    <div class="flex gap-1.5 pt-1">
                         <a href="{{ route('kitchen.omnichannel_chat', ['thread_key' => $activeThreadKey]) }}" target="_blank"
-                           class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0">
+                           class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] flex items-center justify-center shrink-0">
                             เลือกเมนูเต็ม ↗
                         </a>
                         <button type="submit" id="qb-submit-btn"
-                                class="flex-1 py-2 rounded-xl bg-[#00C853] hover:bg-[#00B248] text-white font-bold text-xs cursor-pointer shadow-sm">
+                                class="flex-1 py-1.5 rounded-lg bg-[#00C853] hover:bg-[#00B248] text-white font-bold text-[10.5px] cursor-pointer shadow-sm">
                             ยืนยันส่งเข้าครัว
                         </button>
                     </div>
@@ -1065,24 +1065,24 @@
 
         @if($hasActiveOrderRoom)
         <!-- ========================================================================= -->
-        <!-- ORDER DETAIL TRACKING SHEET (Matches Image 1 Red Mascot Sheet)             -->
+        <!-- ORDER DETAIL TRACKING SHEET (Compact 2 Levels)                             -->
         <!-- ========================================================================= -->
         <div id="kitchen-order-detail-sheet" class="fixed inset-0 z-50 hidden justify-center bg-black/60 backdrop-blur-xs" onclick="if (event.target === this) closeKitchenOrderDetailSheet()">
-            <div class="w-full max-w-[490px] h-full bg-white flex flex-col overflow-y-auto hide-scrollbar relative shadow-2xl">
-                <div class="relative h-40 bg-gradient-to-b from-[#FFE4E6] via-[#FFF1F2] to-[#FECDD3] overflow-hidden shrink-0">
-                    <div class="relative z-20 flex items-center justify-between px-4 pt-3.5">
+            <div class="w-full max-w-[392px] h-full bg-white flex flex-col overflow-y-auto hide-scrollbar relative shadow-2xl">
+                <div class="relative h-32 bg-gradient-to-b from-[#FFE4E6] via-[#FFF1F2] to-[#FECDD3] overflow-hidden shrink-0">
+                    <div class="relative z-20 flex items-center justify-between px-3 pt-2.5">
                         <button type="button" onclick="closeKitchenOrderDetailSheet()" aria-label="ปิดรายละเอียดออเดอร์"
-                                class="w-9 h-9 rounded-full bg-white hover:bg-slate-50 text-slate-700 shadow-md flex items-center justify-center transition-all cursor-pointer active:scale-95">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                class="w-7 h-7 rounded-full bg-white hover:bg-slate-50 text-slate-700 shadow-md flex items-center justify-center transition-all cursor-pointer active:scale-95">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                             </svg>
                         </button>
-                        <span class="px-3.5 py-1 rounded-full bg-white text-[#D90012] font-extrabold text-[11.5px] shadow-md border border-rose-100">
+                        <span class="px-2.5 py-0.5 rounded-full bg-white text-[#D90012] font-extrabold text-[10px] shadow-md border border-rose-100">
                             คิว {{ $linkedOrder->queue_number }}
                         </span>
                     </div>
                     <div class="relative z-10 flex justify-center -mt-2">
-                        <svg class="w-24 h-24 drop-shadow-md" viewBox="0 0 120 120" fill="none">
+                        <svg class="w-20 h-20 drop-shadow-md" viewBox="0 0 120 120" fill="none">
                             <ellipse cx="60" cy="110" rx="26" ry="5" fill="#BE123C" fill-opacity="0.18"/>
                             <rect x="47" y="84" width="9" height="22" rx="4" fill="#1F2937"/>
                             <rect x="64" y="84" width="9" height="22" rx="4" fill="#1F2937"/>
@@ -1097,27 +1097,27 @@
                         </svg>
                     </div>
                 </div>
-                <div class="-mt-4 rounded-t-[24px] bg-white relative z-20 px-5 pt-3 pb-6 flex-1 shadow-[0_-6px_24px_rgba(0,0,0,0.06)] space-y-3">
-                    <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto"></div>
+                <div class="-mt-3 rounded-t-[20px] bg-white relative z-20 px-4 pt-2.5 pb-4 flex-1 shadow-[0_-6px_24px_rgba(0,0,0,0.06)] space-y-2">
+                    <div class="w-8 h-1 rounded-full bg-slate-200 mx-auto"></div>
                     @include('online.partials.order-timeline-stepper', ['variant' => 'sheet', 'order' => $linkedOrder])
                     <hr class="border-slate-100">
-                    <div class="space-y-2 text-xs">
+                    <div class="space-y-1.5 text-[10.5px]">
                         <div class="flex items-center justify-between text-slate-600">
                             <span>ยอดรวมออเดอร์</span>
-                            <span class="font-bold text-slate-900 text-sm">฿{{ number_format($linkedOrder->total_amount, 2) }}</span>
+                            <span class="font-bold text-slate-900 text-xs">฿{{ number_format($linkedOrder->total_amount, 2) }}</span>
                         </div>
-                        <div class="space-y-2 pt-1">
+                        <div class="space-y-1.5 pt-1">
                             @foreach($linkedOrder->items as $item)
-                                <div class="flex items-start justify-between gap-2 text-xs">
+                                <div class="flex items-start justify-between gap-2 text-[10.5px]">
                                     <span class="font-bold text-slate-800">{{ $item->quantity_sticks }}x {{ $item->product_name }}</span>
                                     <span class="font-semibold text-slate-600 shrink-0">฿{{ number_format($item->subtotal, 2) }}</span>
                                 </div>
                             @endforeach
                         </div>
                     </div>
-                    <div class="pt-2 flex gap-2">
-                        <button type="button" onclick="closeKitchenOrderDetailSheet()" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">ปิด</button>
-                        <button type="button" onclick="openLinkedOrderInKitchenParent({{ $linkedOrder->id }})" class="flex-1 py-2 rounded-xl bg-[#D90012] hover:bg-[#B8000F] text-white font-bold text-xs cursor-pointer shadow-sm">
+                    <div class="pt-1.5 flex gap-1.5">
+                        <button type="button" onclick="closeKitchenOrderDetailSheet()" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10.5px] cursor-pointer">ปิด</button>
+                        <button type="button" onclick="openLinkedOrderInKitchenParent({{ $linkedOrder->id }})" class="flex-1 py-1.5 rounded-lg bg-[#D90012] hover:bg-[#B8000F] text-white font-bold text-[10.5px] cursor-pointer shadow-sm">
                             เปิดบิลในจอครัว
                         </button>
                     </div>
@@ -1595,8 +1595,8 @@
 
             btn.dataset.cycleMode = mode;
             btn.className = isActiveGroup
-                ? `inbox-channel-pill pill-push-btn pill-push-active shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${meta.bg}`
-                : 'inbox-channel-pill pill-push-btn pill-push-idle shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50';
+                ? `inbox-channel-pill pill-push-btn pill-push-active shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 whitespace-nowrap ${meta.bg}`
+                : 'inbox-channel-pill pill-push-btn pill-push-idle shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 whitespace-nowrap bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50';
 
             const lbl = document.getElementById('inbox-all-cycle-label');
             if (lbl) lbl.textContent = meta.label;
@@ -1605,20 +1605,20 @@
             if (cntEl) {
                 cntEl.textContent = String(Number(inboxAllCountsCache[mode] || 0));
                 cntEl.className = isActiveGroup
-                    ? 'inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold bg-white/25 text-white'
-                    : 'inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold bg-slate-100 text-slate-500';
+                    ? 'inbox-ch-count px-1 py-0.2 rounded-full text-[9px] font-semibold bg-white/25 text-white'
+                    : 'inbox-ch-count px-1 py-0.2 rounded-full text-[9px] font-semibold bg-slate-100 text-slate-500';
             }
 
             const track = document.getElementById('inbox-all-switch-pips');
             if (track) {
                 track.className = isActiveGroup
-                    ? 'ml-0.5 inline-flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-black/20'
-                    : 'ml-0.5 inline-flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-slate-200/80';
+                    ? 'ml-0.5 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-black/20'
+                    : 'ml-0.5 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-slate-200/80';
                 track.querySelectorAll('.inbox-switch-pip').forEach((pip) => {
                     const isOn = pip.dataset.switchMode === mode;
                     pip.className = isActiveGroup
-                        ? (isOn ? 'inbox-switch-pip transition-all w-3 h-1.5 rounded-full bg-white shadow-2xs' : 'inbox-switch-pip transition-all w-1.5 h-1.5 rounded-full bg-white/40')
-                        : (isOn ? 'inbox-switch-pip transition-all w-3 h-1.5 rounded-full bg-slate-700' : 'inbox-switch-pip transition-all w-1.5 h-1.5 rounded-full bg-slate-400/70');
+                        ? (isOn ? 'inbox-switch-pip transition-all w-2.5 h-1 rounded-full bg-white shadow-2xs' : 'inbox-switch-pip transition-all w-1 h-1 rounded-full bg-white/40')
+                        : (isOn ? 'inbox-switch-pip transition-all w-2.5 h-1 rounded-full bg-slate-700' : 'inbox-switch-pip transition-all w-1 h-1 rounded-full bg-slate-400/70');
                 });
             }
 
@@ -1667,8 +1667,8 @@
                 const active = btn.getAttribute('data-qfilter') === currentQuickFilter;
                 if (active) activeBtn = btn;
                 btn.className = active
-                    ? 'inbox-qfilter pill-push-btn pill-push-active shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-[#EBF5FF] text-[#0A66C2] border border-sky-200/80'
-                    : 'inbox-qfilter pill-push-btn pill-push-idle shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80';
+                    ? 'inbox-qfilter pill-push-btn pill-push-active shrink-0 px-2 py-0.5 rounded-full text-[9.5px] font-semibold cursor-pointer bg-[#EBF5FF] text-[#0A66C2] border border-sky-200/80'
+                    : 'inbox-qfilter pill-push-btn pill-push-idle shrink-0 px-2 py-0.5 rounded-full text-[9.5px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80';
             });
             applyInboxFilter();
             scrollTabToCenter(document.getElementById('inbox-quick-filters'), activeBtn, false);
@@ -1680,11 +1680,11 @@
                 const ch = btn.getAttribute('data-inbox-channel') || 'all';
                 const active = ch === currentChannelFilter;
                 const activeCls = INBOX_PLAT_ACTIVE_CLS[ch] || INBOX_PLAT_ACTIVE_CLS.all;
-                btn.className = 'inbox-channel-pill pill-push-btn shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer items-center gap-1.5 whitespace-nowrap ' +
+                btn.className = 'inbox-channel-pill pill-push-btn shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer items-center gap-1 whitespace-nowrap ' +
                     (active ? `pill-push-active ${activeCls}` : 'pill-push-idle bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50');
                 const badge = btn.querySelector('.inbox-ch-count');
                 if (badge && !badge.classList.contains('inbox-ch-unread')) {
-                    badge.className = 'inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold ' +
+                    badge.className = 'inbox-ch-count px-1 py-0.2 rounded-full text-[9px] font-semibold ' +
                         (active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500');
                 }
             });
@@ -1709,7 +1709,7 @@
                     knob.className = 'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out translate-x-4';
                     if (lbl) {
                         lbl.textContent = 'ออนไลน์';
-                        lbl.className = 'text-[11px] font-bold text-emerald-700';
+                        lbl.className = 'text-[9.5px] font-bold text-emerald-700';
                     }
                 } else {
                     sw.setAttribute('aria-checked', 'false');
@@ -1717,7 +1717,7 @@
                     knob.className = 'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out translate-x-0';
                     if (lbl) {
                         lbl.textContent = 'ออฟไลน์';
-                        lbl.className = 'text-[11px] font-bold text-slate-500';
+                        lbl.className = 'text-[9.5px] font-bold text-slate-500';
                     }
                 }
             }
@@ -1921,9 +1921,9 @@
         function buildCustomerAvatarHtml() {
             const init = escapeHtml(CUSTOMER_INITIAL || 'ล');
             if (CUSTOMER_AVATAR_URL) {
-                return `<img src="${CUSTOMER_AVATAR_URL}" alt="${escapeHtml(CUSTOMER_NAME)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 bg-slate-200 border border-slate-200"><div style="display:none" class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] items-center justify-center shrink-0 mt-0.5">${init}</div>`;
+                return `<img src="${CUSTOMER_AVATAR_URL}" alt="${escapeHtml(CUSTOMER_NAME)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-6 h-6 rounded-full object-cover shrink-0 mt-0.5 bg-slate-200 border border-slate-200"><div style="display:none" class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px] items-center justify-center shrink-0 mt-0.5">${init}</div>`;
             }
-            return `<div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">${init}</div>`;
+            return `<div class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">${init}</div>`;
         }
 
         function appendAdminBubble(text, imageOrUrls, timeHm = null) {
@@ -1935,10 +1935,10 @@
 
             const html = `
                 <div class="flex items-end justify-end gap-1.5 ml-auto max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150">
-                    <div class="relative min-w-0 max-w-full bg-[#D90012] text-white rounded-2xl rounded-tr-xs px-3.5 py-2 shadow-2xs bubble-tail-right text-[12.5px] leading-relaxed">
+                    <div class="relative min-w-0 max-w-full bg-[#D90012] text-white rounded-xl rounded-tr-xs px-2.5 py-1.5 shadow-2xs bubble-tail-right text-[11px] leading-snug">
                         ${bodyHtml}
                         ${imgHtml}
-                        <div class="text-[9.5px] text-white/75 text-right mt-1 font-mono flex items-center justify-end gap-1">
+                        <div class="text-[8.5px] text-white/75 text-right mt-0.5 font-mono flex items-center justify-end gap-1">
                             <span>${escapeHtml(timeStr)}</span>
                             <span>✓✓</span>
                         </div>
@@ -1956,13 +1956,13 @@
             const imgHtml = buildKitchenImagesHtml(imageOrUrls);
 
             const html = `
-                <div class="flex items-start gap-2 max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150">
+                <div class="flex items-start gap-1.5 max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150">
                     ${buildCustomerAvatarHtml()}
-                    <div class="relative min-w-0 max-w-full bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/80 bubble-tail-left text-[12.5px] leading-relaxed">
-                        <div class="text-[10px] font-bold text-rose-600 mb-0.5 truncate">${escapeHtml(senderName || CUSTOMER_NAME)}</div>
+                    <div class="relative min-w-0 max-w-full bg-white text-slate-800 rounded-xl rounded-tl-xs px-2.5 py-1.5 shadow-2xs border border-slate-200/80 bubble-tail-left text-[11px] leading-snug">
+                        <div class="text-[9px] font-bold text-rose-600 mb-0.5 truncate">${escapeHtml(senderName || CUSTOMER_NAME)}</div>
                         ${bodyHtml}
                         ${imgHtml}
-                        <div class="text-[9.5px] text-slate-400 text-right mt-1 font-mono">${escapeHtml(timeStr)}</div>
+                        <div class="text-[8.5px] text-slate-400 text-right mt-0.5 font-mono">${escapeHtml(timeStr)}</div>
                     </div>
                 </div>
             `;

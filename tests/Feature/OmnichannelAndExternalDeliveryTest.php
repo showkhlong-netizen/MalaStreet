@@ -63,7 +63,7 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $res->assertSee('แอพไรเดอร์ทั้งหมด');
         $res->assertSee('data-tab-group="inhouse"', false);
         $res->assertSee('data-tab-group="rider"', false);
-        $res->assertSee('kitchen-tab-count px-2 py-0.5 rounded-full text-[14px] sm:text-[15px] font-black', false);
+        $res->assertSee('kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black', false);
         $res->assertSeeInOrder([
             'ออร์เดอร์หน้าร้าน',
             'ออร์เดอร์ Online-รับหน้าร้าน',
@@ -137,7 +137,7 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $roomRes->assertSee('ai-auto-reply-toggle-room', false);
         $roomRes->assertSee('openRoomQuickBillModal()', false);
         $roomRes->assertSee('openRoomContactModal()', false);
-        $roomRes->assertSee('w-[18px] h-[18px] rounded-[5px]', false);
+        $roomRes->assertSee('w-[14px] h-[14px] rounded-[4px]', false);
         $roomRes->assertSee('bg-[#F0F2F5] text-slate-800', false);
 
         // Opening an active order chat shows Order Sync Bar + 4-Step Progress Stepper & Share/Track pills
@@ -2098,8 +2098,8 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertSee('btn-kitchen-toolbar-open-chat', false)
             ->assertDontSee('btn-collapse-kitchen-right', false)
             ->assertDontSee('M11 19l-7-7 7-7M19 19l-7-7 7-7', false)
-            ->assertSee('xl:w-[464px]', false)
-            ->assertSee('2xl:w-[476px]', false)
+            ->assertSee('xl:w-[392px]', false)
+            ->assertSee('2xl:w-[408px]', false)
             ->assertSee('btn-kitchen-grid-3', false)
             ->assertSee('btn-kitchen-grid-4', false)
             ->assertSee('btn-kitchen-grid-5', false)
