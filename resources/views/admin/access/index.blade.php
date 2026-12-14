@@ -73,46 +73,7 @@
         <!-- 2. SUB-NAVIGATION PILLS BAR (Compact flex-wrap so all 7 tabs align cleanly) -->
         <!-- ========================================================================= -->
         <div class="bg-white rounded-xl p-1.5 border border-slate-200/90 shadow-2xs flex flex-wrap items-center gap-1">
-            <!-- 1. จัดการพนักงานและแอดมิน -->
-            <button type="button"
-                    id="subtab-btn-users"
-                    onclick="switchSubTab('users')"
-                    class="subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] {{ $currentTab === 'users' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent' }} flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
-                <svg class="w-3.5 h-3.5 {{ $currentTab === 'users' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                </svg>
-                <span>จัดการพนักงานและแอดมิน</span>
-            </button>
-
-            <!-- 2. สิทธิ์การเข้าถึง -->
-            <button type="button"
-                    id="subtab-btn-permissions"
-                    onclick="switchSubTab('permissions')"
-                    class="subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] {{ $currentTab === 'permissions' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent' }} flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
-                <svg class="w-3.5 h-3.5 {{ $currentTab === 'permissions' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-                <span>สิทธิ์การเข้าถึง</span>
-            </button>
-
-            <!-- 3. ระบบเช็คเอาท์อัตโนมัติ -->
-            @php
-                $curMin = $autoLogoutSettings['timeout_minutes'] ?? 15;
-                $curLabel = ($curMin == 0) ? 'ปิดใช้งาน' : (($curMin >= 60) ? ($curMin / 60) . ' ชม.' : $curMin . ' นาที');
-            @endphp
-            <button type="button"
-                    id="subtab-btn-autologout"
-                    onclick="switchSubTab('autologout')"
-                    class="subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] {{ $currentTab === 'autologout' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent' }} flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
-                <svg class="w-3.5 h-3.5 {{ $currentTab === 'autologout' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="9" />
-                    <path stroke-linecap="round" d="M12 7v5l3 2" />
-                </svg>
-                <span>ระบบเช็คเอาท์อัตโนมัติ</span>
-                <span id="subtab-autologout-badge" class="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">{{ $curLabel }}</span>
-            </button>
-
-            <!-- 4. ลงทะเบียนขอสิทธิ์ (เปิดใช้งานได้จริงตามภาพที่ 1) -->
+            <!-- 1. ลงทะเบียนขอสิทธิ์ (อยู่หน้าสุด/ซ้ายสุด) -->
             <button type="button"
                     id="subtab-btn-register"
                     onclick="switchSubTab('register')"
@@ -127,6 +88,45 @@
                         {{ count($pendingRegistrations) }} รออนุมัติ
                     </span>
                 @endif
+            </button>
+
+            <!-- 2. จัดการพนักงานและแอดมิน -->
+            <button type="button"
+                    id="subtab-btn-users"
+                    onclick="switchSubTab('users')"
+                    class="subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] {{ $currentTab === 'users' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent' }} flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 {{ $currentTab === 'users' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <span>จัดการพนักงานและแอดมิน</span>
+            </button>
+
+            <!-- 3. สิทธิ์การเข้าถึง -->
+            <button type="button"
+                    id="subtab-btn-permissions"
+                    onclick="switchSubTab('permissions')"
+                    class="subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] {{ $currentTab === 'permissions' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent' }} flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 {{ $currentTab === 'permissions' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+                <span>สิทธิ์การเข้าถึง</span>
+            </button>
+
+            <!-- 4. ระบบเช็คเอาท์อัตโนมัติ -->
+            @php
+                $curMin = $autoLogoutSettings['timeout_minutes'] ?? 15;
+                $curLabel = ($curMin == 0) ? 'ปิดใช้งาน' : (($curMin >= 60) ? ($curMin / 60) . ' ชม.' : $curMin . ' นาที');
+            @endphp
+            <button type="button"
+                    id="subtab-btn-autologout"
+                    onclick="switchSubTab('autologout')"
+                    class="subtab-btn shrink-0 py-1 px-2.5 rounded-lg text-[10.5px] {{ $currentTab === 'autologout' ? 'text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs font-bold' : 'font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent' }} flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 {{ $currentTab === 'autologout' ? 'text-[#2563EB]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9" />
+                    <path stroke-linecap="round" d="M12 7v5l3 2" />
+                </svg>
+                <span>ระบบเช็คเอาท์อัตโนมัติ</span>
+                <span id="subtab-autologout-badge" class="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">{{ $curLabel }}</span>
             </button>
 
             <!-- 5. ประวัติการทำงาน (Audit Log) -->

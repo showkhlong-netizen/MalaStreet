@@ -200,13 +200,15 @@ class MalaStreetAccessAndResetKitTest extends TestCase
             $res->assertSee('flex-wrap items-center gap-1', false);
             $res->assertSee('text-base sm:text-lg font-black text-slate-900', false);
             $res->assertSee('subtab-btn shrink-0 py-1 px-2.5', false);
+            $res->assertSee('subtab-btn-register', false);
             $res->assertSee('subtab-btn-users', false);
             $res->assertSee('subtab-btn-permissions', false);
             $res->assertSee('subtab-btn-autologout', false);
-            $res->assertSee('subtab-btn-register', false);
             $res->assertSee('subtab-btn-audit', false);
             $res->assertSee('subtab-btn-reset', false);
             $res->assertSee('subtab-btn-cashier', false);
+            $html = $res->getContent();
+            $this->assertLessThan(strpos($html, 'id="subtab-btn-users"'), strpos($html, 'id="subtab-btn-register"'));
         }
     }
 }
