@@ -255,23 +255,30 @@
                         </div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-2 flex-wrap">
-                                <h4 class="text-[14.5px] font-bold text-slate-900 whitespace-nowrap">Instagram Direct (เชื่อมบัญชี IG แยกอิสระ)</h4>
+                                <h4 class="text-[14.5px] font-bold text-slate-900 whitespace-nowrap">Instagram Business (Unified Login / เชื่อมแยก)</h4>
                                 <span id="ig-standalone-status-pill" class="px-2.5 py-0.5 rounded-full border text-[10.5px] whitespace-nowrap {{ $hasStandaloneActive ? 'bg-slate-900 text-white border-slate-900 font-semibold' : 'bg-slate-100 text-slate-500 border-slate-200 font-medium' }}">
-                                    {{ $hasStandaloneActive ? 'เชื่อมแยกอยู่ ' . count($igConnectedList) . ' บัญชี' : 'ยังไม่เชื่อมแยก' }}
+                                    {{ $hasStandaloneActive ? 'เชื่อมอยู่ ' . count($igConnectedList) . ' บัญชี' : 'ยังไม่เชื่อมแยก' }}
                                 </span>
                             </div>
                             <p class="text-[11.5px] font-normal text-slate-500 mt-0.5 truncate">
-                                สำหรับบัญชี IG ที่มีผู้ดูแลแยกต่างหาก ไม่ได้ผูก Business Portfolio ร่วมกับเพจ Facebook (ต่ออายุ Token 60 วันอัตโนมัติ)
+                                รองรับทั้ง Meta Unified Login (ใช้ Config ID เดียวได้โทเค็น SUAT ไม่มีวันหมดอายุ) และ Instagram App แยกอิสระ
                             </p>
                         </div>
                     </div>
 
                     <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                        <a href="{{ route('pos.omnichannel.oauth.meta.redirect', ['return_to' => $oauthReturnTarget, 'mode' => 'ig_unified']) }}"
+                           id="btn-oauth-connect-ig-unified"
+                           onclick="this.style.opacity='0.75'; this.querySelector('span').textContent='กำลังไปหน้า Unified Login...'"
+                           class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.5"/></svg>
+                            <span>เชื่อม IG (Unified Login)</span>
+                        </a>
                         <a href="{{ route('pos.omnichannel.oauth.instagram.redirect', ['return_to' => $oauthReturnTarget]) }}"
                            id="btn-oauth-connect-ig-standalone"
                            onclick="this.style.opacity='0.75'; this.querySelector('span').textContent='กำลังไปหน้าล็อกอิน IG...'"
-                           class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
-                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.5"/></svg>
+                           class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                            <svg class="w-3.5 h-3.5 stroke-current shrink-0 text-slate-600" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.5"/></svg>
                             <span>เชื่อมบัญชี IG แยก (Instagram Login)</span>
                         </a>
                         @if(count($igStandaloneList) > 0)
@@ -311,9 +318,10 @@
                                         <span class="w-9 h-9 rounded-full bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">{{ $igInitial }}</span>
                                     @endif
                                     <div class="min-w-0 leading-tight">
+                                        @php $isUnifiedAcc = (($igAcc['auth_mode'] ?? 'ig_direct') === 'meta_unified'); @endphp
                                         <div class="text-xs font-semibold text-slate-900 truncate">{{ '@' . ltrim((string) ($igAcc['username'] ?? ''), '@') }}</div>
                                         <div class="text-[10.5px] font-normal text-slate-500 truncate mt-0.5">
-                                            {{ $igAcc['name'] ?: 'Instagram Direct' }}{{ $igDays !== null ? " · ต่ออายุอัตโนมัติ (เหลือ {$igDays} วัน)" : '' }}
+                                            {{ $igAcc['name'] ?: 'Instagram' }}{{ $isUnifiedAcc ? ' · Unified Login (SUAT ไม่มีวันหมดอายุ)' : ($igDays !== null ? " · ต่ออายุอัตโนมัติ (เหลือ {$igDays} วัน)" : '') }}
                                         </div>
                                     </div>
                                 </button>
@@ -336,14 +344,26 @@
                     </div>
                 @endif
 
-                <details class="pt-1 border-t border-slate-100" {{ (!empty($iStat['ig_app_configured']) || count($igStandaloneList) > 0) ? '' : '' }}>
+                <details class="pt-1 border-t border-slate-100">
                     <summary class="cursor-pointer text-xs font-medium text-slate-600 hover:text-slate-900 select-none py-1 flex items-center justify-between">
-                        <span>ตั้งค่า Instagram App (เชื่อมแยก สำหรับผู้ดูแลต่างบัญชี) & Redirect URI</span>
-                        <span class="text-[11px] font-normal text-slate-400">{{ !empty($iStat['ig_app_configured']) ? 'ตั้งค่าแล้ว · พร้อมเชื่อม IG แยก' : 'ใส่เฉพาะเมื่อใช้งาน Instagram Login แยก' }}</span>
+                        <span>ตั้งค่า IG Unified Login (Config ID) & Instagram App (เชื่อมแยก)</span>
+                        <span class="text-[11px] font-normal text-slate-400">{{ !empty($iStat['ig_unified_config_id']) ? 'Unified ID: ' . $iStat['ig_unified_config_id'] : (!empty($iStat['ig_app_configured']) ? 'ตั้งค่า Instagram App แล้ว' : 'พร้อมเชื่อม IG') }}</span>
                     </summary>
-                    <div class="mt-2.5 space-y-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+                    <div class="mt-2.5 space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-2.5 border-b border-slate-200/70">
+                            <div>
+                                <label class="text-[11px] font-semibold text-slate-700 block mb-1">IG Unified Login Config ID (จาก Meta → API setup with Unified login)</label>
+                                <input type="text" id="cfg-ig-unified-config-id" value="{{ $iStat['ig_unified_config_id'] ?? '' }}" placeholder="เช่น 1882734516077603"
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-medium text-slate-600 block mb-1">URL เปลี่ยนเส้นทาง Unified Login (ตรงกับใน Meta)</label>
+                                <input type="text" readonly value="{{ $iStat['meta_redirect_uri'] ?? '' }}" onclick="this.select()"
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
+                            </div>
+                        </div>
                         <div>
-                            <label class="text-[11px] font-medium text-slate-600 block mb-1">Valid OAuth Redirect URI (นำไปวางใน Meta App → Instagram API with Instagram Login)</label>
+                            <label class="text-[11px] font-medium text-slate-600 block mb-1">Valid OAuth Redirect URI (เฉพาะแอพเก่า · Instagram API with Instagram Login)</label>
                             <input type="text" readonly value="{{ $iStat['ig_redirect_uri'] ?? '' }}" onclick="this.select()"
                                 class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
                         </div>
@@ -566,6 +586,7 @@
             omnichannel_meta_verify_token: document.getElementById('cfg-meta-verify')?.value || '',
             omnichannel_meta_app_id: document.getElementById('cfg-meta-app-id')?.value?.trim() || '',
             omnichannel_meta_config_id: document.getElementById('cfg-meta-config-id')?.value?.trim() || '',
+            omnichannel_ig_unified_config_id: document.getElementById('cfg-ig-unified-config-id')?.value?.trim() || '',
             omnichannel_ig_app_id: document.getElementById('cfg-ig-app-id')?.value?.trim() || '',
             omnichannel_tiktok_client_key: document.getElementById('cfg-tiktok-client-key')?.value?.trim() || '',
             omnichannel_line_channel_id: document.getElementById('cfg-line-channel-id')?.value?.trim() || '',
@@ -838,7 +859,7 @@
                 updateMetaConnectedHeaderUI(data.status || {});
                 const stPill = document.getElementById('ig-standalone-status-pill');
                 if (stPill) {
-                    stPill.textContent = selectedIds.length > 0 ? `เชื่อมแยกอยู่ ${selectedIds.length} บัญชี` : 'ยังไม่เชื่อมแยก';
+                    stPill.textContent = selectedIds.length > 0 ? `เชื่อมอยู่ ${selectedIds.length} บัญชี` : 'ยังไม่เชื่อมแยก';
                     stPill.className = 'px-2.5 py-0.5 rounded-full border text-[10.5px] whitespace-nowrap ' +
                         (selectedIds.length > 0 ? 'bg-slate-900 text-white border-slate-900 font-semibold' : 'bg-slate-100 text-slate-500 border-slate-200 font-medium');
                 }

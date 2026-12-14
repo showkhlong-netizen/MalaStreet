@@ -563,31 +563,43 @@ class OmnichannelChatService
             if ($ch === 'facebook' || $ch === 'instagram') {
                 $igSource = strtolower(trim((string) ($metaContext['ig_source'] ?? '')));
                 $igAccountId = trim((string) ($metaContext['ig_account_id'] ?? $pageId ?? ''));
-                $standaloneAccounts = $ch === 'instagram'
-                    ? (json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true) ?: [])
-                    : [];
-                $useDirectIg = $ch === 'instagram'
-                    && ($igSource === 'ig_direct' || ($igAccountId !== '' && isset($standaloneAccounts[$igAccountId]) && empty($metaContext['page_id'])));
+                $standaloneRecord = $ch === 'instagram' ? $this->resolveInstagramAccountRecord($igAccountId) : null;
+                $standaloneAuthMode = strtolower(trim((string) ($standaloneRecord['auth_mode'] ?? '')));
+                $isUnifiedIg = $ch === 'instagram' && ($igSource === 'meta_unified' || $standaloneAuthMode === 'meta_unified');
+                $isDirectIg = $ch === 'instagram' && !$isUnifiedIg && (
+                    $igSource === 'ig_direct'
+                    || ($standaloneRecord !== null && empty($metaContext['page_id']))
+                );
 
-                if ($useDirectIg) {
-                    $igToken = $this->resolveValidInstagramAccountToken($igAccountId);
+                if ($isUnifiedIg || $isDirectIg) {
+                    $resolvedAccId = $standaloneRecord['id'] ?? $igAccountId;
+                    $igToken = $this->resolveValidInstagramAccountToken($resolvedAccId);
                     if ($igToken === '' || $recipientId === '' || str_starts_with($recipientId, 'sim_')) {
-                        return ['dispatched' => false, 'reason' => 'missing_ig_direct_token_or_recipient'];
+                        return [
+                            'dispatched' => false,
+                            'reason' => $isUnifiedIg ? 'missing_ig_unified_token_or_recipient' : 'missing_ig_direct_token_or_recipient',
+                        ];
                     }
+
                     $igPayload = [
                         'recipient' => ['id' => $recipientId],
                         'message' => $text !== '' ? ['text' => mb_substr($text, 0, 1000)] : [
                             'attachment' => ['type' => 'image', 'payload' => ['url' => $imageUrl]],
                         ],
                     ];
+                    $graphVer = trim((string) config('services.meta.graph_version', 'v21.0')) ?: 'v21.0';
+                    $targetEndpoint = $isUnifiedIg
+                        ? 'https://graph.facebook.com/' . $graphVer . '/' . ($resolvedAccId !== '' ? $resolvedAccId : 'me') . '/messages'
+                        : "https://graph.instagram.com/{$graphVer}/me/messages";
+
                     $res = Http::withoutVerifying()->timeout(8)
                         ->withToken($igToken)
-                        ->post('https://graph.instagram.com/v21.0/me/messages', $igPayload);
+                        ->post($targetEndpoint, $igPayload);
 
                     return [
                         'dispatched' => $res->successful(),
                         'status' => $res->status(),
-                        'provider' => 'instagram_direct',
+                        'provider' => $isUnifiedIg ? 'meta_instagram_unified' : 'instagram_direct',
                         'external_message_id' => trim((string) ($res->json('message_id') ?? '')) ?: null,
                     ];
                 }
@@ -651,11 +663,14 @@ class OmnichannelChatService
         return ['dispatched' => false, 'reason' => 'unsupported_channel'];
     }
 
-    public function resolveValidInstagramAccountToken(string $igAccountId = ''): string
+    /**
+     * Resolve a stored standalone / Unified Login Instagram account record (including target ID & auth mode).
+     */
+    public function resolveInstagramAccountRecord(string $igAccountId = ''): ?array
     {
         $accounts = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true);
         if (!is_array($accounts) || empty($accounts)) {
-            return '';
+            return null;
         }
 
         $targetId = trim($igAccountId);
@@ -666,12 +681,29 @@ class OmnichannelChatService
 
         $acc = $accounts[$targetId] ?? null;
         if (!is_array($acc) || empty($acc['access_token'])) {
+            return null;
+        }
+
+        return ['id' => $targetId] + $acc;
+    }
+
+    public function resolveValidInstagramAccountToken(string $igAccountId = ''): string
+    {
+        $record = $this->resolveInstagramAccountRecord($igAccountId);
+        if ($record === null) {
             return '';
         }
 
-        $token = trim((string) $acc['access_token']);
-        $expiresAtRaw = trim((string) ($acc['expires_at'] ?? ''));
-        $refreshedAtRaw = trim((string) ($acc['refreshed_at'] ?? ($acc['connected_at'] ?? '')));
+        $targetId = (string) $record['id'];
+        $token = trim((string) $record['access_token']);
+
+        // Meta Unified Login SUAT belongs to graph.facebook.com and never expires.
+        if (strtolower(trim((string) ($record['auth_mode'] ?? 'ig_direct'))) === 'meta_unified') {
+            return $token;
+        }
+
+        $expiresAtRaw = trim((string) ($record['expires_at'] ?? ''));
+        $refreshedAtRaw = trim((string) ($record['refreshed_at'] ?? ($record['connected_at'] ?? '')));
 
         $shouldRefresh = false;
         try {
@@ -696,12 +728,15 @@ class OmnichannelChatService
             ]);
             $newToken = trim((string) ($res->json('access_token') ?? ''));
             if ($res->successful() && $newToken !== '') {
+                $accounts = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true) ?: [];
                 $expiresIn = max(3600, (int) ($res->json('expires_in') ?? 5184000));
                 $nowIso = Carbon::now()->toIso8601String();
-                $accounts[$targetId]['access_token'] = $newToken;
-                $accounts[$targetId]['expires_at'] = Carbon::now()->addSeconds($expiresIn)->toIso8601String();
-                $accounts[$targetId]['refreshed_at'] = $nowIso;
-                Setting::set('omnichannel_ig_standalone_accounts', json_encode($accounts, JSON_UNESCAPED_UNICODE), 'omnichannel');
+                if (isset($accounts[$targetId]) && is_array($accounts[$targetId])) {
+                    $accounts[$targetId]['access_token'] = $newToken;
+                    $accounts[$targetId]['expires_at'] = Carbon::now()->addSeconds($expiresIn)->toIso8601String();
+                    $accounts[$targetId]['refreshed_at'] = $nowIso;
+                    Setting::set('omnichannel_ig_standalone_accounts', json_encode($accounts, JSON_UNESCAPED_UNICODE), 'omnichannel');
+                }
                 return $newToken;
             }
         } catch (\Throwable $e) {

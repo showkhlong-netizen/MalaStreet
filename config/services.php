@@ -43,6 +43,7 @@ return [
         'app_id' => env('META_APP_ID'),
         'app_secret' => env('META_APP_SECRET'),
         'config_id' => env('META_CONFIG_ID'),
+        'ig_unified_config_id' => env('META_IG_UNIFIED_CONFIG_ID', '1882734516077603'),
         'graph_version' => env('META_GRAPH_VERSION', 'v21.0'),
     ],
 

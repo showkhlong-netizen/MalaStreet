@@ -1874,4 +1874,139 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertJsonPath('status.fb_configured', true)
             ->assertJsonPath('status.ig_connected_ids', []);
     }
+
+    public function test_meta_unified_login_ig_suat_discovery_sync_webhook_and_outbound(): void
+    {
+        Setting::set('omnichannel_meta_app_id', '1182137620823969', 'omnichannel');
+        Setting::set('omnichannel_meta_app_secret', 'meta_secret_unified', 'omnichannel');
+        Setting::set('omnichannel_fb_connected_page_ids', json_encode(['page_pat_keep']), 'omnichannel');
+        Setting::set('omnichannel_fb_page_token', 'tok_pat_keep', 'omnichannel');
+        Setting::set('omnichannel_fb_page_id', 'page_pat_keep', 'omnichannel');
+        Setting::set('omnichannel_fb_page_name', 'เช่ากล้องโปร ปัตตานี', 'omnichannel');
+        Setting::set('omnichannel_meta_pages_tokens', json_encode([
+            'page_pat_keep' => ['id' => 'page_pat_keep', 'name' => 'เช่ากล้องโปร ปัตตานี', 'access_token' => 'tok_pat_keep'],
+        ]), 'omnichannel');
+
+        $this->actingAs($this->adminUser)
+            ->get('/omnichannel-chat')
+            ->assertStatus(200)
+            ->assertSee('mode=ig_unified', false)
+            ->assertSee('เชื่อม IG (Unified Login)', false)
+            ->assertSee('1882734516077603', false);
+
+        $redirRes = $this->actingAs($this->adminUser)
+            ->get('/pos/omnichannel-chat/oauth/meta/redirect?return_to=omnichannel&mode=ig_unified');
+        $redirRes->assertStatus(302);
+        $loc = (string) $redirRes->headers->get('Location');
+        $this->assertStringContainsString('config_id=1882734516077603', $loc);
+        $this->assertStringContainsString('override_default_response_type=true', $loc);
+        $this->assertStringContainsString('response_type=code', $loc);
+
+        parse_str((string) parse_url($loc, PHP_URL_QUERY), $q);
+        $signedState = (string) ($q['state'] ?? '');
+        $this->assertNotEmpty($signedState);
+
+        Http::fake([
+            'https://graph.facebook.com/*/oauth/access_token*' => Http::response([
+                'access_token' => 'suat_ig_never_expires_tok',
+                'token_type' => 'bearer',
+            ], 200),
+            'https://graph.facebook.com/*/me/assigned_instagram_accounts*' => Http::response(['data' => []], 200),
+            'https://graph.facebook.com/*/me?fields=id%2Cname%2Cclient_business_id*' => Http::response([
+                'id' => 'sys_user_99',
+                'client_business_id' => 'biz_yala_99',
+            ], 200),
+            'https://graph.facebook.com/*/biz_yala_99/*' => Http::response(['data' => []], 200),
+            'https://graph.facebook.com/*/sys_user_99/*' => Http::response(['data' => []], 200),
+            'https://graph.facebook.com/*/debug_token*' => Http::response([
+                'data' => [
+                    'is_valid' => true,
+                    'type' => 'SYSTEM_USER',
+                    'granular_scopes' => [[
+                        'scope' => 'instagram_manage_messages',
+                        'target_ids' => ['17841400999888777'],
+                    ]],
+                ],
+            ], 200),
+            'https://graph.facebook.com/*/me/accounts*' => Http::response(['data' => []], 200),
+            'https://graph.facebook.com/*/17841400999888777?*' => Http::response([
+                'id' => '17841400999888777',
+                'username' => 'camerapro_ig_yala',
+                'name' => 'เช่ากล้องโปร ยะลา IG',
+                'profile_picture_url' => 'https://example.com/ig_yala_pfp.jpg',
+            ], 200),
+            'https://graph.facebook.com/*/17841400999888777/subscribed_apps*' => Http::response(['success' => true], 200),
+            'https://graph.facebook.com/*/17841400999888777/conversations*' => Http::response([
+                'data' => [[
+                    'id' => 'conv_unified_ig_1',
+                    'updated_time' => '2026-12-14T04:05:00+0000',
+                    'unread_count' => 1,
+                    'participants' => ['data' => [
+                        ['id' => '17841400999888777', 'username' => 'camerapro_ig_yala'],
+                        ['id' => 'igsid_uni_cust_1', 'username' => 'suda_cam', 'name' => 'Suda Cam'],
+                    ]],
+                    'messages' => ['data' => [[
+                        'id' => 'm_unified_ig_1',
+                        'message' => 'สนใจเช่าเลนส์จาก IG Unified ครับ',
+                        'created_time' => '2026-12-14T04:05:00+0000',
+                        'from' => ['id' => 'igsid_uni_cust_1', 'username' => 'suda_cam', 'name' => 'Suda Cam'],
+                    ]]],
+                ]],
+            ], 200),
+            'https://graph.facebook.com/*/17841400999888777/messages' => Http::response([
+                'message_id' => 'mid_unified_out_1',
+            ], 200),
+        ]);
+
+        $cbRes = $this->actingAs($this->adminUser)
+            ->get('/pos/omnichannel-chat/oauth/meta/callback?code=unified_auth_code&state=' . urlencode($signedState));
+        $cbRes->assertStatus(302)
+            ->assertSessionHas('oauth_success');
+
+        // Existing FB page remains connected while Unified IG SUAT account is stored cleanly
+        $this->assertEquals(['page_pat_keep'], json_decode((string) Setting::get('omnichannel_fb_connected_page_ids', '[]'), true));
+        $storedAccounts = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true);
+        $this->assertEquals('meta_unified', $storedAccounts['17841400999888777']['auth_mode'] ?? null);
+        $this->assertEquals('suat_ig_never_expires_tok', $storedAccounts['17841400999888777']['access_token'] ?? null);
+        $this->assertArrayHasKey('expires_at', $storedAccounts['17841400999888777'] ?? []);
+        $this->assertNull($storedAccounts['17841400999888777']['expires_at']);
+
+        $conv = SocialConversation::where('thread_key', 'instagram:igsid_uni_cust_1')->first();
+        $this->assertNotNull($conv);
+        $this->assertEquals('meta_unified', $conv->metadata['ig_source'] ?? null);
+        $this->assertEquals('17841400999888777', $conv->metadata['ig_account_id'] ?? null);
+
+        // Outbound reply uses graph.facebook.com/{ig_id}/messages with SUAT (never graph.instagram.com)
+        $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/send', [
+                'thread_key' => 'instagram:igsid_uni_cust_1',
+                'channel' => 'instagram',
+                'message' => 'ยินดีให้บริการครับ',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('dispatch.dispatched', true)
+            ->assertJsonPath('dispatch.provider', 'meta_instagram_unified')
+            ->assertJsonPath('dispatch.external_message_id', 'mid_unified_out_1');
+
+        // Incoming webhook via Unified Login IG ID resolves meta_unified cleanly without page_id pollution
+        $this->postJson('/webhooks/chat/meta', [
+            'object' => 'instagram',
+            'entry' => [[
+                'id' => '17841400999888777',
+                'messaging' => [[
+                    'sender' => ['id' => 'igsid_uni_cust_1'],
+                    'recipient' => ['id' => '17841400999888777'],
+                    'timestamp' => 1797224400000,
+                    'message' => ['mid' => 'mid_unified_wh_2', 'text' => 'นัดรับเย็นนี้เลยค่ะ'],
+                ]],
+            ]],
+        ])->assertStatus(200)->assertJsonPath('processed', 1);
+
+        $conv->refresh();
+        $this->assertEquals('meta_unified', $conv->metadata['ig_source'] ?? null);
+        $this->assertNull($conv->metadata['page_id'] ?? null);
+
+        Http::assertSent(fn ($req) => str_contains($req->url(), 'graph.facebook.com/v21.0/17841400999888777/messages'));
+        Http::assertNotSent(fn ($req) => str_contains($req->url(), 'graph.instagram.com'));
+    }
 }

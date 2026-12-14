@@ -265,6 +265,16 @@ class OmnichannelController extends Controller
         return trim((string) (Setting::get('omnichannel_meta_config_id') ?: config('services.meta.config_id', '')));
     }
 
+    public static function resolveIgUnifiedConfigId(): string
+    {
+        $saved = trim((string) Setting::get('omnichannel_ig_unified_config_id', ''));
+        if ($saved !== '') {
+            return $saved;
+        }
+        $configured = trim((string) config('services.meta.ig_unified_config_id', ''));
+        return $configured !== '' ? $configured : self::resolveMetaConfigId();
+    }
+
     public static function resolveMetaGraphVersion(): string
     {
         $ver = trim((string) config('services.meta.graph_version', 'v21.0'));
@@ -300,7 +310,19 @@ class OmnichannelController extends Controller
 
         if ($channel === 'instagram' && $igAccId !== '') {
             $standalone = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true) ?: [];
-            if ($igSource === 'ig_direct' || (isset($standalone[$igAccId]) && empty($meta['page_id']))) {
+            $acc = is_array($standalone[$igAccId] ?? null) ? $standalone[$igAccId] : null;
+            $authMode = strtolower(trim((string) ($acc['auth_mode'] ?? 'ig_direct')));
+
+            if ($igSource === 'meta_unified' || ($acc !== null && $authMode === 'meta_unified' && empty($meta['page_id']))) {
+                return [
+                    'token' => $this->chatService->resolveValidInstagramAccountToken($igAccId),
+                    'host' => 'https://graph.facebook.com',
+                    'ig_source' => 'meta_unified',
+                    'ig_id' => $igAccId,
+                ];
+            }
+
+            if ($igSource === 'ig_direct' || ($acc !== null && empty($meta['page_id']))) {
                 return [
                     'token' => $this->chatService->resolveValidInstagramAccountToken($igAccId),
                     'host' => 'https://graph.instagram.com',
@@ -379,6 +401,7 @@ class OmnichannelController extends Controller
         $metaAppId = self::resolveMetaAppId();
         $metaAppSecret = self::resolveMetaAppSecret();
         $metaConfigId = self::resolveMetaConfigId();
+        $igUnifiedConfigId = self::resolveIgUnifiedConfigId();
         $igAppId = self::resolveInstagramAppId();
         $igAppSecret = self::resolveInstagramAppSecret();
         $tiktokClientKey = self::resolveTiktokClientKey();
@@ -417,6 +440,7 @@ class OmnichannelController extends Controller
                 'username' => (string) ($acc['username'] ?? ''),
                 'name' => (string) ($acc['name'] ?? ($acc['username'] ?? 'Instagram')),
                 'avatar' => (string) ($acc['avatar'] ?? ''),
+                'auth_mode' => (string) ($acc['auth_mode'] ?? 'ig_direct'),
                 'expires_at' => $acc['expires_at'] ?? null,
                 'expires_days_left' => $expDays,
                 'connected_at' => $acc['connected_at'] ?? null,
@@ -441,6 +465,7 @@ class OmnichannelController extends Controller
             'ig_app_configured' => $igAppId !== '' && $igAppSecret !== '',
             'ig_app_id' => $igAppId,
             'ig_has_secret' => $igAppSecret !== '',
+            'ig_unified_config_id' => $igUnifiedConfigId,
             'ig_redirect_uri' => route('pos.omnichannel.oauth.instagram.callback'),
             'ig_standalone_accounts' => $igPublicAccounts,
             'ig_connected_ids' => $igConnectedIds,
@@ -648,8 +673,10 @@ class OmnichannelController extends Controller
                                 'channel' => $effChannel,
                                 'page_id' => $pageId !== '' ? $pageId : (string) ($pageInfo['id'] ?? ''),
                                 'ig_id' => trim((string) ($ctxAuth['ig_id'] ?? ($pageInfo['ig_id'] ?? ''))),
+                                'ig_username' => trim((string) ($social->metadata['ig_username'] ?? ($pageInfo['ig_username'] ?? ''))),
                                 'page_name' => $pageName !== '' ? $pageName : (string) ($pageInfo['name'] ?? ($effChannel === 'instagram' ? 'Instagram' : 'Facebook Page')),
                                 'page_token' => $pageToken,
+                                'graph_host' => $graphHost,
                                 'customer_id' => (string) ($social->external_user_id ?? ''),
                                 'customer_name' => (string) ($social->customer_name ?? ''),
                                 'graph_version' => $graphVersion,
@@ -1193,6 +1220,7 @@ class OmnichannelController extends Controller
             'omnichannel_meta_app_id',
             'omnichannel_meta_app_secret',
             'omnichannel_meta_config_id',
+            'omnichannel_ig_unified_config_id',
             'omnichannel_ig_app_id',
             'omnichannel_ig_app_secret',
             'omnichannel_tiktok_client_key',
@@ -1262,11 +1290,12 @@ class OmnichannelController extends Controller
     }
 
     /**
-     * Step 1: Redirect merchant/admin to Facebook Login for Business OAuth (Page + Instagram Messaging).
+     * Step 1: Redirect merchant/admin to Facebook Login for Business OAuth (Page + Instagram Messaging / Unified Login).
      */
     public function metaOAuthRedirect(Request $request): RedirectResponse
     {
         $returnTo = $this->resolveOAuthReturnRoute($request->query('return_to'));
+        $mode = strtolower(trim((string) $request->query('mode', 'meta'))) === 'ig_unified' ? 'ig_unified' : 'meta';
         $appId = self::resolveMetaAppId();
         $appSecret = self::resolveMetaAppSecret();
 
@@ -1275,32 +1304,44 @@ class OmnichannelController extends Controller
                 ->with('oauth_error', 'ยังไม่ได้ใส่ Meta App ID และ App Secret กรุณากรอกในส่วน "ตั้งค่า Meta App" แล้วกดบันทึกก่อนครับ');
         }
 
-        $state = $this->buildSignedOAuthState('meta', $returnTo, $request);
+        $state = $this->buildSignedOAuthState('meta', $returnTo, $request, ['m' => $mode]);
         $request->session()->put('omni_meta_oauth_state', $state);
         $request->session()->put('omni_meta_return_to', $returnTo);
 
         $graphVersion = self::resolveMetaGraphVersion();
-        $configId = self::resolveMetaConfigId();
         $params = [
             'client_id' => $appId,
             'redirect_uri' => route('pos.omnichannel.oauth.meta.callback'),
             'state' => $state,
             'response_type' => 'code',
         ];
-        if ($configId !== '') {
-            $params['config_id'] = $configId;
+
+        if ($mode === 'ig_unified') {
+            $igUnifiedConfigId = self::resolveIgUnifiedConfigId();
+            if ($igUnifiedConfigId !== '') {
+                $params['config_id'] = $igUnifiedConfigId;
+                $params['override_default_response_type'] = 'true';
+            } else {
+                $params['scope'] = 'instagram_basic,instagram_manage_messages,instagram_manage_comments';
+            }
         } else {
-            // Default to Page/Messenger scopes accepted by Meta Business apps; optionally include Business Portfolio / IG scopes.
-            $scopes = ['pages_show_list', 'pages_messaging', 'pages_manage_metadata'];
-            if ($request->boolean('include_business', false)) {
-                $scopes[] = 'business_management';
+            $configId = self::resolveMetaConfigId();
+            if ($configId !== '') {
+                $params['config_id'] = $configId;
+                $params['override_default_response_type'] = 'true';
+            } else {
+                // Default to Page/Messenger scopes accepted by Meta Business apps; optionally include Business Portfolio / IG scopes.
+                $scopes = ['pages_show_list', 'pages_messaging', 'pages_manage_metadata'];
+                if ($request->boolean('include_business', false)) {
+                    $scopes[] = 'business_management';
+                }
+                if ($request->boolean('include_ig', false)) {
+                    $scopes[] = 'pages_read_engagement';
+                    $scopes[] = 'instagram_basic';
+                    $scopes[] = 'instagram_manage_messages';
+                }
+                $params['scope'] = implode(',', $scopes);
             }
-            if ($request->boolean('include_ig', false)) {
-                $scopes[] = 'pages_read_engagement';
-                $scopes[] = 'instagram_basic';
-                $scopes[] = 'instagram_manage_messages';
-            }
-            $params['scope'] = implode(',', $scopes);
         }
         $query = http_build_query($params);
 
@@ -1308,7 +1349,7 @@ class OmnichannelController extends Controller
     }
 
     /**
-     * Step 2: Handle Facebook/Instagram OAuth callback, fetch managed Pages, auto-subscribe Webhook.
+     * Step 2: Handle Facebook/Instagram OAuth callback, fetch managed Pages or Unified Login IG SUAT accounts.
      */
     public function metaOAuthCallback(Request $request): RedirectResponse
     {
@@ -1317,6 +1358,7 @@ class OmnichannelController extends Controller
         $incomingState = (string) $request->query('state', '');
         $verifiedState = $this->verifyOAuthState('meta', $incomingState, $expectedState, $request);
         $returnTo = $this->resolveOAuthReturnRoute($verifiedState['r'] ?? $sessionReturnTo);
+        $mode = strtolower(trim((string) ($verifiedState['m'] ?? 'meta')));
 
         if ($request->filled('error')) {
             $desc = (string) ($request->query('error_description') ?: $request->query('error_reason') ?: $request->query('error'));
@@ -1356,6 +1398,10 @@ class OmnichannelController extends Controller
                     ->with('oauth_error', $msg);
             }
 
+            if ($mode === 'ig_unified') {
+                return $this->completeUnifiedInstagramOAuth($userToken, $graphVersion, $appId, $appSecret, $returnTo);
+            }
+
             // Exchange for long-lived user token when supported so Page Access Token stays valid long-term.
             $longRes = Http::withoutVerifying()->timeout(10)->get("https://graph.facebook.com/{$graphVersion}/oauth/access_token", [
                 'grant_type' => 'fb_exchange_token',
@@ -1385,10 +1431,6 @@ class OmnichannelController extends Controller
                 }
 
                 if (!$pagesRes->successful()) {
-                    if ($pageFetchCount === 0) {
-                        return redirect()->route($returnTo, ['open_integrations' => 1])
-                            ->with('oauth_error', 'ไม่พบเพจ Facebook ที่คุณเป็นแอดมิน หรือยังไม่ได้อนุญาตสิทธิ์เข้าถึงเพจ');
-                    }
                     break;
                 }
 
@@ -1432,6 +1474,12 @@ class OmnichannelController extends Controller
             }
 
             if (empty($rawPages)) {
+                // Fallback for Meta Business Config / Unified Login flows granting only Instagram assets (no FB Pages).
+                $unifiedProbe = $this->discoverUnifiedInstagramAccounts($userToken, $graphVersion, $appId, $appSecret);
+                if (!empty($unifiedProbe['accounts'])) {
+                    return $this->completeUnifiedInstagramOAuth($userToken, $graphVersion, $appId, $appSecret, $returnTo, $unifiedProbe);
+                }
+
                 return redirect()->route($returnTo, ['open_integrations' => 1])
                     ->with('oauth_error', 'ไม่พบเพจ Facebook ที่คุณเป็นแอดมิน หรือยังไม่ได้อนุญาตสิทธิ์เข้าถึงเพจ');
             }
@@ -1493,6 +1541,255 @@ class OmnichannelController extends Controller
             return redirect()->route($returnTo, ['open_integrations' => 1])
                 ->with('oauth_error', 'เกิดข้อผิดพลาดระหว่างเชื่อมต่อ Meta: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Complete Unified Login (SUAT) Instagram Business OAuth without affecting existing Facebook Pages.
+     */
+    private function completeUnifiedInstagramOAuth(
+        string $userToken,
+        string $graphVersion,
+        string $appId,
+        string $appSecret,
+        string $returnTo,
+        ?array $preDiscovered = null
+    ): RedirectResponse {
+        $discovered = $preDiscovered ?? $this->discoverUnifiedInstagramAccounts($userToken, $graphVersion, $appId, $appSecret);
+        $igList = $discovered['accounts'] ?? [];
+
+        if (empty($igList)) {
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'เข้าสู่ระบบ Meta Unified Login สำเร็จ แต่ยังไม่พบบัญชี Instagram ที่อนุญาต (กรุณาเช็กว่าติ๊กเลือกบัญชี Instagram ในหน้าต่างยินยอมแล้ว และลองทดสอบล็อกอินใหม่อีกครั้ง)');
+        }
+
+        $accounts = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true) ?: [];
+        $igConnectedIds = json_decode((string) Setting::get('omnichannel_ig_connected_ids', '[]'), true);
+        if (!is_array($igConnectedIds)) {
+            $igConnectedIds = [];
+        }
+        $igConnectedIds = array_values(array_map('strval', $igConnectedIds));
+
+        $nowIso = Carbon::now()->toIso8601String();
+        $newIds = [];
+        $labels = [];
+        $anyWebhookSub = false;
+
+        foreach ($igList as $igId => $info) {
+            $igIdStr = (string) $igId;
+            $username = ltrim(trim((string) ($info['username'] ?? '')), '@');
+            $displayName = trim((string) ($info['name'] ?? '')) ?: ($username !== '' ? "@{$username}" : 'Instagram Business');
+            $accounts[$igIdStr] = [
+                'id' => $igIdStr,
+                'username' => $username ?: ('ig_' . substr($igIdStr, -6)),
+                'name' => $displayName,
+                'avatar' => trim((string) ($info['avatar'] ?? '')),
+                'access_token' => $userToken,
+                'auth_mode' => 'meta_unified',
+                'client_business_id' => !empty($discovered['client_business_id']) ? (string) $discovered['client_business_id'] : null,
+                'expires_at' => null,
+                'refreshed_at' => $nowIso,
+                'connected_at' => $accounts[$igIdStr]['connected_at'] ?? $nowIso,
+            ];
+            $newIds[] = $igIdStr;
+            $labels[] = '@' . $accounts[$igIdStr]['username'];
+            if (!empty($info['webhook_subscribed'])) {
+                $anyWebhookSub = true;
+            }
+        }
+
+        $mergedConnectedIds = array_values(array_unique(array_filter(array_merge($igConnectedIds, $newIds))));
+        Setting::set('omnichannel_ig_standalone_accounts', json_encode($accounts, JSON_UNESCAPED_UNICODE), 'omnichannel');
+        Setting::set('omnichannel_ig_connected_ids', json_encode($mergedConnectedIds, JSON_UNESCAPED_UNICODE), 'omnichannel');
+
+        $fullPages = json_decode((string) Setting::get('omnichannel_meta_pages_tokens', '{}'), true) ?: [];
+        $connectedPageIds = json_decode((string) Setting::get('omnichannel_fb_connected_page_ids', '[]'), true);
+        $this->refreshCombinedIgSummarySettings(is_array($connectedPageIds) ? $connectedPageIds : [], $fullPages);
+
+        $syncStats = $this->syncMetaPageConversations([], [], 15, false, $newIds, $accounts);
+        $labelStr = implode(', ', $labels);
+        $subNote = $anyWebhookSub ? ' และเปิดรับ Webhook อัตโนมัติแล้ว' : '';
+        $syncNote = ($syncStats['conversations'] ?? 0) > 0
+            ? " · ดึงแชท IG เข้ามา {$syncStats['conversations']} ห้อง ({$syncStats['messages']} ข้อความ)"
+            : '';
+
+        AuditLog::record('omnichannel', 'update', "เชื่อมต่อ Instagram (Unified Login SUAT) สำเร็จ: {$labelStr}", 'omnichannel_instagram');
+
+        return redirect()->route($returnTo, ['open_integrations' => 1, 'oauth_connected' => 'instagram'])
+            ->with('oauth_success', "เชื่อมต่อ Instagram {$labelStr} (Unified Login · SUAT ไม่มีวันหมดอายุ) สำเร็จ{$subNote}{$syncNote}");
+    }
+
+    /**
+     * Discover Instagram Business accounts accessible to a Unified Login System User Access Token (SUAT).
+     */
+    private function discoverUnifiedInstagramAccounts(string $token, string $graphVersion, string $appId, string $appSecret): array
+    {
+        $byId = [];
+        $clientBusinessId = '';
+        $meId = '';
+
+        $addCandidate = function (array $row) use (&$byId): void {
+            $id = trim((string) ($row['id'] ?? ''));
+            if ($id === '' || !ctype_digit($id)) {
+                return;
+            }
+            $prev = $byId[$id] ?? ['id' => $id, 'username' => '', 'name' => '', 'avatar' => '', 'webhook_subscribed' => false];
+            $uname = ltrim(trim((string) ($row['username'] ?? '')), '@');
+            $name = trim((string) ($row['name'] ?? ''));
+            $avatar = trim((string) ($row['profile_picture_url'] ?? ($row['profile_pic'] ?? '')));
+            if ($uname !== '' && $prev['username'] === '') {
+                $prev['username'] = $uname;
+            }
+            if ($name !== '' && $prev['name'] === '') {
+                $prev['name'] = $name;
+            }
+            if ($avatar !== '' && $prev['avatar'] === '') {
+                $prev['avatar'] = $avatar;
+            }
+            $byId[$id] = $prev;
+        };
+
+        // 1. Query /me/assigned_instagram_accounts
+        try {
+            $res = Http::withoutVerifying()->timeout(8)->get("https://graph.facebook.com/{$graphVersion}/me/assigned_instagram_accounts", [
+                'fields' => 'id,username',
+                'limit' => 100,
+                'access_token' => $token,
+            ]);
+            if ($res->successful()) {
+                foreach (($res->json('data') ?: []) as $row) {
+                    if (is_array($row)) {
+                        $addCandidate($row);
+                    }
+                }
+            }
+        } catch (\Throwable $ignored) {
+        }
+
+        // 2. Query /me for SUAT id + client_business_id and explore business portfolio IG edges
+        try {
+            $meRes = Http::withoutVerifying()->timeout(8)->get("https://graph.facebook.com/{$graphVersion}/me", [
+                'fields' => 'id,name,client_business_id',
+                'access_token' => $token,
+            ]);
+            if ($meRes->successful() && is_array($meRes->json())) {
+                $meJson = $meRes->json();
+                $meId = trim((string) ($meJson['id'] ?? ''));
+                $clientBusinessId = trim((string) ($meJson['client_business_id'] ?? ''));
+
+                if ($meId !== '' && empty($byId)) {
+                    try {
+                        $sysIgRes = Http::withoutVerifying()->timeout(8)->get("https://graph.facebook.com/{$graphVersion}/{$meId}/assigned_instagram_accounts", [
+                            'fields' => 'id,username',
+                            'limit' => 100,
+                            'access_token' => $token,
+                        ]);
+                        if ($sysIgRes->successful()) {
+                            foreach (($sysIgRes->json('data') ?: []) as $row) {
+                                if (is_array($row)) {
+                                    $addCandidate($row);
+                                }
+                            }
+                        }
+                    } catch (\Throwable $ignored) {
+                    }
+                }
+
+                if ($clientBusinessId !== '') {
+                    foreach (['instagram_accounts', 'owned_instagram_accounts', 'client_instagram_accounts'] as $edge) {
+                        try {
+                            $bizIgRes = Http::withoutVerifying()->timeout(8)->get("https://graph.facebook.com/{$graphVersion}/{$clientBusinessId}/{$edge}", [
+                                'fields' => 'id,username',
+                                'limit' => 100,
+                                'access_token' => $token,
+                            ]);
+                            if ($bizIgRes->successful()) {
+                                foreach (($bizIgRes->json('data') ?: []) as $row) {
+                                    if (is_array($row)) {
+                                        $addCandidate($row);
+                                    }
+                                }
+                            }
+                        } catch (\Throwable $ignored) {
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $ignored) {
+        }
+
+        // 3. Query /debug_token granular_scopes target_ids (surfaces consented IG IDs even without business_management)
+        try {
+            $dbgRes = Http::withoutVerifying()->timeout(8)->get("https://graph.facebook.com/{$graphVersion}/debug_token", [
+                'input_token' => $token,
+                'access_token' => "{$appId}|{$appSecret}",
+            ]);
+            if ($dbgRes->successful()) {
+                $granular = $dbgRes->json('data.granular_scopes') ?: [];
+                if (is_array($granular)) {
+                    foreach ($granular as $gs) {
+                        $scopeName = strtolower((string) ($gs['scope'] ?? ''));
+                        if (!str_starts_with($scopeName, 'instagram_')) {
+                            continue;
+                        }
+                        foreach (($gs['target_ids'] ?? []) as $tid) {
+                            $tidStr = trim((string) $tid);
+                            if ($tidStr !== '' && $tidStr !== $meId && $tidStr !== $clientBusinessId) {
+                                $addCandidate(['id' => $tidStr]);
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $ignored) {
+        }
+
+        // 4. Fallback via /me/accounts?fields=instagram_business_account if a Page was also attached
+        try {
+            $accRes = Http::withoutVerifying()->timeout(8)->get("https://graph.facebook.com/{$graphVersion}/me/accounts", [
+                'fields' => 'id,name,instagram_business_account{id,username,profile_picture_url}',
+                'limit' => 100,
+                'access_token' => $token,
+            ]);
+            if ($accRes->successful()) {
+                foreach (($accRes->json('data') ?: []) as $pg) {
+                    if (!empty($pg['instagram_business_account']['id'])) {
+                        $addCandidate($pg['instagram_business_account']);
+                    }
+                }
+            }
+        } catch (\Throwable $ignored) {
+        }
+
+        // Hydrate IG node metadata and subscribe account-level webhooks
+        foreach ($byId as $igId => $entry) {
+            if ($entry['username'] === '' || $entry['avatar'] === '') {
+                try {
+                    $nodeRes = Http::withoutVerifying()->timeout(6)->get("https://graph.facebook.com/{$graphVersion}/{$igId}", [
+                        'fields' => 'id,username,name,profile_picture_url',
+                        'access_token' => $token,
+                    ]);
+                    if (!$nodeRes->successful() && (int) ($nodeRes->json('error.code') ?? 0) === 100) {
+                        $nodeRes = Http::withoutVerifying()->timeout(6)->get("https://graph.facebook.com/{$graphVersion}/{$igId}", [
+                            'fields' => 'id,username,profile_picture_url',
+                            'access_token' => $token,
+                        ]);
+                    }
+                    if ($nodeRes->successful() && is_array($nodeRes->json())) {
+                        $addCandidate($nodeRes->json());
+                    }
+                } catch (\Throwable $ignored) {
+                }
+            }
+
+            if ($this->subscribeSingleMetaPageWebhook(['id' => $igId, 'access_token' => $token], 'messages,messaging_postbacks,message_reactions')) {
+                $byId[$igId]['webhook_subscribed'] = true;
+            }
+        }
+
+        return [
+            'accounts' => $byId,
+            'client_business_id' => $clientBusinessId,
+        ];
     }
 
     /**
@@ -2245,20 +2542,24 @@ class OmnichannelController extends Controller
                 $summary['errors'][] = "Instagram {$igAccId}: ไม่พบ Access Token กรุณาเชื่อมต่อบัญชี IG ใหม่";
                 continue;
             }
+            $igIdResolved = (string) ($acc['id'] ?? $igAccId);
             $igToken = $this->chatService->resolveValidInstagramAccountToken((string) $igAccId) ?: (string) $acc['access_token'];
             $igUser = ltrim(trim((string) ($acc['username'] ?? '')), '@');
             $igLabel = $igUser !== '' ? "@{$igUser}" : (string) ($acc['name'] ?? 'Instagram');
             $igAvatar = trim((string) ($acc['avatar'] ?? ''));
+            $isUnified = strtolower(trim((string) ($acc['auth_mode'] ?? 'ig_direct'))) === 'meta_unified';
 
             $sources[] = [
-                'source_key' => "ig_direct:{$igAccId}",
+                'source_key' => ($isUnified ? 'ig_unified:' : 'ig_direct:') . $igAccId,
                 'channel' => 'instagram',
-                'ig_source' => 'ig_direct',
-                'host' => 'https://graph.instagram.com',
-                'endpoint' => "https://graph.instagram.com/{$graphVersion}/me/conversations",
+                'ig_source' => $isUnified ? 'meta_unified' : 'ig_direct',
+                'host' => $isUnified ? 'https://graph.facebook.com' : 'https://graph.instagram.com',
+                'endpoint' => $isUnified
+                    ? "https://graph.facebook.com/{$graphVersion}/{$igIdResolved}/conversations"
+                    : "https://graph.instagram.com/{$graphVersion}/me/conversations",
                 'platform' => 'instagram',
                 'page_id' => '',
-                'ig_id' => (string) ($acc['id'] ?? $igAccId),
+                'ig_id' => $igIdResolved,
                 'ig_username' => $igUser,
                 'label' => "IG {$igLabel}",
                 'page_name' => $igLabel,
@@ -2947,7 +3248,7 @@ class OmnichannelController extends Controller
         return mb_strimwidth($clean, 0, 180, '...');
     }
 
-    private function subscribeSingleMetaPageWebhook(array $page): bool
+    private function subscribeSingleMetaPageWebhook(array $page, string $fields = 'messages,messaging_postbacks,message_reactions,messaging_seen'): bool
     {
         $pageId = trim((string) ($page['id'] ?? ''));
         $pageToken = trim((string) ($page['access_token'] ?? ''));
@@ -2958,7 +3259,7 @@ class OmnichannelController extends Controller
         try {
             $graphVersion = self::resolveMetaGraphVersion();
             $subRes = Http::withoutVerifying()->timeout(10)->post("https://graph.facebook.com/{$graphVersion}/{$pageId}/subscribed_apps", [
-                'subscribed_fields' => 'messages,messaging_postbacks,message_reactions,messaging_seen',
+                'subscribed_fields' => $fields,
                 'access_token' => $pageToken,
             ]);
             return $subRes->successful() && (bool) ($subRes->json('success') ?? true);
@@ -2968,15 +3269,15 @@ class OmnichannelController extends Controller
         }
     }
 
-    private function buildSignedOAuthState(string $provider, string $returnTo, Request $request): string
+    private function buildSignedOAuthState(string $provider, string $returnTo, Request $request, array $extra = []): string
     {
-        $payload = json_encode([
+        $payload = json_encode(array_merge([
             'p' => $provider,
             'r' => $returnTo,
             'u' => (int) ($request->user()?->id ?? 0),
             'n' => Str::random(16),
             'e' => Carbon::now()->addMinutes(20)->timestamp,
-        ], JSON_UNESCAPED_SLASHES);
+        ], $extra), JSON_UNESCAPED_SLASHES);
 
         $encoded = rtrim(strtr(base64_encode((string) $payload), '+/', '-_'), '=');
         $sig = hash_hmac('sha256', $encoded, (string) config('app.key', 'malastreet-fallback-key'));
@@ -3225,6 +3526,7 @@ class OmnichannelController extends Controller
                 if (!$matchedPage && $channel === 'instagram' && $entryPageId !== '' && isset($standaloneIg[$entryPageId])) {
                     $acc = $standaloneIg[$entryPageId];
                     $matchedIgUser = ltrim((string) ($acc['username'] ?? ''), '@');
+                    $isUnified = strtolower(trim((string) ($acc['auth_mode'] ?? 'ig_direct'))) === 'meta_unified';
                     $matchedPage = [
                         'id' => '',
                         'ig_id' => $entryPageId,
@@ -3232,8 +3534,8 @@ class OmnichannelController extends Controller
                         'avatar' => $acc['avatar'] ?? null,
                         'access_token' => $this->chatService->resolveValidInstagramAccountToken($entryPageId) ?: ($acc['access_token'] ?? ''),
                     ];
-                    $matchedIgSource = 'ig_direct';
-                    $matchedGraphHost = 'https://graph.instagram.com';
+                    $matchedIgSource = $isUnified ? 'meta_unified' : 'ig_direct';
+                    $matchedGraphHost = $isUnified ? 'https://graph.facebook.com' : 'https://graph.instagram.com';
                 }
 
                 $messaging = $entry['messaging'] ?? [];
@@ -3374,7 +3676,7 @@ class OmnichannelController extends Controller
                         'ig_source' => $channel === 'instagram' ? ($matchedIgSource ?: 'meta_page') : null,
                         'ig_account_id' => $channel === 'instagram' ? ($matchedPage['ig_id'] ?? ($entryPageId !== '' ? $entryPageId : null)) : null,
                         'ig_username' => $matchedIgUser !== '' ? $matchedIgUser : null,
-                        'page_id' => !empty($matchedPage['id']) ? $matchedPage['id'] : ($matchedIgSource !== 'ig_direct' && $entryPageId !== '' ? $entryPageId : null),
+                        'page_id' => !empty($matchedPage['id']) ? $matchedPage['id'] : (!in_array($matchedIgSource, ['ig_direct', 'meta_unified'], true) && $entryPageId !== '' ? $entryPageId : null),
                         'page_name' => $matchedIgSource === 'meta_page' && $matchedIgUser !== ''
                             ? "@{$matchedIgUser}"
                             : ($matchedPage['name'] ?? null),
