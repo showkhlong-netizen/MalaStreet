@@ -123,8 +123,9 @@
                 : ($hasActiveOrderRoom ? ($threadKeyParam ?: $linkedOrder->order_no) : '');
 
             $roomPageName = trim((string) ($activePageName ?? ($activeSocialThread?->metadata['page_name'] ?? '')));
+            $roomPageAvatar = trim((string) ($activePageAvatar ?? ($activeSocialThread?->metadata['page_avatar'] ?? '')));
             $roomCustomerAvatar = trim((string) ($activeCustomerAvatar ?? ($activeSocialThread?->metadata['customer_avatar'] ?? '')));
-            $roomCustomerAvatarUrl = ($roomCustomerAvatar !== '' && $activeThreadKey !== '')
+            $roomCustomerAvatarUrl = (($roomCustomerAvatar !== '' || $hasActiveSocialRoom) && $activeThreadKey !== '')
                 ? route('pos.omnichannel.threads.avatar', ['thread_key' => $activeThreadKey])
                 : '';
 
@@ -478,35 +479,53 @@
                             </svg>
                         </button>
 
-                        <!-- Customer Avatar with Online Indicator -->
+                        <!-- Customer Avatar + Brand App Corner Badge (Matches Image 2) -->
                         <div class="relative shrink-0">
                             @if($roomCustomerAvatarUrl !== '')
                                 <img src="{{ $roomCustomerAvatarUrl }}"
                                      alt="{{ $roomCustomerName }}"
                                      onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-                                     class="w-9 h-9 rounded-full object-cover border border-rose-200 shadow-2xs">
+                                     class="w-10 h-10 rounded-full object-cover bg-slate-200 border border-slate-200/80 shadow-2xs">
                                 <div style="display:none"
-                                     class="w-9 h-9 rounded-full bg-gradient-to-tr from-[#E50914] to-amber-500 text-white font-bold text-sm items-center justify-center border border-rose-200 shadow-2xs">
+                                     class="w-10 h-10 rounded-full bg-slate-200 text-slate-700 items-center justify-center font-bold text-sm">
                                     {{ $roomInitial }}
                                 </div>
                             @else
-                                <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-[#E50914] to-amber-500 text-white font-bold text-sm flex items-center justify-center border border-rose-200 shadow-2xs">
+                                <div class="w-10 h-10 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm">
                                     {{ $roomInitial }}
                                 </div>
                             @endif
-                            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full {{ $roomIsOnline ? 'bg-emerald-500' : 'bg-slate-400' }} border-2 border-white"></span>
+                            <span class="absolute -bottom-0.5 -right-0.5 ring-2 ring-white rounded-[6px]" title="มาจาก {{ $activeChannelMeta['label'] }}">
+                                {!! $channelBrandTile($activeChannel, 'w-[18px] h-[18px] rounded-[5px]', 'w-3 h-3') !!}
+                            </span>
                         </div>
 
-                        <!-- Name + Channel Pill + Live AI Status -->
+                        <!-- Name + Page Profile Pill + Live AI Status (Matches Image 2) -->
                         <div class="min-w-0 leading-tight">
                             <div class="flex items-center gap-1.5 min-w-0">
                                 <h1 class="text-[13.5px] font-bold text-slate-900 truncate" id="room-header-name">
                                     {{ $roomCustomerName }}
                                 </h1>
-                                <span id="room-header-platform-badge"
-                                      class="text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shrink-0 {{ $roomPageName !== '' ? 'bg-rose-100 text-rose-700' : $activeChannelMeta['pill_cls'] }}">
-                                    {{ $roomPageName !== '' ? $roomPageName : ('มาจาก ' . $activeChannelMeta['label']) }}
-                                </span>
+                                @if($roomPageName !== '')
+                                    <span id="room-header-platform-badge"
+                                          class="inline-flex items-center gap-1.5 pl-0.5 pr-2 py-0.5 rounded-full bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold shrink-0 max-w-[165px]">
+                                        @if($roomPageAvatar !== '')
+                                            <img src="{{ $roomPageAvatar }}" alt="{{ $roomPageName }}"
+                                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
+                                                 class="w-4 h-4 rounded-full object-cover border border-white shrink-0">
+                                            <span style="display:none">{!! $channelBrandTile($activeChannel, 'w-4 h-4 rounded-full', 'w-2.5 h-2.5') !!}</span>
+                                        @else
+                                            {!! $channelBrandTile($activeChannel, 'w-4 h-4 rounded-full', 'w-2.5 h-2.5') !!}
+                                        @endif
+                                        <span class="truncate">{{ $roomPageName }}</span>
+                                    </span>
+                                @else
+                                    <span id="room-header-platform-badge"
+                                          class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-[#F0F2F5] text-slate-800 text-[10.5px] font-bold shrink-0 max-w-[165px]">
+                                        {!! $channelBrandTile($activeChannel, 'w-4 h-4 rounded-full', 'w-2.5 h-2.5') !!}
+                                        <span class="truncate">มาจาก {{ $activeChannelMeta['label'] }}</span>
+                                    </span>
+                                @endif
                             </div>
                             <div class="text-[10px] {{ $roomIsOnline ? 'text-emerald-600' : 'text-slate-500' }} font-medium flex items-center gap-1 truncate">
                                 <span class="w-1.5 h-1.5 rounded-full {{ $roomIsOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400' }} shrink-0"></span>
@@ -850,13 +869,13 @@
                                         <img src="{{ $roomCustomerAvatarUrl }}"
                                              alt="{{ $msg->customer_name ?: $roomCustomerName }}"
                                              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-                                             class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 border border-rose-200">
+                                             class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 bg-slate-200 border border-slate-200">
                                         <div style="display:none"
-                                             class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#E50914] to-amber-500 text-white font-bold text-[11px] items-center justify-center shrink-0 mt-0.5 border border-rose-200">
+                                             class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] items-center justify-center shrink-0 mt-0.5">
                                             {{ $roomInitial }}
                                         </div>
                                     @else
-                                        <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#E50914] to-amber-500 text-white font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5 border border-rose-200">
+                                        <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">
                                             {{ $roomInitial }}
                                         </div>
                                     @endif
@@ -1902,9 +1921,9 @@
         function buildCustomerAvatarHtml() {
             const init = escapeHtml(CUSTOMER_INITIAL || 'ล');
             if (CUSTOMER_AVATAR_URL) {
-                return `<img src="${CUSTOMER_AVATAR_URL}" alt="${escapeHtml(CUSTOMER_NAME)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 border border-rose-200"><div style="display:none" class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#E50914] to-amber-500 text-white font-bold text-[11px] items-center justify-center shrink-0 mt-0.5 border border-rose-200">${init}</div>`;
+                return `<img src="${CUSTOMER_AVATAR_URL}" alt="${escapeHtml(CUSTOMER_NAME)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 bg-slate-200 border border-slate-200"><div style="display:none" class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] items-center justify-center shrink-0 mt-0.5">${init}</div>`;
             }
-            return `<div class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#E50914] to-amber-500 text-white font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5 border border-rose-200">${init}</div>`;
+            return `<div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">${init}</div>`;
         }
 
         function appendAdminBubble(text, imageOrUrls, timeHm = null) {

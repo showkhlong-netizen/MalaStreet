@@ -137,6 +137,8 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $roomRes->assertSee('ai-auto-reply-toggle-room', false);
         $roomRes->assertSee('openRoomQuickBillModal()', false);
         $roomRes->assertSee('openRoomContactModal()', false);
+        $roomRes->assertSee('w-[18px] h-[18px] rounded-[5px]', false);
+        $roomRes->assertSee('bg-[#F0F2F5] text-slate-800', false);
 
         // Opening an active order chat shows Order Sync Bar + 4-Step Progress Stepper & Share/Track pills
         $linkedOrd = Order::create([
@@ -2094,6 +2096,8 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertSee('พับแถบขวา')
             ->assertSee('kitchen-right-reopen-tab', false)
             ->assertSee('btn-kitchen-toolbar-open-chat', false)
+            ->assertDontSee('btn-collapse-kitchen-right', false)
+            ->assertDontSee('M11 19l-7-7 7-7M19 19l-7-7 7-7', false)
             ->assertSee('xl:w-[464px]', false)
             ->assertSee('2xl:w-[476px]', false)
             ->assertSee('btn-kitchen-grid-3', false)

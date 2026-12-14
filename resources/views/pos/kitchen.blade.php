@@ -907,34 +907,21 @@
         <aside id="kitchen-side-chat-panel" data-collapsed="false"
                class="w-full xl:w-[464px] 2xl:w-[476px] shrink-0 xl:sticky xl:top-[80px] h-[640px] xl:h-[calc(100vh-80px)] flex flex-col bg-white border-t xl:border-t-0 xl:border-l border-slate-200/95 shadow-xl overflow-hidden xl:rounded-none rounded-t-3xl">
             <div class="w-full xl:w-[464px] 2xl:w-[476px] h-full flex flex-col min-h-0 bg-white">
-                <!-- Card Top Collapse Header (Exact พับแถบขวา + » Icons inside Card) -->
+                <!-- Card Top Collapse Header (Single Clean พับแถบขวา Button Only) -->
                 <div class="px-3.5 py-2 bg-white border-b border-slate-200/90 flex items-center justify-between gap-2 shrink-0">
                     <div class="flex items-center gap-2 min-w-0">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
                         <span class="text-xs font-extrabold text-slate-900 truncate">แชทลูกค้า (ทุกแพลตฟอร์ม)</span>
                     </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <a href="{{ route('pos.omnichannel.chat') }}" target="_blank" title="เปิดกล่องข้อความเต็มหน้าจอ"
-                           class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors">
-                            <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                            </svg>
-                        </a>
+                    <div class="flex items-center shrink-0">
                         <button type="button" id="btn-toggle-kitchen-right-panel" onclick="toggleKitchenRightPanel(false)"
                                 title="สไลด์พับแถบแชทขวาเพื่อให้การ์ดออเดอร์ขยายเต็มหน้าจอ"
-                                class="h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-800 inline-flex items-center gap-1 text-[11px] font-bold cursor-pointer transition-colors">
+                                class="kitchen-push-btn kitchen-push-btn-light h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-800 inline-flex items-center gap-1.5 text-[11px] font-bold cursor-pointer">
                             <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
                                 <rect x="3" y="4" width="18" height="16" rx="2"/>
                                 <path stroke-linecap="round" d="M15 4v16"/>
                             </svg>
                             <span>พับแถบขวา</span>
-                        </button>
-                        <button type="button" id="btn-collapse-kitchen-right" onclick="toggleKitchenRightPanel(false)"
-                                title="พับเก็บไปทางขวา" aria-label="สไลด์พับแถบขวา"
-                                class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer transition-colors">
-                            <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
-                            </svg>
                         </button>
                     </div>
                 </div>
@@ -947,13 +934,10 @@
             </div>
         </aside>
 
-        <!-- Floating Right-Edge Reopen Handle when Chat Panel is Collapsed -->
+        <!-- Floating Right-Edge Reopen Handle when Chat Panel is Collapsed (Single Sidebar Icon) -->
         <button type="button" id="kitchen-right-reopen-tab" onclick="toggleKitchenRightPanel(true)"
                 title="สไลด์เปิดแถบแชทลูกค้าฝั่งขวา" aria-label="สไลด์เปิดแถบแชทขวา"
-                class="hidden fixed right-0 top-1/2 -translate-y-1/2 z-40 w-8 py-3 rounded-l-2xl bg-white/95 hover:bg-slate-100 border border-r-0 border-slate-300 shadow-lg text-slate-700 hover:text-slate-950 flex-col items-center justify-center gap-1.5 cursor-pointer transition">
-            <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7M19 19l-7-7 7-7"/>
-            </svg>
+                class="hidden fixed right-0 top-1/2 -translate-y-1/2 z-40 w-9 h-10 rounded-l-2xl bg-white/95 hover:bg-slate-100 active:scale-95 border border-r-0 border-slate-300 shadow-lg text-slate-800 hover:text-slate-950 items-center justify-center cursor-pointer transition">
             <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
                 <rect x="3" y="4" width="18" height="16" rx="2"/>
                 <path stroke-linecap="round" d="M15 4v16"/>
