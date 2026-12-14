@@ -707,7 +707,7 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertSee('omni-msg-time', false)
             ->assertSee('openMessageActionModal', false)
             ->assertSee('<textarea id="omni-reply-input" rows="1"', false)
-            ->assertSee('max-h-[152px]', false)
+            ->assertSee('max-h-[120px]', false)
             ->assertSee('autoResizeReplyInput', false)
             ->assertSee('handleReplyInputKeydown', false)
             ->assertSee('ลบข้อความนี้')
@@ -1118,6 +1118,13 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->assertJsonPath('light', true)
             ->assertJsonPath('sync.messages', 1);
 
+        // Immediate second light sync call within cooldown is throttled cleanly without hitting Meta again
+        $light2 = $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/oauth/meta/sync-conversations', ['light' => true]);
+        $light2->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('throttled', true);
+
         $conv->refresh();
         $this->assertEquals('https://example.com/cust-ton.jpg', $conv->metadata['customer_avatar'] ?? null);
 
@@ -1151,13 +1158,6 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $lineConv = SocialConversation::where('thread_key', 'line:U_LINE_PIC_1')->first();
         $this->assertEquals('คุณนิด LINE', $lineConv?->customer_name);
         $this->assertEquals('https://example.com/line-nid.jpg', $lineConv?->metadata['customer_avatar'] ?? null);
-
-        // Immediate second light sync call within cooldown is throttled cleanly without hitting Meta again
-        $light2 = $this->actingAs($this->adminUser)
-            ->postJson('/pos/omnichannel-chat/oauth/meta/sync-conversations', ['light' => true]);
-        $light2->assertStatus(200)
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('throttled', true);
     }
 
     public function test_old_thread_timestamp_healing_and_meta_pdf_mp4_png_media_reader(): void
@@ -2109,5 +2109,29 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
 
         $this->assertStringContainsString('toggleKitchenRightPanel', $kitchenHtml);
         $this->assertStringContainsString('in-kitchen-embed', $this->actingAs($this->adminUser)->get('/kitchen/chat')->assertStatus(200)->getContent());
+    }
+
+    public function test_omnichannel_inbox_and_modals_scaled_down_2_levels_locking_layout(): void
+    {
+        $res = $this->actingAs($this->adminUser)->get('/omnichannel-chat');
+        $res->assertStatus(200);
+
+        // Left rail, header, top platform tabs & 3 columns scaled down 2 levels preserving exact structure
+        $res->assertSee('w-[44px]', false);
+        $res->assertSee('text-sm sm:text-[15px] font-black text-slate-900', false);
+        $res->assertSee('omni-plat-tab pill-push-btn', false);
+        $res->assertSee('px-2.5 py-1 rounded-lg text-[10px]', false);
+        $res->assertSee('w-full md:w-[270px] xl:w-[292px]', false);
+        $res->assertSee('w-[276px] xl:w-[298px]', false);
+        $res->assertSee('text-[11px] leading-snug', false);
+
+        // Modals (#omni-msg-action-modal, #omni-slip-detail-modal, #omni-media-viewer-modal) scaled down 2 levels
+        $res->assertSee('bg-white rounded-xl max-w-sm w-full', false);
+        $res->assertSee('bg-white rounded-xl max-w-md w-full', false);
+        $res->assertSee('w-full max-w-2xl bg-white rounded-xl', false);
+
+        // Integration hub modal (#integration-hub-modal) uses compact mode inside omnichannel_chat
+        $res->assertSee('bg-white rounded-xl max-w-4xl xl:max-w-5xl w-full', false);
+        $res->assertSee('const IS_COMPACT_MODAL = true;', false);
     }
 }
