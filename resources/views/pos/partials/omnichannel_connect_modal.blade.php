@@ -88,14 +88,18 @@
                     </div>
 
                     <div class="flex items-center gap-2 shrink-0 flex-wrap">
-                        <a href="{{ route('pos.omnichannel.oauth.meta.redirect', ['return_to' => $oauthReturnTarget]) }}"
+                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-700 cursor-pointer select-none whitespace-nowrap">
+                            <input type="checkbox" id="meta-include-ig-toggle" checked onchange="syncMetaOAuthIgHref()" class="rounded border-slate-300 text-slate-900 focus:ring-0">
+                            <span>รวมสิทธิ์ IG ที่ผูกกับเพจ</span>
+                        </label>
+                        <a href="{{ route('pos.omnichannel.oauth.meta.redirect', ['return_to' => $oauthReturnTarget, 'include_ig' => 1]) }}"
                            id="btn-oauth-connect-meta"
                            onclick="this.style.opacity='0.75'; this.querySelector('span').textContent='กำลังเชื่อมต่อไปยัง Meta...'"
                            class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
                             <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-1.56 19.88v-6.96H7.9v-2.9h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.1 0 2.24.2 2.24.2v2.46H15.2c-1.24 0-1.63.77-1.63 1.56v1.89h2.78l-.44 2.9h-2.34v6.96A10 10 0 0012 2z"/></svg>
                             <span>{{ !empty($iStat['fb_configured']) ? 'เชื่อมเพจใหม่ (OAuth)' : 'เชื่อมต่อด้วย Facebook / IG' }}</span>
                         </a>
-                        <a href="{{ route('pos.omnichannel.oauth.meta.redirect', ['return_to' => $oauthReturnTarget, 'include_business' => 1]) }}"
+                        <a href="{{ route('pos.omnichannel.oauth.meta.redirect', ['return_to' => $oauthReturnTarget, 'include_business' => 1, 'include_ig' => 1]) }}"
                            id="btn-oauth-connect-meta-business"
                            onclick="this.style.opacity='0.75'; this.querySelector('span').textContent='กำลังดึงพอร์ตโฟลิโอ...'"
                            class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
@@ -109,10 +113,12 @@
                                 <svg class="w-3.5 h-3.5 stroke-current shrink-0 text-slate-700" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                                 <span>ซิงค์แชทล่าสุด</span>
                             </button>
-                            <button type="button" onclick="disconnectSocialOAuth('meta')"
-                                    class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-xs font-medium cursor-pointer whitespace-nowrap transition">
-                                ยกเลิกเชื่อมต่อ
-                            </button>
+                            @if(!empty($iStat['fb_configured']))
+                                <button type="button" onclick="disconnectSocialOAuth('meta')"
+                                        class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-xs font-medium cursor-pointer whitespace-nowrap transition">
+                                    ยกเลิกเชื่อมต่อ Meta
+                                </button>
+                            @endif
                         @endif
                     </div>
                 </div>
@@ -228,6 +234,128 @@
                             <div>
                                 <label class="text-[11px] font-medium text-slate-600 block mb-1">Instagram Business Token (กรอกเองสำรอง)</label>
                                 <input type="password" id="cfg-ig-token" placeholder="ว่างไว้ได้ถ้าใช้ร่วมกับเพจ Facebook"
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
+                            </div>
+                        </div>
+                    </div>
+                </details>
+            </div>
+
+            <!-- 1B. STANDALONE INSTAGRAM DIRECT LOGIN (FOR SEPARATE IG ADMINS / ACCOUNTS) -->
+            @php
+                $igStandaloneList = $iStat['ig_standalone_accounts'] ?? [];
+                $igConnectedList = $iStat['ig_connected_ids'] ?? [];
+                $hasStandaloneActive = count($igConnectedList) > 0 && count($igStandaloneList) > 0;
+            @endphp
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3.5 shadow-2xs">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.75"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h4 class="text-[14.5px] font-bold text-slate-900 whitespace-nowrap">Instagram Direct (เชื่อมบัญชี IG แยกอิสระ)</h4>
+                                <span id="ig-standalone-status-pill" class="px-2.5 py-0.5 rounded-full border text-[10.5px] whitespace-nowrap {{ $hasStandaloneActive ? 'bg-slate-900 text-white border-slate-900 font-semibold' : 'bg-slate-100 text-slate-500 border-slate-200 font-medium' }}">
+                                    {{ $hasStandaloneActive ? 'เชื่อมแยกอยู่ ' . count($igConnectedList) . ' บัญชี' : 'ยังไม่เชื่อมแยก' }}
+                                </span>
+                            </div>
+                            <p class="text-[11.5px] font-normal text-slate-500 mt-0.5 truncate">
+                                สำหรับบัญชี IG ที่มีผู้ดูแลแยกต่างหาก ไม่ได้ผูก Business Portfolio ร่วมกับเพจ Facebook (ต่ออายุ Token 60 วันอัตโนมัติ)
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                        <a href="{{ route('pos.omnichannel.oauth.instagram.redirect', ['return_to' => $oauthReturnTarget]) }}"
+                           id="btn-oauth-connect-ig-standalone"
+                           onclick="this.style.opacity='0.75'; this.querySelector('span').textContent='กำลังไปหน้าล็อกอิน IG...'"
+                           class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.5"/></svg>
+                            <span>เชื่อมบัญชี IG แยก (Instagram Login)</span>
+                        </a>
+                        @if(count($igStandaloneList) > 0)
+                            <button type="button" onclick="syncMetaConversationsInModal(this)"
+                                    class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition">
+                                <svg class="w-3.5 h-3.5 stroke-current shrink-0 text-slate-700" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                <span>ซิงค์แชท IG</span>
+                            </button>
+                            <button type="button" onclick="disconnectSocialOAuth('instagram_standalone')"
+                                    class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-xs font-medium cursor-pointer whitespace-nowrap transition">
+                                ยกเลิก IG แยกทั้งหมด
+                            </button>
+                        @endif
+                    </div>
+                </div>
+
+                @if(count($igStandaloneList) > 0)
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-48 overflow-y-auto pr-1">
+                        @foreach($igStandaloneList as $igAcc)
+                            @php
+                                $igAccId = (string) ($igAcc['id'] ?? '');
+                                $isIgOn = in_array($igAccId, $igConnectedList, true);
+                                $igInitial = mb_substr(ltrim((string) ($igAcc['username'] ?? 'IG'), '@'), 0, 1) ?: 'I';
+                                $igDays = $igAcc['expires_days_left'] ?? null;
+                            @endphp
+                            <div class="ig-account-pill flex items-center justify-between gap-2 p-2.5 rounded-xl border transition {{ $isIgOn ? 'bg-slate-900/5 border-slate-900 ring-1 ring-slate-900/10' : 'bg-white border-slate-200 hover:bg-slate-50' }}"
+                                 data-ig-id="{{ $igAccId }}"
+                                 data-selected="{{ $isIgOn ? '1' : '0' }}">
+                                <button type="button" onclick="toggleStandaloneIgAccount(this.closest('.ig-account-pill'))"
+                                        class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer">
+                                    @if(!empty($igAcc['avatar']))
+                                        <img src="{{ $igAcc['avatar'] }}" alt="{{ $igAcc['username'] }}" referrerpolicy="no-referrer"
+                                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                             class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0 bg-slate-100">
+                                        <span style="display:none" class="w-9 h-9 rounded-full bg-slate-200 text-slate-700 font-bold text-xs items-center justify-center shrink-0">{{ $igInitial }}</span>
+                                    @else
+                                        <span class="w-9 h-9 rounded-full bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">{{ $igInitial }}</span>
+                                    @endif
+                                    <div class="min-w-0 leading-tight">
+                                        <div class="text-xs font-semibold text-slate-900 truncate">{{ '@' . ltrim((string) ($igAcc['username'] ?? ''), '@') }}</div>
+                                        <div class="text-[10.5px] font-normal text-slate-500 truncate mt-0.5">
+                                            {{ $igAcc['name'] ?: 'Instagram Direct' }}{{ $igDays !== null ? " · ต่ออายุอัตโนมัติ (เหลือ {$igDays} วัน)" : '' }}
+                                        </div>
+                                    </div>
+                                </button>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="toggleStandaloneIgAccount(this.closest('.ig-account-pill'))"
+                                            title="เปิด/ปิดบัญชีนี้"
+                                            class="ig-pill-mark w-5 h-5 rounded-full flex items-center justify-center cursor-pointer transition {{ $isIgOn ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-400 border border-slate-200' }}">
+                                        @if($isIgOn)
+                                            <svg class="w-3 h-3 stroke-current" fill="none" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                        @else
+                                            <svg class="w-3 h-3 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14"/></svg>
+                                        @endif
+                                    </button>
+                                    <button type="button" onclick="disconnectSocialOAuth('instagram_standalone', '{{ $igAccId }}')"
+                                            title="ถอดบัญชีนี้ออก"
+                                            class="w-5 h-5 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center text-xs font-bold cursor-pointer">×</button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
+                <details class="pt-1 border-t border-slate-100" {{ (!empty($iStat['ig_app_configured']) || count($igStandaloneList) > 0) ? '' : '' }}>
+                    <summary class="cursor-pointer text-xs font-medium text-slate-600 hover:text-slate-900 select-none py-1 flex items-center justify-between">
+                        <span>ตั้งค่า Instagram App (เชื่อมแยก สำหรับผู้ดูแลต่างบัญชี) & Redirect URI</span>
+                        <span class="text-[11px] font-normal text-slate-400">{{ !empty($iStat['ig_app_configured']) ? 'ตั้งค่าแล้ว · พร้อมเชื่อม IG แยก' : 'ใส่เฉพาะเมื่อใช้งาน Instagram Login แยก' }}</span>
+                    </summary>
+                    <div class="mt-2.5 space-y-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+                        <div>
+                            <label class="text-[11px] font-medium text-slate-600 block mb-1">Valid OAuth Redirect URI (นำไปวางใน Meta App → Instagram API with Instagram Login)</label>
+                            <input type="text" readonly value="{{ $iStat['ig_redirect_uri'] ?? '' }}" onclick="this.select()"
+                                class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-[11px] font-semibold text-slate-700 block mb-1">Instagram App ID</label>
+                                <input type="text" id="cfg-ig-app-id" value="{{ $iStat['ig_app_id'] ?? '' }}" placeholder="ดูในหน้า Instagram → API setup"
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-semibold text-slate-700 block mb-1">Instagram App Secret</label>
+                                <input type="password" id="cfg-ig-app-secret" placeholder="{{ !empty($iStat['ig_has_secret']) ? 'บันทึกไว้แล้ว (ใส่ใหม่เพื่อเปลี่ยน)' : 'วาง Instagram App Secret' }}"
                                     class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-normal">
                             </div>
                         </div>
@@ -438,6 +566,7 @@
             omnichannel_meta_verify_token: document.getElementById('cfg-meta-verify')?.value || '',
             omnichannel_meta_app_id: document.getElementById('cfg-meta-app-id')?.value?.trim() || '',
             omnichannel_meta_config_id: document.getElementById('cfg-meta-config-id')?.value?.trim() || '',
+            omnichannel_ig_app_id: document.getElementById('cfg-ig-app-id')?.value?.trim() || '',
             omnichannel_tiktok_client_key: document.getElementById('cfg-tiktok-client-key')?.value?.trim() || '',
             omnichannel_line_channel_id: document.getElementById('cfg-line-channel-id')?.value?.trim() || '',
         };
@@ -445,6 +574,7 @@
             'cfg-line-token': 'omnichannel_line_channel_token',
             'cfg-line-secret': 'omnichannel_line_channel_secret',
             'cfg-meta-app-secret': 'omnichannel_meta_app_secret',
+            'cfg-ig-app-secret': 'omnichannel_ig_app_secret',
             'cfg-fb-token': 'omnichannel_fb_page_token',
             'cfg-ig-token': 'omnichannel_ig_access_token',
             'cfg-tiktok-client-secret': 'omnichannel_tiktok_client_secret',
@@ -656,9 +786,76 @@
         }
     }
 
-    async function disconnectSocialOAuth(channel) {
+    function syncMetaOAuthIgHref() {
+        const incIg = document.getElementById('meta-include-ig-toggle')?.checked ?? true;
+        ['btn-oauth-connect-meta', 'btn-oauth-connect-meta-business'].forEach((id) => {
+            const a = document.getElementById(id);
+            if (!a) return;
+            try {
+                const u = new URL(a.href);
+                if (incIg) u.searchParams.set('include_ig', '1');
+                else u.searchParams.delete('include_ig');
+                a.href = u.toString();
+            } catch (e) {}
+        });
+    }
+
+    let igAccountSyncSeq = 0;
+
+    async function toggleStandaloneIgAccount(pillEl) {
+        if (!pillEl) return;
+        const nextSel = pillEl.dataset.selected !== '1';
+        pillEl.dataset.selected = nextSel ? '1' : '0';
+        const mark = pillEl.querySelector('.ig-pill-mark');
+        if (mark) {
+            mark.innerHTML = nextSel ? META_CHECK_SVG : META_PLUS_SVG;
+            mark.className = 'ig-pill-mark w-5 h-5 rounded-full flex items-center justify-center cursor-pointer transition ' +
+                (nextSel ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-400 border border-slate-200');
+        }
+        pillEl.className = 'ig-account-pill flex items-center justify-between gap-2 p-2.5 rounded-xl border transition ' +
+            (nextSel ? 'bg-slate-900/5 border-slate-900 ring-1 ring-slate-900/10' : 'bg-white border-slate-200 hover:bg-slate-50');
+
+        const selectedIds = Array.from(document.querySelectorAll('.ig-account-pill[data-selected="1"]'))
+            .map((el) => el.dataset.igId)
+            .filter(Boolean);
+
+        const seq = ++igAccountSyncSeq;
+        showOAuthFeedback(`กำลังอัปเดตบัญชี Instagram (${selectedIds.length} บัญชี)...`);
+
+        try {
+            const res = await fetch("{{ route('pos.omnichannel.oauth.instagram.toggle_account') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({ account_ids: selectedIds }),
+            });
+            const data = await res.json();
+            if (seq !== igAccountSyncSeq) return;
+            if (res.ok && data.success) {
+                updateMetaConnectedHeaderUI(data.status || {});
+                const stPill = document.getElementById('ig-standalone-status-pill');
+                if (stPill) {
+                    stPill.textContent = selectedIds.length > 0 ? `เชื่อมแยกอยู่ ${selectedIds.length} บัญชี` : 'ยังไม่เชื่อมแยก';
+                    stPill.className = 'px-2.5 py-0.5 rounded-full border text-[10.5px] whitespace-nowrap ' +
+                        (selectedIds.length > 0 ? 'bg-slate-900 text-white border-slate-900 font-semibold' : 'bg-slate-100 text-slate-500 border-slate-200 font-medium');
+                }
+                showOAuthFeedback(data.message || 'อัปเดตบัญชี IG สำเร็จ');
+            } else {
+                showOAuthFeedback(data.message || 'อัปเดตบัญชี IG ไม่สำเร็จ', true);
+            }
+        } catch (err) {
+            if (seq === igAccountSyncSeq) showOAuthFeedback('เกิดข้อผิดพลาดในการเชื่อมต่อ Instagram', true);
+        }
+    }
+
+    async function disconnectSocialOAuth(channel, accountId = null) {
         if (!confirm('ยืนยันยกเลิกการเชื่อมต่อช่องทางนี้ใช่ไหม?')) return;
         try {
+            const bodyPayload = { channel };
+            if (accountId) bodyPayload.account_id = accountId;
             const res = await fetch("{{ route('pos.omnichannel.oauth.disconnect') }}", {
                 method: 'POST',
                 headers: {
@@ -666,7 +863,7 @@
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
                     'Accept': 'application/json',
                 },
-                body: JSON.stringify({ channel }),
+                body: JSON.stringify(bodyPayload),
             });
             const data = await res.json();
             if (res.ok && data.success) {

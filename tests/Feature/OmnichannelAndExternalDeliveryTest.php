@@ -1646,4 +1646,232 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $this->assertEquals($longCdnImg, $savedMsg->image_url);
         $this->assertEquals($longExtId, $savedMsg->external_message_id);
     }
+
+    public function test_dual_mode_instagram_sync_webhook_and_routed_outbound_replies(): void
+    {
+        // Configure Mode 1 (Meta Page-Linked IG) + Mode 2 (Standalone IG App credentials)
+        Setting::set('omnichannel_fb_connected_page_ids', json_encode(['page_yala_ig']), 'omnichannel');
+        Setting::set('omnichannel_fb_page_token', 'tok_meta_page_ig', 'omnichannel');
+        Setting::set('omnichannel_fb_page_id', 'page_yala_ig', 'omnichannel');
+        Setting::set('omnichannel_meta_pages_tokens', json_encode([
+            'page_yala_ig' => [
+                'id' => 'page_yala_ig',
+                'name' => 'เช่ากล้องโปร ยะลา',
+                'avatar' => 'https://example.com/yala.jpg',
+                'ig_id' => 'ig_yala_100',
+                'ig_username' => 'camerapro_yala',
+                'ig_avatar' => 'https://example.com/yala_ig.jpg',
+                'access_token' => 'tok_meta_page_ig',
+            ],
+        ]), 'omnichannel');
+
+        $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/integrations', [
+                'omnichannel_ig_app_id' => 'ig_app_12345',
+                'omnichannel_ig_app_secret' => 'ig_secret_999',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('status.ig_app_configured', true);
+
+        // Verify Meta OAuth button includes include_ig=1 and Standalone IG redirect targets instagram.com
+        $this->actingAs($this->adminUser)
+            ->get('/omnichannel-chat')
+            ->assertStatus(200)
+            ->assertSee('include_ig=1', false)
+            ->assertSee('เชื่อมบัญชี IG แยก (Instagram Login)', false);
+
+        $redirectRes = $this->actingAs($this->adminUser)
+            ->get('/pos/omnichannel-chat/oauth/instagram/redirect?return_to=omnichannel');
+        $redirectRes->assertStatus(302);
+        $location = (string) $redirectRes->headers->get('Location');
+        $this->assertStringStartsWith('https://www.instagram.com/oauth/authorize', $location);
+        $this->assertStringContainsString('instagram_business_manage_messages', $location);
+
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $authQuery);
+        $signedState = (string) ($authQuery['state'] ?? '');
+        $this->assertNotEmpty($signedState);
+
+        Http::fake([
+            'https://api.instagram.com/oauth/access_token' => Http::response([
+                'access_token' => 'ig_short_tok_1',
+                'user_id' => 'ig_acc_standalone_200',
+            ], 200),
+            'https://graph.instagram.com/access_token*' => Http::response([
+                'access_token' => 'ig_long_tok_60d',
+                'token_type' => 'bearer',
+                'expires_in' => 5184000,
+            ], 200),
+            'https://graph.instagram.com/*/me?*' => Http::response([
+                'user_id' => 'ig_acc_standalone_200',
+                'username' => 'camerapro_special',
+                'name' => 'สาขาพิเศษ IG แยก',
+                'profile_picture_url' => 'https://example.com/special_ig.jpg',
+            ], 200),
+            'https://graph.instagram.com/*/me/conversations*' => Http::response([
+                'data' => [[
+                    'id' => 'conv_ig_direct_1',
+                    'updated_time' => '2026-12-14T03:15:00+0000',
+                    'unread_count' => 1,
+                    'participants' => ['data' => [
+                        ['id' => 'ig_acc_standalone_200', 'username' => 'camerapro_special'],
+                        ['id' => 'ig_cust_standalone', 'username' => 'nong_ploy_ig', 'name' => 'Nong Ploy'],
+                    ]],
+                    'messages' => ['data' => [[
+                        'id' => 'm_ig_dir_1',
+                        'message' => 'ทักจากไอจีแยกครับ',
+                        'created_time' => '2026-12-14T03:15:00+0000',
+                        'from' => ['id' => 'ig_cust_standalone', 'username' => 'nong_ploy_ig', 'name' => 'Nong Ploy'],
+                    ]]],
+                ]],
+            ], 200),
+            'https://graph.facebook.com/*/page_yala_ig/conversations*' => function ($req) {
+                $url = $req->url();
+                if (str_contains($url, 'platform=instagram')) {
+                    return Http::response([
+                        'data' => [[
+                            'id' => 'conv_ig_meta_1',
+                            'updated_time' => '2026-12-14T03:20:00+0000',
+                            'unread_count' => 1,
+                            'participants' => ['data' => [
+                                ['id' => 'ig_yala_100', 'username' => 'camerapro_yala'],
+                                ['id' => 'ig_cust_meta', 'username' => 'film_lover_th', 'name' => 'Film Lover'],
+                            ]],
+                            'messages' => ['data' => [[
+                                'id' => 'm_ig_meta_1',
+                                'message' => 'ทักจากไอจีพ่วงเพจครับ',
+                                'created_time' => '2026-12-14T03:20:00+0000',
+                                'from' => ['id' => 'ig_cust_meta', 'username' => 'film_lover_th', 'name' => 'Film Lover'],
+                            ]]],
+                        ]],
+                    ], 200);
+                }
+
+                return Http::response([
+                    'data' => [[
+                        'id' => 'conv_fb_yala_1',
+                        'updated_time' => '2026-12-14T03:10:00+0000',
+                        'participants' => ['data' => [['id' => 'fb_cust_1', 'name' => 'FB Buyer']]],
+                        'messages' => ['data' => [[
+                            'id' => 'm_fb_1',
+                            'message' => 'ทักจากเฟซเพจครับ',
+                            'created_time' => '2026-12-14T03:10:00+0000',
+                            'from' => ['id' => 'fb_cust_1', 'name' => 'FB Buyer'],
+                        ]]],
+                    ]],
+                ], 200);
+            },
+            'https://graph.facebook.com/v21.0/me/messages*' => Http::response(['message_id' => 'mid_out_meta_ig'], 200),
+            'https://graph.instagram.com/v21.0/me/messages*' => Http::response(['message_id' => 'mid_out_direct_ig'], 200),
+        ]);
+
+        // Execute Mode 2 OAuth Callback
+        $cbRes = $this->actingAs($this->adminUser)
+            ->get('/pos/omnichannel-chat/oauth/instagram/callback?code=ig_auth_1&state=' . urlencode($signedState));
+        $cbRes->assertStatus(302)
+            ->assertSessionHas('oauth_success');
+
+        // Run unified sync (pulls FB + Mode 1 Meta IG + Mode 2 Standalone IG together)
+        $syncRes = $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/oauth/meta/sync-conversations', ['light' => false]);
+        $syncRes->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('sync.conversations', 3)
+            ->assertJsonPath('sync.ig_conversations', 2);
+
+        $convMetaIg = SocialConversation::where('thread_key', 'instagram:ig_cust_meta')->first();
+        $convDirectIg = SocialConversation::where('thread_key', 'instagram:ig_cust_standalone')->first();
+        $this->assertNotNull($convMetaIg);
+        $this->assertNotNull($convDirectIg);
+        $this->assertEquals('meta_page', $convMetaIg->metadata['ig_source'] ?? null);
+        $this->assertEquals('@camerapro_yala', $convMetaIg->metadata['page_name'] ?? null);
+        $this->assertEquals('ig_direct', $convDirectIg->metadata['ig_source'] ?? null);
+        $this->assertEquals('@camerapro_special', $convDirectIg->metadata['page_name'] ?? null);
+
+        // Reply to Mode 1 IG routes via graph.facebook.com + page token
+        $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/send', [
+                'thread_key' => 'instagram:ig_cust_meta',
+                'channel' => 'instagram',
+                'message' => 'ตอบกลับ IG แบบพ่วงเพจครับ',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('dispatch.dispatched', true)
+            ->assertJsonPath('dispatch.provider', 'meta_instagram');
+
+        // Reply to Mode 2 IG routes via graph.instagram.com + standalone token
+        $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/send', [
+                'thread_key' => 'instagram:ig_cust_standalone',
+                'channel' => 'instagram',
+                'message' => 'ตอบกลับ IG แบบล็อกอินแยกครับ',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('dispatch.dispatched', true)
+            ->assertJsonPath('dispatch.provider', 'instagram_direct');
+
+        Http::assertSent(fn ($req) => str_contains($req->url(), 'graph.facebook.com/v21.0/me/messages') && ($req['recipient']['id'] ?? '') === 'ig_cust_meta');
+        Http::assertSent(fn ($req) => str_contains($req->url(), 'graph.instagram.com/v21.0/me/messages') && ($req['recipient']['id'] ?? '') === 'ig_cust_standalone');
+    }
+
+    public function test_instagram_standalone_token_auto_refreshes_and_supports_multi_account_toggle_disconnect(): void
+    {
+        Setting::set('omnichannel_fb_connected_page_ids', json_encode(['page_pat_keep']), 'omnichannel');
+        Setting::set('omnichannel_fb_page_token', 'tok_pat_keep', 'omnichannel');
+        Setting::set('omnichannel_meta_pages_tokens', json_encode([
+            'page_pat_keep' => ['id' => 'page_pat_keep', 'name' => 'เช่ากล้องโปร ปัตตานี', 'access_token' => 'tok_pat_keep'],
+        ]), 'omnichannel');
+
+        Setting::set('omnichannel_ig_standalone_accounts', json_encode([
+            'ig_refresh_id' => [
+                'id' => 'ig_refresh_id',
+                'username' => 'camerapro_ig_refresh',
+                'name' => 'Camerapro Refresh',
+                'access_token' => 'old_60d_token',
+                'expires_at' => now()->addDays(5)->toIso8601String(),
+                'refreshed_at' => now()->subDays(10)->toIso8601String(),
+                'connected_at' => now()->subDays(45)->toIso8601String(),
+            ],
+        ]), 'omnichannel');
+        Setting::set('omnichannel_ig_connected_ids', json_encode(['ig_refresh_id']), 'omnichannel');
+
+        SocialConversation::create([
+            'thread_key' => 'instagram:cust_ref_1',
+            'channel' => 'instagram',
+            'external_user_id' => 'cust_ref_1',
+            'customer_name' => 'IG Refresh Customer',
+            'metadata' => ['ig_source' => 'ig_direct', 'ig_account_id' => 'ig_refresh_id', 'page_name' => '@camerapro_ig_refresh'],
+        ]);
+
+        Http::fake([
+            'https://graph.instagram.com/refresh_access_token*' => Http::response([
+                'access_token' => 'new_refreshed_60d_token',
+                'token_type' => 'bearer',
+                'expires_in' => 5184000,
+            ], 200),
+            'https://graph.instagram.com/v21.0/me/messages*' => Http::response(['message_id' => 'mid_after_refresh'], 200),
+        ]);
+
+        $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/send', [
+                'thread_key' => 'instagram:cust_ref_1',
+                'channel' => 'instagram',
+                'message' => 'ทดสอบส่งหลังต่ออายุ Token',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('dispatch.dispatched', true)
+            ->assertJsonPath('dispatch.external_message_id', 'mid_after_refresh');
+
+        $storedAccounts = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true);
+        $this->assertEquals('new_refreshed_60d_token', $storedAccounts['ig_refresh_id']['access_token'] ?? null);
+
+        // Disconnecting standalone IG does not disconnect connected Meta Facebook Pages
+        $this->actingAs($this->adminUser)
+            ->postJson('/pos/omnichannel-chat/oauth/disconnect', [
+                'channel' => 'instagram_standalone',
+                'account_id' => 'ig_refresh_id',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('status.fb_configured', true)
+            ->assertJsonPath('status.ig_connected_ids', []);
+    }
 }

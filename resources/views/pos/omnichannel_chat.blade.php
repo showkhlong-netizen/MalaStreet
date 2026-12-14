@@ -1607,7 +1607,7 @@
         let currentOmniCustomerAvatar = @json($activeThread['customer_avatar'] ?? '');
         let isLivePollingBusy = false;
         let isMetaBgSyncBusy = false;
-        const OMNI_META_CONNECTED = @json(!empty($integrationStatus['fb_configured']));
+        const OMNI_META_CONNECTED = @json(!empty($integrationStatus['fb_configured']) || !empty($integrationStatus['ig_configured']));
 
         function omniHandleImgFallback(imgEl, isAvatar = false) {
             if (!imgEl) return;

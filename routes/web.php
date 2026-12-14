@@ -98,6 +98,9 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
     Route::post('/omnichannel-chat/oauth/meta/select-page', [OmnichannelController::class, 'metaSelectPage'])->name('omnichannel.oauth.meta.select_page');
     Route::post('/omnichannel-chat/oauth/meta/toggle-page', [OmnichannelController::class, 'metaTogglePage'])->name('omnichannel.oauth.meta.toggle_page');
     Route::post('/omnichannel-chat/oauth/meta/sync-conversations', [OmnichannelController::class, 'syncMetaConversations'])->name('omnichannel.oauth.meta.sync');
+    Route::get('/omnichannel-chat/oauth/instagram/redirect', [OmnichannelController::class, 'instagramOAuthRedirect'])->name('omnichannel.oauth.instagram.redirect');
+    Route::get('/omnichannel-chat/oauth/instagram/callback', [OmnichannelController::class, 'instagramOAuthCallback'])->name('omnichannel.oauth.instagram.callback');
+    Route::post('/omnichannel-chat/oauth/instagram/toggle-account', [OmnichannelController::class, 'instagramToggleAccount'])->name('omnichannel.oauth.instagram.toggle_account');
     Route::get('/omnichannel-chat/oauth/tiktok/redirect', [OmnichannelController::class, 'tiktokOAuthRedirect'])->name('omnichannel.oauth.tiktok.redirect');
     Route::get('/omnichannel-chat/oauth/tiktok/callback', [OmnichannelController::class, 'tiktokOAuthCallback'])->name('omnichannel.oauth.tiktok.callback');
     Route::post('/omnichannel-chat/oauth/disconnect', [OmnichannelController::class, 'disconnectChannelOAuth'])->name('omnichannel.oauth.disconnect');

@@ -477,7 +477,8 @@ class OmnichannelChatService
                     $replyText,
                     null,
                     $replyToken,
-                    $conversation->metadata['page_id'] ?? null
+                    $conversation->metadata['page_id'] ?? null,
+                    is_array($conversation->metadata) ? $conversation->metadata : []
                 );
 
                 if (!empty($dispatchResult['external_message_id']) && $hasExtCol) {
@@ -504,7 +505,8 @@ class OmnichannelChatService
         ?string $messageText,
         ?string $imageUrl = null,
         ?string $replyToken = null,
-        ?string $pageId = null
+        ?string $pageId = null,
+        array $metaContext = []
     ): array {
         $ch = strtolower(trim($channel));
         if ($ch === 'web' || in_array($ch, ['grabfood', 'shopeefood', 'lineman'], true)) {
@@ -559,6 +561,37 @@ class OmnichannelChatService
             }
 
             if ($ch === 'facebook' || $ch === 'instagram') {
+                $igSource = strtolower(trim((string) ($metaContext['ig_source'] ?? '')));
+                $igAccountId = trim((string) ($metaContext['ig_account_id'] ?? $pageId ?? ''));
+                $standaloneAccounts = $ch === 'instagram'
+                    ? (json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true) ?: [])
+                    : [];
+                $useDirectIg = $ch === 'instagram'
+                    && ($igSource === 'ig_direct' || ($igAccountId !== '' && isset($standaloneAccounts[$igAccountId]) && empty($metaContext['page_id'])));
+
+                if ($useDirectIg) {
+                    $igToken = $this->resolveValidInstagramAccountToken($igAccountId);
+                    if ($igToken === '' || $recipientId === '' || str_starts_with($recipientId, 'sim_')) {
+                        return ['dispatched' => false, 'reason' => 'missing_ig_direct_token_or_recipient'];
+                    }
+                    $igPayload = [
+                        'recipient' => ['id' => $recipientId],
+                        'message' => $text !== '' ? ['text' => mb_substr($text, 0, 1000)] : [
+                            'attachment' => ['type' => 'image', 'payload' => ['url' => $imageUrl]],
+                        ],
+                    ];
+                    $res = Http::withoutVerifying()->timeout(8)
+                        ->withToken($igToken)
+                        ->post('https://graph.instagram.com/v21.0/me/messages', $igPayload);
+
+                    return [
+                        'dispatched' => $res->successful(),
+                        'status' => $res->status(),
+                        'provider' => 'instagram_direct',
+                        'external_message_id' => trim((string) ($res->json('message_id') ?? '')) ?: null,
+                    ];
+                }
+
                 $token = '';
                 if (!empty($pageId)) {
                     $pagesTokens = json_decode((string) Setting::get('omnichannel_meta_pages_tokens', '{}'), true);
@@ -616,6 +649,66 @@ class OmnichannelChatService
         }
 
         return ['dispatched' => false, 'reason' => 'unsupported_channel'];
+    }
+
+    public function resolveValidInstagramAccountToken(string $igAccountId = ''): string
+    {
+        $accounts = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true);
+        if (!is_array($accounts) || empty($accounts)) {
+            return '';
+        }
+
+        $targetId = trim($igAccountId);
+        if ($targetId === '') {
+            $connected = json_decode((string) Setting::get('omnichannel_ig_connected_ids', '[]'), true);
+            $targetId = is_array($connected) && !empty($connected) ? (string) $connected[0] : (string) array_key_first($accounts);
+        }
+
+        $acc = $accounts[$targetId] ?? null;
+        if (!is_array($acc) || empty($acc['access_token'])) {
+            return '';
+        }
+
+        $token = trim((string) $acc['access_token']);
+        $expiresAtRaw = trim((string) ($acc['expires_at'] ?? ''));
+        $refreshedAtRaw = trim((string) ($acc['refreshed_at'] ?? ($acc['connected_at'] ?? '')));
+
+        $shouldRefresh = false;
+        try {
+            $now = Carbon::now();
+            $alreadyExpired = $expiresAtRaw !== '' && Carbon::parse($expiresAtRaw)->lte($now);
+            $oldEnoughToRefresh = $refreshedAtRaw === '' || Carbon::parse($refreshedAtRaw)->lte($now->copy()->subHours(24));
+            $withinRefreshWindow = $expiresAtRaw !== '' && Carbon::parse($expiresAtRaw)->lte($now->copy()->addDays(14));
+            $periodicRefresh = $refreshedAtRaw !== '' && Carbon::parse($refreshedAtRaw)->lte($now->copy()->subDays(7));
+            $shouldRefresh = !$alreadyExpired && $oldEnoughToRefresh && ($withinRefreshWindow || $periodicRefresh);
+        } catch (\Throwable $ignored) {
+            $shouldRefresh = false;
+        }
+
+        if (!$shouldRefresh) {
+            return $token;
+        }
+
+        try {
+            $res = Http::withoutVerifying()->timeout(8)->get('https://graph.instagram.com/refresh_access_token', [
+                'grant_type' => 'ig_refresh_token',
+                'access_token' => $token,
+            ]);
+            $newToken = trim((string) ($res->json('access_token') ?? ''));
+            if ($res->successful() && $newToken !== '') {
+                $expiresIn = max(3600, (int) ($res->json('expires_in') ?? 5184000));
+                $nowIso = Carbon::now()->toIso8601String();
+                $accounts[$targetId]['access_token'] = $newToken;
+                $accounts[$targetId]['expires_at'] = Carbon::now()->addSeconds($expiresIn)->toIso8601String();
+                $accounts[$targetId]['refreshed_at'] = $nowIso;
+                Setting::set('omnichannel_ig_standalone_accounts', json_encode($accounts, JSON_UNESCAPED_UNICODE), 'omnichannel');
+                return $newToken;
+            }
+        } catch (\Throwable $e) {
+            Log::warning("Instagram long-lived token refresh failed ({$targetId}): " . $e->getMessage());
+        }
+
+        return $token;
     }
 
     private function resolveValidTiktokToken(): string

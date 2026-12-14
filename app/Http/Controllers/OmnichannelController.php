@@ -281,6 +281,92 @@ class OmnichannelController extends Controller
         return trim((string) (Setting::get('omnichannel_tiktok_client_secret') ?: config('services.tiktok.client_secret', '')));
     }
 
+    public static function resolveInstagramAppId(): string
+    {
+        return trim((string) (Setting::get('omnichannel_ig_app_id') ?: config('services.instagram.app_id', '')));
+    }
+
+    public static function resolveInstagramAppSecret(): string
+    {
+        return trim((string) (Setting::get('omnichannel_ig_app_secret') ?: config('services.instagram.app_secret', '')));
+    }
+
+    private function resolveTokenAndHostForSocialConversation(?SocialConversation $sc): array
+    {
+        $meta = ($sc && is_array($sc->metadata)) ? $sc->metadata : [];
+        $channel = strtolower((string) ($sc?->channel ?? 'facebook'));
+        $igSource = strtolower(trim((string) ($meta['ig_source'] ?? '')));
+        $igAccId = trim((string) ($meta['ig_account_id'] ?? ($meta['page_id'] ?? '')));
+
+        if ($channel === 'instagram' && $igAccId !== '') {
+            $standalone = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true) ?: [];
+            if ($igSource === 'ig_direct' || (isset($standalone[$igAccId]) && empty($meta['page_id']))) {
+                return [
+                    'token' => $this->chatService->resolveValidInstagramAccountToken($igAccId),
+                    'host' => 'https://graph.instagram.com',
+                    'ig_source' => 'ig_direct',
+                    'ig_id' => $igAccId,
+                ];
+            }
+        }
+
+        return [
+            'token' => $this->resolveMetaPageToken((string) ($meta['page_id'] ?? '')),
+            'host' => 'https://graph.facebook.com',
+            'ig_source' => $igSource ?: 'meta_page',
+            'ig_id' => $igAccId,
+        ];
+    }
+
+    private function refreshCombinedIgSummarySettings(array $connectedPageIds, array $fullPages): void
+    {
+        $standalone = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true) ?: [];
+        $igConnectedIds = json_decode((string) Setting::get('omnichannel_ig_connected_ids', '[]'), true);
+        if (!is_array($igConnectedIds)) {
+            $igConnectedIds = [];
+        }
+        $igConnectedIds = array_values(array_unique(array_filter(array_map('strval', $igConnectedIds), fn ($id) => isset($standalone[$id]))));
+
+        $igIds = [];
+        $igUsernames = [];
+        $primaryIgToken = '';
+
+        foreach ($connectedPageIds as $cid) {
+            $page = $fullPages[(string) $cid] ?? null;
+            if (!is_array($page)) {
+                continue;
+            }
+            if (!empty($page['ig_id'])) {
+                $igIds[] = (string) $page['ig_id'];
+                if ($primaryIgToken === '' && !empty($page['access_token'])) {
+                    $primaryIgToken = (string) $page['access_token'];
+                }
+            }
+            if (!empty($page['ig_username'])) {
+                $igUsernames[] = ltrim((string) $page['ig_username'], '@');
+            }
+        }
+
+        foreach ($igConnectedIds as $igCid) {
+            $acc = $standalone[$igCid] ?? null;
+            if (!is_array($acc)) {
+                continue;
+            }
+            $igIds[] = (string) ($acc['id'] ?? $igCid);
+            if (!empty($acc['username'])) {
+                $igUsernames[] = ltrim((string) $acc['username'], '@');
+            }
+            if ($primaryIgToken === '' && !empty($acc['access_token'])) {
+                $primaryIgToken = (string) $acc['access_token'];
+            }
+        }
+
+        $igUsernames = array_values(array_unique(array_filter($igUsernames)));
+        Setting::set('omnichannel_ig_account_id', (string) ($igIds[0] ?? ''), 'omnichannel');
+        Setting::set('omnichannel_ig_username', implode(', @', $igUsernames), 'omnichannel');
+        Setting::set('omnichannel_ig_access_token', $primaryIgToken, 'omnichannel');
+    }
+
     public static function getIntegrationStatusSummary(): array
     {
         $webhookCfg = PaymentWebhookController::getWebhookConfig();
@@ -293,6 +379,8 @@ class OmnichannelController extends Controller
         $metaAppId = self::resolveMetaAppId();
         $metaAppSecret = self::resolveMetaAppSecret();
         $metaConfigId = self::resolveMetaConfigId();
+        $igAppId = self::resolveInstagramAppId();
+        $igAppSecret = self::resolveInstagramAppSecret();
         $tiktokClientKey = self::resolveTiktokClientKey();
         $tiktokClientSecret = self::resolveTiktokClientSecret();
         $metaPages = json_decode((string) Setting::get('omnichannel_meta_pages_cache', '[]'), true);
@@ -305,6 +393,39 @@ class OmnichannelController extends Controller
             $connectedPageIds = [$primaryPageId];
         }
 
+        $standaloneRaw = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true) ?: [];
+        $igConnectedIds = json_decode((string) Setting::get('omnichannel_ig_connected_ids', '[]'), true);
+        if (!is_array($igConnectedIds)) {
+            $igConnectedIds = [];
+        }
+        $igConnectedIds = array_values(array_unique(array_filter(array_map('strval', $igConnectedIds))));
+
+        $igPublicAccounts = [];
+        foreach ($standaloneRaw as $igKey => $acc) {
+            if (!is_array($acc)) {
+                continue;
+            }
+            $expDays = null;
+            if (!empty($acc['expires_at'])) {
+                try {
+                    $expDays = max(0, (int) Carbon::now()->diffInDays(Carbon::parse((string) $acc['expires_at']), false));
+                } catch (\Throwable $ignored) {
+                }
+            }
+            $igPublicAccounts[] = [
+                'id' => (string) ($acc['id'] ?? $igKey),
+                'username' => (string) ($acc['username'] ?? ''),
+                'name' => (string) ($acc['name'] ?? ($acc['username'] ?? 'Instagram')),
+                'avatar' => (string) ($acc['avatar'] ?? ''),
+                'expires_at' => $acc['expires_at'] ?? null,
+                'expires_days_left' => $expDays,
+                'connected_at' => $acc['connected_at'] ?? null,
+            ];
+        }
+
+        $hasMetaLinkedIg = !empty(Setting::get('omnichannel_ig_account_id')) && !empty(Setting::get('omnichannel_fb_page_token'));
+        $hasStandaloneIg = !empty($igConnectedIds) && !empty($igPublicAccounts);
+
         return [
             'line_configured' => !empty(Setting::get('omnichannel_line_channel_token')),
             'line_channel_id' => trim((string) Setting::get('omnichannel_line_channel_id', '')),
@@ -314,9 +435,15 @@ class OmnichannelController extends Controller
             'fb_page_name' => trim((string) Setting::get('omnichannel_fb_page_name', '')),
             'fb_page_avatar' => trim((string) Setting::get('omnichannel_fb_page_avatar', '')),
             'fb_connected_page_ids' => array_values(array_unique(array_filter(array_map('strval', $connectedPageIds)))),
-            'ig_configured' => !empty(Setting::get('omnichannel_ig_access_token')) || !empty(Setting::get('omnichannel_fb_page_token')),
+            'ig_configured' => !empty(Setting::get('omnichannel_ig_access_token')) || $hasMetaLinkedIg || $hasStandaloneIg,
             'ig_account_id' => trim((string) Setting::get('omnichannel_ig_account_id', '')),
             'ig_username' => trim((string) Setting::get('omnichannel_ig_username', '')),
+            'ig_app_configured' => $igAppId !== '' && $igAppSecret !== '',
+            'ig_app_id' => $igAppId,
+            'ig_has_secret' => $igAppSecret !== '',
+            'ig_redirect_uri' => route('pos.omnichannel.oauth.instagram.callback'),
+            'ig_standalone_accounts' => $igPublicAccounts,
+            'ig_connected_ids' => $igConnectedIds,
             'meta_app_configured' => $metaAppId !== '' && $metaAppSecret !== '',
             'meta_app_id' => $metaAppId,
             'meta_config_id' => $metaConfigId,
@@ -447,19 +574,29 @@ class OmnichannelController extends Controller
         $effChannel = $social?->channel ?? (($order && !empty($order->external_platform)) ? $order->external_platform : 'web');
         $customerAvatar = trim((string) ($social?->metadata['customer_avatar'] ?? ''));
 
-        // On-demand profile picture refresh & stale/old Meta thread history sync when opened by an admin
+        // On-demand profile picture refresh & stale/old Meta/IG thread history sync when opened by an admin
         if (!$request->boolean('silent', false) && $social && in_array($effChannel, ['facebook', 'instagram'], true)) {
             $nowTs = Carbon::now()->timestamp;
             $fbConvId = trim((string) ($social->metadata['fb_conversation_id'] ?? ''));
             $lastAttempt = (int) ($social->metadata['customer_avatar_attempted_at'] ?? 0);
             $avatarExpiring = $customerAvatar !== '' && $this->isMetaCdnUrlExpiringSoon($customerAvatar, $nowTs);
+            $authMeta = null;
+            $resolveAuthMeta = function () use (&$authMeta, $social): array {
+                if ($authMeta === null) {
+                    $authMeta = $this->resolveTokenAndHostForSocialConversation($social);
+                }
+                return $authMeta;
+            };
+
             if (($customerAvatar === '' && ($nowTs - $lastAttempt) > 30) || ($avatarExpiring && ($nowTs - $lastAttempt) > 30)) {
-                $pageToken = $this->resolveMetaPageToken($pageId);
+                $ctxAuth = $resolveAuthMeta();
+                $pageToken = (string) ($ctxAuth['token'] ?? '');
+                $graphHost = (string) ($ctxAuth['host'] ?? 'https://graph.facebook.com');
                 $extUid = trim((string) ($social->external_user_id ?? ''));
                 if ($pageToken !== '' && $extUid !== '') {
                     $metaArr = is_array($social->metadata) ? $social->metadata : [];
                     $metaArr['customer_avatar_attempted_at'] = $nowTs;
-                    $prof = $this->fetchMetaCustomerProfile($extUid, $pageToken, $effChannel, $fbConvId);
+                    $prof = $this->fetchMetaCustomerProfile($extUid, $pageToken, $effChannel, $fbConvId, false, $graphHost);
                     if (!empty($prof['avatar'])) {
                         $customerAvatar = $prof['avatar'];
                         $metaArr['customer_avatar'] = $customerAvatar;
@@ -477,10 +614,12 @@ class OmnichannelController extends Controller
                 }
             }
 
-            // Re-sync this specific conversation from Meta when stale/never-synced so old chats heal UTC->Bangkok timestamps & refresh CDN media URLs
+            // Re-sync this specific conversation from Meta/IG when stale/never-synced so old chats heal timestamps & refresh CDN media URLs
             $lastThreadSync = (int) ($social->metadata['thread_synced_at'] ?? 0);
-            if ($effChannel === 'facebook' && $fbConvId !== '' && ($nowTs - $lastThreadSync) > 120) {
-                $pageToken = $this->resolveMetaPageToken($pageId);
+            if ($fbConvId !== '' && ($nowTs - $lastThreadSync) > 120) {
+                $ctxAuth = $resolveAuthMeta();
+                $pageToken = (string) ($ctxAuth['token'] ?? '');
+                $graphHost = (string) ($ctxAuth['host'] ?? 'https://graph.facebook.com');
                 if ($pageToken !== '') {
                     $metaArr = is_array($social->metadata) ? $social->metadata : [];
                     $metaArr['thread_synced_at'] = $nowTs;
@@ -490,13 +629,13 @@ class OmnichannelController extends Controller
                     try {
                         $fullPages = json_decode((string) Setting::get('omnichannel_meta_pages_tokens', '{}'), true) ?: [];
                         $graphVersion = self::resolveMetaGraphVersion();
-                        $res = Http::withoutVerifying()->timeout(8)->get("https://graph.facebook.com/{$graphVersion}/{$fbConvId}/messages", [
+                        $res = Http::withoutVerifying()->timeout(8)->get("{$graphHost}/{$graphVersion}/{$fbConvId}/messages", [
                             'fields' => 'id,message,created_time,from,to,is_unsupported,attachments{id,name,mime_type,size,file_url,image_data,video_data,generic_template},shares{id,name,description,link}',
                             'limit' => 50,
                             'access_token' => $pageToken,
                         ]);
                         if (!$res->successful() && (int) ($res->json('error.code') ?? 0) === 100) {
-                            $res = Http::withoutVerifying()->timeout(8)->get("https://graph.facebook.com/{$graphVersion}/{$fbConvId}/messages", [
+                            $res = Http::withoutVerifying()->timeout(8)->get("{$graphHost}/{$graphVersion}/{$fbConvId}/messages", [
                                 'fields' => 'id,message,created_time,from,attachments{id,name,mime_type,size,file_url,image_data,video_data}',
                                 'limit' => 50,
                                 'access_token' => $pageToken,
@@ -506,9 +645,10 @@ class OmnichannelController extends Controller
                             $pageInfo = $fullPages[$pageId] ?? ($fullPages['me'] ?? []);
                             $summary = ['conversations' => 0, 'messages' => 0, 'updated_messages' => 0, 'errors' => []];
                             $this->processMetaConversationMessages($social, $res->json('data'), [
+                                'channel' => $effChannel,
                                 'page_id' => $pageId !== '' ? $pageId : (string) ($pageInfo['id'] ?? ''),
-                                'ig_id' => trim((string) ($pageInfo['ig_id'] ?? '')),
-                                'page_name' => $pageName !== '' ? $pageName : (string) ($pageInfo['name'] ?? 'Facebook Page'),
+                                'ig_id' => trim((string) ($ctxAuth['ig_id'] ?? ($pageInfo['ig_id'] ?? ''))),
+                                'page_name' => $pageName !== '' ? $pageName : (string) ($pageInfo['name'] ?? ($effChannel === 'instagram' ? 'Instagram' : 'Facebook Page')),
                                 'page_token' => $pageToken,
                                 'customer_id' => (string) ($social->external_user_id ?? ''),
                                 'customer_name' => (string) ($social->customer_name ?? ''),
@@ -619,7 +759,8 @@ class OmnichannelController extends Controller
                 $validated['message'] ?? null,
                 $validated['image_url'] ?? null,
                 null,
-                $social->metadata['page_id'] ?? null
+                $social->metadata['page_id'] ?? null,
+                is_array($social->metadata) ? $social->metadata : []
             );
 
             if (!empty($dispatch['external_message_id']) && Schema::hasColumn('chat_messages', 'external_message_id')) {
@@ -805,12 +946,14 @@ class OmnichannelController extends Controller
             $nowTs = Carbon::now()->timestamp;
             $lastProxyRefresh = (int) ($meta['customer_avatar_proxy_refresh_at'] ?? 0);
             if (($nowTs - $lastProxyRefresh) > 30) {
-                $pageToken = $this->resolveMetaPageToken((string) ($meta['page_id'] ?? ''));
+                $ctxAuth = $this->resolveTokenAndHostForSocialConversation($sc);
+                $pageToken = (string) ($ctxAuth['token'] ?? '');
+                $graphHost = (string) ($ctxAuth['host'] ?? 'https://graph.facebook.com');
                 $extUid = trim((string) ($sc->external_user_id ?? ''));
                 $fbConvId = trim((string) ($meta['fb_conversation_id'] ?? ''));
                 if ($pageToken !== '' && $extUid !== '') {
                     $meta['customer_avatar_proxy_refresh_at'] = $nowTs;
-                    $prof = $this->fetchMetaCustomerProfile($extUid, $pageToken, (string) $sc->channel, $fbConvId);
+                    $prof = $this->fetchMetaCustomerProfile($extUid, $pageToken, (string) $sc->channel, $fbConvId, false, $graphHost);
                     if (!empty($prof['avatar'])) {
                         $meta['customer_avatar'] = $prof['avatar'];
                         $meta['customer_avatar_fetched_at'] = $nowTs;
@@ -878,14 +1021,16 @@ class OmnichannelController extends Controller
         }
 
         $sc = SocialConversation::where('thread_key', $threadKey)->first();
-        $pageToken = $this->resolveMetaPageToken((string) ($sc?->metadata['page_id'] ?? ''));
+        $ctxAuth = $this->resolveTokenAndHostForSocialConversation($sc);
+        $pageToken = (string) ($ctxAuth['token'] ?? '');
+        $graphHost = (string) ($ctxAuth['host'] ?? 'https://graph.facebook.com');
         if ($pageToken === '') {
             return '';
         }
 
         try {
             $graphVersion = self::resolveMetaGraphVersion();
-            $res = Http::withoutVerifying()->timeout(5)->get("https://graph.facebook.com/{$graphVersion}/{$extMsgId}", [
+            $res = Http::withoutVerifying()->timeout(5)->get("{$graphHost}/{$graphVersion}/{$extMsgId}", [
                 'fields' => 'id,message,created_time,from,attachments{id,name,mime_type,size,file_url,image_data,video_data}',
                 'access_token' => $pageToken,
             ]);
@@ -1048,6 +1193,8 @@ class OmnichannelController extends Controller
             'omnichannel_meta_app_id',
             'omnichannel_meta_app_secret',
             'omnichannel_meta_config_id',
+            'omnichannel_ig_app_id',
+            'omnichannel_ig_app_secret',
             'omnichannel_tiktok_client_key',
             'omnichannel_tiktok_client_secret',
         ];
@@ -1149,6 +1296,7 @@ class OmnichannelController extends Controller
                 $scopes[] = 'business_management';
             }
             if ($request->boolean('include_ig', false)) {
+                $scopes[] = 'pages_read_engagement';
                 $scopes[] = 'instagram_basic';
                 $scopes[] = 'instagram_manage_messages';
             }
@@ -1307,6 +1455,7 @@ class OmnichannelController extends Controller
                     'portfolio' => trim((string) ($p['_portfolio_name'] ?? '')),
                     'ig_id' => trim((string) ($igAcc['id'] ?? '')),
                     'ig_username' => trim((string) ($igAcc['username'] ?? '')),
+                    'ig_avatar' => trim((string) ($igAcc['profile_picture_url'] ?? '')),
                 ];
                 $publicPages[] = $entry;
                 $fullPages[$pageId] = $entry + ['access_token' => $pageToken];
@@ -1460,11 +1609,21 @@ class OmnichannelController extends Controller
             $connectedIds = ['me'];
         }
 
-        if (empty($connectedIds) || empty($fullPages)) {
+        $standaloneIg = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true) ?: [];
+        $igConnectedIds = json_decode((string) Setting::get('omnichannel_ig_connected_ids', '[]'), true);
+        if (!is_array($igConnectedIds)) {
+            $igConnectedIds = [];
+        }
+        $igConnectedIds = array_values(array_unique(array_filter(array_map('strval', $igConnectedIds), fn ($id) => isset($standaloneIg[$id]))));
+
+        $hasMetaPages = !empty($connectedIds) && !empty($fullPages);
+        $hasStandaloneIg = !empty($igConnectedIds) && !empty($standaloneIg);
+
+        if (!$hasMetaPages && !$hasStandaloneIg) {
             return response()->json([
                 'success' => false,
                 'silent' => $isLight,
-                'message' => 'กรุณากดเชื่อมต่อ Facebook Page ในปุ่ม "เชื่อมต่อโซเชียล (OAuth)" ก่อนซิงค์ข้อความครับ',
+                'message' => 'กรุณากดเชื่อมต่อ Facebook Page หรือบัญชี Instagram ก่อนซิงค์ข้อความครับ',
             ], $isLight ? 200 : 422);
         }
 
@@ -1483,13 +1642,13 @@ class OmnichannelController extends Controller
             Setting::set('omnichannel_meta_light_sync_ts', (string) $nowTs, 'omnichannel');
         }
 
-        $stats = $this->syncMetaPageConversations($connectedIds, $fullPages, $isLight ? 10 : 40, $isLight);
+        $stats = $this->syncMetaPageConversations($connectedIds, $fullPages, $isLight ? 10 : 40, $isLight, $igConnectedIds, $standaloneIg);
 
         if ($stats['conversations'] === 0 && !empty($stats['errors'])) {
             return response()->json([
                 'success' => false,
                 'silent' => $isLight,
-                'message' => 'ซิงค์จาก Facebook ไม่สำเร็จ: ' . implode(' | ', $stats['errors']),
+                'message' => 'ซิงค์จาก Meta / IG ไม่สำเร็จ: ' . implode(' | ', $stats['errors']),
                 'sync' => $stats,
             ], $isLight ? 200 : 422);
         }
@@ -1504,10 +1663,11 @@ class OmnichannelController extends Controller
         }
 
         $msg = $stats['conversations'] > 0
-            ? "ซิงค์แชทจริงจาก Facebook สำเร็จ {$stats['conversations']} ห้อง ({$stats['messages']} ข้อความใหม่"
+            ? "ซิงค์แชทจริงสำเร็จ {$stats['conversations']} ห้อง ({$stats['messages']} ข้อความใหม่"
+                . (($stats['ig_conversations'] ?? 0) > 0 ? ", IG {$stats['ig_conversations']} ห้อง" : '')
                 . (($stats['avatars_fetched'] ?? 0) > 0 ? ", รูปโปรไฟล์ {$stats['avatars_fetched']} คน" : '')
                 . ')'
-            : 'ซิงค์เรียบร้อยแล้ว (ยังไม่พบห้องแชทใหม่ในเพจที่เลือก หรือแอปยังไม่ได้รับสิทธิ์อ่านแชทลูกค้าจาก Meta)';
+            : 'ซิงค์เรียบร้อยแล้ว (ยังไม่พบห้องแชทใหม่ หรือแอปยังไม่ได้รับสิทธิ์อ่านแชทลูกค้าจาก Meta)';
 
         if (($stats['avatars_fetched'] ?? 0) === 0 && !empty($stats['avatar_error'])) {
             $msg .= ' · รูปโปรไฟล์ลูกค้า: ' . $stats['avatar_error'];
@@ -1524,6 +1684,217 @@ class OmnichannelController extends Controller
             'sync' => $stats,
             'avatar_diag' => trim((string) Setting::get('omnichannel_meta_avatar_diag', '')),
             'synced_at' => Carbon::now('Asia/Bangkok')->format('H:i:s'),
+        ]);
+    }
+
+    /**
+     * Mode 2 Step 1: Redirect merchant/shop manager to standalone Instagram Business Login OAuth.
+     */
+    public function instagramOAuthRedirect(Request $request): RedirectResponse
+    {
+        $returnTo = $this->resolveOAuthReturnRoute($request->query('return_to'));
+        $igAppId = self::resolveInstagramAppId();
+        $igAppSecret = self::resolveInstagramAppSecret();
+
+        if ($igAppId === '' || $igAppSecret === '') {
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'ยังไม่ได้ใส่ Instagram App ID และ Instagram App Secret กรุณากรอกในส่วน "ตั้งค่า Instagram App (เชื่อมแยก)" แล้วกดบันทึกก่อนครับ');
+        }
+
+        $state = $this->buildSignedOAuthState('instagram', $returnTo, $request);
+        $request->session()->put('omni_ig_oauth_state', $state);
+        $request->session()->put('omni_ig_return_to', $returnTo);
+
+        $query = http_build_query([
+            'client_id' => $igAppId,
+            'redirect_uri' => route('pos.omnichannel.oauth.instagram.callback'),
+            'response_type' => 'code',
+            'scope' => 'instagram_business_basic,instagram_business_manage_messages',
+            'state' => $state,
+        ]);
+
+        return redirect()->away("https://www.instagram.com/oauth/authorize?{$query}");
+    }
+
+    /**
+     * Mode 2 Step 2: Handle Instagram Business Login OAuth callback, upgrade to 60-day token, save multi-account list, and pull DMs.
+     */
+    public function instagramOAuthCallback(Request $request): RedirectResponse
+    {
+        $sessionReturnTo = $request->session()->pull('omni_ig_return_to');
+        $expectedState = (string) $request->session()->pull('omni_ig_oauth_state', '');
+        $incomingState = (string) $request->query('state', '');
+        $verifiedState = $this->verifyOAuthState('instagram', $incomingState, $expectedState, $request);
+        $returnTo = $this->resolveOAuthReturnRoute($verifiedState['r'] ?? $sessionReturnTo);
+
+        if ($request->filled('error')) {
+            $desc = (string) ($request->query('error_description') ?: $request->query('error_reason') ?: $request->query('error'));
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'ยกเลิกหรือเชื่อมต่อ Instagram ไม่สำเร็จ: ' . $desc);
+        }
+
+        if ($verifiedState === null) {
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'Instagram OAuth state ไม่ถูกต้องหรือหมดอายุ กรุณากดเชื่อมต่อใหม่');
+        }
+
+        $code = trim((string) $request->query('code', ''));
+        $igAppId = self::resolveInstagramAppId();
+        $igAppSecret = self::resolveInstagramAppSecret();
+        $graphVersion = self::resolveMetaGraphVersion();
+
+        if ($code === '' || $igAppId === '' || $igAppSecret === '') {
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'ข้อมูล Authorization Code หรือ Instagram App ID / Secret ไม่ครบถ้วน');
+        }
+
+        try {
+            $tokenRes = Http::asForm()->withoutVerifying()->timeout(12)->post('https://api.instagram.com/oauth/access_token', [
+                'client_id' => $igAppId,
+                'client_secret' => $igAppSecret,
+                'grant_type' => 'authorization_code',
+                'redirect_uri' => route('pos.omnichannel.oauth.instagram.callback'),
+                'code' => $code,
+            ]);
+
+            $tokenJson = $tokenRes->json() ?: [];
+            $data0 = (isset($tokenJson['data'][0]) && is_array($tokenJson['data'][0])) ? $tokenJson['data'][0] : $tokenJson;
+            $shortToken = trim((string) ($data0['access_token'] ?? ''));
+            $igUserId = trim((string) ($data0['user_id'] ?? ''));
+
+            if (!$tokenRes->successful() || $shortToken === '') {
+                $errMsg = $tokenJson['error_message'] ?? $tokenJson['error']['message'] ?? 'ไม่สามารถแลก Access Token จาก Instagram ได้';
+                return redirect()->route($returnTo, ['open_integrations' => 1])
+                    ->with('oauth_error', $errMsg);
+            }
+
+            $longToken = $shortToken;
+            $expiresIn = 3600;
+            try {
+                $longRes = Http::withoutVerifying()->timeout(10)->get('https://graph.instagram.com/access_token', [
+                    'grant_type' => 'ig_exchange_token',
+                    'client_secret' => $igAppSecret,
+                    'access_token' => $shortToken,
+                ]);
+                if ($longRes->successful() && !empty($longRes->json('access_token'))) {
+                    $longToken = trim((string) $longRes->json('access_token'));
+                    $expiresIn = max(3600, (int) ($longRes->json('expires_in') ?? 5184000));
+                }
+            } catch (\Throwable $ignored) {
+            }
+
+            $username = '';
+            $displayName = '';
+            $avatar = '';
+            try {
+                $meRes = Http::withoutVerifying()->timeout(8)->get("https://graph.instagram.com/{$graphVersion}/me", [
+                    'fields' => 'user_id,id,username,name,profile_picture_url',
+                    'access_token' => $longToken,
+                ]);
+                if ($meRes->successful() && is_array($meRes->json())) {
+                    $me = $meRes->json();
+                    $igUserId = trim((string) ($me['user_id'] ?? $me['id'] ?? $igUserId));
+                    $username = ltrim(trim((string) ($me['username'] ?? '')), '@');
+                    $displayName = trim((string) ($me['name'] ?? ($username ? "@{$username}" : 'Instagram Business')));
+                    $avatar = trim((string) ($me['profile_picture_url'] ?? ''));
+                }
+            } catch (\Throwable $ignored) {
+            }
+
+            if ($igUserId === '') {
+                $igUserId = 'ig_' . substr(sha1($longToken), 0, 12);
+            }
+            if ($username === '') {
+                $username = 'ig_' . substr($igUserId, -6);
+            }
+            if ($displayName === '') {
+                $displayName = "@{$username}";
+            }
+
+            $accounts = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true) ?: [];
+            $nowIso = Carbon::now()->toIso8601String();
+            $accounts[$igUserId] = [
+                'id' => $igUserId,
+                'username' => $username,
+                'name' => $displayName,
+                'avatar' => $avatar,
+                'access_token' => $longToken,
+                'expires_at' => Carbon::now()->addSeconds($expiresIn)->toIso8601String(),
+                'refreshed_at' => $nowIso,
+                'connected_at' => $accounts[$igUserId]['connected_at'] ?? $nowIso,
+            ];
+            Setting::set('omnichannel_ig_standalone_accounts', json_encode($accounts, JSON_UNESCAPED_UNICODE), 'omnichannel');
+
+            $igConnectedIds = json_decode((string) Setting::get('omnichannel_ig_connected_ids', '[]'), true);
+            if (!is_array($igConnectedIds)) {
+                $igConnectedIds = [];
+            }
+            $igConnectedIds = array_values(array_unique(array_filter(array_merge(array_map('strval', $igConnectedIds), [$igUserId]))));
+            Setting::set('omnichannel_ig_connected_ids', json_encode($igConnectedIds, JSON_UNESCAPED_UNICODE), 'omnichannel');
+
+            $fullPages = json_decode((string) Setting::get('omnichannel_meta_pages_tokens', '{}'), true) ?: [];
+            $connectedPageIds = json_decode((string) Setting::get('omnichannel_fb_connected_page_ids', '[]'), true);
+            if (!is_array($connectedPageIds)) {
+                $connectedPageIds = [];
+            }
+            $this->refreshCombinedIgSummarySettings($connectedPageIds, $fullPages);
+
+            $syncStats = $this->syncMetaPageConversations([], [], 15, false, [$igUserId], $accounts);
+            $syncNote = ($syncStats['conversations'] ?? 0) > 0
+                ? " · ดึงแชท IG เข้ามา {$syncStats['conversations']} ห้อง ({$syncStats['messages']} ข้อความ)"
+                : '';
+
+            AuditLog::record('omnichannel', 'update', "เชื่อมต่อบัญชี Instagram แยกสำเร็จ: @{$username}", 'omnichannel_instagram');
+
+            return redirect()->route($returnTo, ['open_integrations' => 1, 'oauth_connected' => 'instagram'])
+                ->with('oauth_success', "เชื่อมต่อ Instagram @{$username} (ต่ออายุ Token 60 วันอัตโนมัติ) สำเร็จแล้ว{$syncNote}");
+        } catch (\Throwable $e) {
+            Log::warning('Instagram OAuth callback failed: ' . $e->getMessage());
+            return redirect()->route($returnTo, ['open_integrations' => 1])
+                ->with('oauth_error', 'เกิดข้อผิดพลาดระหว่างเชื่อมต่อ Instagram: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Toggle standalone Instagram accounts ON/OFF simultaneously alongside Meta Pages.
+     */
+    public function instagramToggleAccount(Request $request): JsonResponse
+    {
+        $accounts = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true) ?: [];
+        if (empty($accounts)) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลบัญชี Instagram ที่เชื่อมต่อไว้'], 404);
+        }
+
+        $rawIds = $request->input('account_ids', []);
+        $validIds = is_array($rawIds)
+            ? array_values(array_unique(array_filter(array_map('strval', $rawIds), fn ($id) => isset($accounts[$id]))))
+            : [];
+
+        Setting::set('omnichannel_ig_connected_ids', json_encode($validIds, JSON_UNESCAPED_UNICODE), 'omnichannel');
+
+        $fullPages = json_decode((string) Setting::get('omnichannel_meta_pages_tokens', '{}'), true) ?: [];
+        $connectedPageIds = json_decode((string) Setting::get('omnichannel_fb_connected_page_ids', '[]'), true);
+        if (!is_array($connectedPageIds)) {
+            $connectedPageIds = [];
+        }
+        $this->refreshCombinedIgSummarySettings($connectedPageIds, $fullPages);
+
+        $syncStats = !empty($validIds)
+            ? $this->syncMetaPageConversations([], [], 15, false, $validIds, $accounts)
+            : ['conversations' => 0, 'messages' => 0, 'errors' => []];
+
+        AuditLog::record('omnichannel', 'update', 'อัปเดตบัญชี Instagram แยกที่เชื่อมต่อ (' . count($validIds) . ' บัญชี)', 'omnichannel_instagram');
+
+        $msg = count($validIds) > 0
+            ? 'เปิดเชื่อมบัญชี IG แยก ' . count($validIds) . ' บัญชี'
+                . (($syncStats['conversations'] ?? 0) > 0 ? " · ดึงแชท {$syncStats['conversations']} ห้อง" : '')
+            : 'ปิดรับแชทจากบัญชี IG แยกทั้งหมดแล้ว';
+
+        return response()->json([
+            'success' => true,
+            'message' => $msg,
+            'sync' => $syncStats,
+            'status' => self::getIntegrationStatusSummary(),
         ]);
     }
 
@@ -1648,23 +2019,37 @@ class OmnichannelController extends Controller
     {
         $channel = strtolower(trim((string) $request->input('channel', '')));
 
-        if (in_array($channel, ['meta', 'facebook', 'instagram'], true)) {
-            if ($channel === 'instagram') {
-                Setting::set('omnichannel_ig_access_token', '', 'omnichannel');
-                Setting::set('omnichannel_ig_account_id', '', 'omnichannel');
-                Setting::set('omnichannel_ig_username', '', 'omnichannel');
+        if (in_array($channel, ['meta', 'facebook', 'instagram', 'instagram_standalone'], true)) {
+            if ($channel === 'instagram_standalone' || $channel === 'instagram') {
+                $targetAccId = trim((string) $request->input('account_id', ''));
+                $standalone = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true) ?: [];
+                $igConnectedIds = json_decode((string) Setting::get('omnichannel_ig_connected_ids', '[]'), true);
+                if (!is_array($igConnectedIds)) {
+                    $igConnectedIds = [];
+                }
+                if ($targetAccId !== '') {
+                    unset($standalone[$targetAccId]);
+                    $igConnectedIds = array_values(array_filter(array_map('strval', $igConnectedIds), fn ($id) => $id !== $targetAccId));
+                } else {
+                    $standalone = [];
+                    $igConnectedIds = [];
+                }
+                Setting::set('omnichannel_ig_standalone_accounts', json_encode($standalone, JSON_UNESCAPED_UNICODE), 'omnichannel');
+                Setting::set('omnichannel_ig_connected_ids', json_encode($igConnectedIds, JSON_UNESCAPED_UNICODE), 'omnichannel');
+
+                $fullPages = json_decode((string) Setting::get('omnichannel_meta_pages_tokens', '{}'), true) ?: [];
+                $connectedPageIds = json_decode((string) Setting::get('omnichannel_fb_connected_page_ids', '[]'), true);
+                $this->refreshCombinedIgSummarySettings(is_array($connectedPageIds) ? $connectedPageIds : [], $fullPages);
             } else {
                 Setting::set('omnichannel_fb_page_token', '', 'omnichannel');
                 Setting::set('omnichannel_fb_page_id', '', 'omnichannel');
                 Setting::set('omnichannel_fb_page_name', '', 'omnichannel');
                 Setting::set('omnichannel_fb_page_avatar', '', 'omnichannel');
-                Setting::set('omnichannel_ig_access_token', '', 'omnichannel');
-                Setting::set('omnichannel_ig_account_id', '', 'omnichannel');
-                Setting::set('omnichannel_ig_username', '', 'omnichannel');
                 Setting::set('omnichannel_meta_webhook_subscribed', '0', 'omnichannel');
                 Setting::set('omnichannel_fb_connected_page_ids', '[]', 'omnichannel');
                 Setting::set('omnichannel_meta_pages_cache', '[]', 'omnichannel');
                 Setting::set('omnichannel_meta_pages_tokens', '{}', 'omnichannel');
+                $this->refreshCombinedIgSummarySettings([], []);
             }
         } elseif ($channel === 'tiktok') {
             Setting::set('omnichannel_tiktok_access_token', '', 'omnichannel');
@@ -1699,10 +2084,8 @@ class OmnichannelController extends Controller
             Setting::set('omnichannel_fb_page_id', '', 'omnichannel');
             Setting::set('omnichannel_fb_page_name', '', 'omnichannel');
             Setting::set('omnichannel_fb_page_avatar', '', 'omnichannel');
-            Setting::set('omnichannel_ig_access_token', '', 'omnichannel');
-            Setting::set('omnichannel_ig_account_id', '', 'omnichannel');
-            Setting::set('omnichannel_ig_username', '', 'omnichannel');
             Setting::set('omnichannel_meta_webhook_subscribed', '0', 'omnichannel');
+            $this->refreshCombinedIgSummarySettings([], []);
             return false;
         }
 
@@ -1713,17 +2096,7 @@ class OmnichannelController extends Controller
         Setting::set('omnichannel_fb_page_name', implode(', ', $names), 'omnichannel');
         Setting::set('omnichannel_fb_page_avatar', (string) ($primary['avatar'] ?? ''), 'omnichannel');
 
-        $firstIgPage = null;
-        foreach ($cleanIds as $cid) {
-            if (!empty($fullPages[$cid]['ig_id'])) {
-                $firstIgPage = $fullPages[$cid];
-                break;
-            }
-        }
-        Setting::set('omnichannel_ig_account_id', (string) ($firstIgPage['ig_id'] ?? ''), 'omnichannel');
-        $igUsernames = array_values(array_filter(array_map(fn ($id) => $fullPages[$id]['ig_username'] ?? '', $cleanIds)));
-        Setting::set('omnichannel_ig_username', implode(', @', $igUsernames), 'omnichannel');
-        Setting::set('omnichannel_ig_access_token', $firstIgPage ? (string) ($firstIgPage['access_token'] ?? '') : '', 'omnichannel');
+        $this->refreshCombinedIgSummarySettings($cleanIds, $fullPages);
 
         $allSubscribed = true;
         foreach ($cleanIds as $cid) {
@@ -1736,7 +2109,7 @@ class OmnichannelController extends Controller
         return $allSubscribed;
     }
 
-    private function fetchMetaPageConversationsPayload(string $pageId, string $pageToken, int $limit, int $msgLimit, string $graphVersion): array
+    private function fetchMetaPageConversationsPayload(string $endpointUrl, string $pageToken, int $limit, int $msgLimit, string $platform = ''): array
     {
         $primaryFields = "id,updated_time,unread_count,participants{id,name,picture{url,is_silhouette}},messages.limit({$msgLimit}){id,message,created_time,from,to,is_unsupported,attachments{id,name,mime_type,size,file_url,image_data,video_data,generic_template},shares{id,name,description,link}}";
         $fallbackFields = "id,updated_time,unread_count,participants,messages.limit({$msgLimit}){id,message,created_time,from,attachments{id,name,mime_type,size,file_url,image_data,video_data}}";
@@ -1751,11 +2124,14 @@ class OmnichannelController extends Controller
         $lastErr = '';
         foreach ($attempts as $i => $cfg) {
             try {
-                $res = Http::withoutVerifying()->timeout($cfg['timeout'])->get("https://graph.facebook.com/{$graphVersion}/{$pageId}/conversations", [
+                $queryParams = array_filter([
+                    'platform' => $platform !== '' ? $platform : null,
                     'fields' => $cfg['fields'],
                     'limit' => $cfg['limit'],
                     'access_token' => $pageToken,
-                ]);
+                ], fn ($v) => $v !== null);
+
+                $res = Http::withoutVerifying()->timeout($cfg['timeout'])->get($endpointUrl, $queryParams);
                 if ($res->successful()) {
                     $rows = $res->json('data');
                     return ['ok' => true, 'data' => is_array($rows) ? $rows : []];
@@ -1769,30 +2145,36 @@ class OmnichannelController extends Controller
                     || $res->status() >= 500
                     || str_contains(strtolower($lastErr), 'reduce the amount of data');
                 if (!$isTransientOrFieldIssue) {
-                    return ['ok' => false, 'error' => $lastErr];
+                    return ['ok' => false, 'code' => $errCode, 'error' => $lastErr];
                 }
             } catch (\Throwable $e) {
                 $lastErr = $e->getMessage();
             }
         }
 
-        return ['ok' => false, 'error' => $lastErr ?: 'เชื่อมต่อ Graph API ไม่สำเร็จ'];
+        return ['ok' => false, 'code' => 0, 'error' => $lastErr ?: 'เชื่อมต่อ Graph API ไม่สำเร็จ'];
     }
 
     /**
-     * Fetch recent real conversations & messages from connected Meta Page(s) into SocialConversation & ChatMessage
-     * without triggering AI auto-replies on historical backfill.
+     * Fetch recent real conversations & messages across connected Meta Pages (FB + Page-linked IG) and Standalone IG accounts.
      */
-    private function syncMetaPageConversations(array $pageIds, array $fullPages, int $limit = 15, bool $lightMode = false): array
-    {
+    private function syncMetaPageConversations(
+        array $pageIds,
+        array $fullPages,
+        int $limit = 15,
+        bool $lightMode = false,
+        array $igConnectedIds = [],
+        array $standaloneIgAccounts = []
+    ): array {
         $summary = [
             'conversations' => 0,
+            'ig_conversations' => 0,
             'messages' => 0,
             'updated_messages' => 0,
             'avatars_fetched' => 0,
             'avatar_error' => null,
             'pages_synced' => 0,
-            'pages_total' => count($pageIds),
+            'pages_total' => count($pageIds) + count($igConnectedIds),
             'errors' => [],
         ];
         if (!Schema::hasTable('social_conversations') || !Schema::hasTable('chat_messages')) {
@@ -1800,13 +2182,12 @@ class OmnichannelController extends Controller
         }
 
         $graphVersion = self::resolveMetaGraphVersion();
-        $appTz = config('app.timezone', 'Asia/Bangkok') ?: 'Asia/Bangkok';
         $msgLimit = $lightMode ? 10 : 20;
-        $maxProfileFetchesPerPage = $lightMode ? 6 : 20;
+        $maxProfileFetchesPerSource = $lightMode ? 6 : 20;
         $emptyAvatarCooldown = $lightMode ? 300 : 10;
-        $pendingAvatarsByPage = [];
 
-        // Phase 1: Pull and save conversations & messages across ALL connected pages first so one slow/errored page never starves others
+        // Build unified sync sources: (1) Meta FB Page, (2) Meta Page-Linked IG, (3) Standalone IG Direct
+        $sources = [];
         foreach ($pageIds as $pid) {
             $page = $fullPages[(string) $pid] ?? null;
             if (!$page || empty($page['access_token'])) {
@@ -1815,150 +2196,136 @@ class OmnichannelController extends Controller
             }
             $pageId = (string) ($page['id'] ?? $pid);
             $igId = trim((string) ($page['ig_id'] ?? ''));
+            $igUser = ltrim(trim((string) ($page['ig_username'] ?? '')), '@');
             $pageName = (string) ($page['name'] ?? 'Facebook Page');
             $pageAvatar = trim((string) ($page['avatar'] ?? ''));
+            $igAvatar = trim((string) ($page['ig_avatar'] ?? '')) ?: $pageAvatar;
             $pageToken = (string) $page['access_token'];
 
-            $fetched = $this->fetchMetaPageConversationsPayload($pageId, $pageToken, $limit, $msgLimit, $graphVersion);
+            $sources[] = [
+                'source_key' => "fb:{$pageId}",
+                'channel' => 'facebook',
+                'ig_source' => 'meta_page',
+                'host' => 'https://graph.facebook.com',
+                'endpoint' => "https://graph.facebook.com/{$graphVersion}/{$pageId}/conversations",
+                'platform' => '',
+                'page_id' => $pageId,
+                'ig_id' => $igId,
+                'ig_username' => $igUser,
+                'label' => $pageName,
+                'page_name' => $pageName,
+                'page_avatar' => $pageAvatar,
+                'token' => $pageToken,
+                'optional' => false,
+            ];
+
+            if ($igId !== '') {
+                $sources[] = [
+                    'source_key' => "meta_ig:{$pageId}",
+                    'channel' => 'instagram',
+                    'ig_source' => 'meta_page',
+                    'host' => 'https://graph.facebook.com',
+                    'endpoint' => "https://graph.facebook.com/{$graphVersion}/{$pageId}/conversations",
+                    'platform' => 'instagram',
+                    'page_id' => $pageId,
+                    'ig_id' => $igId,
+                    'ig_username' => $igUser,
+                    'label' => $igUser !== '' ? "IG @{$igUser}" : "{$pageName} (IG)",
+                    'page_name' => $igUser !== '' ? "@{$igUser}" : $pageName,
+                    'page_avatar' => $igAvatar,
+                    'token' => $pageToken,
+                    'optional' => true,
+                ];
+            }
+        }
+
+        foreach ($igConnectedIds as $igAccId) {
+            $acc = $standaloneIgAccounts[(string) $igAccId] ?? null;
+            if (!is_array($acc) || empty($acc['access_token'])) {
+                $summary['errors'][] = "Instagram {$igAccId}: ไม่พบ Access Token กรุณาเชื่อมต่อบัญชี IG ใหม่";
+                continue;
+            }
+            $igToken = $this->chatService->resolveValidInstagramAccountToken((string) $igAccId) ?: (string) $acc['access_token'];
+            $igUser = ltrim(trim((string) ($acc['username'] ?? '')), '@');
+            $igLabel = $igUser !== '' ? "@{$igUser}" : (string) ($acc['name'] ?? 'Instagram');
+            $igAvatar = trim((string) ($acc['avatar'] ?? ''));
+
+            $sources[] = [
+                'source_key' => "ig_direct:{$igAccId}",
+                'channel' => 'instagram',
+                'ig_source' => 'ig_direct',
+                'host' => 'https://graph.instagram.com',
+                'endpoint' => "https://graph.instagram.com/{$graphVersion}/me/conversations",
+                'platform' => 'instagram',
+                'page_id' => '',
+                'ig_id' => (string) ($acc['id'] ?? $igAccId),
+                'ig_username' => $igUser,
+                'label' => "IG {$igLabel}",
+                'page_name' => $igLabel,
+                'page_avatar' => $igAvatar,
+                'token' => $igToken,
+                'optional' => false,
+            ];
+        }
+
+        $pendingAvatarsBySource = [];
+
+        // Phase 1: Pull and save conversations & messages across ALL sources first
+        foreach ($sources as $src) {
+            $fetched = $this->fetchMetaPageConversationsPayload(
+                $src['endpoint'],
+                $src['token'],
+                $limit,
+                $msgLimit,
+                $src['platform']
+            );
+
             if (empty($fetched['ok'])) {
+                $errCode = (int) ($fetched['code'] ?? 0);
                 $errMsg = (string) ($fetched['error'] ?? 'Unknown Graph error');
-                $summary['errors'][] = "{$pageName}: {$errMsg}";
-                Log::warning("Meta conversations sync failed for {$pageName} ({$pageId}): {$errMsg}");
+                $summary['errors'][] = "{$src['label']}: {$errMsg}";
+                Log::warning("Meta/IG conversations sync failed for {$src['label']}: {$errMsg} (code={$errCode})");
                 continue;
             }
 
-            $summary['pages_synced']++;
-            $conversations = $fetched['data'] ?? [];
-            foreach ($conversations as $conv) {
+            if (!$src['optional']) {
+                $summary['pages_synced']++;
+            }
+
+            foreach ($fetched['data'] ?? [] as $conv) {
                 try {
-                    $rawMsgs = $conv['messages']['data'] ?? [];
-                    if (!is_array($rawMsgs) || empty($rawMsgs)) {
-                        continue;
-                    }
-
-                    $participantList = $conv['participants']['data'] ?? [];
-                    $customerId = '';
-                    $customerName = '';
-                    $participantAvatar = '';
-                    foreach ($participantList as $part) {
-                        $partId = trim((string) ($part['id'] ?? ''));
-                        if ($partId !== '' && $partId !== $pageId && ($igId === '' || $partId !== $igId)) {
-                            $customerId = $partId;
-                            $customerName = trim((string) ($part['name'] ?? ''));
-                            $pPic = $part['picture']['data'] ?? ($part['picture'] ?? []);
-                            if (is_array($pPic) && !empty($pPic['url']) && empty($pPic['is_silhouette'])) {
-                                $participantAvatar = trim((string) $pPic['url']);
-                            }
-                            break;
-                        }
-                    }
-
-                    if ($customerId === '') {
-                        foreach ($rawMsgs as $rm) {
-                            $fid = trim((string) ($rm['from']['id'] ?? ''));
-                            if ($fid !== '' && $fid !== $pageId && ($igId === '' || $fid !== $igId)) {
-                                $customerId = $fid;
-                                $customerName = trim((string) ($rm['from']['name'] ?? ''));
-                                break;
-                            }
-                        }
-                    }
-
-                    if ($customerId === '') {
-                        $customerId = trim((string) ($conv['id'] ?? ''));
-                    }
-                    if ($customerId === '') {
-                        continue;
-                    }
-                    if ($customerName === '') {
-                        $customerName = 'ลูกค้า FB (' . substr($customerId, -5) . ')';
-                    }
-
-                    $threadKey = "facebook:{$customerId}";
-                    $sc = SocialConversation::firstOrNew(['thread_key' => $threadKey]);
-                    $sc->channel = 'facebook';
-                    $sc->external_user_id = mb_strimwidth($customerId, 0, 115, '', 'UTF-8');
-                    $sc->customer_name = mb_strimwidth($customerName, 0, 240, '', 'UTF-8');
-                    $nowTs = Carbon::now()->timestamp;
-                    $scMeta = array_filter(array_merge($sc->metadata ?? [], [
-                        'page_id' => $pageId,
-                        'page_name' => $pageName,
-                        'page_avatar' => $pageAvatar !== '' ? $pageAvatar : null,
-                        'fb_conversation_id' => $conv['id'] ?? null,
-                        'thread_synced_at' => $nowTs,
-                    ]));
-
-                    $existingAvatar = trim((string) ($scMeta['customer_avatar'] ?? ''));
-                    $avatarFetchedAt = (int) ($scMeta['customer_avatar_fetched_at'] ?? 0);
-                    $avatarAttemptedAt = (int) ($scMeta['customer_avatar_attempted_at'] ?? 0);
-                    $avatarExpiring = $existingAvatar !== '' && $this->isMetaCdnUrlExpiringSoon($existingAvatar, $nowTs);
-                    $needsAvatarRefresh = ($existingAvatar === '' && ($nowTs - $avatarAttemptedAt) > $emptyAvatarCooldown)
-                        || ($avatarExpiring && ($nowTs - $avatarAttemptedAt) > $emptyAvatarCooldown)
-                        || ($existingAvatar !== '' && ($nowTs - $avatarFetchedAt) > 21600);
-
-                    if ($participantAvatar !== '' && ($existingAvatar === '' || $avatarExpiring || ($nowTs - $avatarFetchedAt) > 21600)) {
-                        $scMeta['customer_avatar'] = $participantAvatar;
-                        $scMeta['customer_avatar_fetched_at'] = $nowTs;
-                        $scMeta['customer_avatar_attempted_at'] = $nowTs;
-                        $summary['avatars_fetched']++;
-                    } elseif ($needsAvatarRefresh && !str_starts_with($customerId, 't_')) {
-                        $pendingAvatarsByPage[$pageId][] = [
-                            'sc' => $sc,
-                            'page_token' => $pageToken,
-                            'customer_id' => $customerId,
-                            'conv_id' => (string) ($conv['id'] ?? ''),
-                        ];
-                    }
-
-                    $sc->metadata = $scMeta;
-                    if (!$sc->exists) {
-                        $sc->is_ai_enabled = true;
-                    }
-
-                    $this->processMetaConversationMessages($sc, $rawMsgs, [
-                        'page_id' => $pageId,
-                        'ig_id' => $igId,
-                        'page_name' => $pageName,
-                        'page_token' => $pageToken,
-                        'customer_id' => $customerId,
-                        'customer_name' => $customerName,
-                        'graph_version' => $graphVersion,
-                        'light_mode' => $lightMode,
-                        'fb_updated_time' => $conv['updated_time'] ?? null,
-                        'fb_unread' => (int) ($conv['unread_count'] ?? 0),
-                    ], $summary);
-                    $summary['conversations']++;
+                    $this->upsertSyncedMetaOrIgConversation($conv, $src, $graphVersion, $lightMode, $emptyAvatarCooldown, $summary, $pendingAvatarsBySource);
                 } catch (\Throwable $ce) {
-                    if (count($summary['errors']) < 5) {
-                        $summary['errors'][] = "{$pageName}: " . $ce->getMessage();
+                    if (count($summary['errors']) < 6) {
+                        $summary['errors'][] = "{$src['label']}: " . $ce->getMessage();
                     }
-                    Log::warning("Meta conversation sync error ({$pageName}): " . $ce->getMessage());
+                    Log::warning("Meta/IG conversation sync error ({$src['label']}): " . $ce->getMessage());
                 }
             }
         }
 
-        // Phase 2: Round-robin fallback avatar probes across pages within a bounded wall-clock budget
-        if (!empty($pendingAvatarsByPage)) {
+        // Phase 2: Round-robin fallback avatar probes across sources within a bounded wall-clock budget
+        if (!empty($pendingAvatarsBySource)) {
             $probeStartedAt = microtime(true);
             $maxProfileProbeSeconds = $lightMode ? 4.0 : 10.0;
-            $pageState = [];
-            foreach (array_keys($pendingAvatarsByPage) as $pKey) {
-                $pageState[$pKey] = ['count' => 0, 'denied' => false, 'skip_part_pic' => false];
+            $sourceState = [];
+            foreach (array_keys($pendingAvatarsBySource) as $sKey) {
+                $sourceState[$sKey] = ['count' => 0, 'denied' => false, 'skip_part_pic' => false];
             }
 
-            while (!empty($pendingAvatarsByPage) && (microtime(true) - $probeStartedAt) < $maxProfileProbeSeconds) {
+            while (!empty($pendingAvatarsBySource) && (microtime(true) - $probeStartedAt) < $maxProfileProbeSeconds) {
                 $madeProgress = false;
-                foreach (array_keys($pendingAvatarsByPage) as $pKey) {
+                foreach (array_keys($pendingAvatarsBySource) as $sKey) {
                     if ((microtime(true) - $probeStartedAt) >= $maxProfileProbeSeconds) {
                         break 2;
                     }
-                    $st = &$pageState[$pKey];
-                    if ($st['denied'] || $st['count'] >= $maxProfileFetchesPerPage || empty($pendingAvatarsByPage[$pKey])) {
-                        unset($pendingAvatarsByPage[$pKey]);
+                    $st = &$sourceState[$sKey];
+                    if ($st['denied'] || $st['count'] >= $maxProfileFetchesPerSource || empty($pendingAvatarsBySource[$sKey])) {
+                        unset($pendingAvatarsBySource[$sKey]);
                         continue;
                     }
 
-                    $item = array_shift($pendingAvatarsByPage[$pKey]);
+                    $item = array_shift($pendingAvatarsBySource[$sKey]);
                     $madeProgress = true;
                     $st['count']++;
 
@@ -1970,10 +2337,11 @@ class OmnichannelController extends Controller
 
                     $prof = $this->fetchMetaCustomerProfile(
                         $item['customer_id'],
-                        $item['page_token'],
-                        'facebook',
+                        $item['token'],
+                        $item['channel'],
                         $item['conv_id'],
-                        $st['skip_part_pic']
+                        $st['skip_part_pic'],
+                        $item['host']
                     );
                     if (!empty($prof['avatar'])) {
                         $scMeta['customer_avatar'] = $prof['avatar'];
@@ -1990,7 +2358,7 @@ class OmnichannelController extends Controller
                             $summary['avatar_error'] = $this->formatMetaAvatarDiagnostic((string) $prof['error'], (int) ($prof['error_code'] ?? 0));
                         }
                     }
-                    if (!empty($prof['name']) && str_starts_with((string) $sc->customer_name, 'ลูกค้า FB (')) {
+                    if (!empty($prof['name']) && (str_starts_with((string) $sc->customer_name, 'ลูกค้า FB (') || str_starts_with((string) $sc->customer_name, 'ลูกค้า IG ('))) {
                         $sc->customer_name = mb_strimwidth((string) $prof['name'], 0, 240, '', 'UTF-8');
                     }
                     $sc->metadata = $scMeta;
@@ -2005,6 +2373,144 @@ class OmnichannelController extends Controller
         return $summary;
     }
 
+    private function upsertSyncedMetaOrIgConversation(
+        array $conv,
+        array $src,
+        string $graphVersion,
+        bool $lightMode,
+        int $emptyAvatarCooldown,
+        array &$summary,
+        array &$pendingAvatarsBySource
+    ): void {
+        $rawMsgs = $conv['messages']['data'] ?? [];
+        if (!is_array($rawMsgs) || empty($rawMsgs)) {
+            return;
+        }
+
+        $channel = (string) ($src['channel'] ?? 'facebook');
+        $pageId = (string) ($src['page_id'] ?? '');
+        $igId = (string) ($src['ig_id'] ?? '');
+        $igUsername = (string) ($src['ig_username'] ?? '');
+        $pageName = (string) ($src['page_name'] ?? ($channel === 'instagram' ? 'Instagram' : 'Facebook Page'));
+        $pageAvatar = (string) ($src['page_avatar'] ?? '');
+        $token = (string) ($src['token'] ?? '');
+
+        $isOwnId = fn (string $cand): bool => ($cand !== '' && (($pageId !== '' && $cand === $pageId) || ($igId !== '' && $cand === $igId)));
+        $isOwnUsername = fn (string $candName): bool => $channel === 'instagram'
+            && $igUsername !== ''
+            && strtolower(ltrim(trim($candName), '@')) === strtolower($igUsername);
+
+        $participantList = $conv['participants']['data'] ?? [];
+        $customerId = '';
+        $customerName = '';
+        $participantAvatar = '';
+        foreach ($participantList as $part) {
+            $partId = trim((string) ($part['id'] ?? ''));
+            $partUser = trim((string) ($part['username'] ?? ($part['name'] ?? '')));
+            if ($partId !== '' && !$isOwnId($partId) && !$isOwnUsername($partUser)) {
+                $customerId = $partId;
+                $customerName = trim((string) ($part['name'] ?? ''));
+                if ($customerName === '' && !empty($part['username'])) {
+                    $customerName = '@' . ltrim((string) $part['username'], '@');
+                }
+                $pPic = $part['picture']['data'] ?? ($part['picture'] ?? []);
+                if (is_array($pPic) && !empty($pPic['url']) && empty($pPic['is_silhouette'])) {
+                    $participantAvatar = trim((string) $pPic['url']);
+                }
+                break;
+            }
+        }
+
+        if ($customerId === '') {
+            foreach ($rawMsgs as $rm) {
+                $fid = trim((string) ($rm['from']['id'] ?? ''));
+                $fName = trim((string) ($rm['from']['username'] ?? ($rm['from']['name'] ?? '')));
+                if ($fid !== '' && !$isOwnId($fid) && !$isOwnUsername($fName)) {
+                    $customerId = $fid;
+                    $customerName = trim((string) ($rm['from']['name'] ?? $fName));
+                    break;
+                }
+            }
+        }
+
+        if ($customerId === '') {
+            $customerId = trim((string) ($conv['id'] ?? ''));
+        }
+        if ($customerId === '') {
+            return;
+        }
+        if ($customerName === '') {
+            $customerName = ($channel === 'instagram' ? 'ลูกค้า IG (' : 'ลูกค้า FB (') . substr($customerId, -5) . ')';
+        }
+
+        $threadKey = "{$channel}:{$customerId}";
+        $sc = SocialConversation::firstOrNew(['thread_key' => $threadKey]);
+        $sc->channel = $channel;
+        $sc->external_user_id = mb_strimwidth($customerId, 0, 115, '', 'UTF-8');
+        $sc->customer_name = mb_strimwidth($customerName, 0, 240, '', 'UTF-8');
+        $nowTs = Carbon::now()->timestamp;
+        $scMeta = array_filter(array_merge($sc->metadata ?? [], [
+            'ig_source' => $channel === 'instagram' ? ($src['ig_source'] ?? null) : null,
+            'ig_account_id' => $igId !== '' ? $igId : null,
+            'ig_username' => $igUsername !== '' ? $igUsername : null,
+            'page_id' => $pageId !== '' ? $pageId : null,
+            'page_name' => $pageName,
+            'page_avatar' => $pageAvatar !== '' ? $pageAvatar : null,
+            'fb_conversation_id' => $conv['id'] ?? null,
+            'thread_synced_at' => $nowTs,
+        ]), fn ($v) => $v !== null);
+
+        $existingAvatar = trim((string) ($scMeta['customer_avatar'] ?? ''));
+        $avatarFetchedAt = (int) ($scMeta['customer_avatar_fetched_at'] ?? 0);
+        $avatarAttemptedAt = (int) ($scMeta['customer_avatar_attempted_at'] ?? 0);
+        $avatarExpiring = $existingAvatar !== '' && $this->isMetaCdnUrlExpiringSoon($existingAvatar, $nowTs);
+        $needsAvatarRefresh = ($existingAvatar === '' && ($nowTs - $avatarAttemptedAt) > $emptyAvatarCooldown)
+            || ($avatarExpiring && ($nowTs - $avatarAttemptedAt) > $emptyAvatarCooldown)
+            || ($existingAvatar !== '' && ($nowTs - $avatarFetchedAt) > 21600);
+
+        if ($participantAvatar !== '' && ($existingAvatar === '' || $avatarExpiring || ($nowTs - $avatarFetchedAt) > 21600)) {
+            $scMeta['customer_avatar'] = $participantAvatar;
+            $scMeta['customer_avatar_fetched_at'] = $nowTs;
+            $scMeta['customer_avatar_attempted_at'] = $nowTs;
+            $summary['avatars_fetched']++;
+        } elseif ($needsAvatarRefresh && !str_starts_with($customerId, 't_')) {
+            $pendingAvatarsBySource[$src['source_key']][] = [
+                'sc' => $sc,
+                'channel' => $channel,
+                'host' => $src['host'],
+                'token' => $token,
+                'customer_id' => $customerId,
+                'conv_id' => (string) ($conv['id'] ?? ''),
+            ];
+        }
+
+        $sc->metadata = $scMeta;
+        if (!$sc->exists) {
+            $sc->is_ai_enabled = true;
+        }
+
+        $this->processMetaConversationMessages($sc, $rawMsgs, [
+            'channel' => $channel,
+            'page_id' => $pageId,
+            'ig_id' => $igId,
+            'ig_username' => $igUsername,
+            'page_name' => $pageName,
+            'page_token' => $token,
+            'graph_host' => $src['host'],
+            'customer_id' => $customerId,
+            'customer_name' => $customerName,
+            'graph_version' => $graphVersion,
+            'light_mode' => $lightMode,
+            'fb_updated_time' => $conv['updated_time'] ?? null,
+            'fb_unread' => (int) ($conv['unread_count'] ?? 0),
+        ], $summary);
+
+        $summary['conversations']++;
+        if ($channel === 'instagram') {
+            $summary['ig_conversations'] = (int) ($summary['ig_conversations'] ?? 0) + 1;
+        }
+    }
+
     /**
      * Normalize, correlate, timestamp-heal (Asia/Bangkok), and upsert Meta Graph messages for a conversation.
      */
@@ -2015,12 +2521,15 @@ class OmnichannelController extends Controller
 
         $appTz = config('app.timezone', 'Asia/Bangkok') ?: 'Asia/Bangkok';
         $graphVersion = (string) ($ctx['graph_version'] ?? self::resolveMetaGraphVersion());
+        $graphHost = rtrim((string) ($ctx['graph_host'] ?? 'https://graph.facebook.com'), '/');
+        $channel = strtolower(trim((string) ($ctx['channel'] ?? ($sc->channel ?: 'facebook')))) ?: 'facebook';
         $pageId = (string) ($ctx['page_id'] ?? '');
         $igId = (string) ($ctx['ig_id'] ?? '');
-        $pageName = (string) ($ctx['page_name'] ?? 'Facebook Page');
+        $igUsername = ltrim(strtolower(trim((string) ($ctx['ig_username'] ?? ''))), '@');
+        $pageName = (string) ($ctx['page_name'] ?? ($channel === 'instagram' ? 'Instagram' : 'Facebook Page'));
         $pageToken = (string) ($ctx['page_token'] ?? '');
         $customerId = (string) ($ctx['customer_id'] ?? $sc->external_user_id ?? '');
-        $customerName = trim((string) ($ctx['customer_name'] ?? '')) ?: ($sc->customer_name ?: 'ลูกค้า FB');
+        $customerName = trim((string) ($ctx['customer_name'] ?? '')) ?: ($sc->customer_name ?: ($channel === 'instagram' ? 'ลูกค้า IG' : 'ลูกค้า FB'));
         $lightMode = !empty($ctx['light_mode']);
         $threadKey = (string) $sc->thread_key;
 
@@ -2076,8 +2585,11 @@ class OmnichannelController extends Controller
         foreach ($orderedMsgs as $m) {
             $extMsgId = trim((string) ($m['id'] ?? ''));
             $fromId = trim((string) ($m['from']['id'] ?? ''));
-            $fromName = trim((string) ($m['from']['name'] ?? ''));
-            $isShopSender = ($pageId !== '' && $fromId === $pageId) || ($igId !== '' && $fromId === $igId);
+            $fromName = trim((string) ($m['from']['name'] ?? ($m['from']['username'] ?? '')));
+            $fromUser = ltrim(strtolower(trim((string) ($m['from']['username'] ?? $fromName))), '@');
+            $isShopSender = ($pageId !== '' && $fromId === $pageId)
+                || ($igId !== '' && $fromId === $igId)
+                || ($channel === 'instagram' && $igUsername !== '' && $fromUser !== '' && $fromUser === $igUsername);
             $sender = $isShopSender ? 'shop' : 'customer';
             $senderName = $isShopSender
                 ? ($fromName !== '' ? $fromName : $pageName)
@@ -2137,7 +2649,7 @@ class OmnichannelController extends Controller
             if ($rawMsgText === '' && !$hasQuickMedia && $extMsgId !== '' && $pageToken !== '' && $detailFetchCount < 6) {
                 $detailFetchCount++;
                 try {
-                    $detailRes = Http::withoutVerifying()->timeout(4)->get("https://graph.facebook.com/{$graphVersion}/{$extMsgId}", [
+                    $detailRes = Http::withoutVerifying()->timeout(4)->get("{$graphHost}/{$graphVersion}/{$extMsgId}", [
                         'fields' => 'id,message,created_time,from,to,is_unsupported,sticker,attachments{id,name,mime_type,size,file_url,image_data,video_data,generic_template},shares{id,name,description,link}',
                         'access_token' => $pageToken,
                     ]);
@@ -2243,9 +2755,9 @@ class OmnichannelController extends Controller
                 'is_read' => $sender === 'shop',
             ];
             if ($hasChannelCol) {
-                $msgData['channel'] = 'facebook';
+                $msgData['channel'] = $channel;
                 $msgData['channel_thread_id'] = $threadKey;
-                $msgData['sender_external_id'] = mb_strimwidth($isShopSender ? ($fromId ?: $pageId) : $customerId, 0, 115, '', 'UTF-8');
+                $msgData['sender_external_id'] = mb_strimwidth($isShopSender ? ($fromId ?: ($igId ?: $pageId)) : $customerId, 0, 115, '', 'UTF-8');
                 $msgData['external_message_id'] = $safeExtMsgId ?: null;
             }
             if ($hasRichCols) {
@@ -2265,7 +2777,7 @@ class OmnichannelController extends Controller
             }
         }
 
-        $sc->last_message = $lastHumanPreview ?: ($lastMsgText ?: 'ข้อความจาก Facebook');
+        $sc->last_message = $lastHumanPreview ?: ($lastMsgText ?: ($channel === 'instagram' ? 'ข้อความจาก Instagram' : 'ข้อความจาก Facebook'));
         $sc->last_message_sender = $lastMsgSender;
         if ($lastMsgAt) {
             $sc->last_message_at = $lastMsgAt;
@@ -2281,10 +2793,11 @@ class OmnichannelController extends Controller
     /**
      * Fetch Meta Messenger/Instagram customer profile (name + profile_pic) via Graph API with /picture & participants fallbacks.
      */
-    private function fetchMetaCustomerProfile(string $psid, string $pageToken, string $channel = 'facebook', string $convId = '', bool $skipParticipantsPic = false): array
+    private function fetchMetaCustomerProfile(string $psid, string $pageToken, string $channel = 'facebook', string $convId = '', bool $skipParticipantsPic = false, string $graphHost = 'https://graph.facebook.com'): array
     {
         $cleanId = trim($psid);
         $cleanTok = trim($pageToken);
+        $cleanHost = rtrim($graphHost, '/');
         if ($cleanId === '' || $cleanTok === '' || str_starts_with($cleanId, 'sim_') || $cleanId === 'meta_user') {
             return [];
         }
@@ -2302,7 +2815,7 @@ class OmnichannelController extends Controller
         $participantsUnsupported = false;
 
         try {
-            $res = Http::withoutVerifying()->timeout(3)->get("https://graph.facebook.com/{$graphVersion}/{$cleanId}", [
+            $res = Http::withoutVerifying()->timeout(3)->get("{$cleanHost}/{$graphVersion}/{$cleanId}", [
                 'fields' => $fields,
                 'access_token' => $cleanTok,
             ]);
@@ -2315,7 +2828,7 @@ class OmnichannelController extends Controller
 
                 // Only retry minimal profile_pic field when Graph returned #100 (unsupported field like first_name/last_name)
                 if ($primaryCode === 100) {
-                    $res = Http::withoutVerifying()->timeout(3)->get("https://graph.facebook.com/{$graphVersion}/{$cleanId}", [
+                    $res = Http::withoutVerifying()->timeout(3)->get("{$cleanHost}/{$graphVersion}/{$cleanId}", [
                         'fields' => 'profile_pic',
                         'access_token' => $cleanTok,
                     ]);
@@ -2686,18 +3199,41 @@ class OmnichannelController extends Controller
         $processed = 0;
 
         $fullPages = json_decode((string) Setting::get('omnichannel_meta_pages_tokens', '{}'), true) ?: [];
+        $standaloneIg = json_decode((string) Setting::get('omnichannel_ig_standalone_accounts', '{}'), true) ?: [];
 
         if (is_array($entries)) {
             foreach ($entries as $entry) {
                 $entryPageId = trim((string) ($entry['id'] ?? ''));
-                $matchedPage = $entryPageId !== '' ? ($fullPages[$entryPageId] ?? null) : null;
+                $matchedPage = ($entryPageId !== '' && $channel !== 'instagram') ? ($fullPages[$entryPageId] ?? null) : null;
+                $matchedIgSource = null;
+                $matchedIgUser = '';
+                $matchedGraphHost = 'https://graph.facebook.com';
+
                 if (!$matchedPage && $entryPageId !== '') {
                     foreach ($fullPages as $candidatePage) {
-                        if (($candidatePage['ig_id'] ?? '') === $entryPageId) {
+                        if (($candidatePage['ig_id'] ?? '') === $entryPageId || ($channel === 'facebook' && ($candidatePage['id'] ?? '') === $entryPageId)) {
                             $matchedPage = $candidatePage;
+                            if ($channel === 'instagram') {
+                                $matchedIgSource = 'meta_page';
+                                $matchedIgUser = ltrim((string) ($candidatePage['ig_username'] ?? ''), '@');
+                            }
                             break;
                         }
                     }
+                }
+
+                if (!$matchedPage && $channel === 'instagram' && $entryPageId !== '' && isset($standaloneIg[$entryPageId])) {
+                    $acc = $standaloneIg[$entryPageId];
+                    $matchedIgUser = ltrim((string) ($acc['username'] ?? ''), '@');
+                    $matchedPage = [
+                        'id' => '',
+                        'ig_id' => $entryPageId,
+                        'name' => $matchedIgUser !== '' ? "@{$matchedIgUser}" : ($acc['name'] ?? 'Instagram'),
+                        'avatar' => $acc['avatar'] ?? null,
+                        'access_token' => $this->chatService->resolveValidInstagramAccountToken($entryPageId) ?: ($acc['access_token'] ?? ''),
+                    ];
+                    $matchedIgSource = 'ig_direct';
+                    $matchedGraphHost = 'https://graph.instagram.com';
                 }
 
                 $messaging = $entry['messaging'] ?? [];
@@ -2824,7 +3360,7 @@ class OmnichannelController extends Controller
                     if (empty($resolvedName) || str_starts_with($resolvedName, 'ลูกค้า FB (') || str_starts_with($resolvedName, 'ลูกค้า IG (') || $resolvedAvatar === '') {
                         $tok = trim((string) ($matchedPage['access_token'] ?? Setting::get('omnichannel_fb_page_token', '')));
                         if ($tok !== '') {
-                            $prof = $this->fetchMetaCustomerProfile($customerExternalId, $tok, $channel);
+                            $prof = $this->fetchMetaCustomerProfile($customerExternalId, $tok, $channel, '', false, $matchedGraphHost);
                             if (!empty($prof['name']) && (empty($resolvedName) || str_starts_with($resolvedName, 'ลูกค้า '))) {
                                 $resolvedName = $prof['name'];
                             }
@@ -2835,12 +3371,19 @@ class OmnichannelController extends Controller
                     }
 
                     $meta = array_filter([
-                        'page_id' => $matchedPage['id'] ?? ($entryPageId !== '' ? $entryPageId : null),
-                        'page_name' => $matchedPage['name'] ?? null,
-                        'page_avatar' => $matchedPage['avatar'] ?? null,
+                        'ig_source' => $channel === 'instagram' ? ($matchedIgSource ?: 'meta_page') : null,
+                        'ig_account_id' => $channel === 'instagram' ? ($matchedPage['ig_id'] ?? ($entryPageId !== '' ? $entryPageId : null)) : null,
+                        'ig_username' => $matchedIgUser !== '' ? $matchedIgUser : null,
+                        'page_id' => !empty($matchedPage['id']) ? $matchedPage['id'] : ($matchedIgSource !== 'ig_direct' && $entryPageId !== '' ? $entryPageId : null),
+                        'page_name' => $matchedIgSource === 'meta_page' && $matchedIgUser !== ''
+                            ? "@{$matchedIgUser}"
+                            : ($matchedPage['name'] ?? null),
+                        'page_avatar' => !empty($matchedPage['ig_avatar']) && $channel === 'instagram'
+                            ? $matchedPage['ig_avatar']
+                            : ($matchedPage['avatar'] ?? null),
                         'customer_avatar' => $resolvedAvatar !== '' ? $resolvedAvatar : null,
                         'customer_avatar_fetched_at' => $resolvedAvatar !== '' ? Carbon::now()->timestamp : null,
-                    ]);
+                    ], fn ($v) => $v !== null);
 
                     $rawEventTs = (int) ($event['timestamp'] ?? 0);
                     $eventAt = $rawEventTs > 0
