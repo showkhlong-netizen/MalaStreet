@@ -47,6 +47,22 @@ class PosController extends Controller
      */
     public function index(Request $request): View|JsonResponse
     {
+        return $this->buildCashierScreenResponse($request, 'pos.index');
+    }
+
+    /**
+     * Display POS 2 Cashier interface (exact live-synced sibling workspace).
+     */
+    public function pos2(Request $request): View|JsonResponse
+    {
+        return $this->buildCashierScreenResponse($request, 'pos.pos2');
+    }
+
+    /**
+     * Build the shared POS Cashier HTML or JSON sync response for POS and POS 2.
+     */
+    protected function buildCashierScreenResponse(Request $request, string $view): View|JsonResponse
+    {
         $categories = Category::with(['products' => function ($query) {
             $query->with('rawMaterial')->where('is_available', true)->orderBy('sort_order');
         }])->where('is_active', true)->orderBy('sort_order')->get();
@@ -104,7 +120,7 @@ class PosController extends Controller
         $globalCartLevel = max(1, min(10, (int) Setting::get('pos_cart_panel_level', 5)));
         $globalCartVersion = (string) Setting::get('pos_cart_panel_version', '0');
 
-        return view('pos.index', compact(
+        return view($view, compact(
             'categories',
             'todayOrders',
             'totalSalesToday',

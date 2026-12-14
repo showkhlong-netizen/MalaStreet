@@ -603,7 +603,8 @@ class AccessControlService
             'admin.settings.toggle_online'     => ['key' => 'pos.menu.edit',           'alt_key' => 'dashboard.overview.view', 'label' => 'เปิด-ปิดรับออเดอร์ออนไลน์'],
 
             // 2. หน้าขาย POS หม่าล่า
-            'pos.index'                        => ['key' => 'pos.orders.view',         'label' => 'แคชเชียร์หน้าร้าน (POS)'],
+            'pos.index'                        => ['key' => 'pos.orders.view',         'label' => 'POS'],
+            'pos.pos2'                         => ['key' => 'pos.orders.view',         'label' => 'POS 2'],
             'pos.store'                        => ['key' => 'pos.orders.create',       'label' => 'เปิดบิลขายหม่าล่า'],
             'pos.order.store'                  => ['key' => 'pos.orders.create',       'label' => 'เปิดบิลขายหม่าล่า'],
             'pos.order.status'                 => ['key' => 'pos.orders.edit',         'alt_key' => 'kitchen.queue.edit', 'label' => 'อัปเดตสถานะออเดอร์'],

@@ -28,7 +28,11 @@ class MalaStreetPosTest extends TestCase
     {
         $response = $this->get('/pos');
         $response->assertStatus(200);
-        $response->assertSee('แคชเชียร์หน้าร้าน');
+        $response->assertSee('id="nav-tab-pos"', false);
+        $response->assertSee('id="nav-tab-pos2"', false);
+        $response->assertSee('POS');
+        $response->assertSee('POS 2');
+        $response->assertDontSee('แคชเชียร์หน้าร้าน');
         $response->assertSee('หม่าล่าสตรีท');
     }
 

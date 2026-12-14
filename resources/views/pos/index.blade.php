@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => 'แคชเชียร์หน้าร้าน & สั่งอาหารออนไลน์ - หม่าล่าสตรีท POS'])
+@extends('layouts.app', ['title' => 'POS & สั่งอาหารออนไลน์ - หม่าล่าสตรีท POS'])
 
 @php
     $allProducts = $categories->flatMap(fn($c) => $c->products)->sortBy('sort_order')->values();

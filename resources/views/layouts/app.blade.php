@@ -33,7 +33,7 @@
 </head>
 @php
     $isEmbedMode = request()->boolean('embed');
-    $isPosOrKitchen = request()->routeIs('pos.index') || request()->routeIs('pos.kitchen');
+    $isPosOrKitchen = request()->routeIs('pos.index') || request()->routeIs('pos.pos2') || request()->routeIs('pos.kitchen');
 @endphp
 <body class="min-h-full flex flex-col text-slate-800 antialiased selection:bg-rose-500 selection:text-white bg-slate-50">
     <script>
@@ -89,14 +89,23 @@
                 @endphp
                 <nav class="hidden lg:flex items-center space-x-1.5 xl:space-x-2.5">
                     @if($canNavPos)
-                    <!-- 1. แคชเชียร์หน้าร้าน -->
+                    <!-- 1. POS -->
                     <a id="nav-tab-pos" href="{{ route('pos.index') }}"
                        onclick="return window.switchPosKitchenPane ? window.switchPosKitchenPane(event, 'pos') : true"
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('pos.index') ? 'bg-rose-600 text-white shadow-md shadow-rose-900/40 ring-1 ring-rose-400/30' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}">
                         <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('pos.index') ? 'text-white' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
                         </svg>
-                        <span class="text-[10.5px] font-medium mt-1 leading-none tracking-tight whitespace-nowrap">แคชเชียร์หน้าร้าน</span>
+                        <span class="text-[10.5px] font-medium mt-1 leading-none tracking-tight whitespace-nowrap">POS</span>
+                    </a>
+                    <!-- 1.2 POS 2 -->
+                    <a id="nav-tab-pos2" href="{{ route('pos.pos2') }}"
+                       onclick="return window.switchPosKitchenPane ? window.switchPosKitchenPane(event, 'pos2') : true"
+                       class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('pos.pos2') ? 'bg-rose-600 text-white shadow-md shadow-rose-900/40 ring-1 ring-rose-400/30' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}">
+                        <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('pos.pos2') ? 'text-white' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        <span class="text-[10.5px] font-medium mt-1 leading-none tracking-tight whitespace-nowrap">POS 2</span>
                     </a>
                     @endif
 
@@ -326,7 +335,8 @@
         <!-- Mobile sub-navigation bar -->
         <div class="lg:hidden flex overflow-x-auto py-2 px-3 space-x-2 border-t border-slate-800 bg-slate-950 text-xs scrollbar-none">
             @if($canNavPos ?? true)
-                <a href="{{ route('pos.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.index') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">แคชเชียร์</a>
+                <a href="{{ route('pos.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.index') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">POS</a>
+                <a href="{{ route('pos.pos2') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.pos2') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">POS 2</a>
             @endif
             @if($canNavKitchen ?? true)
                 <a href="{{ route('pos.kitchen') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.kitchen') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">จอครัว</a>
@@ -408,8 +418,10 @@
 
     @if(!$isEmbedMode && $isPosOrKitchen && ($canNavPos ?? false) && ($canNavKitchen ?? false))
         @php
-            $primaryPaneKey = request()->routeIs('pos.kitchen') ? 'kitchen' : 'pos';
-            $secondaryPaneKey = $primaryPaneKey === 'pos' ? 'kitchen' : 'pos';
+            $primaryPaneKey = request()->routeIs('pos.kitchen')
+                ? 'kitchen'
+                : (request()->routeIs('pos.pos2') ? 'pos2' : 'pos');
+            $secondaryPaneKey = $primaryPaneKey === 'kitchen' ? 'pos' : 'kitchen';
             $secondaryEmbedUrl = $secondaryPaneKey === 'kitchen'
                 ? route('pos.kitchen', ['embed' => 1])
                 : route('pos.index', ['embed' => 1]);
@@ -423,6 +435,7 @@
                 const SECONDARY_KEY = @json($secondaryPaneKey);
                 const URLS = {
                     pos: @json(route('pos.index')),
+                    pos2: @json(route('pos.pos2')),
                     kitchen: @json(route('pos.kitchen')),
                 };
                 const ACTIVE_CLS = 'group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 bg-rose-600 text-white shadow-md shadow-rose-900/40 ring-1 ring-rose-400/30';
@@ -446,13 +459,18 @@
 
                 function updateNavActive(activeKey) {
                     const tabPos = document.getElementById('nav-tab-pos');
+                    const tabPos2 = document.getElementById('nav-tab-pos2');
                     const tabKitchen = document.getElementById('nav-tab-kitchen');
                     if (tabPos) tabPos.className = activeKey === 'pos' ? ACTIVE_CLS : INACTIVE_CLS;
+                    if (tabPos2) tabPos2.className = activeKey === 'pos2' ? ACTIVE_CLS : INACTIVE_CLS;
                     if (tabKitchen) tabKitchen.className = activeKey === 'kitchen' ? ACTIVE_CLS : INACTIVE_CLS;
                 }
 
                 window.switchPosKitchenPane = function (event, targetKey) {
                     if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)) {
+                        return true;
+                    }
+                    if (targetKey !== PRIMARY_KEY && targetKey !== SECONDARY_KEY) {
                         return true;
                     }
                     if (event) event.preventDefault();
