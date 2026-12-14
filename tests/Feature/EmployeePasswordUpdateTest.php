@@ -80,8 +80,16 @@ class EmployeePasswordUpdateTest extends TestCase
         $this->assertSame('arena@malastreet.com', auth()->user()->email);
     }
 
-    public function test_popup_registration_creates_active_account_and_allows_immediate_login(): void
+    public function test_popup_registration_requires_admin_approval_before_login(): void
     {
+        $admin = User::firstOrCreate(
+            ['email' => 'salaemaemunib@gmail.com'],
+            [
+                'name' => 'Admin',
+                'password' => Hash::make('password123'),
+            ]
+        );
+
         $res = $this->postJson('/register-request', [
             'name' => 'วาสนา บัญชี',
             'email' => 'wasana@malastreet.com',
@@ -92,7 +100,29 @@ class EmployeePasswordUpdateTest extends TestCase
 
         $res->assertOk()
             ->assertJsonPath('success', true)
+            ->assertJsonPath('pending_approval', true)
             ->assertJsonPath('email', 'wasana@malastreet.com');
+
+        // Must NOT allow login while awaiting Admin approval
+        $pendingLogin = $this->post('/login', [
+            'email' => 'wasana@malastreet.com',
+            'password' => '4567',
+        ]);
+        $pendingLogin->assertRedirect();
+        $this->assertGuest();
+
+        // Admin approves with explicit role & position assignment
+        $requestId = $res->json('request_id');
+        $approveRes = $this->actingAs($admin)->postJson("/admin/access/register-requests/{$requestId}/approve", [
+            'role' => 'Employee',
+            'position' => 'พนักงานบัญชี',
+            'branch' => 'สาขายะลา',
+        ]);
+        $approveRes->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('assigned_role', 'Employee');
+
+        $this->post('/logout');
 
         $loginRes = $this->post('/login', [
             'email' => 'wasana@malastreet.com',

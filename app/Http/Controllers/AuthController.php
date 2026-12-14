@@ -52,6 +52,17 @@ class AuthController extends Controller
         $email = strtolower(trim($credentials['email']));
         $password = $credentials['password'];
 
+        // 0. Block accounts awaiting Admin approval in pending_register_requests
+        $pendingRequests = json_decode(Setting::get('pending_register_requests', '[]'), true) ?: [];
+        $isPendingApproval = collect($pendingRequests)->contains(function ($r) use ($email) {
+            return strtolower(trim((string) ($r['email'] ?? ''))) === $email;
+        });
+        if ($isPendingApproval) {
+            return back()->withErrors([
+                'email' => 'บัญชีนี้อยู่ระหว่างรอแอดมินตรวจสอบและกำหนดสิทธิ์ กรุณารอแอดมินอนุมัติก่อนเข้าสู่ระบบ',
+            ])->onlyInput('email');
+        }
+
         $authenticatedUser = null;
 
         // 1. Attempt standard Laravel authentication
@@ -84,14 +95,10 @@ class AuthController extends Controller
                     Auth::login($userModel, $remember);
                     $authenticatedUser = $userModel;
                 }
-            } elseif ($userModel && ($password === 'password123' || Hash::check($password, $userModel->password))) {
-                if (!Hash::check($password, $userModel->password)) {
-                    $userModel->password = Hash::make($password);
-                    $userModel->save();
-                }
+            } elseif ($userModel && Hash::check($password, $userModel->password)) {
                 Auth::login($userModel, $remember);
                 $authenticatedUser = $userModel;
-            } elseif (!$userModel && $matchedProfile && $password === 'password123') {
+            } elseif (!$userModel && $matchedProfile && !empty($matchedProfile['is_test']) && $password === 'password123') {
                 $userModel = User::create([
                     'name' => $matchedProfile['name'] ?? 'พนักงาน',
                     'email' => $email,
@@ -103,6 +110,21 @@ class AuthController extends Controller
         }
 
         if ($authenticatedUser) {
+            // Reject suspended/inactive staff profiles immediately
+            $staffProfile = \Illuminate\Support\Facades\Schema::hasTable('staff_profiles')
+                ? $authenticatedUser->staffProfile
+                : null;
+            if ($staffProfile && !$staffProfile->is_active) {
+                Auth::logout();
+                if ($request->hasSession()) {
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+                }
+
+                return back()->withErrors([
+                    'email' => 'บัญชีของคุณถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแลระบบ',
+                ])->onlyInput('email');
+            }
             if ($request->hasSession()) {
                 $request->session()->regenerate();
                 $request->session()->forget([
@@ -187,16 +209,30 @@ class AuthController extends Controller
     }
 
     /**
-     * Quick switch user (for Cashier / POS quick switcher if needed).
+     * Quick switch user (Admin or access.users.edit authorized only).
      */
     public function switchUser(Request $request, string $userId): RedirectResponse
     {
+        $actor = Auth::user();
+        $isAuthorized = $actor && (
+            LoginLandingResolver::isAdmin($actor)
+            || \App\Services\AccessControlService::userHasPermission($actor, 'access.users.edit')
+            || \App\Services\AccessControlService::userHasPermission($actor, 'access.permissions.edit')
+        );
+
+        if (!$isAuthorized) {
+            AuditLog::record('auth', 'switch_user_denied', 'พยายามสลับบัญชีโดยไม่มีสิทธิ์', $userId, [
+                'actor_email' => $actor?->email,
+            ]);
+            abort(403, 'เฉพาะผู้ดูแลระบบหรือผู้มีสิทธิ์จัดการผู้ใช้เท่านั้นที่สามารถสลับบัญชีได้');
+        }
+
         $savedUsers = json_decode(Setting::get('access_users_list', '[]'), true) ?: [];
         $targetUser = collect($savedUsers)->firstWhere('id', $userId);
 
         if ($targetUser) {
-            $email = $targetUser['email'] ?? ($userId . '@malastreet.com');
-            $userModel = User::where('email', $email)->first();
+            $email = strtolower(trim((string) ($targetUser['email'] ?? ($userId . '@malastreet.com'))));
+            $userModel = User::whereRaw('LOWER(email) = ?', [$email])->first();
             if (!$userModel) {
                 $userModel = User::firstOrCreate(
                     ['email' => $email],
@@ -205,6 +241,10 @@ class AuthController extends Controller
                         'password' => Hash::make('password123'),
                     ]
                 );
+            }
+
+            if (strtolower((string) ($targetUser['role'] ?? '')) === 'admin' && !LoginLandingResolver::isAdmin($actor)) {
+                abort(403, 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถสลับเข้าใช้งานบัญชี Admin ได้');
             }
 
             Auth::login($userModel, true);

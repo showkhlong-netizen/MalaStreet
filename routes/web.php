@@ -53,7 +53,7 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/logout', [AuthController::class, 'logout'])->name('logout.get');
-Route::match(['get', 'post'], '/switch-user/{userId}', [AuthController::class, 'switchUser'])->name('switch_user')->middleware('auth');
+Route::post('/switch-user/{userId}', [AuthController::class, 'switchUser'])->name('switch_user')->middleware('auth');
 Route::post('/register-request', [AccessControlController::class, 'submitRegistrationRequest'])->name('register.request');
 
 // 1. บริการหน้าร้าน (In-Store POS & Kitchen Display) - ต้องเข้าสู่ระบบ (Requires Auth + RBAC Enforcement)

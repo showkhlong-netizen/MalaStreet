@@ -707,8 +707,8 @@
                 <div class="modal-header-left">
                     <span class="modal-header-icon">👤+</span>
                     <div>
-                        <h3 class="modal-title">ลงทะเบียนสร้างบัญชีใหม่</h3>
-                        <p class="modal-subtitle">กรอกข้อมูลเพื่อสร้างบัญชีและรหัสผ่าน (พร้อมเข้าใช้งานได้ทันที)</p>
+                        <h3 class="modal-title">ลงทะเบียนขอสิทธิ์เข้าใช้งาน</h3>
+                        <p class="modal-subtitle">ส่งคำขอลงทะเบียนไปยังแอดมิน เพื่อตรวจสอบและอนุมัติสิทธิ์ก่อนเข้าสู่ระบบ</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeRegisterModal()" class="modal-close-btn">✕</button>
@@ -773,12 +773,12 @@
                         <input type="tel" id="popup-reg-phone" name="phone" placeholder="เช่น 081-234-5678" class="modal-input">
                     </div>
                     <div class="field-group">
-                        <label for="popup-reg-position" class="field-label">ตำแหน่งงาน / แผนก</label>
+                        <label for="popup-reg-position" class="field-label">ตำแหน่งงานที่ขอสมัคร</label>
                         <select id="popup-reg-position" name="position" class="modal-input" style="cursor:pointer;">
                             <option value="พนักงานบัญชี" selected>พนักงานบัญชี (Accountant)</option>
-                            <option value="ผู้ดูแลระบบ (Admin)">ผู้ดูแลระบบ / ผู้ช่วยแอดมิน (Admin)</option>
                             <option value="พนักงานบริการหน้าร้าน">พนักงานบริการหน้าร้าน (Service)</option>
                             <option value="พนักงานครัว">พนักงานครัว (Kitchen)</option>
+                            <option value="ผู้ขอสิทธิ์ผู้ดูแลระบบ (รออนุมัติ)">ขอสิทธิ์ผู้ดูแลระบบ / ผู้ช่วยแอดมิน (รอแอดมินอนุมัติ)</option>
                         </select>
                     </div>
                 </div>
@@ -786,7 +786,7 @@
                 <!-- กล่องข้อความแจ้งเตือนเงื่อนไข -->
                 <div class="modal-security-note">
                     <span style="font-size:14px;flex-shrink:0;">🛡️</span>
-                    <div><strong>สร้างและใช้งานได้ทันที:</strong> เมื่อกดลงทะเบียนแล้ว <strong>ระบบจะบันทึกข้อมูลและรหัสผ่านทันที</strong> สามารถใช้อีเมลและรหัสผ่านนี้เข้าสู่ระบบได้เลย</div>
+                    <div><strong>ต้องรอแอดมินอนุมัติก่อนเข้าใช้งาน:</strong> เมื่อส่งคำขอแล้ว <strong>จะยังไม่สามารถเข้าสู่ระบบได้ทันที</strong> แอดมินต้องตรวจสอบ ระบุระดับสิทธิ์/สถานะที่ถูกต้อง และกดอนุมัติก่อน</div>
                 </div>
 
                 <!-- Response Alert Area -->
@@ -797,7 +797,7 @@
                     <button type="button" onclick="closeRegisterModal()" class="btn-cancel">ยกเลิก</button>
                     <button type="submit" id="btn-popup-submit-register" class="btn-modal-submit">
                         <span>✓</span>
-                        <span>กดลงทะเบียน และสร้างบัญชีใช้งานทันที</span>
+                        <span>ส่งคำขอลงทะเบียน (รอแอดมินอนุมัติ)</span>
                     </button>
                 </div>
             </form>
@@ -902,9 +902,9 @@
                 if (json.success) {
                     if (alertBox) {
                         alertBox.className = 'modal-alert modal-alert-success';
-                        alertBox.innerHTML = '✅ ' + json.message;
+                        alertBox.innerHTML = '⏳ ' + json.message;
                     }
-                    btn.innerHTML = '<span>✓ สร้างบัญชีสำเร็จ พร้อมเข้าใช้งานทันที!</span>';
+                    btn.innerHTML = '<span>✓ ส่งคำขอสำเร็จ (รอแอดมินอนุมัติ)</span>';
                     if (json.email) {
                         const loginEmail = document.getElementById('login-email');
                         const loginPwd = document.getElementById('login-password');

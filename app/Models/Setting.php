@@ -23,6 +23,10 @@ class Setting extends Model
             ['key' => $key],
             ['value' => $value, 'group' => $group]
         );
+
+        if ($key === 'access_users_list') {
+            \App\Support\LoginLandingResolver::flushCache();
+        }
     }
 
     public static function isOnlineLive(): bool

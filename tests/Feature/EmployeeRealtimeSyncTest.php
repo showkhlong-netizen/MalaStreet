@@ -167,14 +167,27 @@ class EmployeeRealtimeSyncTest extends TestCase
         $nov3 = $logs->first(fn($l) => $l['employee_id'] === 'usr_salsabil' && $l['date'] === '2026-11-03');
         $this->assertSame('late', $nov3['status']);
 
-        // Auto-sync test: newly registered account gets NO phantom default 2000 KPI, and shows full scheduled base salary until absent
+        // Auto-sync test: registration stays pending until Admin approves, then gets NO phantom default 2000 KPI
         $regRes = $this->postJson('/register-request', [
             'name' => 'วาสนา ใหม่ล่าสุด',
             'email' => 'wasana.new@malastreet.com',
             'password' => '2233',
             'position' => 'แคชเชียร์',
         ]);
-        $regRes->assertOk();
+        $regRes->assertOk()->assertJsonPath('pending_approval', true);
+
+        // Before approval, pending applicant must NOT appear in active employee cards
+        $pendingCheckRes = $this->actingAs($admin)->getJson('/admin/employees/sync-data');
+        $this->assertCount(2, collect($pendingCheckRes->json('payrollCards')));
+
+        // Admin approves with Employee role
+        $requestId = $regRes->json('request_id');
+        $approveRes = $this->actingAs($admin)->postJson("/admin/access/register-requests/{$requestId}/approve", [
+            'role' => 'Employee',
+            'position' => 'แคชเชียร์',
+            'branch' => 'สาขายะลา',
+        ]);
+        $approveRes->assertOk()->assertJsonPath('success', true);
 
         $afterRes = $this->actingAs($admin)->getJson('/admin/employees/sync-data');
         $afterCards = collect($afterRes->json('payrollCards'));

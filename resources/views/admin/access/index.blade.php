@@ -911,8 +911,8 @@
                                         </svg>
                                     </span>
                                     <div>
-                                        <h3 class="text-xs sm:text-sm font-black text-slate-900 leading-tight">2. คำขอลงทะเบียนพนักงานบัญชีใหม่</h3>
-                                        <p class="text-[10px] text-slate-500 font-medium">คำขอจากหน้า Login • รอแอดมินกดอนุญาต</p>
+                                        <h3 class="text-xs sm:text-sm font-black text-slate-900 leading-tight">2. คำขอลงทะเบียนขอสิทธิ์ (รอแอดมินอนุมัติ)</h3>
+                                        <p class="text-[10px] text-slate-500 font-medium">คำขอจากหน้า Login • ระบุระดับสิทธิ์/สถานะใหม่ก่อนกดอนุมัติ</p>
                                     </div>
                                 </div>
                                 <span class="text-[9px] font-bold text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-md border border-amber-200/80 shadow-2xs">แถบ 2</span>
@@ -929,43 +929,88 @@
 
                                 <div id="pending-registrations-list" class="space-y-2 max-h-[460px] overflow-y-auto pr-0.5 scrollbar-thin">
                                     @forelse(($pendingRegistrations ?? []) as $req)
-                                        <div id="pending-card-{{ $req['id'] }}" class="p-2.5 rounded-xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-slate-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
-                                            <div class="flex items-center gap-2 min-w-0">
-                                                @if(!empty($req['avatar']))
-                                                    <img src="{{ $req['avatar'] }}" alt="{{ $req['name'] }}" class="w-9 h-9 rounded-lg object-cover border border-slate-200 shadow-2xs shrink-0">
-                                                @else
-                                                    <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 to-rose-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
-                                                        {{ mb_substr($req['name'], 0, 2) }}
-                                                    </div>
-                                                @endif
-                                                <div class="min-w-0 space-y-0.5">
-                                                    <div class="flex items-center gap-1.5 flex-wrap">
-                                                        <h4 class="text-xs font-black text-slate-900 truncate">{{ $req['name'] }}</h4>
-                                                        <span class="px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 border border-blue-200 text-[9px] font-bold">
-                                                            {{ $req['position'] ?? 'พนักงานบัญชี' }}
-                                                        </span>
-                                                        <span class="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-200 text-[9px] font-bold">
-                                                            ⏳ รอแอดมินอนุมัติ
-                                                        </span>
-                                                    </div>
-                                                    <div class="flex items-center gap-1.5 text-[10.5px] text-slate-500 flex-wrap">
-                                                        <span class="font-mono text-slate-700">✉ {{ $req['email'] }}</span>
-                                                        @if(!empty($req['phone']) && $req['phone'] !== '-')
-                                                            <span>• 📞 {{ $req['phone'] }}</span>
-                                                        @endif
-                                                        <span class="text-[9.5px] text-slate-400">• {{ $req['created_at'] ?? 'เมื่อสักครู่' }}</span>
+                                        @php
+                                            $reqPosRaw = trim((string) ($req['requested_position'] ?? $req['position'] ?? 'พนง. บริการประจำ'));
+                                            $reqLower = mb_strtolower($reqPosRaw);
+                                            $requestedAdminFlag = !empty($req['requested_admin'])
+                                                || str_contains($reqLower, 'admin')
+                                                || str_contains($reqPosRaw, 'แอดมิน')
+                                                || str_contains($reqPosRaw, 'ผู้ดูแลระบบ');
+                                            $safeDefaultPosition = $requestedAdminFlag ? 'พนง. บริการประจำ' : $reqPosRaw;
+                                        @endphp
+                                        <div id="pending-card-{{ $req['id'] }}" class="p-2.5 rounded-xl border {{ $requestedAdminFlag ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200/90 bg-slate-50/70' }} hover:bg-white hover:border-slate-300 transition-all space-y-2 shadow-2xs">
+                                            <div class="flex items-start justify-between gap-2">
+                                                <div class="flex items-center gap-2 min-w-0">
+                                                    @if(!empty($req['avatar']))
+                                                        <img src="{{ $req['avatar'] }}" alt="{{ $req['name'] }}" class="w-9 h-9 rounded-lg object-cover border border-slate-200 shadow-2xs shrink-0">
+                                                    @else
+                                                        <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 to-rose-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                                                            {{ mb_substr($req['name'], 0, 2) }}
+                                                        </div>
+                                                    @endif
+                                                    <div class="min-w-0 space-y-0.5">
+                                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                                            <h4 class="text-xs font-black text-slate-900 truncate">{{ $req['name'] }}</h4>
+                                                            <span class="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-200 text-[9px] font-bold">
+                                                                ⏳ รอแอดมินอนุมัติ
+                                                            </span>
+                                                            @if($requestedAdminFlag)
+                                                                <span class="px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 border border-rose-300 text-[9px] font-bold">
+                                                                    ⚠️ ผู้สมัครขอสิทธิ์ Admin
+                                                                </span>
+                                                            @endif
+                                                        </div>
+                                                        <div class="flex items-center gap-1.5 text-[10px] text-slate-500 flex-wrap">
+                                                            <span class="font-mono text-slate-700">✉ {{ $req['email'] }}</span>
+                                                            @if(!empty($req['phone']) && $req['phone'] !== '-')
+                                                                <span>• 📞 {{ $req['phone'] }}</span>
+                                                            @endif
+                                                            <span>• คำขอ: <strong class="text-slate-700">{{ $reqPosRaw }}</strong></span>
+                                                            <span class="text-[9.5px] text-slate-400">• {{ $req['created_at'] ?? 'เมื่อสักครู่' }}</span>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
 
-                                            <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                                            <!-- เลือกระดับสิทธิ์ ตำแหน่ง และสาขาก่อนกดอนุมัติ -->
+                                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-1.5 border-t border-slate-200/70">
+                                                <div>
+                                                    <label for="pending-role-{{ $req['id'] }}" class="block text-[9.5px] font-bold text-slate-600 mb-0.5">กำหนดสิทธิ์ใช้งานจริง</label>
+                                                    <select id="pending-role-{{ $req['id'] }}"
+                                                            onchange="onPendingRoleChange('{{ $req['id'] }}')"
+                                                            class="w-full text-[10.5px] font-bold px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-800 cursor-pointer">
+                                                        <option value="Employee" selected>👤 พนักงานร้าน (Employee)</option>
+                                                        <option value="Admin">👑 ผู้ดูแลระบบ (Admin)</option>
+                                                        <option value="Customer">🛍️ ลูกค้าสมาชิก (Customer)</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label for="pending-position-{{ $req['id'] }}" class="block text-[9.5px] font-bold text-slate-600 mb-0.5">ระบุตำแหน่งใหม่</label>
+                                                    <input type="text"
+                                                           id="pending-position-{{ $req['id'] }}"
+                                                           value="{{ $safeDefaultPosition }}"
+                                                           placeholder="เช่น พนักงานบัญชี / แคชเชียร์"
+                                                           class="w-full text-[10.5px] px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-800">
+                                                </div>
+                                                <div>
+                                                    <label for="pending-branch-{{ $req['id'] }}" class="block text-[9.5px] font-bold text-slate-600 mb-0.5">สาขาประจำ</label>
+                                                    <select id="pending-branch-{{ $req['id'] }}"
+                                                            class="w-full text-[10.5px] px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-800 cursor-pointer">
+                                                        <option value="สาขายะลา" selected>📍 สาขายะลา</option>
+                                                        <option value="สาขาปัตตานี">📍 สาขาปัตตานี</option>
+                                                        <option value="ทุกสาขา">🏢 ทุกสาขา</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <div class="flex items-center justify-end gap-1.5">
                                                 <button type="button"
                                                         onclick="approveRegistrationRequest('{{ $req['id'] }}', '{{ addslashes($req['name']) }}')"
                                                         class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-[10.5px] shadow-2xs transition-all flex items-center gap-1 cursor-pointer">
                                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                                                     </svg>
-                                                    <span>กดอนุญาต / อนุมัติใช้งาน</span>
+                                                    <span>ยืนยันสิทธิ์ &amp; อนุมัติใช้งาน</span>
                                                 </button>
                                                 <button type="button"
                                                         onclick="rejectRegistrationRequest('{{ $req['id'] }}', '{{ addslashes($req['name']) }}')"
@@ -3793,9 +3838,46 @@
         }
     }
 
-    // 21.1 Handle Approve Registration Request
+    function onPendingRoleChange(id) {
+        const roleEl = document.getElementById(`pending-role-${id}`);
+        const posEl = document.getElementById(`pending-position-${id}`);
+        const branchEl = document.getElementById(`pending-branch-${id}`);
+        if (!roleEl) return;
+
+        const role = roleEl.value;
+        if (role === 'Admin') {
+            if (branchEl) branchEl.value = 'ทุกสาขา';
+            if (posEl && (!posEl.value.trim() || posEl.value.trim() === 'พนง. บริการประจำ')) {
+                posEl.value = 'ผู้ดูแลระบบ (Admin)';
+            }
+        } else if (role === 'Customer') {
+            if (branchEl) branchEl.value = 'ทุกสาขา';
+            if (posEl) posEl.value = 'ลูกค้าสมาชิก (Customer)';
+        } else {
+            if (branchEl && branchEl.value === 'ทุกสาขา') branchEl.value = 'สาขายะลา';
+            if (posEl && (posEl.value.includes('Admin') || posEl.value.includes('ลูกค้า'))) {
+                posEl.value = 'พนง. บริการประจำ';
+            }
+        }
+    }
+
+    // 21.1 Handle Approve Registration Request with Explicit Role & Position Assignment
     async function approveRegistrationRequest(id, name) {
-        if (!confirm(`ยืนยันการอนุมัติสิทธิ์ให้ "${name}" เป็นพนักงานบัญชีใหม่หรือไม่?\n\nเมื่ออนุมัติแล้ว ระบบจะสร้างบัญชีผู้ใช้งานจริงและสามารถล็อกอินเข้าสู่ระบบได้ทันที`)) {
+        const roleEl = document.getElementById(`pending-role-${id}`);
+        const posEl = document.getElementById(`pending-position-${id}`);
+        const branchEl = document.getElementById(`pending-branch-${id}`);
+
+        const selectedRole = roleEl ? roleEl.value : 'Employee';
+        const selectedPosition = posEl ? posEl.value.trim() : '';
+        const selectedBranch = branchEl ? branchEl.value : (selectedRole === 'Employee' ? 'สาขายะลา' : 'ทุกสาขา');
+        const roleTextMap = {
+            Admin: 'ผู้ดูแลระบบ (Admin)',
+            Employee: 'พนักงานร้าน (Employee)',
+            Customer: 'ลูกค้าสมาชิก (Customer)',
+        };
+        const roleLabel = roleTextMap[selectedRole] || selectedRole;
+
+        if (!confirm(`ยืนยันการอนุมัติบัญชี "${name}" หรือไม่?\n\n• สิทธิ์ใช้งานที่เลือก: ${roleLabel}\n• ตำแหน่ง: ${selectedPosition || '-'}\n• สาขา: ${selectedBranch}\n\nเมื่ออนุมัติแล้ว บัญชีนี้จะเข้าสู่ระบบได้ตามสิทธิ์ที่กำหนดทันที`)) {
             return;
         }
 
@@ -3812,12 +3894,17 @@
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                }
+                },
+                body: JSON.stringify({
+                    role: selectedRole,
+                    position: selectedPosition,
+                    branch: selectedBranch,
+                })
             });
 
             const data = await res.json();
             if (data.success) {
-                showToast(`✓ อนุมัติ "${name}" เป็นพนักงานบัญชีเรียบร้อยแล้ว`);
+                showToast(`✓ อนุมัติ "${name}" เป็น ${roleLabel} เรียบร้อยแล้ว`);
                 updatePendingCount(-1);
 
                 if (card) {
@@ -3828,8 +3915,8 @@
                         <div class="flex items-center gap-2 text-emerald-900 min-w-0">
                             <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">✓</span>
                             <div class="min-w-0">
-                                <div class="text-xs font-bold truncate">อนุมัติ "${name}" เข้าสู่ระบบเรียบร้อยแล้ว!</div>
-                                <div class="text-[10px] text-emerald-700">บัญชีพนักงานบัญชีพร้อมใช้งาน สามารถเข้าสู่ระบบได้ทันที</div>
+                                <div class="text-xs font-bold truncate">อนุมัติ "${name}" (${roleLabel}) เรียบร้อยแล้ว!</div>
+                                <div class="text-[10px] text-emerald-700">กำหนดสิทธิ์และเปิดใช้งานบัญชีเรียบร้อย</div>
                             </div>
                         </div>
                         <a href="{{ route('admin.access.index') }}?tab=users" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 font-bold text-[10.5px] transition-all shrink-0 text-center">

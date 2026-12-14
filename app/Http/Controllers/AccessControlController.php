@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\StaffProfile;
 use App\Models\User;
 use App\Services\AccessControlService;
+use App\Support\LoginLandingResolver;
 use App\Support\ThaiDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -759,36 +760,164 @@ class AccessControlController extends Controller
             'email' => 'required|email|max:150',
             'phone' => 'nullable|string|max:50',
             'role' => 'required|string|in:Admin,Employee,Customer',
+            'position' => 'nullable|string|max:100',
             'branch' => 'nullable|string|max:100',
             'password' => 'nullable|string|min:1|max:100',
             'avatar' => 'nullable|image|max:5120', // max 5MB
         ]);
 
+        $role = $request->input('role', 'Employee');
+        $actor = Auth::user();
+        if ($role === 'Admin' && $actor && !LoginLandingResolver::isAdmin($actor)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถสร้างบัญชีระดับผู้ดูแลระบบได้',
+            ], 403);
+        }
+
         $name = trim($request->input('name'));
         $email = strtolower(trim($request->input('email')));
         $phone = trim($request->input('phone') ?? '-');
-        $role = $request->input('role', 'Employee');
         $branch = $request->input('branch', 'ทุกสาขา');
+        $position = trim((string) $request->input('position', '')) ?: ($role === 'Admin' ? 'ผู้ดูแลระบบ (Admin)' : ($role === 'Customer' ? 'ลูกค้าสมาชิก (Customer)' : 'พนง. บริการประจำ'));
         $rawPassword = trim((string) $request->input('password', ''));
         $password = strlen($rawPassword) > 0 ? $rawPassword : 'password123';
         $clearTestAccounts = $request->boolean('clear_test_accounts', true);
 
-        // Process profile avatar upload
-        $avatarUrl = null;
-        if ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {
-            $file = $request->file('avatar');
-            $extension = $file->getClientOriginalExtension() ?: 'jpg';
-            $filename = 'user_' . time() . '_' . Str::random(6) . '.' . $extension;
-            $destinationPath = public_path('uploads/users');
-            if (!file_exists($destinationPath)) {
-                mkdir($destinationPath, 0755, true);
-            }
-            $file->move($destinationPath, $filename);
-            $avatarUrl = asset('uploads/users/' . $filename);
+        $avatarUrl = $this->processAvatarUpload($request, 'user_');
+
+        $activated = $this->provisionActivatedAccount([
+            'name' => $name,
+            'email' => $email,
+            'phone' => $phone,
+            'role' => $role,
+            'position' => $position,
+            'branch' => $branch,
+            'password' => $password,
+            'password_hash' => Hash::make($password),
+            'store_raw_password' => true,
+            'avatar' => $avatarUrl,
+            'clear_test_accounts' => $clearTestAccounts,
+            'audit_action' => 'create',
+            'audit_label' => "สร้างบัญชีผู้ใช้งานจริงใหม่: {$name} ({$role}) สาขา: {$branch}",
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "สร้างบัญชีจริง '{$name}' ({$activated['user']['role_label']}) เรียบร้อยแล้ว! สามารถเข้าใช้งานได้ทันที",
+            'user' => $activated['user'],
+            'test_cleared' => $clearTestAccounts,
+        ]);
+    }
+
+    /**
+     * Resolve RBAC role slug for the roles table from high-level account tier & position.
+     */
+    protected function resolveRoleSlugForAccount(string $role, string $position): ?string
+    {
+        if ($role === 'Customer') {
+            return null;
+        }
+        if ($role === 'Admin') {
+            return 'admin';
         }
 
-        // Color & Initials
-        $initials = mb_substr($name, 0, 2);
+        $posLower = mb_strtolower($position);
+        if (str_contains($posLower, 'ผู้จัดการ') || str_contains($posLower, 'manager')) {
+            return 'manager';
+        }
+        if (str_contains($posLower, 'ครัว') || str_contains($posLower, 'kitchen')) {
+            return 'kitchen';
+        }
+        if (str_contains($posLower, 'สต็อก') || str_contains($posLower, 'stock')) {
+            return 'stock';
+        }
+        if (str_contains($posLower, 'บัญชี') || str_contains($posLower, 'การเงิน') || str_contains($posLower, 'account') || str_contains($posLower, 'finance')) {
+            return 'finance';
+        }
+
+        return 'cashier';
+    }
+
+    /**
+     * Safely extract and save an uploaded avatar file or verified raster base64 image.
+     */
+    protected function processAvatarUpload(Request $request, string $prefix = 'user_'): ?string
+    {
+        $avatarBase64 = $request->input('avatar_base64');
+        if (!empty($avatarBase64) && is_string($avatarBase64) && str_starts_with($avatarBase64, 'data:image/')) {
+            try {
+                $parts = explode(',', $avatarBase64, 2);
+                $imageData = base64_decode($parts[1] ?? '', true);
+                if ($imageData !== false && strlen($imageData) > 0 && strlen($imageData) <= 5 * 1024 * 1024) {
+                    $imgInfo = @getimagesizefromstring($imageData);
+                    if ($imgInfo && in_array($imgInfo['mime'] ?? '', ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)) {
+                        $extMap = [
+                            'image/jpeg' => 'jpg',
+                            'image/png' => 'png',
+                            'image/gif' => 'gif',
+                            'image/webp' => 'webp',
+                        ];
+                        $ext = $extMap[$imgInfo['mime']] ?? 'jpg';
+                        $destinationPath = public_path('uploads/users');
+                        if (!file_exists($destinationPath)) {
+                            mkdir($destinationPath, 0755, true);
+                        }
+                        $filename = $prefix . time() . '_' . Str::random(6) . '.' . $ext;
+                        file_put_contents($destinationPath . '/' . $filename, $imageData);
+
+                        return asset('uploads/users/' . $filename);
+                    }
+                }
+            } catch (\Throwable $e) {
+                return null;
+            }
+        }
+
+        if ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {
+            try {
+                $file = $request->file('avatar');
+                $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'jpg');
+                if (!in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+                    $extension = 'jpg';
+                }
+                $filename = $prefix . time() . '_' . Str::random(6) . '.' . $extension;
+                $destinationPath = public_path('uploads/users');
+                if (!file_exists($destinationPath)) {
+                    mkdir($destinationPath, 0755, true);
+                }
+                $file->move($destinationPath, $filename);
+
+                return asset('uploads/users/' . $filename);
+            } catch (\Throwable $e) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Provision an active user across users, staff_profiles, branch_user, access_users_list, and employee_data_*.
+     */
+    protected function provisionActivatedAccount(array $payload): array
+    {
+        $name = trim((string) ($payload['name'] ?? 'ผู้ใช้งาน'));
+        $email = strtolower(trim((string) ($payload['email'] ?? '')));
+        $phone = trim((string) ($payload['phone'] ?? '-')) ?: '-';
+        $role = in_array($payload['role'] ?? '', ['Admin', 'Employee', 'Customer'], true)
+            ? $payload['role']
+            : 'Employee';
+        $position = trim((string) ($payload['position'] ?? '')) ?: ($role === 'Admin' ? 'ผู้ดูแลระบบ (Admin)' : ($role === 'Customer' ? 'ลูกค้าสมาชิก (Customer)' : 'พนง. บริการประจำ'));
+        $branch = trim((string) ($payload['branch'] ?? '')) ?: ($role === 'Employee' ? 'สาขายะลา' : 'ทุกสาขา');
+        $avatarUrl = $payload['avatar'] ?? null;
+        $rawPassword = isset($payload['password']) ? (string) $payload['password'] : null;
+        $passwordHash = !empty($payload['password_hash'])
+            ? (string) $payload['password_hash']
+            : Hash::make(($rawPassword !== null && $rawPassword !== '') ? $rawPassword : 'password123');
+        $storeRawPassword = (bool) ($payload['store_raw_password'] ?? false);
+        $clearTestAccounts = (bool) ($payload['clear_test_accounts'] ?? false);
+
         $roleColors = [
             'Admin' => 'bg-rose-600',
             'Employee' => 'bg-blue-600',
@@ -801,18 +930,64 @@ class AccessControlController extends Controller
         ];
 
         // 1. Create or update real User record in Laravel users table
-        try {
-            User::updateOrCreate(
-                ['email' => $email],
-                [
-                    'name' => $name,
-                    'password' => Hash::make($password),
-                ]
-            );
-        } catch (\Throwable $e) {
-            // Non-blocking fallback
+        $userModel = User::whereRaw('LOWER(email) = ?', [$email])->first();
+        if ($userModel) {
+            $userModel->name = $name;
+            $userModel->email = $email;
+            $userModel->password = $passwordHash;
+            $userModel->save();
+        } else {
+            $userModel = User::create([
+                'name' => $name,
+                'email' => $email,
+                'password' => $passwordHash,
+            ]);
         }
 
+        // 2. Sync RBAC StaffProfile, custom override guard (for Customer), and Branch links
+        try {
+            if ($userModel && Schema::hasTable('staff_profiles')) {
+                $roleSlug = $this->resolveRoleSlugForAccount($role, $position);
+                $roleId = null;
+                if ($roleSlug !== null && Schema::hasTable('roles')) {
+                    $roleId = DB::table('roles')->where('name', $roleSlug)->value('id');
+                }
+
+                StaffProfile::updateOrCreate(
+                    ['user_id' => $userModel->id],
+                    [
+                        'role_id' => $roleId,
+                        'employee_code' => sprintf('MALA-%03d', $userModel->id),
+                        'phone' => $phone,
+                        'is_active' => true,
+                        'has_custom_permissions' => ($role === 'Customer'),
+                        'permissions_updated_at' => ($role === 'Customer') ? now() : null,
+                    ]
+                );
+
+                if ($role === 'Customer' && Schema::hasTable('user_permission_overrides')) {
+                    DB::table('user_permission_overrides')->where('user_id', $userModel->id)->delete();
+                }
+            }
+
+            if ($userModel && Schema::hasTable('branches') && Schema::hasTable('branch_user')) {
+                $activeBranches = Branch::where('status', 'ACTIVE')->get();
+                if ($branch === 'ทุกสาขา') {
+                    $branchIds = $activeBranches->pluck('id')->toArray();
+                } else {
+                    $branchIds = $activeBranches->filter(function ($b) use ($branch) {
+                        return str_contains($branch, $b->name) || str_contains($b->name, $branch);
+                    })->pluck('id')->toArray();
+                }
+                if (!empty($branchIds)) {
+                    $userModel->branches()->sync($branchIds);
+                }
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('provisionActivatedAccount RBAC sync skipped: ' . $e->getMessage());
+        }
+
+        // 3. Add to access_users_list (deduping any stale entry with same email)
         $userId = 'usr_' . time() . '_' . Str::lower(Str::random(4));
         $newUser = [
             'id' => $userId,
@@ -822,8 +997,9 @@ class AccessControlController extends Controller
             'phone' => $phone,
             'role' => $role,
             'role_label' => $roleLabels[$role] ?? $role,
-            'initials' => $initials,
-            'color' => $roleColors[$role] ?? 'bg-indigo-600',
+            'position' => $position,
+            'initials' => mb_substr($name, 0, 2),
+            'color' => $roleColors[$role] ?? 'bg-blue-600',
             'avatar' => $avatarUrl,
             'status' => 'offline',
             'status_label' => 'ออฟไลน์',
@@ -832,22 +1008,23 @@ class AccessControlController extends Controller
             'created_at' => now()->toDateTimeString(),
         ];
 
-        // 2. Retrieve existing saved users and prepend the new user
-        $savedUsers = json_decode(Setting::get('access_users_list', '[]'), true);
+        $savedUsers = json_decode(Setting::get('access_users_list', '[]'), true) ?: [];
+        $savedUsers = array_values(array_filter($savedUsers, function ($u) use ($email) {
+            return strtolower(trim((string) ($u['email'] ?? ''))) !== $email;
+        }));
         array_unshift($savedUsers, $newUser);
 
-        // 3. Mark test accounts as cleared if requested
         if ($clearTestAccounts) {
             Setting::set('access_test_accounts_cleared', '1', 'access');
         }
-
         Setting::set('access_users_list', json_encode($savedUsers), 'access');
 
-        // 4. Set initial preset permissions in AccessControlService
+        // 4. Purge legacy Setting-based permission cache
         AccessControlService::purgeLegacyPermissionCache($userId);
 
         // 5. Initialize employee extended data (Schedule, Profile, Payroll, Leaves)
-        $isNewUserAdmin = ($role === 'Admin');
+        $isNonPayroll = ($role !== 'Employee');
+        $persistedPlainPwd = ($storeRawPassword && $rawPassword !== null) ? $rawPassword : '';
         $initialEmployeeData = [
             'schedule' => [
                 'days' => ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์'],
@@ -855,29 +1032,30 @@ class AccessControlController extends Controller
                 'time_mode' => 'same',
                 'start_time' => '09:00',
                 'end_time' => '19:00',
-                'notes' => 'ทำงานเฉพาะเสาร์-อาทิตย์, เข้างานตามกะคอนเทนต์',
+                'notes' => '',
             ],
             'profile' => [
                 'name' => $name,
                 'full_name' => $name,
                 'nickname' => $name,
-                'position' => $isNewUserAdmin ? 'ผู้ดูแลระบบ (Admin)' : 'พนง. บริการประจำ',
-                'job_title' => $isNewUserAdmin ? 'ผู้ดูแลระบบ' : 'พนักงานบริการประจำ',
+                'position' => $position,
+                'job_title' => $position,
                 'phone' => $phone,
                 'email' => $email,
                 'branch' => $branch,
                 'role' => $role,
-                'password' => $password,
-                'has_custom_password' => $password !== 'password123',
+                'password' => $persistedPlainPwd,
+                'has_custom_password' => $persistedPlainPwd !== '' && $persistedPlainPwd !== 'password123',
+                'password_updated_at' => now()->toDateTimeString(),
             ],
             'payroll' => [
-                'base_salary' => $isNewUserAdmin ? 0 : 15000,
-                'ot_rate' => $isNewUserAdmin ? 0 : 60,
+                'base_salary' => $isNonPayroll ? 0 : 15000,
+                'ot_rate' => $isNonPayroll ? 0 : 60,
                 'ot_amount' => 0,
-                'allowance' => $isNewUserAdmin ? 0 : 1000,
-                'deduction' => $isNewUserAdmin ? 0 : 750,
+                'allowance' => $isNonPayroll ? 0 : 1000,
+                'deduction' => $isNonPayroll ? 0 : 750,
                 'bank_name' => 'ธนาคารกสิกรไทย',
-                'bank_account' => $isNewUserAdmin ? '-' : '123-4-56789-0',
+                'bank_account' => $isNonPayroll ? '-' : '',
             ],
             'leave' => [
                 'personal_leave_month' => 1,
@@ -893,14 +1071,14 @@ class AccessControlController extends Controller
             ],
             'more_info' => [
                 'id_card' => '',
-                'start_date' => date('Y-m-d'),
+                'start_date' => now()->format('Y-m-d'),
                 'emergency_contact' => '',
-                'notes' => $isNewUserAdmin ? 'ผู้ดูแลระบบร้านหม่าล่าสตรีท' : 'พนักงานบริการประจำ',
+                'notes' => $position,
             ],
             'wage_kpi' => [
                 'wage_type' => 'daily',
-                'daily_wage' => $isNewUserAdmin ? 0 : 250,
-                'regular_ot_rate' => $isNewUserAdmin ? 0 : 50,
+                'daily_wage' => $isNonPayroll ? 0 : 250,
+                'regular_ot_rate' => $isNonPayroll ? 0 : 50,
                 'ot_per_time' => '',
                 'ot_delivery' => '',
                 'ot_content' => '',
@@ -911,32 +1089,30 @@ class AccessControlController extends Controller
                 'show_in_evaluation' => false,
             ],
             'attendance' => [
-                'work_days' => $isNewUserAdmin ? 0 : 26,
-                'work_hours' => $isNewUserAdmin ? '0 ชม.' : '208 ชม.',
+                'work_days' => $isNonPayroll ? 0 : 26,
+                'work_hours' => $isNonPayroll ? '0 ชม.' : '208 ชม.',
                 'ot_hours' => '0 ชม.',
                 'leave_days' => 0,
-                'rate' => $isNewUserAdmin ? '0%' : '100%',
+                'rate' => $isNonPayroll ? '0%' : '100%',
                 'grade' => 'A',
             ],
             'updated_at' => now()->toDateTimeString(),
         ];
-        Setting::set('employee_data_' . $userId, json_encode($initialEmployeeData), 'employees');
+        Setting::set("employee_data_{$userId}", json_encode($initialEmployeeData), 'employees');
 
         AuditLog::record(
             'access',
-            'create',
-            "สร้างบัญชีผู้ใช้งานจริงใหม่: {$name} ({$roleLabels[$role]}) สาขา: {$branch}",
+            $payload['audit_action'] ?? 'create',
+            $payload['audit_label'] ?? "สร้างบัญชีผู้ใช้งานจริง: {$name}",
             $name,
             'user',
             (string) $userId
         );
 
-        return response()->json([
-            'success' => true,
-            'message' => "สร้างบัญชีจริง '{$name}' ({$roleLabels[$role]}) เรียบร้อยแล้ว! สามารถเข้าใช้งานได้ทันที",
+        return [
             'user' => $newUser,
-            'test_cleared' => $clearTestAccounts,
-        ]);
+            'user_model' => $userModel,
+        ];
     }
 
     /**
@@ -1084,8 +1260,9 @@ class AccessControlController extends Controller
     }
 
     /**
-     * Submit a registration from Login Popup.
-     * Public endpoint: creates real User, access_users_list entry, employee_data, and permissions for immediate login.
+     * Public self-registration endpoint from the login popup:
+     * NEVER creates an active user or grants Admin/Employee roles immediately.
+     * Stores only a pending approval request until an Admin reviews, assigns the real role, and approves.
      */
     public function submitRegistrationRequest(Request $request): JsonResponse
     {
@@ -1095,17 +1272,27 @@ class AccessControlController extends Controller
             'password' => 'required|string|min:1|max:100',
             'phone' => 'nullable|string|max:50',
             'position' => 'nullable|string|max:100',
-            'role' => 'nullable|string|in:Admin,Employee,Customer',
             'avatar_base64' => 'nullable|string',
+            'avatar' => 'nullable|image|max:5120',
         ]);
 
-        $name = trim($request->input('name'));
-        $email = strtolower(trim($request->input('email')));
-        $phone = trim($request->input('phone') ?? '-');
+        $name = strip_tags(trim((string) $request->input('name')));
+        $email = strtolower(trim((string) $request->input('email')));
+        $phone = strip_tags(trim((string) ($request->input('phone') ?? '')));
         $password = trim((string) $request->input('password'));
-        $position = trim($request->input('position') ?: 'พนักงานบัญชี');
-        $role = $request->input('role') ?: (str_contains($position, 'Admin') || str_contains($position, 'แอดมิน') ? 'Admin' : 'Employee');
-        $avatarBase64 = $request->input('avatar_base64');
+        $requestedPosition = strip_tags(trim((string) ($request->input('position') ?: 'พนักงานบัญชี')));
+        $rawRequestedRole = strtolower(trim((string) $request->input('role', '')));
+        $requestedAdmin = $rawRequestedRole === 'admin'
+            || str_contains(mb_strtolower($requestedPosition), 'admin')
+            || str_contains($requestedPosition, 'แอดมิน')
+            || str_contains($requestedPosition, 'ผู้ดูแลระบบ');
+
+        if ($name === '' || $email === '' || $password === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'กรุณากรอกชื่อ อีเมล และรหัสผ่านให้ครบถ้วน',
+            ], 422);
+        }
 
         // Load existing users list first to check duplicates cleanly
         $savedUsers = json_decode(Setting::get('access_users_list', '[]'), true) ?: [];
@@ -1117,232 +1304,97 @@ class AccessControlController extends Controller
         if (User::whereRaw('LOWER(email) = ?', [$email])->exists() || $existsInList) {
             return response()->json([
                 'success' => false,
-                'message' => "อีเมล '{$email}' มีอยู่ในระบบแล้ว กรุณาเข้าสู่ระบบ หรือใช้อีเมลอื่น"
+                'message' => "อีเมล '{$email}' มีอยู่ในระบบแล้ว กรุณาเข้าสู่ระบบ หรือใช้อีเมลอื่น",
             ], 422);
         }
 
-        // Process compressed image and save to permanent file URL
-        $avatarUrl = null;
-        if (!empty($avatarBase64) && str_starts_with($avatarBase64, 'data:image')) {
-            try {
-                $destinationPath = public_path('uploads/users');
-                if (!file_exists($destinationPath)) {
-                    mkdir($destinationPath, 0755, true);
-                }
-                $parts = explode(',', $avatarBase64);
-                $imageData = base64_decode($parts[1] ?? '');
-                if ($imageData) {
-                    $filename = 'user_req_' . time() . '_' . Str::random(6) . '.jpg';
-                    file_put_contents($destinationPath . '/' . $filename, $imageData);
-                    $avatarUrl = asset('uploads/users/' . $filename);
-                }
-            } catch (\Throwable $e) {
-                $avatarUrl = $avatarBase64;
-            }
-        } elseif ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {
-            try {
-                $file = $request->file('avatar');
-                $ext = $file->getClientOriginalExtension() ?: 'jpg';
-                $filename = 'user_req_' . time() . '_' . Str::random(6) . '.' . $ext;
-                $destinationPath = public_path('uploads/users');
-                if (!file_exists($destinationPath)) {
-                    mkdir($destinationPath, 0755, true);
-                }
-                $file->move($destinationPath, $filename);
-                $avatarUrl = asset('uploads/users/' . $filename);
-            } catch (\Throwable $e) {}
+        $pending = json_decode(Setting::get('pending_register_requests', '[]'), true) ?: [];
+        $existsInPending = collect($pending)->contains(function ($r) use ($email) {
+            return strtolower(trim((string) ($r['email'] ?? ''))) === $email;
+        });
+        if ($existsInPending) {
+            return response()->json([
+                'success' => false,
+                'message' => "อีเมล '{$email}' ได้ส่งคำขอลงทะเบียนไว้แล้ว กรุณารอแอดมินตรวจสอบและอนุมัติสิทธิ์",
+            ], 422);
         }
 
-        // 1. Create real User record in Laravel users table immediately
-        User::updateOrCreate(
-            ['email' => $email],
-            [
-                'name' => $name,
-                'password' => Hash::make($password),
-            ]
-        );
+        $avatarUrl = $this->processAvatarUpload($request, 'user_req_');
 
-        // 2. Seed primary accounts if access_users_list was empty while test accounts are cleared
-        $isTestCleared = (bool) Setting::get('access_test_accounts_cleared', false);
-        if (empty($savedUsers) && $isTestCleared) {
-            $savedUsers = [
-                [
-                    'id' => 'usr_arena_employee',
-                    'name' => 'อารีนา เจ๊ะอามะ',
-                    'full_name' => 'อารีนา เจ๊ะอามะ',
-                    'email' => 'arena@malastreet.com',
-                    'phone' => '082-345-6789',
-                    'role' => 'Employee',
-                    'role_label' => 'พนักงาน',
-                    'position' => 'พนง. บริการประจำ',
-                    'initials' => 'อ',
-                    'color' => 'bg-[#2563EB]',
-                    'avatar' => null,
-                    'status' => 'online',
-                    'status_label' => 'ใช้งานอยู่',
-                    'branch' => 'สาขายะลา',
-                    'is_test' => false,
-                    'created_at' => now()->toDateTimeString(),
-                ],
-                [
-                    'id' => 'usr_main_admin',
-                    'name' => 'Admin (เจ้าของร้าน)',
-                    'full_name' => 'ผู้ดูแลระบบสูงสุด ร้านหม่าล่าสตรีท',
-                    'email' => 'admin@malastreet.com',
-                    'phone' => '081-999-9999',
-                    'role' => 'Admin',
-                    'role_label' => 'ผู้ดูแลระบบ (Admin)',
-                    'position' => 'ผู้จัดการร้าน',
-                    'initials' => 'AD',
-                    'color' => 'bg-rose-600',
-                    'avatar' => null,
-                    'status' => 'online',
-                    'status_label' => 'ใช้งานอยู่',
-                    'branch' => 'ทุกสาขา',
-                    'is_test' => false,
-                    'created_at' => now()->toDateTimeString(),
-                ],
-            ];
-        }
-
-        $roleLabels = [
-            'Admin' => 'ผู้ดูแลระบบ (Admin)',
-            'Employee' => 'พนักงานร้าน (Employee)',
-            'Customer' => 'ลูกค้า (Customer)',
-        ];
-        $roleColors = [
-            'Admin' => 'bg-rose-600',
-            'Employee' => 'bg-blue-600',
-            'Customer' => 'bg-emerald-600',
-        ];
-        $isNewUserAdmin = ($role === 'Admin');
-
-        $userId = 'usr_' . time() . '_' . Str::lower(Str::random(4));
-        $newUser = [
-            'id' => $userId,
+        $reqId = 'req_' . time() . '_' . Str::lower(Str::random(5));
+        $pendingEntry = [
+            'id' => $reqId,
             'name' => $name,
-            'full_name' => $name,
             'email' => $email,
+            'password_hash' => Hash::make($password),
             'phone' => $phone !== '' ? $phone : '-',
-            'role' => $role,
-            'role_label' => $roleLabels[$role] ?? $role,
-            'position' => $position,
-            'initials' => mb_substr($name, 0, 2),
-            'color' => $roleColors[$role] ?? 'bg-blue-600',
+            'position' => $requestedPosition,
+            'requested_position' => $requestedPosition,
+            'requested_admin' => $requestedAdmin,
+            'role' => 'Pending',
             'avatar' => $avatarUrl,
-            'status' => 'offline',
-            'status_label' => 'ออฟไลน์',
-            'branch' => 'ทุกสาขา',
-            'is_test' => false,
+            'status' => 'pending',
+            'ip_address' => $request->ip(),
             'created_at' => now()->toDateTimeString(),
         ];
 
-        array_unshift($savedUsers, $newUser);
-        Setting::set('access_users_list', json_encode($savedUsers), 'access');
-
-        // 3. Grant default permissions immediately via AccessControlService
-        AccessControlService::purgeLegacyPermissionCache($userId);
-
-        // 4. Save employee_data profile & password so admin/access shows everything immediately
-        $employeeData = [
-            'schedule' => [
-                'days' => ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์'],
-                'week_filter' => 'all',
-                'time_mode' => 'same',
-                'start_time' => '09:00',
-                'end_time' => '19:00',
-                'notes' => '',
-            ],
-            'profile' => [
-                'name' => $name,
-                'full_name' => $name,
-                'nickname' => $name,
-                'position' => $position,
-                'job_title' => $position,
-                'phone' => $phone !== '' ? $phone : '-',
-                'email' => $email,
-                'branch' => 'ทุกสาขา',
-                'role' => $role,
-                'password' => $password,
-                'has_custom_password' => true,
-                'password_updated_at' => now()->toDateTimeString(),
-            ],
-            'payroll' => [
-                'base_salary' => $isNewUserAdmin ? 0 : 15000,
-                'ot_rate' => $isNewUserAdmin ? 0 : 60,
-                'ot_amount' => 0,
-                'allowance' => $isNewUserAdmin ? 0 : 1000,
-                'deduction' => $isNewUserAdmin ? 0 : 750,
-                'bank_name' => 'ธนาคารกสิกรไทย',
-                'bank_account' => $isNewUserAdmin ? '-' : '',
-            ],
-            'leave' => [
-                'personal_leave_month' => 1,
-                'personal_leave_year' => 6,
-                'personal_leave' => 6,
-                'sick_leave_month' => 1,
-                'sick_leave_year' => 30,
-                'sick_leave' => 30,
-                'annual_leave' => 6,
-                'late_grace_times_month' => 3,
-                'late_grace_minutes' => 15,
-                'late_fine_amount' => 0,
-            ],
-            'more_info' => [
-                'id_card' => '',
-                'start_date' => now()->format('Y-m-d'),
-                'emergency_contact' => '',
-                'notes' => $position,
-            ],
-            'wage_kpi' => [
-                'wage_type' => 'daily',
-                'daily_wage' => $isNewUserAdmin ? 0 : 250,
-                'regular_ot_rate' => $isNewUserAdmin ? 0 : 50,
-                'ot_per_time' => '',
-                'ot_delivery' => '',
-                'ot_content' => '',
-                'kpi_enabled' => false,
-                'kpi_amount' => 0,
-                'kpi_rounds' => 3,
-                'kpi_period_name' => 'สัปดาห์',
-                'show_in_evaluation' => false,
-            ],
-            'updated_at' => now()->toDateTimeString(),
-        ];
-        Setting::set("employee_data_{$userId}", json_encode($employeeData), 'employees');
-
-        // Clean any legacy pending request for this email if present
-        $pending = json_decode(Setting::get('pending_register_requests', '[]'), true) ?: [];
-        if (!empty($pending)) {
-            $filteredPending = array_values(array_filter($pending, fn($r) => strtolower(trim((string) ($r['email'] ?? ''))) !== $email));
-            if (count($filteredPending) !== count($pending)) {
-                Setting::set('pending_register_requests', json_encode($filteredPending), 'access');
-            }
-        }
+        array_unshift($pending, $pendingEntry);
+        Setting::set('pending_register_requests', json_encode($pending), 'access');
 
         AuditLog::record(
             'access',
-            'register_instant',
-            "สร้างบัญชีและเปิดใช้งานทันที: {$name} ({$position})",
+            'register_request',
+            "ส่งคำขอลงทะเบียนใหม่ (รออนุมัติ): {$name} • ตำแหน่งที่ขอ: {$requestedPosition}",
             $name,
-            'user',
-            (string) $userId
+            'pending_registration',
+            $reqId
         );
 
         return response()->json([
             'success' => true,
-            'message' => "สร้างบัญชี '{$name}' และบันทึกรหัสผ่านเรียบร้อยแล้ว! สามารถใช้อีเมลและรหัสผ่านนี้เข้าสู่ระบบได้ทันที",
-            'user' => $newUser,
+            'pending_approval' => true,
+            'message' => "ส่งคำขอลงทะเบียนของ '{$name}' เรียบร้อยแล้ว! กรุณารอแอดมินตรวจสอบ กำหนดสถานะ/สิทธิ์ และกดอนุมัติก่อนเข้าสู่ระบบ",
             'email' => $email,
+            'request_id' => $reqId,
         ]);
     }
 
     /**
-     * Approve a pending registration request.
-     * Creates real User and Employee profile, grants default role permissions.
+     * Approve a pending registration request (Admin only).
+     * Requires explicit Admin-selected role/position/branch (never trusts attacker's requested role)
+     * and creates the active User, StaffProfile, Branch link, and Employee profile.
      */
     public function approveRegistrationRequest(Request $request, string $id): JsonResponse
     {
+        $actor = Auth::user();
+        $canApprove = $actor && (
+            LoginLandingResolver::isAdmin($actor)
+            || AccessControlService::userHasPermission($actor, 'access.permissions.approve')
+            || AccessControlService::userHasPermission($actor, 'access.users.create')
+        );
+        if (!$canApprove) {
+            return response()->json([
+                'success' => false,
+                'message' => 'คุณไม่มีสิทธิ์อนุมัติคำขอลงทะเบียนผู้ใช้งาน',
+            ], 403);
+        }
+
+        $request->validate([
+            'role' => 'nullable|string|in:Admin,Employee,Customer',
+            'position' => 'nullable|string|max:100',
+            'branch' => 'nullable|string|max:100',
+            'clear_test_accounts' => 'nullable|boolean',
+        ]);
+
+        // Never fall back to applicant's requested role; default strictly to Employee
+        $approvedRole = $request->input('role') ?: 'Employee';
+        if ($approvedRole === 'Admin' && !LoginLandingResolver::isAdmin($actor)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถอนุมัติบัญชีเป็นผู้ดูแลระบบ (Admin) ได้',
+            ], 403);
+        }
+
         $pending = json_decode(Setting::get('pending_register_requests', '[]'), true) ?: [];
         $targetIndex = null;
         $target = null;
@@ -1358,82 +1410,66 @@ class AccessControlController extends Controller
             return response()->json(['success' => false, 'message' => 'ไม่พบคำขอลงทะเบียนนี้ในระบบ'], 404);
         }
 
-        $email = strtolower(trim($target['email']));
-        $name = trim($target['name']);
-        $password = $target['password'] ?: 'password123';
-        $role = $target['role'] ?? 'Employee';
-        $position = $target['position'] ?? 'พนักงานบัญชี';
+        $email = strtolower(trim((string) ($target['email'] ?? '')));
+        $name = trim((string) ($target['name'] ?? 'ผู้ใช้งาน'));
+        if ($email === '') {
+            return response()->json(['success' => false, 'message' => 'คำขอลงทะเบียนนี้ไม่มีอีเมลที่ถูกต้อง'], 422);
+        }
+
+        $savedUsers = json_decode(Setting::get('access_users_list', '[]'), true) ?: [];
+        $alreadyActive = collect($savedUsers)->contains(fn($u) => strtolower(trim((string) ($u['email'] ?? ''))) === $email)
+            || User::whereRaw('LOWER(email) = ?', [$email])->exists();
+        if ($alreadyActive) {
+            return response()->json([
+                'success' => false,
+                'message' => "อีเมล '{$email}' มีบัญชีผู้ใช้งานอยู่แล้วในระบบ กรุณาปฏิเสธคำขอซ้ำหรือลบผู้ใช้เดิมก่อน",
+            ], 422);
+        }
+
+        $rawApprovedPos = strip_tags(trim((string) $request->input('position', '')));
+        $requestedPos = strip_tags(trim((string) ($target['requested_position'] ?? $target['position'] ?? '')));
+        if ($rawApprovedPos !== '') {
+            $finalPosition = $rawApprovedPos;
+        } elseif ($approvedRole === 'Admin') {
+            $finalPosition = 'ผู้ดูแลระบบ (Admin)';
+        } elseif ($approvedRole === 'Customer') {
+            $finalPosition = 'ลูกค้าสมาชิก (Customer)';
+        } else {
+            $reqPosLower = mb_strtolower($requestedPos);
+            $looksAdmin = str_contains($reqPosLower, 'admin') || str_contains($requestedPos, 'แอดมิน') || str_contains($requestedPos, 'ผู้ดูแลระบบ');
+            $finalPosition = (!$looksAdmin && $requestedPos !== '') ? $requestedPos : 'พนง. บริการประจำ';
+        }
+
+        $branch = trim((string) $request->input('branch', '')) ?: ($approvedRole === 'Employee' ? 'สาขายะลา' : 'ทุกสาขา');
         $avatarUrl = $target['avatar'] ?? null;
         $phone = $target['phone'] ?? '-';
 
-        $roleLabels = [
-            'Admin' => 'ผู้ดูแลระบบ (Admin)',
-            'Employee' => 'พนักงานร้าน (Employee)',
-            'Customer' => 'ลูกค้า (Customer)',
-        ];
-        $roleColors = [
-            'Admin' => 'bg-rose-600',
-            'Employee' => 'bg-blue-600',
-            'Customer' => 'bg-emerald-600',
-        ];
-
-        // 1. Create or update real User record in Laravel users table
-        try {
-            User::updateOrCreate(
-                ['email' => $email],
-                [
-                    'name' => $name,
-                    'password' => Hash::make($password),
-                ]
-            );
-        } catch (\Throwable $e) {}
-
-        // 2. Add to active users list
-        $userId = 'usr_' . time() . '_' . Str::lower(Str::random(4));
-        $newUser = [
-            'id' => $userId,
+        $activated = $this->provisionActivatedAccount([
             'name' => $name,
-            'full_name' => $name,
             'email' => $email,
             'phone' => $phone,
-            'role' => $role,
-            'role_label' => $roleLabels[$role] ?? $role,
-            'position' => $position,
-            'initials' => mb_substr($name, 0, 2),
-            'color' => $roleColors[$role] ?? 'bg-blue-600',
+            'role' => $approvedRole,
+            'position' => $finalPosition,
+            'branch' => $branch,
+            'password' => $target['password'] ?? null,
+            'password_hash' => $target['password_hash'] ?? null,
+            'store_raw_password' => false,
             'avatar' => $avatarUrl,
-            'status' => 'offline',
-            'status_label' => 'ออฟไลน์',
-            'branch' => 'ทุกสาขา',
-            'is_test' => false,
-            'created_at' => now()->toDateTimeString(),
-        ];
+            'clear_test_accounts' => $request->boolean('clear_test_accounts', false),
+            'audit_action' => 'approve_registration',
+            'audit_label' => "อนุมัติคำขอสร้างบัญชี: {$name} → สิทธิ์ {$approvedRole} ({$finalPosition}) • สาขา: {$branch}",
+        ]);
 
-        $savedUsers = json_decode(Setting::get('access_users_list', '[]'), true) ?: [];
-        array_unshift($savedUsers, $newUser);
-        Setting::set('access_users_list', json_encode($savedUsers), 'access');
-
-        // 3. Grant default role permissions via AccessControlService
-        AccessControlService::purgeLegacyPermissionCache($userId);
-
-        // 4. Remove from pending list
+        // Remove approved request from pending list
         array_splice($pending, $targetIndex, 1);
-        Setting::set('pending_register_requests', json_encode($pending), 'access');
-
-        AuditLog::record(
-            'access',
-            'approve_registration',
-            "อนุมัติคำขอสร้างบัญชี: {$name} ({$position})",
-            $name,
-            'user',
-            (string) $userId
-        );
+        Setting::set('pending_register_requests', json_encode(array_values($pending)), 'access');
 
         return response()->json([
             'success' => true,
-            'message' => "อนุมัติสร้างบัญชี '{$name}' ({$position}) เรียบร้อยแล้ว! พนักงานสามารถเข้าสู่ระบบได้ทันที",
-            'user' => $newUser,
-            'remaining_count' => count($pending)
+            'message' => "อนุมัติบัญชี '{$name}' เป็นสิทธิ์ {$activated['user']['role_label']} ({$finalPosition}) เรียบร้อยแล้ว! สามารถเข้าสู่ระบบได้ทันที",
+            'user' => $activated['user'],
+            'assigned_role' => $approvedRole,
+            'remaining_count' => count($pending),
         ]);
     }
 

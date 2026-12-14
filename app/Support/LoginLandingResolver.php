@@ -22,6 +22,11 @@ class LoginLandingResolver
         return static::$cachedUsersList;
     }
 
+    public static function flushCache(): void
+    {
+        static::$cachedUsersList = null;
+    }
+
     /**
      * Resolve the authoritative profile from Access Control list or fallback User model.
      */
@@ -212,3 +217,4 @@ class LoginLandingResolver
         return true;
     }
 }
+
