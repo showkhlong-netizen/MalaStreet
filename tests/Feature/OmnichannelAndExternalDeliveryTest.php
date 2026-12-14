@@ -124,12 +124,52 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $sideRes->assertSee('มาจาก Instagram (ไอจี)');
         $sideRes->assertSee('มาจาก ShopeeFood');
 
-        // Opening Instagram social thread directly in compact sidebar chat room
+        // Opening Instagram social thread directly in compact sidebar chat room (Image 1 clean layout + ☰ settings)
         $roomRes = $this->actingAs($this->adminUser)->get('/kitchen/chat?thread_key=instagram:sim_nongploy-ig');
         $roomRes->assertStatus(200);
         $roomRes->assertSee('NongPloy IG');
         $roomRes->assertSee('มาจาก Instagram (ไอจี)');
         $roomRes->assertSee('สั่งสามชั้นพันเห็ด 3 ไม้ทางไอจีค่ะ');
+        $roomRes->assertSee('room-settings-menu-btn', false);
+        $roomRes->assertSee('room-settings-menu', false);
+        $roomRes->assertSee('ai-auto-reply-toggle-room', false);
+        $roomRes->assertSee('openRoomQuickBillModal()', false);
+        $roomRes->assertSee('openRoomContactModal()', false);
+
+        // Opening an active order chat shows Order Sync Bar + 4-Step Progress Stepper & Share/Track pills
+        $linkedOrd = Order::create([
+            'order_no' => 'MS-LM-20261128-002-OVW',
+            'queue_number' => 'LM02',
+            'order_type' => 'online',
+            'customer_name' => 'คุณทดสอบ สั่งส่ง',
+            'pickup_time' => 'Delivery จัดส่งถึงบ้าน',
+            'status' => 'confirmed',
+            'payment_status' => 'paid',
+            'payment_method' => 'promptpay',
+            'subtotal' => 70,
+            'total_amount' => 70,
+        ]);
+
+        $orderRoomRes = $this->actingAs($this->adminUser)->get('/kitchen/chat?order_no=' . $linkedOrd->order_no);
+        $orderRoomRes->assertStatus(200);
+        $orderRoomRes->assertSee('คิว LM02');
+        $orderRoomRes->assertSee('แชร์ออเดอร์');
+        $orderRoomRes->assertSee('ติดตามออเดอร์');
+        $orderRoomRes->assertSee('room-order-timeline-strip', false);
+        $orderRoomRes->assertSee('ดูรายการเต็ม');
+        $orderRoomRes->assertSee('kitchen-order-detail-sheet', false);
+
+        // Social conversation linked to an order also resolves and renders the Order Sync + Stepper Bar via thread_key
+        $socialConv = SocialConversation::where('thread_key', 'instagram:sim_nongploy-ig')->first();
+        $this->assertNotNull($socialConv);
+        $socialConv->update([
+            'linked_order_id' => $linkedOrd->id,
+            'linked_order_no' => $linkedOrd->order_no,
+        ]);
+        $linkedSocialRes = $this->actingAs($this->adminUser)->get('/kitchen/chat?thread_key=instagram:sim_nongploy-ig');
+        $linkedSocialRes->assertStatus(200);
+        $linkedSocialRes->assertSee('คิว LM02');
+        $linkedSocialRes->assertSee('room-order-timeline-strip', false);
     }
 
     public function test_webhooks_ingest_line_meta_facebook_instagram_and_tiktok_messages(): void

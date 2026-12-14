@@ -60,27 +60,37 @@
         <!-- ========================================================================= -->
         @php
             $activeSocialThread = $activeSocialThread ?? null;
+            $linkedOrder = $linkedOrder ?? $activeOrder ?? null;
             $threadKeyParam = $threadKeyParam ?? '';
-            $hasActiveOrderRoom = !empty($orderNo) && !empty($activeOrder);
+            $hasActiveOrderRoom = !empty($linkedOrder);
             $hasActiveSocialRoom = !empty($activeSocialThread);
-            $hasActiveRoom = $hasActiveOrderRoom || $hasActiveSocialRoom;
+            $hasActiveRoom = $hasActiveOrderRoom || $hasActiveSocialRoom || !empty($orderNo);
 
             $activeChannel = $hasActiveSocialRoom
                 ? strtolower(trim((string) ($activeSocialThread->channel ?: 'line')))
-                : ($hasActiveOrderRoom ? strtolower(trim((string) ($activeOrder->external_platform ?: 'web'))) : 'web');
+                : ($hasActiveOrderRoom ? strtolower(trim((string) ($linkedOrder->external_platform ?: 'web'))) : 'web');
             $activeChannelMeta = \App\Models\SocialConversation::getChannelMeta($activeChannel);
-            $activeThreadKey = $hasActiveOrderRoom
-                ? ($threadKeyParam ?: $activeOrder->order_no)
-                : ($hasActiveSocialRoom ? $activeSocialThread->thread_key : '');
+            $activeThreadKey = $hasActiveSocialRoom
+                ? $activeSocialThread->thread_key
+                : ($hasActiveOrderRoom ? ($threadKeyParam ?: $linkedOrder->order_no) : '');
 
-            $roomCustomerName = $hasActiveOrderRoom
-                ? ($activeOrder->customer_name ?: ($activeChannel === 'web' ? 'ลูกค้า' : $activeChannelMeta['label']))
-                : ($hasActiveSocialRoom ? ($activeSocialThread->customer_name ?: $activeChannelMeta['label']) : 'ลูกค้า');
+            $roomPageName = trim((string) ($activePageName ?? ($activeSocialThread?->metadata['page_name'] ?? '')));
+            $roomCustomerAvatar = trim((string) ($activeCustomerAvatar ?? ($activeSocialThread?->metadata['customer_avatar'] ?? '')));
+            $roomCustomerAvatarUrl = ($roomCustomerAvatar !== '' && $activeThreadKey !== '')
+                ? route('pos.omnichannel.threads.avatar', ['thread_key' => $activeThreadKey])
+                : '';
+
+            $roomCustomerName = $hasActiveSocialRoom
+                ? ($activeSocialThread->customer_name ?: ($linkedOrder?->customer_name ?: $activeChannelMeta['label']))
+                : ($hasActiveOrderRoom ? ($linkedOrder->customer_name ?: ($activeChannel === 'web' ? 'ลูกค้า' : $activeChannelMeta['label'])) : 'ลูกค้า');
+            $roomInitial = mb_substr(trim((string) $roomCustomerName) ?: 'ล', 0, 1);
+            $roomCustomerPhone = trim((string) ($linkedOrder?->customer_phone ?? $activeSocialThread?->customer_phone ?? ''));
+
             $roomIsOnline = $hasActiveOrderRoom
-                ? (bool) $activeOrder->is_online
+                ? (in_array($linkedOrder->status, ['pending', 'confirmed', 'cooking', 'ready'], true) || (bool) ($linkedOrder->is_online ?? false))
                 : ($hasActiveSocialRoom ? (($activeSocialThread->unread_count ?? 0) > 0 || ($activeSocialThread->last_message_at && $activeSocialThread->last_message_at->gt(now()->subHours(12)))) : false);
             $roomSubLine = $hasActiveOrderRoom
-                ? ($activeOrder->order_no . (!empty($activeOrder->external_order_id) ? ' · #' . $activeOrder->external_order_id : ''))
+                ? ($linkedOrder->order_no . (!empty($linkedOrder->external_order_id) ? ' · #' . $linkedOrder->external_order_id : ''))
                 : ($hasActiveSocialRoom ? ('ID: ' . ($activeSocialThread->external_user_id ?: $activeSocialThread->thread_key)) : '');
 
             $unifiedList = $unifiedThreads ?? [];
@@ -402,145 +412,308 @@
         </div>
 
         <!-- ========================================================================= -->
-        <!-- VIEW 2: CHAT ROOM VIEW (หน้าต่างสนทนาของออเดอร์หรือโซเชียลที่เลือก)        -->
+        <!-- VIEW 2: CHAT ROOM VIEW (Matches Online Customer Chat Layout + Settings ☰)  -->
         <!-- ========================================================================= -->
-        <div id="view-chat-room" class="{{ $hasActiveRoom ? 'flex' : 'hidden' }} flex-col flex-1 h-full min-h-0">
+        <div id="view-chat-room" class="{{ $hasActiveRoom ? 'flex' : 'hidden' }} flex-col flex-1 h-full min-h-0 bg-[#F6F7F9]">
 
-            <!-- 2.1 ROOM TOP HEADER -->
-            <header class="sticky top-0 z-30 bg-white text-slate-900 px-3 py-2 shadow-2xs border-b border-slate-200 shrink-0">
+            <!-- 2.1 CLEAN STICKY TOP HEADER (Matches Image 1) -->
+            <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3.5 py-2.5 shadow-xs relative shrink-0">
                 <div class="flex items-center justify-between gap-2">
-                    <!-- Back Button to Unified Inbox List -->
-                    <div class="flex items-center gap-2 min-w-0">
+                    <!-- Back Circle + Customer Avatar + Live Info -->
+                    <div class="flex items-center gap-2.5 min-w-0">
                         <button type="button"
                                 onclick="backToInboxView()"
-                                class="py-1 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1 transition-all shrink-0 active:scale-95 text-xs font-bold border border-slate-200"
-                                title="กลับหน้ารวมแชท (Chat List)">
+                                class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-all shrink-0 active:scale-95 cursor-pointer"
+                                title="กลับหน้ารวมแชท">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
                             </svg>
-                            <span>แชท</span>
                         </button>
 
-                        <!-- Customer Avatar & Online Dot -->
+                        <!-- Customer Avatar with Online Indicator -->
                         <div class="relative shrink-0">
-                            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-rose-600 to-amber-500 flex items-center justify-center text-white font-bold text-xs shadow-xs">
-                                👤
-                            </div>
+                            @if($roomCustomerAvatarUrl !== '')
+                                <img src="{{ $roomCustomerAvatarUrl }}"
+                                     alt="{{ $roomCustomerName }}"
+                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                     class="w-9 h-9 rounded-full object-cover border border-rose-200 shadow-2xs">
+                                <div style="display:none"
+                                     class="w-9 h-9 rounded-full bg-gradient-to-tr from-[#E50914] to-amber-500 text-white font-bold text-sm items-center justify-center border border-rose-200 shadow-2xs">
+                                    {{ $roomInitial }}
+                                </div>
+                            @else
+                                <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-[#E50914] to-amber-500 text-white font-bold text-sm flex items-center justify-center border border-rose-200 shadow-2xs">
+                                    {{ $roomInitial }}
+                                </div>
+                            @endif
                             <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full {{ $roomIsOnline ? 'bg-emerald-500' : 'bg-slate-400' }} border-2 border-white"></span>
                         </div>
 
-                        <!-- Customer Name, Channel Origin & Status -->
+                        <!-- Name + Channel Pill + Live AI Status -->
                         <div class="min-w-0 leading-tight">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <h1 class="text-[13px] font-bold text-slate-900 truncate" id="room-header-name">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <h1 class="text-[13.5px] font-bold text-slate-900 truncate" id="room-header-name">
                                     {{ $roomCustomerName }}
                                 </h1>
-                                <span id="room-header-platform-badge" class="text-[9px] font-black px-1.5 py-0.2 rounded-full border shrink-0 {{ $activeChannelMeta['pill_cls'] }}">
-                                    {{ $activeChannelMeta['emoji'] }} มาจาก {{ $activeChannelMeta['label'] }}
+                                <span id="room-header-platform-badge"
+                                      class="text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shrink-0 {{ $roomPageName !== '' ? 'bg-rose-100 text-rose-700' : $activeChannelMeta['pill_cls'] }}">
+                                    {{ $roomPageName !== '' ? $roomPageName : ('มาจาก ' . $activeChannelMeta['label']) }}
                                 </span>
-                                @if($hasActiveRoom)
-                                    <span class="text-[9px] {{ $roomIsOnline ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200' }} border font-extrabold px-1.5 py-0.2 rounded-full shrink-0">
-                                        {{ $roomIsOnline ? 'Online' : 'Offline' }}
-                                    </span>
-                                @endif
                             </div>
-                            <div class="text-[10px] text-slate-500 font-mono truncate" id="room-header-order-no">
-                                {{ $roomSubLine }}
+                            <div class="text-[10px] {{ $roomIsOnline ? 'text-emerald-600' : 'text-slate-500' }} font-medium flex items-center gap-1 truncate">
+                                <span class="w-1.5 h-1.5 rounded-full {{ $roomIsOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400' }} shrink-0"></span>
+                                <span class="truncate">
+                                    {{ $roomIsOnline ? 'กำลังออนไลน์' : 'ออฟไลน์' }} •
+                                    <span id="ai-room-status-inline">{{ ($aiAutoReplyEnabled ?? true) ? 'AI ตอบกลับทันที' : 'แอดมินร้านดูแลแชท' }}</span>
+                                </span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Right Action: AI Toggle + Queue tag -->
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <!-- Right Circular Icons: Call/Contact, AI Suggest Draft, Settings Menu (☰) -->
+                    <div class="flex items-center gap-1 shrink-0">
                         <button type="button"
-                                onclick="toggleAiAutoReply()"
-                                id="ai-auto-reply-toggle-room"
-                                class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full border text-[10px] font-bold transition cursor-pointer {{ ($aiAutoReplyEnabled ?? true) ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200' }}"
-                                title="เปิด/ปิดตอบแชท AI อัตโนมัติ">
-                            <span id="ai-room-dot" class="w-2 h-2 rounded-full {{ ($aiAutoReplyEnabled ?? true) ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400' }}"></span>
-                            <span id="ai-room-label">{{ ($aiAutoReplyEnabled ?? true) ? 'AI เปิด' : 'AI ปิด' }}</span>
+                                onclick="openRoomContactModal()"
+                                class="w-8 h-8 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-600 text-slate-700 flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                                title="ข้อมูลติดต่อ & โทรลูกค้า">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                            </svg>
                         </button>
+
+                        <button type="button"
+                                id="btn-room-ai-draft"
+                                onclick="suggestKitchenAiDraft()"
+                                class="w-8 h-8 rounded-full bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-700 flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                                title="ให้ AI ช่วยร่างคำตอบลงช่องพิมพ์">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z" />
+                            </svg>
+                        </button>
+
+                        <button type="button"
+                                id="room-settings-menu-btn"
+                                onclick="toggleRoomSettingsMenu()"
+                                aria-expanded="false"
+                                aria-label="ตั้งค่าและสวิตช์แชท"
+                                class="relative w-8 h-8 rounded-full bg-amber-50 hover:bg-amber-100 text-slate-800 flex items-center justify-center transition-all shrink-0 active:scale-95 border border-amber-200 cursor-pointer"
+                                title="ตั้งค่า เปิด-ปิด AI และรายละเอียดแชท">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                            <span id="ai-room-dot" class="absolute top-0.5 right-0.5 w-2 h-2 rounded-full border border-white {{ ($aiAutoReplyEnabled ?? true) ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400' }}"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2.1b DROPDOWN SETTINGS & SWITCHES MENU (Hidden cleanly inside ☰) -->
+                <div id="room-settings-menu" class="hidden absolute right-3 top-14 z-50 w-72 rounded-2xl bg-white border border-slate-200 shadow-2xl p-3 space-y-2.5 text-xs">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <span class="font-extrabold text-slate-900">ตั้งค่าและสวิตช์ห้องแชท</span>
+                        <button type="button" onclick="toggleRoomSettingsMenu(false)" class="w-6 h-6 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer text-xs">✕</button>
+                    </div>
+
+                    <!-- Switch 1: AI Auto-Reply -->
+                    <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-800 text-[11.5px]">ตอบแชท AI อัตโนมัติ</div>
+                            <div id="ai-toggle-subtext-inbox" class="text-[10px] {{ ($aiAutoReplyEnabled ?? true) ? 'text-emerald-700 font-semibold' : 'text-slate-500' }} truncate">
+                                @if($aiAutoReplyEnabled ?? true)
+                                    {{ ($hasGeminiKey ?? false) ? 'เปิดอยู่ • Gemini AI + คีย์เวิร์ดสำรอง' : 'เปิดอยู่ • ตอบอัตโนมัติตามคีย์เวิร์ด' }}
+                                @else
+                                    ปิดอยู่ • แอดมินตอบแชทเอง
+                                @endif
+                            </div>
+                        </div>
+                        <button type="button"
+                                role="switch"
+                                aria-checked="{{ ($aiAutoReplyEnabled ?? true) ? 'true' : 'false' }}"
+                                id="ai-auto-reply-toggle-room"
+                                onclick="toggleAiAutoReply()"
+                                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none {{ ($aiAutoReplyEnabled ?? true) ? 'bg-emerald-600' : 'bg-slate-300' }}">
+                            <span id="ai-auto-reply-knob-inbox"
+                                  class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out {{ ($aiAutoReplyEnabled ?? true) ? 'translate-x-5' : 'translate-x-0' }}"></span>
+                        </button>
+                    </div>
+
+                    <!-- Gemini API Key Setup -->
+                    <div class="rounded-xl border border-slate-200/80 p-2 bg-white space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold text-slate-700">ตั้งค่า Gemini AI Key</span>
+                            <button type="button"
+                                    id="chat-gemini-key-btn"
+                                    onclick="toggleChatGeminiKeyDrawer()"
+                                    class="px-2 py-0.5 rounded-lg border text-[10px] font-bold transition cursor-pointer {{ ($hasGeminiKey ?? false) ? 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' }}">
+                                {{ ($hasGeminiKey ?? false) ? 'แก้ Key' : 'ใส่ Key' }}
+                            </button>
+                        </div>
+                        <div id="chat-gemini-key-drawer" class="hidden space-y-1.5 pt-1 border-t border-slate-100">
+                            <input type="password"
+                                   id="chat-gemini-key-input"
+                                   placeholder="วาง Gemini API Key (AIza...)"
+                                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-mono text-slate-800 focus:outline-none focus:border-rose-500">
+                            <button type="button"
+                                    id="chat-gemini-save-btn"
+                                    onclick="saveChatGeminiKey()"
+                                    class="w-full py-1.5 rounded-lg bg-slate-900 hover:bg-black text-white text-[11px] font-bold cursor-pointer">
+                                บันทึก API Key
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Switch 2: Show/Hide Order Sync Bar -->
+                    <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-800 text-[11.5px]">แสดงแถบออเดอร์ด้านบน</div>
+                            <div class="text-[10px] text-slate-500">ซ่อนเพื่อขยายพื้นที่ดูประวัติแชท</div>
+                        </div>
+                        <button type="button"
+                                role="switch"
+                                aria-checked="true"
+                                id="room-order-bar-switch"
+                                onclick="toggleRoomOrderBarVisible()"
+                                class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-emerald-600">
+                            <span id="room-order-bar-knob"
+                                  class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out translate-x-4"></span>
+                        </button>
+                    </div>
+
+                    <!-- Quick Actions inside ☰ -->
+                    <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+                        <button type="button" onclick="syncKitchenRoomNow()"
+                                class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] cursor-pointer text-center">
+                            ↻ ซิงค์แชทล่าสุด
+                        </button>
+                        <a href="{{ route('kitchen.omnichannel_chat', array_filter(['thread_key' => $activeThreadKey])) }}"
+                           target="_blank"
+                           class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-[11px] text-center">
+                            เต็มจอ ↗
+                        </a>
+                    </div>
+
+                    <!-- Hidden Technical Details (Source, ID, IP) -->
+                    <div class="rounded-xl bg-slate-50/90 border border-slate-200/70 p-2 text-[10.5px] text-slate-600 space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-400">ช่องทางต้นทาง:</span>
+                            <span class="font-bold text-slate-800 truncate">มาจาก {{ $activeChannelMeta['label'] }}</span>
+                        </div>
+                        @if($roomPageName !== '')
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-slate-400">เพจ / บัญชี:</span>
+                                <span class="font-bold text-slate-800 truncate">{{ $roomPageName }}</span>
+                            </div>
+                        @endif
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-400">รหัสอ้างอิง:</span>
+                            <span class="font-mono text-slate-700 truncate">{{ $roomSubLine ?: $activeThreadKey }}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-400">IP เครื่องลูกค้า:</span>
+                            <span class="font-mono text-slate-800 font-semibold" id="active-device-ip">{{ $targetIp }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2.2 ORDER SYNC BAR (Matches Image 1 Row 2 + Collapsible Timeline Strip) -->
+                <div id="room-order-sync-wrap">
+                    <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
                         @if($hasActiveOrderRoom)
-                            <span class="px-2 py-0.5 rounded-md bg-rose-600 text-white font-black text-xs shrink-0 tracking-tight" id="room-header-queue">
-                                คิว {{ $activeOrder->queue_number }}
-                            </span>
-                        @elseif($hasActiveSocialRoom)
-                            <a href="{{ route('kitchen.omnichannel_chat', ['thread_key' => $activeThreadKey]) }}" target="_blank"
-                               class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-rose-600 text-white font-bold text-[10px] shrink-0 transition"
-                               title="เปิดในหน้าต่างรวมแชทเต็มจอ">
-                                เต็มจอ ↗
-                            </a>
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="bg-rose-50 text-rose-700 font-extrabold px-2 py-0.5 rounded-md border border-rose-200 shrink-0" id="room-header-queue">
+                                    คิว {{ $linkedOrder->queue_number }}
+                                </span>
+                                <div class="min-w-0 leading-tight">
+                                    <div class="font-bold text-slate-800 truncate text-[11.5px]" id="room-header-order-no">
+                                        {{ $linkedOrder->order_no }}
+                                    </div>
+                                    <div class="text-[9.5px] text-slate-500 truncate">
+                                        {{ $linkedOrder->items->count() }} รายการ • รวม ฿{{ number_format($linkedOrder->total_amount, 0) }}
+                                        (<span id="room-order-status-label">{{ match($linkedOrder->status) {
+                                            'pending' => 'รอยืนยัน',
+                                            'confirmed' => 'รับออเดอร์แล้ว',
+                                            'cooking' => '🔥 กำลังย่างในครัว',
+                                            'ready' => '🎉 พร้อมรับหน้าร้าน',
+                                            'completed' => '✅ จัดส่งสำเร็จ',
+                                            default => $linkedOrder->status
+                                        } }}</span>)
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button"
+                                        onclick="sendOrderCardToChat('{{ $linkedOrder->order_no }}', '{{ $linkedOrder->queue_number }}', '{{ $linkedOrder->total_amount }}', '{{ $linkedOrder->items->count() }}', '{{ $linkedOrder->status }}')"
+                                        class="bg-slate-900 hover:bg-black active:scale-95 text-white text-[10px] font-bold px-2 py-1 rounded-lg transition-all flex items-center gap-1 shadow-2xs cursor-pointer">
+                                    <span>แชร์ออเดอร์</span>
+                                </button>
+                                <button type="button"
+                                        onclick="openKitchenOrderDetailSheet()"
+                                        class="bg-[#00C853] hover:bg-[#00B248] active:scale-95 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg transition-all flex items-center gap-0.5 shadow-2xs cursor-pointer">
+                                    <span>ติดตามออเดอร์</span>
+                                </button>
+                                <button type="button"
+                                        id="room-timeline-toggle-btn"
+                                        onclick="toggleRoomOrderTimeline()"
+                                        class="text-slate-400 hover:text-slate-600 text-xs px-1 cursor-pointer transition-transform"
+                                        title="ย่อ / ขยายแถบสถานะออเดอร์">
+                                    ▼
+                                </button>
+                            </div>
+                        @else
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="bg-rose-50 text-rose-700 font-extrabold px-2 py-0.5 rounded-md border border-rose-200 shrink-0">
+                                    {{ $activeChannelMeta['short'] }}
+                                </span>
+                                <div class="min-w-0 leading-tight">
+                                    <div class="font-bold text-slate-800 truncate text-[11.5px]" id="room-header-order-no">
+                                        {{ $roomPageName !== '' ? $roomPageName : ('มาจาก ' . $activeChannelMeta['label']) }}
+                                    </div>
+                                    <div class="text-[9.5px] text-slate-500 truncate">
+                                        ยังไม่มีบิลเชื่อมต่อ • ส่งออเดอร์เข้าครัวได้ทันที
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-1 shrink-0">
+                                <a href="{{ route('kitchen.omnichannel_chat', ['thread_key' => $activeThreadKey]) }}"
+                                   target="_blank"
+                                   class="bg-slate-900 hover:bg-black active:scale-95 text-white text-[10px] font-bold px-2 py-1 rounded-lg transition-all flex items-center gap-1 shadow-2xs">
+                                    <span>จัดการแชท</span>
+                                </a>
+                                <button type="button"
+                                        onclick="openRoomQuickBillModal()"
+                                        class="bg-[#00C853] hover:bg-[#00B248] active:scale-95 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg transition-all flex items-center gap-0.5 shadow-2xs cursor-pointer">
+                                    <span>+ เปิดบิลลงครัว</span>
+                                </button>
+                            </div>
                         @endif
                     </div>
+
+                    @if($hasActiveOrderRoom)
+                        <!-- Compact Live Order Timeline Strip (Matches Image 1 Progress Card) -->
+                        <div id="room-order-timeline-strip"
+                             onclick="openKitchenOrderDetailSheet()"
+                             role="button"
+                             tabindex="0"
+                             class="mt-2 pt-2.5 border-t border-slate-100 cursor-pointer hover:bg-rose-50/40 -mx-3.5 px-3.5 pb-1 transition-colors">
+                            @include('online.partials.order-timeline-stepper', ['variant' => 'strip', 'order' => $linkedOrder])
+                        </div>
+                    @endif
                 </div>
             </header>
 
-            <!-- 2.2 ORDER / CHANNEL BINDING CARD -->
-            @if($hasActiveOrderRoom)
-            <div class="bg-slate-50 text-slate-800 px-3.5 py-2 border-b border-slate-200 shrink-0">
-                <div class="flex items-center justify-between text-[10.5px]">
-                    <div class="flex items-center gap-1.5 text-amber-700 font-mono font-semibold">
-                        <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <circle cx="12" cy="12" r="10" stroke-width="1.8"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-                        </svg>
-                        <span>IP เครื่องลูกค้า:</span>
-                        <span class="text-slate-900 bg-white border border-slate-200 px-1.5 py-0.2 rounded font-black tracking-tight" id="active-device-ip">
-                            {{ $targetIp }}
-                        </span>
-                    </div>
-
-                    <div class="flex items-center gap-1 text-[10px] text-emerald-600 font-semibold">
-                        <svg class="w-3 h-3 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-                        </svg>
-                        <span>จับคู่สำเร็จ</span>
-                    </div>
-                </div>
-
-                <!-- Order items summary -->
-                @if($activeOrder->items && $activeOrder->items->count() > 0)
-                <div class="mt-1.5 text-[10.5px] text-slate-700 truncate bg-white px-2 py-1 rounded-lg border border-slate-200/90 flex items-center justify-between">
-                    <span class="truncate">
-                        <strong class="text-rose-600">🍢 เมนู ({{ $activeOrder->items->count() }}):</strong>
-                        @foreach($activeOrder->items->take(2) as $it)
-                            <span>{{ $it->product_name }} ({{ $it->quantity }}x)@if(!$loop->last), @endif</span>
-                        @endforeach
-                        @if($activeOrder->items->count() > 2)
-                            <span class="text-slate-500">+{{ $activeOrder->items->count() - 2 }}</span>
-                        @endif
-                    </span>
-                    <span class="text-rose-600 font-bold font-mono shrink-0 pl-1">฿{{ number_format($activeOrder->total_amount, 0) }}</span>
-                </div>
-                @endif
-            </div>
-            @elseif($hasActiveSocialRoom)
-            <div class="bg-slate-50 text-slate-800 px-3.5 py-2 border-b border-slate-200 shrink-0">
-                <div class="flex items-center justify-between gap-2 text-[10.5px]">
-                    <div class="flex items-center gap-1.5 font-semibold text-slate-700 truncate">
-                        <span>{{ $activeChannelMeta['emoji'] }}</span>
-                        <span>ช่องทางต้นทาง: <strong class="text-rose-600">มาจาก {{ $activeChannelMeta['label'] }}</strong></span>
-                    </div>
-                    <a href="{{ route('kitchen.omnichannel_chat', ['thread_key' => $activeThreadKey]) }}" target="_blank"
-                       class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold shrink-0 transition">
-                        + เปิดบิลลงครัว
-                    </a>
-                </div>
-            </div>
-            @endif
-
-            <!-- 2.3 CHAT MESSAGES CONTAINER -->
-            <main id="chat-messages-container" class="flex-1 overflow-y-auto p-3.5 space-y-3 hide-scrollbar">
-                <div class="flex items-center justify-center my-1">
-                    <span class="px-3 py-1 rounded-full bg-slate-200/80 text-[10.5px] font-bold text-slate-600 shadow-2xs">
-                        วันนี้ · {{ \App\Support\ThaiDate::format(now(), false) }}
+            <!-- 2.3 CHAT MESSAGES CONTAINER (Matches Image 1 Canvas & Cards) -->
+            <main id="chat-messages-container" class="flex-1 overflow-y-auto p-3.5 space-y-3.5 hide-scrollbar bg-[#F6F7F9]">
+                <div class="text-center my-2">
+                    <span class="bg-slate-200 text-slate-600 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                        วันนี้ • วันที่ {{ now()->timezone('Asia/Bangkok')->format('d/m/Y') }}
                     </span>
                 </div>
 
                 <div id="messages-list" class="space-y-3">
                     @if($messages->isEmpty())
                         <div class="text-center py-10 px-4" id="empty-chat-state">
-                            <div class="w-14 h-14 rounded-full bg-slate-200/90 text-slate-500 flex items-center justify-center mx-auto text-2xl mb-2.5">💬</div>
+                            <div class="w-14 h-14 rounded-full bg-white text-slate-500 border border-slate-200 flex items-center justify-center mx-auto text-2xl mb-2.5 shadow-2xs">💬</div>
                             <h3 class="text-xs font-bold text-slate-700">เริ่มสนทนากับลูกค้า</h3>
                             <p class="text-[11px] text-slate-500 mt-1 max-w-xs mx-auto">
                                 พิมพ์ข้อความหรือกดคำตอบด่วนด้านล่าง เพื่อแจ้งสถานะการทำอาหารให้ลูกค้ารายนี้
@@ -550,10 +723,32 @@
                         @foreach($messages as $msg)
                             @php
                                 $isShop = $msg->sender === 'shop';
+                                $isSystem = ($msg->message_type ?? 'text') === 'system';
                                 $timeStr = $msg->created_at ? $msg->created_at->timezone('Asia/Bangkok')->format('H:i') . ' น.' : '';
-                            @endphp
+                                $metaPayload = is_array($msg->meta_payload ?? null)
+                                    ? $msg->meta_payload
+                                    : (is_string($msg->meta_payload ?? null) ? json_decode($msg->meta_payload, true) : []);
+                                $attList = is_array($metaPayload['attachments'] ?? null) ? $metaPayload['attachments'] : [];
+                                $attImageUrls = [];
+                                if (!empty($msg->image_url)) {
+                                    $u = (string) $msg->image_url;
+                                    if (str_contains($u, 'fbsbx.com') || str_contains($u, 'fbcdn.net') || str_contains($u, 'cdninstagram.com')) {
+                                        $u = route('pos.omnichannel.messages.media', ['message' => $msg->id]);
+                                    }
+                                    $attImageUrls[] = $u;
+                                }
+                                foreach ($attList as $attIdx => $attItem) {
+                                    if (($attItem['kind'] ?? '') === 'image' && !empty($attItem['url'])) {
+                                        $au = (string) $attItem['url'];
+                                        if (str_contains($au, 'fbsbx.com') || str_contains($au, 'fbcdn.net') || str_contains($au, 'cdninstagram.com')) {
+                                            $au = route('pos.omnichannel.messages.media', ['message' => $msg->id]) . '?idx=' . $attIdx;
+                                        }
+                                        if (!in_array($au, $attImageUrls, true)) {
+                                            $attImageUrls[] = $au;
+                                        }
+                                    }
+                                }
 
-                            @php
                                 $formatKitchenMsgText = function (string $text, bool $isLight = true): string {
                                     if ($text === '') return '';
                                     $cls = $isLight ? 'underline text-[#0A66C2] break-all [overflow-wrap:anywhere]' : 'underline text-white break-all [overflow-wrap:anywhere]';
@@ -572,44 +767,68 @@
                                     return $out;
                                 };
                             @endphp
-                            @if($isShop)
-                                <div class="flex items-end justify-end gap-1.5 ml-auto max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150">
+                            @if($isSystem)
+                                <div class="text-center my-1">
+                                    <span class="inline-block px-3 py-0.5 rounded-full bg-slate-200/75 text-[10px] font-semibold text-slate-500">
+                                        {{ $msg->message }}
+                                    </span>
+                                </div>
+                            @elseif($isShop)
+                                <div class="flex items-end justify-end gap-1.5 ml-auto max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150" data-msg-id="{{ $msg->id }}">
                                     <div class="relative min-w-0 max-w-full bg-[#D90012] text-white rounded-2xl rounded-tr-xs px-3.5 py-2 shadow-2xs bubble-tail-right text-[12.5px] leading-relaxed">
-                                        <div class="text-[9.5px] font-black text-rose-200 mb-0.5 flex items-center justify-end gap-1">
-                                            <span>คุณ (แอดมินร้านค้า)</span>
-                                            <span>👨‍🍳</span>
-                                        </div>
-                                        <div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">{!! $formatKitchenMsgText((string) $msg->message, false) !!}</div>
-                                        @if($msg->image_url)
-                                            <div class="mt-2 rounded-xl overflow-hidden border border-white/30 bg-black/20">
-                                                <img src="{{ $msg->image_url }}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('{{ $msg->image_url }}')">
+                                        @if(!empty($msg->message))
+                                            <div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">{!! $formatKitchenMsgText((string) $msg->message, false) !!}</div>
+                                        @endif
+                                        @if(count($attImageUrls) > 1)
+                                            <div class="mt-2 grid grid-cols-2 gap-1 rounded-xl overflow-hidden">
+                                                @foreach($attImageUrls as $imgU)
+                                                    <img src="{{ $imgU }}" alt="ภาพแนบ" class="w-full aspect-square object-cover cursor-pointer" onclick="viewFullImage('{{ $imgU }}')">
+                                                @endforeach
+                                            </div>
+                                        @elseif(count($attImageUrls) === 1)
+                                            <div class="mt-2 rounded-xl overflow-hidden">
+                                                <img src="{{ $attImageUrls[0] }}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('{{ $attImageUrls[0] }}')">
                                             </div>
                                         @endif
-                                        <div class="text-[9px] text-white/70 text-right mt-1 font-mono flex items-center justify-end gap-1">
+                                        <div class="text-[9.5px] text-white/75 text-right mt-1 font-mono flex items-center justify-end gap-1">
                                             <span>{{ $timeStr }}</span>
                                             <span>✓✓</span>
                                         </div>
                                     </div>
                                 </div>
                             @else
-                                <div class="flex items-start gap-2 max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150">
-                                    <div class="w-7 h-7 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">👤</div>
-                                    <div class="relative min-w-0 max-w-full bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/90 bubble-tail-left text-[12.5px] leading-relaxed">
-                                        <div class="flex items-center justify-between gap-2 mb-0.5">
-                                            <span class="text-[10px] font-bold text-slate-900">{{ $msg->customer_name ?: 'ลูกค้า' }}</span>
-                                            @if($msg->ip_address)
-                                                <span class="text-[8.5px] bg-slate-100 text-slate-500 font-mono px-1 rounded border border-slate-200">
-                                                    IP: {{ $msg->ip_address }}
-                                                </span>
-                                            @endif
+                                <div class="flex items-start gap-2 max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150" data-msg-id="{{ $msg->id }}">
+                                    @if($roomCustomerAvatarUrl !== '')
+                                        <img src="{{ $roomCustomerAvatarUrl }}"
+                                             alt="{{ $msg->customer_name ?: $roomCustomerName }}"
+                                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                             class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 border border-rose-200">
+                                        <div style="display:none"
+                                             class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#E50914] to-amber-500 text-white font-bold text-[11px] items-center justify-center shrink-0 mt-0.5 border border-rose-200">
+                                            {{ $roomInitial }}
                                         </div>
-                                        <div class="whitespace-pre-line break-words [overflow-wrap:anywhere] text-slate-800 font-medium">{!! $formatKitchenMsgText((string) $msg->message, true) !!}</div>
-                                        @if($msg->image_url)
-                                            <div class="mt-2 rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
-                                                <img src="{{ $msg->image_url }}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('{{ $msg->image_url }}')">
+                                    @else
+                                        <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#E50914] to-amber-500 text-white font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5 border border-rose-200">
+                                            {{ $roomInitial }}
+                                        </div>
+                                    @endif
+                                    <div class="relative min-w-0 max-w-full bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/80 bubble-tail-left text-[12.5px] leading-relaxed">
+                                        <div class="text-[10px] font-bold text-rose-600 mb-0.5 truncate">{{ $msg->customer_name ?: $roomCustomerName }}</div>
+                                        @if(!empty($msg->message))
+                                            <div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">{!! $formatKitchenMsgText((string) $msg->message, true) !!}</div>
+                                        @endif
+                                        @if(count($attImageUrls) > 1)
+                                            <div class="mt-2 grid grid-cols-2 gap-1 rounded-xl overflow-hidden">
+                                                @foreach($attImageUrls as $imgU)
+                                                    <img src="{{ $imgU }}" alt="ภาพแนบ" class="w-full aspect-square object-cover cursor-pointer" onclick="viewFullImage('{{ $imgU }}')">
+                                                @endforeach
+                                            </div>
+                                        @elseif(count($attImageUrls) === 1)
+                                            <div class="mt-2 rounded-xl overflow-hidden">
+                                                <img src="{{ $attImageUrls[0] }}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('{{ $attImageUrls[0] }}')">
                                             </div>
                                         @endif
-                                        <div class="text-[9px] text-slate-400 text-right mt-1 font-mono">{{ $timeStr }}</div>
+                                        <div class="text-[9.5px] text-slate-400 text-right mt-1 font-mono">{{ $timeStr }}</div>
                                     </div>
                                 </div>
                             @endif
@@ -618,50 +837,51 @@
                 </div>
             </main>
 
-            <!-- 2.4 KITCHEN QUICK REPLIES CHIPS -->
-            <div class="px-3 pt-2 pb-1.5 bg-slate-100 border-t border-slate-200/80 overflow-x-auto hide-scrollbar flex items-center gap-1.5 shrink-0">
-                <span class="text-[10px] text-slate-500 font-bold shrink-0">ตอบด่วน:</span>
+            <!-- 2.4 KITCHEN QUICK REPLIES CHIPS (Matches Image 1 Strip) -->
+            <div class="px-3.5 py-1.5 bg-slate-100/90 border-t border-slate-200/80 overflow-x-auto whitespace-nowrap hide-scrollbar flex items-center gap-1.5 shrink-0">
+                <span class="text-[10px] text-slate-400 font-bold shrink-0">ตอบด่วน:</span>
                 <button type="button" onclick="sendQuickReply('🔥 กำลังย่างเตาถ่านให้ร้อนๆ หอมกรุ่นครับ')"
-                        class="text-[11px] font-semibold text-slate-700 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 px-2.5 py-1 rounded-full border border-slate-300/80 shrink-0 transition-all active:scale-95 shadow-2xs">
+                        class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
                     🔥 กำลังย่างเตาถ่าน
                 </button>
                 <button type="button" onclick="sendQuickReply('🍲 น้ำซุปกำลังเดือดเข้มข้น จัดเตรียมให้เรียบร้อยครับ')"
-                        class="text-[11px] font-semibold text-slate-700 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 px-2.5 py-1 rounded-full border border-slate-300/80 shrink-0 transition-all active:scale-95 shadow-2xs">
+                        class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
                     🍲 กำลังต้มซุป
                 </button>
                 <button type="button" onclick="sendQuickReply('✅ ปรุงเสร็จเรียบร้อยแล้วครับ สามารถเข้ามารับที่หน้าร้านได้เลยครับ')"
-                        class="text-[11px] font-semibold text-slate-700 bg-white hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 px-2.5 py-1 rounded-full border border-slate-300/80 shrink-0 transition-all active:scale-95 shadow-2xs">
+                        class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
                     ✅ ปรุงเสร็จแล้ว มารับได้เลย
                 </button>
                 <button type="button" onclick="sendQuickReply('🌶️ รับทราบระดับความเผ็ดชาครับ ทางร้านปรับสูตรพิเศษให้ตามที่ขอครับ')"
-                        class="text-[11px] font-semibold text-slate-700 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 px-2.5 py-1 rounded-full border border-slate-300/80 shrink-0 transition-all active:scale-95 shadow-2xs">
+                        class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
                     🌶️ ปรับความเผ็ดให้แล้ว
                 </button>
                 <button type="button" onclick="sendQuickReply('🛵 ไรเดอร์กำลังเดินทางมา รอสักครู่เดียวครับ')"
-                        class="text-[11px] font-semibold text-slate-700 bg-white hover:bg-amber-50 hover:text-amber-700 hover:border-amber-300 px-2.5 py-1 rounded-full border border-slate-300/80 shrink-0 transition-all active:scale-95 shadow-2xs">
+                        class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer">
                     🛵 ไรเดอร์กำลังมา
                 </button>
             </div>
 
-            <!-- 2.5 CHAT INPUT BAR -->
-            <footer class="bg-white border-t border-slate-200 p-2.5 shrink-0 relative z-20">
-                <div id="attached-image-preview-bar" class="hidden mb-2 p-2 bg-slate-50 border border-slate-200 rounded-xl items-center justify-between gap-2">
+            <!-- 2.5 CHAT INPUT BAR (Matches Image 1 Camera + Pill Input + Crimson Arrow) -->
+            <footer class="bg-white border-t border-slate-200 px-3 py-2 shadow-lg z-30 shrink-0">
+                <div id="attached-image-preview-bar" class="hidden mb-2 p-2 bg-amber-50 border border-amber-200 rounded-xl items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
-                        <img id="attached-preview-img" src="" alt="แนบรูป" class="w-10 h-10 object-cover rounded-lg border border-slate-300">
-                        <span class="text-xs text-slate-600 truncate font-medium">แนบภาพประกอบออเดอร์</span>
+                        <img id="attached-preview-img" src="" alt="แนบรูป" class="w-10 h-10 object-cover rounded-lg border border-amber-300 shadow-xs">
+                        <span class="text-[11px] text-amber-950 truncate font-bold">แนบภาพประกอบออเดอร์</span>
                     </div>
-                    <button type="button" onclick="cancelImageAttachment()" class="text-rose-600 hover:text-rose-700 p-1 text-xs font-bold">
-                        ✕ ยกเลิก
+                    <button type="button" onclick="cancelImageAttachment()" class="w-6 h-6 rounded-full bg-slate-200 hover:bg-rose-100 hover:text-rose-600 text-slate-600 flex items-center justify-center text-xs font-bold cursor-pointer">
+                        ✕
                     </button>
                 </div>
 
-                <form id="chat-form" onsubmit="handleChatSubmit(event)" class="flex items-center gap-1.5">
+                <form id="chat-form" onsubmit="handleChatSubmit(event)" class="flex items-center gap-2">
                     <button type="button"
                             onclick="document.getElementById('chat-image-input').click()"
-                            class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition shrink-0 active:scale-95 cursor-pointer"
-                            title="แนบรูปภาพ">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
+                            title="ถ่ายภาพหรือแนบรูปภาพ">
+                        <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
                     </button>
                     <input type="file" id="chat-image-input" accept="image/*" class="hidden" onchange="handleImageSelection(event)">
@@ -670,18 +890,174 @@
                            id="chat-message-input"
                            placeholder="พิมพ์ข้อความตอบกลับลูกค้า..."
                            autocomplete="off"
-                           class="flex-1 bg-slate-100 border border-slate-200 rounded-full px-4 py-2 text-xs sm:text-[13px] text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition">
+                           class="flex-1 bg-slate-100 focus:bg-white text-slate-900 text-[12.5px] rounded-full pl-3.5 pr-4 py-2 border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all">
 
                     <button type="submit"
                             id="send-button"
-                            class="w-9 h-9 rounded-full bg-gradient-to-r from-[#D90012] to-[#B8000F] hover:from-[#B8000F] hover:to-[#900000] text-white flex items-center justify-center transition shrink-0 shadow-sm shadow-rose-950/20 active:scale-95 cursor-pointer">
-                        <svg class="w-4 h-4 translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            class="w-9 h-9 rounded-full bg-[#D90012] hover:bg-[#B8000F] active:scale-95 text-white flex items-center justify-center shadow-md shadow-rose-900/30 transition-all cursor-pointer shrink-0">
+                        <svg class="w-4 h-4 ml-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
                         </svg>
                     </button>
                 </form>
             </footer>
         </div>
+
+        <!-- ========================================================================= -->
+        <!-- CONTACT / CUSTOMER INFO MODAL (Phone Circle Icon)                         -->
+        <!-- ========================================================================= -->
+        <div id="room-contact-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4" onclick="if (event.target === this) closeRoomContactModal()">
+            <div class="bg-white rounded-3xl p-5 max-w-xs w-full shadow-2xl relative space-y-3.5 text-center">
+                <button type="button" onclick="closeRoomContactModal()" class="absolute top-3.5 right-3.5 w-7 h-7 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center text-sm cursor-pointer">✕</button>
+                <div class="w-12 h-12 rounded-full bg-rose-50 text-[#D90012] flex items-center justify-center mx-auto text-xl border border-rose-200 font-bold">
+                    {{ $roomInitial }}
+                </div>
+                <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">{{ $roomCustomerName }}</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">มาจาก {{ $activeChannelMeta['label'] }}@if($roomPageName !== '') · {{ $roomPageName }}@endif</p>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-left text-xs space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-500">เบอร์โทรลูกค้า:</span>
+                        <span class="font-bold text-slate-900">{{ $roomCustomerPhone !== '' ? $roomCustomerPhone : 'ไม่ได้ระบุ' }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-500">IP เครื่อง:</span>
+                        <span class="font-mono font-semibold text-slate-800">{{ $targetIp }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-500">รหัสห้อง:</span>
+                        <span class="font-mono text-[10.5px] text-slate-700 truncate max-w-[165px]">{{ $roomSubLine ?: $activeThreadKey }}</span>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeRoomContactModal()" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">ปิด</button>
+                    @if($roomCustomerPhone !== '')
+                        <a href="tel:{{ $roomCustomerPhone }}" class="flex-1 py-2 rounded-xl bg-[#00C853] hover:bg-[#00B248] text-white font-bold text-xs flex items-center justify-center shadow-sm">โทรหาลูกค้า</a>
+                    @else
+                        <a href="{{ route('kitchen.omnichannel_chat', ['thread_key' => $activeThreadKey]) }}" target="_blank" class="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-xs flex items-center justify-center">เปิดเต็มจอ ↗</a>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- QUICK CREATE BILL MODAL (+ เปิดบิลลงครัว from Chat)                       -->
+        <!-- ========================================================================= -->
+        <div id="room-quick-bill-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="if (event.target === this) closeRoomQuickBillModal()">
+            <div class="bg-white rounded-t-3xl sm:rounded-3xl p-5 max-w-sm w-full shadow-2xl space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-slate-900">เปิดบิลลงครัวจากแชท</h3>
+                    <button type="button" onclick="closeRoomQuickBillModal()" class="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer">✕</button>
+                </div>
+                <form onsubmit="submitRoomQuickBill(event)" class="space-y-2.5 text-xs">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">ชื่อลูกค้า</label>
+                        <input type="text" id="qb-customer-name" value="{{ $roomCustomerName }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-slate-900 font-semibold">
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="col-span-2">
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">รายการอาหาร</label>
+                            <input type="text" id="qb-item-name" required placeholder="เช่น เซตหม่าล่าปิ้งย่าง" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-slate-900">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">จำนวน</label>
+                            <input type="number" id="qb-item-qty" min="1" value="1" required class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-slate-900 font-bold text-center">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">ราคา/หน่วย (฿)</label>
+                            <input type="number" id="qb-item-price" min="0" value="100" required class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-slate-900 font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">วิธีปรุง</label>
+                            <select id="qb-item-cook" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-900 font-semibold">
+                                <option value="grill">ปิ้งย่างเตาถ่าน</option>
+                                <option value="soup">ต้มซุปหม่าล่า</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">หมายเหตุถึงครัว</label>
+                        <input type="text" id="qb-notes" placeholder="ระดับความเผ็ดชา / จัดส่ง..." class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-slate-900">
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        <a href="{{ route('kitchen.omnichannel_chat', ['thread_key' => $activeThreadKey]) }}" target="_blank"
+                           class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0">
+                            เลือกเมนูเต็ม ↗
+                        </a>
+                        <button type="submit" id="qb-submit-btn"
+                                class="flex-1 py-2 rounded-xl bg-[#00C853] hover:bg-[#00B248] text-white font-bold text-xs cursor-pointer shadow-sm">
+                            ยืนยันส่งเข้าครัว
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        @if($hasActiveOrderRoom)
+        <!-- ========================================================================= -->
+        <!-- ORDER DETAIL TRACKING SHEET (Matches Image 1 Red Mascot Sheet)             -->
+        <!-- ========================================================================= -->
+        <div id="kitchen-order-detail-sheet" class="fixed inset-0 z-50 hidden justify-center bg-black/60 backdrop-blur-xs" onclick="if (event.target === this) closeKitchenOrderDetailSheet()">
+            <div class="w-full max-w-[490px] h-full bg-white flex flex-col overflow-y-auto hide-scrollbar relative shadow-2xl">
+                <div class="relative h-40 bg-gradient-to-b from-[#FFE4E6] via-[#FFF1F2] to-[#FECDD3] overflow-hidden shrink-0">
+                    <div class="relative z-20 flex items-center justify-between px-4 pt-3.5">
+                        <button type="button" onclick="closeKitchenOrderDetailSheet()" aria-label="ปิดรายละเอียดออเดอร์"
+                                class="w-9 h-9 rounded-full bg-white hover:bg-slate-50 text-slate-700 shadow-md flex items-center justify-center transition-all cursor-pointer active:scale-95">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                        <span class="px-3.5 py-1 rounded-full bg-white text-[#D90012] font-extrabold text-[11.5px] shadow-md border border-rose-100">
+                            คิว {{ $linkedOrder->queue_number }}
+                        </span>
+                    </div>
+                    <div class="relative z-10 flex justify-center -mt-2">
+                        <svg class="w-24 h-24 drop-shadow-md" viewBox="0 0 120 120" fill="none">
+                            <ellipse cx="60" cy="110" rx="26" ry="5" fill="#BE123C" fill-opacity="0.18"/>
+                            <rect x="47" y="84" width="9" height="22" rx="4" fill="#1F2937"/>
+                            <rect x="64" y="84" width="9" height="22" rx="4" fill="#1F2937"/>
+                            <path d="M40 58C40 51 48 48 60 48C72 48 80 51 80 58L82 86C82 89 79 91 75 91H45C41 91 38 89 38 86L40 58Z" fill="#D90012"/>
+                            <rect x="52" y="53" width="16" height="33" rx="4" fill="#FFFFFF"/>
+                            <text x="60" y="73" text-anchor="middle" font-size="11" font-weight="900" fill="#D90012" font-family="sans-serif">M</text>
+                            <circle cx="60" cy="34" r="19" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+                            <path d="M39 32C39 17 48 10 60 10C72 10 81 17 81 32H39Z" fill="#D90012"/>
+                            <circle cx="53" cy="38" r="2.2" fill="#1E293B"/>
+                            <circle cx="67" cy="38" r="2.2" fill="#1E293B"/>
+                            <path d="M56 44C58 46.5 62 46.5 64 44" stroke="#D90012" stroke-width="2.2" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="-mt-4 rounded-t-[24px] bg-white relative z-20 px-5 pt-3 pb-6 flex-1 shadow-[0_-6px_24px_rgba(0,0,0,0.06)] space-y-3">
+                    <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto"></div>
+                    @include('online.partials.order-timeline-stepper', ['variant' => 'sheet', 'order' => $linkedOrder])
+                    <hr class="border-slate-100">
+                    <div class="space-y-2 text-xs">
+                        <div class="flex items-center justify-between text-slate-600">
+                            <span>ยอดรวมออเดอร์</span>
+                            <span class="font-bold text-slate-900 text-sm">฿{{ number_format($linkedOrder->total_amount, 2) }}</span>
+                        </div>
+                        <div class="space-y-2 pt-1">
+                            @foreach($linkedOrder->items as $item)
+                                <div class="flex items-start justify-between gap-2 text-xs">
+                                    <span class="font-bold text-slate-800">{{ $item->quantity_sticks }}x {{ $item->product_name }}</span>
+                                    <span class="font-semibold text-slate-600 shrink-0">฿{{ number_format($item->subtotal, 2) }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="pt-2 flex gap-2">
+                        <button type="button" onclick="closeKitchenOrderDetailSheet()" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">ปิด</button>
+                        <button type="button" onclick="openLinkedOrderInKitchenParent({{ $linkedOrder->id }})" class="flex-1 py-2 rounded-xl bg-[#D90012] hover:bg-[#B8000F] text-white font-bold text-xs cursor-pointer shadow-sm">
+                            เปิดบิลในจอครัว
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
 
         <!-- ========================================================================= -->
         <!-- IMAGE VIEWER FULLSCREEN MODAL                                             -->
@@ -699,9 +1075,11 @@
         const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
         let ACTIVE_THREAD_KEY = @json($activeThreadKey ?? '');
         let ACTIVE_CHANNEL = @json($activeChannel ?? 'web');
-        let ACTIVE_ORDER_NO = "{{ $activeOrder ? $activeOrder->order_no : '' }}";
+        let ACTIVE_ORDER_NO = "{{ $linkedOrder ? $linkedOrder->order_no : '' }}";
         let CUSTOMER_NAME = @json($roomCustomerName ?? 'ลูกค้า');
-        let CUSTOMER_PHONE = "{{ $activeOrder ? $activeOrder->customer_phone : ($activeSocialThread->customer_phone ?? '') }}";
+        let CUSTOMER_INITIAL = @json($roomInitial ?? 'ล');
+        let CUSTOMER_AVATAR_URL = @json($roomCustomerAvatarUrl ?? '');
+        let CUSTOMER_PHONE = @json($roomCustomerPhone ?? '');
         let TARGET_IP = "{{ $targetIp }}";
 
         let currentAttachedImageUrl = null;
@@ -803,18 +1181,13 @@
         }
 
         function renderAiToggleUI() {
-            const banner = document.getElementById('ai-toggle-banner-inbox');
-            const iconBox = document.getElementById('ai-toggle-icon-inbox');
             const subtext = document.getElementById('ai-toggle-subtext-inbox');
-            const switchBtn = document.getElementById('ai-auto-reply-toggle-inbox');
+            const switchBtn = document.getElementById('ai-auto-reply-toggle-room');
             const knob = document.getElementById('ai-auto-reply-knob-inbox');
-            const roomBtn = document.getElementById('ai-auto-reply-toggle-room');
             const roomDot = document.getElementById('ai-room-dot');
-            const roomLabel = document.getElementById('ai-room-label');
+            const inlineText = document.getElementById('ai-room-status-inline');
 
             if (aiAutoReplyEnabled) {
-                if (banner) banner.className = 'mt-2.5 px-3 py-2 rounded-xl border transition-all flex items-center justify-between gap-2 bg-emerald-50/80 border-emerald-200/90';
-                if (iconBox) iconBox.className = 'w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-emerald-600 text-white';
                 if (subtext) {
                     subtext.className = 'text-[10px] font-semibold truncate text-emerald-700';
                     subtext.innerText = hasGeminiKey
@@ -828,12 +1201,9 @@
                 if (knob) {
                     knob.className = 'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out translate-x-5';
                 }
-                if (roomBtn) roomBtn.className = 'inline-flex items-center gap-1.5 px-2 py-1 rounded-full border text-[10px] font-bold transition cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
-                if (roomDot) roomDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-                if (roomLabel) roomLabel.innerText = 'AI เปิด';
+                if (roomDot) roomDot.className = 'absolute top-0.5 right-0.5 w-2 h-2 rounded-full border border-white bg-emerald-500 animate-pulse';
+                if (inlineText) inlineText.innerText = 'AI ตอบกลับทันที';
             } else {
-                if (banner) banner.className = 'mt-2.5 px-3 py-2 rounded-xl border transition-all flex items-center justify-between gap-2 bg-slate-50 border-slate-200';
-                if (iconBox) iconBox.className = 'w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-slate-200 text-slate-500';
                 if (subtext) {
                     subtext.className = 'text-[10px] font-semibold truncate text-slate-500';
                     subtext.innerText = 'ปิดอยู่ • แอดมินตอบแชทเอง';
@@ -845,13 +1215,213 @@
                 if (knob) {
                     knob.className = 'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out translate-x-0';
                 }
-                if (roomBtn) roomBtn.className = 'inline-flex items-center gap-1.5 px-2 py-1 rounded-full border text-[10px] font-bold transition cursor-pointer bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
-                if (roomDot) roomDot.className = 'w-2 h-2 rounded-full bg-slate-400';
-                if (roomLabel) roomLabel.innerText = 'AI ปิด';
+                if (roomDot) roomDot.className = 'absolute top-0.5 right-0.5 w-2 h-2 rounded-full border border-white bg-slate-400';
+                if (inlineText) inlineText.innerText = 'แอดมินร้านดูแลแชท';
             }
         }
 
+        function toggleRoomSettingsMenu(forceOpen = null) {
+            const menu = document.getElementById('room-settings-menu');
+            const btn = document.getElementById('room-settings-menu-btn');
+            if (!menu) return;
+            const willShow = forceOpen === null ? menu.classList.contains('hidden') : !!forceOpen;
+            menu.classList.toggle('hidden', !willShow);
+            if (btn) btn.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+        }
+
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('room-settings-menu');
+            const btn = document.getElementById('room-settings-menu-btn');
+            if (!menu || menu.classList.contains('hidden')) return;
+            if (!menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
+                toggleRoomSettingsMenu(false);
+            }
+        });
+
+        let showRoomOrderBar = localStorage.getItem('kitchen_chat_show_order_bar') !== '0';
+        function syncRoomOrderBarUI() {
+            const wrap = document.getElementById('room-order-sync-wrap');
+            const sw = document.getElementById('room-order-bar-switch');
+            const knob = document.getElementById('room-order-bar-knob');
+            if (wrap) wrap.classList.toggle('hidden', !showRoomOrderBar);
+            if (sw && knob) {
+                sw.setAttribute('aria-checked', showRoomOrderBar ? 'true' : 'false');
+                sw.className = 'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ' +
+                    (showRoomOrderBar ? 'bg-emerald-600' : 'bg-slate-300');
+                knob.className = 'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ' +
+                    (showRoomOrderBar ? 'translate-x-4' : 'translate-x-0');
+            }
+        }
+        function toggleRoomOrderBarVisible() {
+            showRoomOrderBar = !showRoomOrderBar;
+            localStorage.setItem('kitchen_chat_show_order_bar', showRoomOrderBar ? '1' : '0');
+            syncRoomOrderBarUI();
+        }
+
+        let isRoomTimelineCollapsed = localStorage.getItem('kitchen_chat_timeline_collapsed') === '1';
+        function syncRoomOrderTimelineUI() {
+            const strip = document.getElementById('room-order-timeline-strip');
+            const btn = document.getElementById('room-timeline-toggle-btn');
+            if (strip) strip.classList.toggle('hidden', isRoomTimelineCollapsed);
+            if (btn) btn.style.transform = isRoomTimelineCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)';
+        }
+        function toggleRoomOrderTimeline() {
+            isRoomTimelineCollapsed = !isRoomTimelineCollapsed;
+            localStorage.setItem('kitchen_chat_timeline_collapsed', isRoomTimelineCollapsed ? '1' : '0');
+            syncRoomOrderTimelineUI();
+        }
+
+        function openRoomContactModal() {
+            const m = document.getElementById('room-contact-modal');
+            if (!m) return;
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeRoomContactModal() {
+            const m = document.getElementById('room-contact-modal');
+            if (!m) return;
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function openRoomQuickBillModal() {
+            const m = document.getElementById('room-quick-bill-modal');
+            if (!m) return;
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            document.getElementById('qb-item-name')?.focus();
+        }
+        function closeRoomQuickBillModal() {
+            const m = document.getElementById('room-quick-bill-modal');
+            if (!m) return;
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        async function submitRoomQuickBill(event) {
+            event.preventDefault();
+            const btn = document.getElementById('qb-submit-btn');
+            const customerName = (document.getElementById('qb-customer-name')?.value || '').trim();
+            const productName = (document.getElementById('qb-item-name')?.value || '').trim();
+            const qty = Math.max(1, Number(document.getElementById('qb-item-qty')?.value || 1));
+            const price = Math.max(0, Number(document.getElementById('qb-item-price')?.value || 0));
+            const cook = document.getElementById('qb-item-cook')?.value || 'grill';
+            const notes = (document.getElementById('qb-notes')?.value || '').trim();
+            if (!productName) return;
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = 'กำลังส่งเข้าครัว...';
+            }
+            try {
+                const res = await fetch("{{ route('pos.omnichannel.create_order') }}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        thread_key: ACTIVE_THREAD_KEY || ACTIVE_ORDER_NO,
+                        channel: ACTIVE_CHANNEL || 'facebook',
+                        customer_name: customerName || CUSTOMER_NAME,
+                        notes: notes || null,
+                        items: [{
+                            product_id: null,
+                            product_name: productName,
+                            quantity_sticks: qty,
+                            unit_price: price,
+                            cooking_type: cook,
+                        }],
+                    }),
+                });
+                const data = await res.json();
+                if (res.ok && data.success && data.order) {
+                    closeRoomQuickBillModal();
+                    window.location.href = "{{ route('pos.kitchen.chat') }}?order_no=" + encodeURIComponent(data.order.order_no) + "&thread_key=" + encodeURIComponent(ACTIVE_THREAD_KEY || data.order.order_no);
+                } else {
+                    alert(data.message || 'ไม่สามารถสร้างบิลเข้าครัวได้');
+                }
+            } catch (err) {
+                alert('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองอีกครั้ง');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerText = 'ยืนยันส่งเข้าครัว';
+                }
+            }
+        }
+
+        function openKitchenOrderDetailSheet() {
+            const sheet = document.getElementById('kitchen-order-detail-sheet');
+            if (!sheet) return;
+            sheet.classList.remove('hidden');
+            sheet.classList.add('flex');
+        }
+        function closeKitchenOrderDetailSheet() {
+            const sheet = document.getElementById('kitchen-order-detail-sheet');
+            if (!sheet) return;
+            sheet.classList.add('hidden');
+            sheet.classList.remove('flex');
+        }
+        function openLinkedOrderInKitchenParent(orderId) {
+            if (window.parent && typeof window.parent.openOrderModal === 'function') {
+                closeKitchenOrderDetailSheet();
+                window.parent.openOrderModal(orderId);
+            } else {
+                window.open("{{ route('pos.kitchen') }}?order_no=" + encodeURIComponent(ACTIVE_ORDER_NO), '_blank');
+            }
+        }
+
+        function sendOrderCardToChat(orderNo, queueNo, totalAmount, itemCount, status) {
+            const statusTh = {
+                pending: 'รอยืนยัน',
+                confirmed: 'ร้านรับออเดอร์แล้ว',
+                cooking: 'กำลังปิ้งย่างในครัว',
+                ready: 'ปรุงเสร็จแล้ว พร้อมรับ/ส่ง!',
+                completed: 'จัดส่งเรียบร้อยแล้ว',
+            }[status] || status;
+            const summaryMsg = `📦 สรุปออเดอร์คิว ${queueNo} (${orderNo})\n• ${itemCount} รายการ · ยอดรวม ฿${Number(totalAmount || 0).toLocaleString()}\n• สถานะล่าสุด: ${statusTh}`;
+            submitAdminMessage(summaryMsg, null);
+        }
+
+        async function suggestKitchenAiDraft() {
+            const tKey = ACTIVE_THREAD_KEY || ACTIVE_ORDER_NO;
+            const inputEl = document.getElementById('chat-message-input');
+            const btn = document.getElementById('btn-room-ai-draft');
+            if (!tKey || !inputEl) return;
+            if (btn) btn.classList.add('animate-pulse');
+            try {
+                const res = await fetch("{{ route('pos.omnichannel.ai_suggest') }}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+                    body: JSON.stringify({ thread_key: tKey }),
+                });
+                const data = await res.json();
+                if (data.success && (data.reply || data.suggestion)) {
+                    inputEl.value = data.reply || data.suggestion;
+                    inputEl.focus();
+                } else {
+                    alert(data.message || 'ยังไม่มีข้อความพอให้ AI ร่างคำตอบ');
+                }
+            } catch (err) {
+                alert('เชื่อมต่อ AI ช่วยร่างคำตอบไม่สำเร็จ');
+            } finally {
+                if (btn) btn.classList.remove('animate-pulse');
+            }
+        }
+
+        async function syncKitchenRoomNow() {
+            toggleRoomSettingsMenu(false);
+            try {
+                await fetch("{{ route('pos.omnichannel.oauth.meta.sync') }}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+                    body: JSON.stringify({ light: true }),
+                });
+                await pollNewMessages();
+            } catch (e) {}
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
+            syncRoomOrderBarUI();
+            syncRoomOrderTimelineUI();
             const tabsBar = document.getElementById('inbox-channel-tabs');
             if (tabsBar) {
                 tabsBar.addEventListener('wheel', (e) => {
@@ -1193,27 +1763,59 @@
             return out;
         }
 
-        function appendAdminBubble(text, imageUrl) {
+        const KITCHEN_MEDIA_PROXY_TPL = @json(route('pos.omnichannel.messages.media', ['message' => '__MSG_ID__']));
+
+        function resolveKitchenMsgImages(m) {
+            const urls = [];
+            const proxyBase = m && m.id ? KITCHEN_MEDIA_PROXY_TPL.replace('__MSG_ID__', String(m.id)) : '';
+            const needsProxy = (u) => /fbsbx\.com|fbcdn\.net|cdninstagram\.com/i.test(String(u || ''));
+
+            if (m && m.image_url) {
+                urls.push(needsProxy(m.image_url) && proxyBase ? proxyBase : m.image_url);
+            }
+            const atts = m && m.meta_payload && Array.isArray(m.meta_payload.attachments) ? m.meta_payload.attachments : [];
+            atts.forEach((a, idx) => {
+                if (a && a.kind === 'image' && a.url) {
+                    const u = needsProxy(a.url) && proxyBase ? `${proxyBase}?idx=${idx}` : a.url;
+                    if (!urls.includes(u)) urls.push(u);
+                }
+            });
+            return urls;
+        }
+
+        function buildKitchenImagesHtml(imageOrUrls) {
+            const urls = Array.isArray(imageOrUrls) ? imageOrUrls.filter(Boolean) : (imageOrUrls ? [imageOrUrls] : []);
+            if (!urls.length) return '';
+            if (urls.length > 1) {
+                const imgs = urls.map((u) => `<img src="${escapeHtml(u)}" alt="ภาพแนบ" class="w-full aspect-square object-cover cursor-pointer" onclick="viewFullImage('${escapeHtml(u)}')">`).join('');
+                return `<div class="mt-2 grid grid-cols-2 gap-1 rounded-xl overflow-hidden">${imgs}</div>`;
+            }
+            const u = escapeHtml(urls[0]);
+            return `<div class="mt-2 rounded-xl overflow-hidden"><img src="${u}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('${u}')"></div>`;
+        }
+
+        function buildCustomerAvatarHtml() {
+            const init = escapeHtml(CUSTOMER_INITIAL || 'ล');
+            if (CUSTOMER_AVATAR_URL) {
+                return `<img src="${CUSTOMER_AVATAR_URL}" alt="${escapeHtml(CUSTOMER_NAME)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 border border-rose-200"><div style="display:none" class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#E50914] to-amber-500 text-white font-bold text-[11px] items-center justify-center shrink-0 mt-0.5 border border-rose-200">${init}</div>`;
+            }
+            return `<div class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#E50914] to-amber-500 text-white font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5 border border-rose-200">${init}</div>`;
+        }
+
+        function appendAdminBubble(text, imageOrUrls, timeHm = null) {
             const list = document.getElementById('messages-list');
             const now = new Date();
-            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`;
-
-            let imgHtml = '';
-            if (imageUrl) {
-                imgHtml = `<div class="mt-2 rounded-xl overflow-hidden border border-white/30 bg-black/20"><img src="${imageUrl}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('${imageUrl}')"></div>`;
-            }
+            const timeStr = timeHm || `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`;
+            const bodyHtml = text ? `<div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">${linkifyKitchenText(text, false)}</div>` : '';
+            const imgHtml = buildKitchenImagesHtml(imageOrUrls);
 
             const html = `
                 <div class="flex items-end justify-end gap-1.5 ml-auto max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150">
                     <div class="relative min-w-0 max-w-full bg-[#D90012] text-white rounded-2xl rounded-tr-xs px-3.5 py-2 shadow-2xs bubble-tail-right text-[12.5px] leading-relaxed">
-                        <div class="text-[9.5px] font-black text-rose-200 mb-0.5 flex items-center justify-end gap-1">
-                            <span>คุณ (แอดมินร้านค้า)</span>
-                            <span>👨‍🍳</span>
-                        </div>
-                        <div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">${linkifyKitchenText(text, false)}</div>
+                        ${bodyHtml}
                         ${imgHtml}
-                        <div class="text-[9px] text-white/70 text-right mt-1 font-mono flex items-center justify-end gap-1">
-                            <span>${timeStr}</span>
+                        <div class="text-[9.5px] text-white/75 text-right mt-1 font-mono flex items-center justify-end gap-1">
+                            <span>${escapeHtml(timeStr)}</span>
                             <span>✓✓</span>
                         </div>
                     </div>
@@ -1222,29 +1824,21 @@
             list.insertAdjacentHTML('beforeend', html);
         }
 
-        function appendCustomerBubble(text, imageUrl, ip) {
+        function appendCustomerBubble(text, imageOrUrls, timeHm = null, senderName = null) {
             const list = document.getElementById('messages-list');
             const now = new Date();
-            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`;
-
-            let imgHtml = '';
-            if (imageUrl) {
-                imgHtml = `<div class="mt-2 rounded-xl overflow-hidden border border-slate-200 bg-slate-50"><img src="${imageUrl}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('${imageUrl}')"></div>`;
-            }
-
-            const ipBadge = ip ? `<span class="text-[8.5px] bg-slate-100 text-slate-500 font-mono px-1 rounded border border-slate-200">IP: ${escapeHtml(ip)}</span>` : '';
+            const timeStr = timeHm || `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`;
+            const bodyHtml = text ? `<div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">${linkifyKitchenText(text, true)}</div>` : '';
+            const imgHtml = buildKitchenImagesHtml(imageOrUrls);
 
             const html = `
                 <div class="flex items-start gap-2 max-w-[85%] min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-150">
-                    <div class="w-7 h-7 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">👤</div>
-                    <div class="relative min-w-0 max-w-full bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/90 bubble-tail-left text-[12.5px] leading-relaxed">
-                        <div class="flex items-center justify-between gap-2 mb-0.5">
-                            <span class="text-[10px] font-bold text-slate-900">${escapeHtml(CUSTOMER_NAME)}</span>
-                            ${ipBadge}
-                        </div>
-                        <div class="whitespace-pre-line break-words [overflow-wrap:anywhere] text-slate-800 font-medium">${linkifyKitchenText(text, true)}</div>
+                    ${buildCustomerAvatarHtml()}
+                    <div class="relative min-w-0 max-w-full bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/80 bubble-tail-left text-[12.5px] leading-relaxed">
+                        <div class="text-[10px] font-bold text-rose-600 mb-0.5 truncate">${escapeHtml(senderName || CUSTOMER_NAME)}</div>
+                        ${bodyHtml}
                         ${imgHtml}
-                        <div class="text-[9px] text-slate-400 text-right mt-1 font-mono">${timeStr}</div>
+                        <div class="text-[9.5px] text-slate-400 text-right mt-1 font-mono">${escapeHtml(timeStr)}</div>
                     </div>
                 </div>
             `;
@@ -1275,12 +1869,15 @@
 
                 if (data.success && data.messages) {
                     if (data.messages.length > lastMessageCount) {
+                        const emptyState = document.getElementById('empty-chat-state');
+                        if (emptyState) emptyState.remove();
                         const newMsgs = data.messages.slice(lastMessageCount);
                         newMsgs.forEach(m => {
+                            const imgs = resolveKitchenMsgImages(m);
                             if (m.sender === 'customer') {
-                                appendCustomerBubble(m.message || '', m.image_url, m.ip_address);
+                                appendCustomerBubble(m.message || '', imgs, m.time_hm || null, m.customer_name || null);
                             } else if (m.sender === 'shop' && (m.message_type || 'text') !== 'system') {
-                                appendAdminBubble(m.message || '', m.image_url);
+                                appendAdminBubble(m.message || '', imgs, m.time_hm || null);
                             }
                         });
                         lastMessageCount = data.messages.length;

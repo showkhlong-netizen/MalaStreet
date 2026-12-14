@@ -597,18 +597,52 @@ class PosController extends Controller
         $channelCounts = $omnichannelBundle['counts'];
         $channelUnread = $omnichannelBundle['unread'];
         $activeSocialThread = null;
-        if ($threadKeyParam && Schema::hasTable('social_conversations')) {
-            $activeSocialThread = SocialConversation::with('linkedOrder')->where('thread_key', $threadKeyParam)->first();
-            if ($activeSocialThread && !$activeOrder) {
-                $messages = ChatMessage::where('channel_thread_id', $activeSocialThread->thread_key)->orderBy('created_at', 'asc')->get();
-                ChatMessage::where('channel_thread_id', $activeSocialThread->thread_key)->where('sender', 'customer')->where('is_read', false)->update(['is_read' => true]);
-                $activeSocialThread->update(['unread_count' => 0]);
+        if (Schema::hasTable('social_conversations')) {
+            if ($threadKeyParam) {
+                $activeSocialThread = SocialConversation::with('linkedOrder.items')->where('thread_key', $threadKeyParam)->first();
+                if ($activeSocialThread && !$activeOrder) {
+                    $messages = ChatMessage::where('channel_thread_id', $activeSocialThread->thread_key)->orderBy('created_at', 'asc')->get();
+                    ChatMessage::where('channel_thread_id', $activeSocialThread->thread_key)->where('sender', 'customer')->where('is_read', false)->update(['is_read' => true]);
+                    $activeSocialThread->update(['unread_count' => 0]);
+                }
+            } elseif ($activeOrder) {
+                $activeSocialThread = SocialConversation::with('linkedOrder.items')
+                    ->where('linked_order_no', $activeOrder->order_no)
+                    ->first();
             }
         }
 
+        $linkedOrder = $activeOrder ?: $activeSocialThread?->linkedOrder;
+        if (!$linkedOrder && !empty($activeSocialThread?->linked_order_no)) {
+            $linkedOrder = Order::with('items')->where('order_no', $activeSocialThread->linked_order_no)->first();
+        }
+
+        $activePageId = trim((string) ($activeSocialThread?->metadata['page_id'] ?? ''));
+        $activePageName = trim((string) ($activeSocialThread?->metadata['page_name'] ?? ''));
+        $activePageAvatar = trim((string) ($activeSocialThread?->metadata['page_avatar'] ?? ''));
+        if ($activePageId !== '' && ($activePageName === '' || $activePageAvatar === '')) {
+            $metaPagesRaw = json_decode((string) Setting::get('omnichannel_meta_pages_cache', '[]'), true) ?: [];
+            foreach ($metaPagesRaw as $mp) {
+                if ((string) ($mp['id'] ?? '') === $activePageId) {
+                    if ($activePageName === '') {
+                        $activePageName = trim((string) ($mp['name'] ?? ''));
+                    }
+                    if ($activePageAvatar === '') {
+                        $activePageAvatar = trim((string) ($mp['avatar'] ?? ''));
+                    }
+                    break;
+                }
+            }
+        }
+        $activeCustomerAvatar = trim((string) ($activeSocialThread?->metadata['customer_avatar'] ?? ''));
+
         return view('pos.kitchen_chat', compact(
             'activeOrder',
+            'linkedOrder',
             'activeSocialThread',
+            'activePageName',
+            'activePageAvatar',
+            'activeCustomerAvatar',
             'threadKeyParam',
             'recentOrders',
             'onlineOrders',
