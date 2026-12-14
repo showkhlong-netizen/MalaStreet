@@ -130,6 +130,10 @@ class KitchenDeliveryWorkflowTest extends TestCase
         $resStep2->assertSee('เริ่มทำออร์เดอร์');
         $resStep2->assertSee('พร้อมส่ง');
         $resStep2->assertSee("updateDeliveryStep(" . $order->id . ", 'back_to_step1')", false);
+        $resStep2->assertSee('kitchen-push-btn', false);
+        $resStep2->assertSee('text-[11px]', false);
+        $resStep2->assertSee('applyOptimisticKitchenCardState', false);
+        $resStep2->assertSee('kitchenMutationEpoch', false);
 
         // Start cooking -> 10-min countdown bar replaces button
         $this->actingAs($admin)->postJson('/pos/orders/' . $order->id . '/kitchen-step', [

@@ -56,19 +56,71 @@
         font-size: 11.5px !important;
     }
     #kitchen-orders-grid[data-cols="5"] .kitchen-card-footer {
-        padding: 0.5rem !important;
-        gap: 0.3rem !important;
+        padding: 0.45rem !important;
+        gap: 0.25rem !important;
     }
     #kitchen-orders-grid[data-cols="5"] .kitchen-card-btn {
-        padding-left: 0.45rem !important;
-        padding-right: 0.45rem !important;
-        font-size: 11px !important;
-        height: 2.15rem !important;
+        padding-left: 0.35rem !important;
+        padding-right: 0.35rem !important;
+        font-size: 10px !important;
+        height: 2.05rem !important;
     }
     #kitchen-orders-grid[data-cols="5"] .kitchen-card-icon-btn {
-        width: 2.15rem !important;
-        height: 2.15rem !important;
+        width: 2.05rem !important;
+        height: 2.05rem !important;
         padding: 0 !important;
+    }
+    .kitchen-push-btn {
+        position: relative;
+        overflow: hidden;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                    background-color 160ms ease,
+                    border-color 160ms ease,
+                    opacity 160ms ease;
+        will-change: transform, box-shadow;
+    }
+    .kitchen-push-btn-solid,
+    .kitchen-push-btn-dark {
+        box-shadow: 0 3px 0 rgba(15, 23, 42, 0.22), 0 4px 10px -2px rgba(15, 23, 42, 0.14);
+    }
+    .kitchen-push-btn-light {
+        box-shadow: 0 2.5px 0 rgba(148, 163, 184, 0.42), 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+    @media (hover: hover) {
+        .kitchen-push-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+        }
+    }
+    .kitchen-push-btn:active:not(:disabled),
+    .kitchen-push-btn.is-pressed:not(:disabled) {
+        transform: translateY(2px) scale(0.965) !important;
+        box-shadow: 0 1px 0 rgba(15, 23, 42, 0.2), inset 0 2px 4px rgba(0, 0, 0, 0.16) !important;
+    }
+    .kitchen-push-btn::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at center, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0) 68%);
+        opacity: 0;
+        transform: scale(0.45);
+        transition: opacity 280ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+        pointer-events: none;
+    }
+    .kitchen-push-btn:active:not(:disabled)::after,
+    .kitchen-push-btn.is-pressed:not(:disabled)::after {
+        opacity: 1;
+        transform: scale(1.35);
+        transition: none;
+    }
+    .kitchen-card-footer-morph {
+        animation: kitchenFooterSmoothIn 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes kitchenFooterSmoothIn {
+        from { opacity: 0.65; transform: translateY(3px) scale(0.985); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
     }
 </style>
 <div class="flex-1 bg-slate-100/70 text-slate-800 overflow-x-clip relative">
@@ -642,13 +694,13 @@
                         @if($isHistory)
                             <div class="kitchen-card-footer p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
                                 <button type="button" onclick="openOrderModal({{ $order->id }})"
-                                    class="kitchen-card-icon-btn w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold shadow-xs transition-colors flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
+                                    class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
                                     <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
                                 </button>
-                                <div class="kitchen-card-btn flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11.5px] font-extrabold flex items-center justify-center gap-1 whitespace-nowrap">
+                                <div class="kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-extrabold flex items-center justify-center gap-1 whitespace-nowrap">
                                     <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
@@ -664,7 +716,7 @@
                                 @if($deliveryStep === 1)
                                     <!-- Step 1: 3 ปุ่ม -> 1.รับออร์เดอร์  2.แก้ไข  3.ยกเลิก -->
                                     <button type="button" onclick="updateDeliveryStep({{ $order->id }}, 'accept')"
-                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-[#E50914] hover:bg-[#C8102E] active:scale-[0.99] text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
@@ -672,7 +724,7 @@
                                     </button>
 
                                     <button type="button" onclick="openDeliveryEditModal({{ $order->id }})"
-                                        class="kitchen-card-btn h-9 px-2.5 rounded-xl bg-white hover:bg-slate-100 active:scale-[0.99] text-slate-800 border border-slate-200 text-xs font-bold shadow-2xs transition-all flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-light h-9 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                         </svg>
@@ -680,7 +732,7 @@
                                     </button>
 
                                     <button type="button" onclick="openPinCancelModal({{ $order->id }})"
-                                        class="kitchen-card-icon-btn w-9 h-9 rounded-full bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-400 shadow-2xs transition-all flex items-center justify-center shrink-0 cursor-pointer"
+                                        class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-full bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-400 flex items-center justify-center shrink-0 cursor-pointer"
                                         title="ยกเลิกออร์เดอร์">
                                         <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
                                             <circle cx="12" cy="12" r="9" />
@@ -691,14 +743,14 @@
                                     <!-- Step 2: 3 ปุ่ม -> 1.เริ่มทำออร์เดอร์ / นับถอยหลัง 10 นาที  2.พร้อมส่ง  3.ย้อนกลับสเต็ป 1 -->
                                     @if(!$cookingStartedTs)
                                         <button type="button" onclick="updateDeliveryStep({{ $order->id }}, 'start_cooking')"
-                                            class="kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-[#059669] hover:bg-[#047857] active:scale-[0.99] text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                            class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                             <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
                                             </svg>
                                             <span class="truncate">เริ่มทำออร์เดอร์</span>
                                         </button>
                                     @else
-                                        <div class="delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black flex items-center justify-center gap-1 whitespace-nowrap"
+                                        <div class="delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap"
                                              data-started-ts="{{ $cookingStartedTs }}"
                                              data-duration="600">
                                             <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
@@ -709,7 +761,7 @@
                                     @endif
 
                                     <button type="button" onclick="updateDeliveryStep({{ $order->id }}, 'mark_ready')"
-                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
                                         </svg>
@@ -717,7 +769,7 @@
                                     </button>
 
                                     <button type="button" onclick="updateDeliveryStep({{ $order->id }}, 'back_to_step1')"
-                                        class="kitchen-card-icon-btn w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs transition-all flex items-center justify-center shrink-0 cursor-pointer"
+                                        class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center shrink-0 cursor-pointer"
                                         title="ย้อนกลับไปแก้ไขในสเต็ปที่ 1">
                                         <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l-4-4 4-4" />
@@ -727,7 +779,7 @@
                                 @else
                                     <!-- Step 3: 2 ปุ่ม -> 1.ไปที่โลเคชั่น  2.ส่งออร์เดอร์สำเร็จ -->
                                     <button type="button" onclick="openDeliveryLocation({{ $order->id }})"
-                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-white hover:bg-slate-100 active:scale-[0.99] text-slate-800 border border-slate-200 text-xs font-bold shadow-2xs transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-light flex-1 min-w-0 h-9 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -736,7 +788,7 @@
                                     </button>
 
                                     <button type="button" onclick="openDeliveryCompleteModal({{ $order->id }})"
-                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] active:scale-[0.99] text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
@@ -753,7 +805,7 @@
                             <div class="kitchen-card-footer px-2.5 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
                                 <!-- ปุ่ม 1: ดูรายละเอียด -->
                                 <button type="button" onclick="openOrderModal({{ $order->id }})"
-                                    class="kitchen-card-icon-btn w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold shadow-xs transition-colors flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
+                                    class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
                                     <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -761,7 +813,7 @@
                                 </button>
 
                                 <!-- ปุ่ม 2: นับเวลา 10 นาที -->
-                                <div class="pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
+                                <div class="pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
                                      data-started-ts="{{ $posStartedTs }}"
                                      data-duration="600"
                                      data-stopped="{{ $posIsStopped ? '1' : '0' }}"
@@ -769,13 +821,13 @@
                                     <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
-                                    <span class="countdown-text font-mono text-[11.5px] leading-none">10:00</span>
+                                    <span class="countdown-text font-mono text-[10.5px] leading-none">10:00</span>
                                 </div>
 
                                 <!-- ปุ่ม 3: พร้อมรับแล้ว / ส่งมอบอาหารแล้ว -->
                                 @if($order->status !== 'ready')
                                     <button type="button" onclick="updateStatus({{ $order->id }}, 'ready')"
-                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-[11.5px] font-bold shadow-sm shadow-emerald-600/20 transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                                         </svg>
@@ -783,7 +835,7 @@
                                     </button>
                                 @else
                                     <button type="button" onclick="updateStatus({{ $order->id }}, 'completed')"
-                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-[11.5px] font-bold shadow-xs transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
@@ -794,7 +846,7 @@
                         @else
                             <div class="kitchen-card-footer p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
                                 <button onclick="openOrderModal({{ $order->id }})" 
-                                    class="kitchen-card-icon-btn w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold shadow-xs transition-colors flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
+                                    class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย">
                                     <!-- Monochrome Eye / Expand SVG -->
                                     <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -804,7 +856,7 @@
 
                                 @if($order->status === 'pending' || $order->status === 'confirmed')
                                     <button onclick="updateStatus({{ $order->id }}, 'cooking')"
-                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white text-xs font-bold shadow-md shadow-rose-600/20 transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
                                         </svg>
@@ -812,7 +864,7 @@
                                     </button>
                                 @elseif($order->status === 'cooking')
                                     <button onclick="updateStatus({{ $order->id }}, 'ready')"
-                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                                         </svg>
@@ -820,7 +872,7 @@
                                     </button>
                                 @elseif($order->status === 'ready')
                                     <button onclick="updateStatus({{ $order->id }}, 'completed')"
-                                        class="kitchen-card-btn flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                                        class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                                         <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
@@ -1139,28 +1191,301 @@
         document.getElementById('order-detail-modal').classList.add('hidden');
     }
 
+    // Tactile press feel & fast optimistic per-card state transitions
+    const kitchenOrderBusySet = new Set();
+    let kitchenMutationEpoch = 0;
+    let pendingForceKitchenSync = false;
+    let quietPostMutationTimer = null;
+
+    document.addEventListener('pointerdown', (e) => {
+        const btn = e.target?.closest?.('.kitchen-push-btn');
+        if (!btn || btn.disabled) return;
+        btn.classList.add('is-pressed');
+        const release = () => btn.classList.remove('is-pressed');
+        btn.addEventListener('pointerup', release, { once: true });
+        btn.addEventListener('pointerleave', release, { once: true });
+        btn.addEventListener('pointercancel', release, { once: true });
+        setTimeout(release, 220);
+    });
+
+    function scheduleQuietKitchenPostMutationSync() {
+        window.__kitchenSyncVersion = '';
+        if (quietPostMutationTimer) clearTimeout(quietPostMutationTimer);
+        quietPostMutationTimer = setTimeout(() => {
+            syncKitchenOrdersSilently(true);
+        }, 420);
+    }
+
+    function updateKitchenCardBorderAndStepper(card, order, channel) {
+        if (!card || !order) return;
+        const st = order.status || 'confirmed';
+        const isHistory = (st === 'completed');
+
+        const baseBorder = 'kitchen-order-card bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden ';
+        const borderStatusCls = st === 'cooking'
+            ? 'border-t-4 border-t-rose-600 ring-2 ring-rose-500/10'
+            : (st === 'ready'
+                ? 'border-t-4 border-t-emerald-500 ring-2 ring-emerald-500/10'
+                : ((st === 'pending' || st === 'confirmed') ? 'border-t-4 border-t-amber-500' : 'border-t-4 border-t-slate-400'));
+        const hiddenCls = card.classList.contains('hidden') ? ' hidden' : '';
+        card.className = baseBorder + borderStatusCls + hiddenCls;
+
+        card.dataset.status = st;
+        card.dataset.isHistory = isHistory ? '1' : '0';
+
+        const tl = card.querySelector('[data-order-timeline]');
+        if (!tl) return;
+
+        let stage = 1;
+        if (channel === 'pos') {
+            stage = st === 'completed' ? 2 : (st === 'cancelled' ? 0 : 1);
+        } else if (channel === 'online_pickup') {
+            stage = { pending: 1, confirmed: 2, cooking: 3, ready: 3, completed: 4, cancelled: 0 }[st] ?? 1;
+        } else {
+            stage = { pending: 1, confirmed: 1, cooking: 2, ready: 3, completed: 4, cancelled: 0 }[st] ?? 1;
+        }
+
+        const titleMap = {
+            pending: 'รอร้านค้ายืนยันออเดอร์',
+            confirmed: 'ร้านรับออเดอร์แล้ว',
+            cooking: 'กำลังปิ้งย่างในครัว',
+            ready: 'อาหารเสร็จแล้ว พร้อมรับ!',
+            completed: 'ส่งมอบอาหารเรียบร้อย',
+            cancelled: 'ยกเลิกออเดอร์แล้ว',
+        };
+        const subMap = {
+            pending: 'กำลังดำเนินการ...',
+            confirmed: 'กำลังเตรียมวัตถุดิบและคิวเตาย่าง...',
+            cooking: 'กำลังย่างเตาถ่านและปรุงตามสั่ง...',
+            ready: `แจ้งคิว ${order.queue_number || ''} รับอาหารที่หน้าร้านได้เลย`,
+            completed: 'ขอบพระคุณที่อุดหนุนหม่าล่าสตรีท',
+            cancelled: 'กรุณาสอบถามแอดมินในแชท',
+        };
+
+        const titleEl = tl.querySelector('[data-tl-title]');
+        const subEl = tl.querySelector('[data-tl-subtitle]');
+        if (titleEl) {
+            titleEl.textContent = titleMap[st] || 'กำลังดำเนินการ';
+            titleEl.className = `text-[17.5px] font-extrabold leading-tight ${st === 'cancelled' ? 'text-slate-500' : 'text-[#D90012]'}`;
+        }
+        if (subEl) subEl.textContent = subMap[st] || 'กำลังดำเนินการ...';
+
+        tl.querySelectorAll('[data-tl-step]').forEach((stepEl) => {
+            const num = Number(stepEl.dataset.tlStep || 0);
+            const active = stage >= num;
+            if (num === 1 && channel !== 'pos') {
+                stepEl.className = 'w-6 h-6 text-[11px] rounded-[5px] flex items-center justify-center font-black shrink-0 transition-colors ' +
+                    (active ? 'bg-[#D90012] text-white shadow-xs shadow-rose-500/30' : 'bg-slate-200 text-slate-400');
+            } else {
+                stepEl.className = 'shrink-0 transition-colors ' + (active ? 'text-[#D90012]' : 'text-slate-300');
+            }
+        });
+        tl.querySelectorAll('[data-tl-line]').forEach((lineEl) => {
+            const num = Number(lineEl.dataset.tlLine || 0);
+            const active = stage >= num;
+            lineEl.className = 'flex-1 h-[2.5px] rounded-full mx-1.5 transition-colors ' + (active ? 'bg-[#D90012]' : 'bg-slate-200');
+        });
+    }
+
+    function buildKitchenCardFooterInnerHtml(order, channel) {
+        const oid = Number(order.id);
+        const st = order.status || 'confirmed';
+
+        const eyeBtn = `<button type="button" onclick="openOrderModal(${oid})" class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold flex items-center justify-center shrink-0 cursor-pointer" title="ดูรายละเอียดแบบขยาย"><svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg></button>`;
+
+        if (st === 'completed') {
+            return {
+                wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2',
+                html: `${eyeBtn}<div class="kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-extrabold flex items-center justify-center gap-1 whitespace-nowrap"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg><span class="truncate">สำเร็จแล้ว</span></div>`,
+            };
+        }
+
+        if (channel === 'delivery') {
+            const step = Number(order.kitchen_step || (st === 'ready' ? 3 : (st === 'cooking' ? 2 : 1)));
+            const startedTs = order.cooking_started_at ? Math.floor(new Date(order.cooking_started_at).getTime() / 1000) : null;
+
+            if (step === 1) {
+                return {
+                    wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
+                    html: `
+                        <button type="button" onclick="updateDeliveryStep(${oid}, 'accept')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <span class="truncate">รับออร์เดอร์</span>
+                        </button>
+                        <button type="button" onclick="openDeliveryEditModal(${oid})" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-light h-9 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer">
+                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                            <span>แก้ไข</span>
+                        </button>
+                        <button type="button" onclick="openPinCancelModal(${oid})" class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-full bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-400 flex items-center justify-center shrink-0 cursor-pointer" title="ยกเลิกออร์เดอร์">
+                            <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 9l-6 6M9 9l6 6" /></svg>
+                        </button>`,
+                };
+            }
+
+            if (step === 2) {
+                const timerOrStart = !startedTs
+                    ? `<button type="button" onclick="updateDeliveryStep(${oid}, 'start_cooking')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" /></svg><span class="truncate">เริ่มทำออร์เดอร์</span></button>`
+                    : `<div class="delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap" data-started-ts="${startedTs}" data-duration="600"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg><span class="countdown-text font-mono">10:00</span></div>`;
+
+                return {
+                    wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
+                    html: `
+                        ${timerOrStart}
+                        <button type="button" onclick="updateDeliveryStep(${oid}, 'mark_ready')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" /></svg>
+                            <span class="truncate">พร้อมส่ง</span>
+                        </button>
+                        <button type="button" onclick="updateDeliveryStep(${oid}, 'back_to_step1')" class="kitchen-card-icon-btn kitchen-push-btn kitchen-push-btn-light w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center shrink-0 cursor-pointer" title="ย้อนกลับไปแก้ไขในสเต็ปที่ 1">
+                            <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l-4-4 4-4" /><path stroke-linecap="round" stroke-linejoin="round" d="M5 10h11a4 4 0 110 8h-1" /></svg>
+                        </button>`,
+                };
+            }
+
+            return {
+                wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
+                html: `
+                    <button type="button" onclick="openDeliveryLocation(${oid})" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-light flex-1 min-w-0 h-9 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                        <span class="truncate">ไปที่โลเคชั่น</span>
+                    </button>
+                    <button type="button" onclick="openDeliveryCompleteModal(${oid})" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <span class="truncate">ส่งออร์เดอร์สำเร็จ</span>
+                    </button>`,
+            };
+        }
+
+        if (channel === 'pos') {
+            const startedSrc = order.cooking_started_at || order.created_at;
+            const posStartedTs = startedSrc ? Math.floor(new Date(startedSrc).getTime() / 1000) : Math.floor(Date.now() / 1000);
+            const posIsStopped = (st === 'ready' || st === 'completed');
+            const stoppedSrc = order.updated_at || order.created_at;
+            const posStoppedTs = posIsStopped ? (stoppedSrc ? Math.floor(new Date(stoppedSrc).getTime() / 1000) : Math.floor(Date.now() / 1000)) : Math.floor(Date.now() / 1000);
+
+            const posActionBtn = st !== 'ready'
+                ? `<button type="button" onclick="updateStatus(${oid}, 'ready')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg><span class="truncate">พร้อมรับแล้ว</span></button>`
+                : `<button type="button" onclick="updateStatus(${oid}, 'completed')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[10.5px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg><span class="truncate">ส่งมอบอาหารแล้ว</span></button>`;
+
+            return {
+                wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph px-2.5 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
+                html: `
+                    ${eyeBtn}
+                    <div class="pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0" data-started-ts="${posStartedTs}" data-duration="600" data-stopped="${posIsStopped ? '1' : '0'}" data-stopped-ts="${posStoppedTs}">
+                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <span class="countdown-text font-mono text-[10.5px] leading-none">10:00</span>
+                    </div>
+                    ${posActionBtn}`,
+            };
+        }
+
+        let onlineBtn = '';
+        if (st === 'pending' || st === 'confirmed') {
+            onlineBtn = `<button onclick="updateStatus(${oid}, 'cooking')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" /></svg><span class="truncate">เริ่มย่าง/ต้ม</span></button>`;
+        } else if (st === 'cooking') {
+            onlineBtn = `<button onclick="updateStatus(${oid}, 'ready')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-solid flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg><span class="truncate">พร้อมรับแล้ว</span></button>`;
+        } else {
+            onlineBtn = `<button onclick="updateStatus(${oid}, 'completed')" class="kitchen-card-btn kitchen-push-btn kitchen-push-btn-dark flex-1 min-w-0 h-9 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"><svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg><span class="truncate">ส่งมอบอาหารแล้ว</span></button>`;
+        }
+        return {
+            wrapperCls: 'kitchen-card-footer kitchen-card-footer-morph p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5',
+            html: eyeBtn + onlineBtn,
+        };
+    }
+
+    function applyOptimisticKitchenCardState(orderId, nextPatch, { morphFooter = true } = {}) {
+        const order = activeOrdersMap[orderId] || {};
+        Object.assign(order, nextPatch);
+        activeOrdersMap[orderId] = order;
+
+        const card = document.getElementById(`order-card-${orderId}`);
+        if (!card) return;
+        const channel = card.dataset.channel || 'pos';
+
+        updateKitchenCardBorderAndStepper(card, order, channel);
+
+        const footer = card.querySelector('.kitchen-card-footer');
+        if (footer && morphFooter) {
+            const built = buildKitchenCardFooterInnerHtml(order, channel);
+            footer.className = built.wrapperCls;
+            footer.innerHTML = built.html;
+        }
+
+        updateDeliveryCountdowns();
+
+        const grid = document.getElementById('kitchen-orders-grid');
+        if (grid) {
+            updateKitchenChannelTabCounts(Array.from(grid.querySelectorAll('.kitchen-order-card')));
+        }
+    }
+
     async function updateStatus(orderId, nextStatus, markPaid = false) {
+        if (kitchenOrderBusySet.has(orderId)) return;
+        const order = activeOrdersMap[orderId];
+        const card = document.getElementById(`order-card-${orderId}`);
+        const snapshot = order ? {
+            status: order.status,
+            payment_status: order.payment_status,
+            kitchen_step: order.kitchen_step,
+            updated_at: order.updated_at,
+        } : null;
+
+        kitchenOrderBusySet.add(orderId);
+        kitchenMutationEpoch++;
+
+        const optimisticPatch = {
+            status: nextStatus,
+            updated_at: new Date().toISOString(),
+        };
+        if (markPaid) optimisticPatch.payment_status = 'paid';
+
+        closeOrderModal();
+        if (nextStatus === 'completed' && card && kitchenChannelTab !== 'history') {
+            card.style.transition = 'opacity 180ms ease, transform 180ms ease';
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.96)';
+            setTimeout(() => {
+                card.style.opacity = '';
+                card.style.transform = '';
+                applyOptimisticKitchenCardState(orderId, optimisticPatch);
+                applyKitchenOrderFiltersAndLayout();
+            }, 180);
+        } else {
+            applyOptimisticKitchenCardState(orderId, optimisticPatch);
+        }
+
         try {
             const res = await fetch(`/pos/orders/${orderId}/status`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'X-CSRF-TOKEN': csrfMetaToken(),
                     'Accept': 'application/json'
                 },
                 body: JSON.stringify({ status: nextStatus, mark_paid: Boolean(markPaid) })
             });
 
             const data = await res.json();
-            if (data.success) {
-                closeOrderModal();
-                await syncKitchenOrdersSilently(true);
+            if (res.ok && data.success) {
+                if (activeOrdersMap[orderId]) {
+                    activeOrdersMap[orderId].status = data.status || nextStatus;
+                }
+                scheduleQuietKitchenPostMutationSync();
             } else {
+                if (snapshot) {
+                    applyOptimisticKitchenCardState(orderId, snapshot);
+                    applyKitchenOrderFiltersAndLayout();
+                }
                 alert('เกิดข้อผิดพลาดในการอัปเดตสถานะ');
             }
         } catch (err) {
             console.error(err);
+            if (snapshot) {
+                applyOptimisticKitchenCardState(orderId, snapshot);
+                applyKitchenOrderFiltersAndLayout();
+            }
             alert('ข้อผิดพลาดเครือข่าย');
+        } finally {
+            kitchenOrderBusySet.delete(orderId);
         }
     }
 
@@ -1236,8 +1561,12 @@
     let isSyncing = false;
 
     async function syncKitchenOrdersSilently(isManual = false) {
-        if (isSyncing) return;
+        if (isSyncing) {
+            if (isManual) pendingForceKitchenSync = true;
+            return;
+        }
         isSyncing = true;
+        const pollEpoch = kitchenMutationEpoch;
 
         const refreshIcon = document.getElementById('manual-refresh-icon');
         if (isManual && refreshIcon) {
@@ -1268,6 +1597,10 @@
             });
 
             if (!res.ok) return;
+            if (pollEpoch !== kitchenMutationEpoch || kitchenOrderBusySet.size > 0) {
+                pendingForceKitchenSync = true;
+                return;
+            }
 
             const html = await res.text();
             const parser = new DOMParser();
@@ -1302,6 +1635,10 @@
             isSyncing = false;
             if (isManual && refreshIcon) {
                 setTimeout(() => refreshIcon.classList.remove('rotate-180'), 500);
+            }
+            if (pendingForceKitchenSync) {
+                pendingForceKitchenSync = false;
+                setTimeout(() => syncKitchenOrdersSilently(true), 120);
             }
         }
     }
@@ -1695,14 +2032,14 @@
                 const secs = remaining % 60;
                 textEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
                 pill.className = remaining <= 120
-                    ? 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-black flex items-center justify-center gap-1 whitespace-nowrap'
-                    : 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black flex items-center justify-center gap-1 whitespace-nowrap';
+                    ? 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap'
+                    : 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap';
             } else {
                 const over = Math.abs(remaining);
                 const mins = Math.floor(over / 60);
                 const secs = over % 60;
                 textEl.textContent = `+${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-                pill.className = 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-700 text-xs font-black flex items-center justify-center gap-1 whitespace-nowrap';
+                pill.className = 'delivery-countdown-pill kitchen-card-btn flex-1 min-w-0 h-9 px-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-700 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap';
             }
         });
 
@@ -1720,16 +2057,16 @@
                 const secs = remaining % 60;
                 textEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
                 pill.className = isStopped
-                    ? 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-[11.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0'
+                    ? 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0'
                     : (remaining <= 120
-                        ? 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[11.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0'
-                        : 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0');
+                        ? 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0'
+                        : 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10.5px] font-black flex items-center justify-center gap-1 whitespace-nowrap shrink-0');
             } else {
                 const over = Math.abs(remaining);
                 const mins = Math.floor(over / 60);
                 const secs = over % 60;
                 textEl.textContent = `-${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-                pill.className = 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-[#E50914] border border-[#C8102E] text-white text-[11.5px] font-black shadow-sm flex items-center justify-center gap-1 whitespace-nowrap shrink-0';
+                pill.className = 'pos-countdown-pill kitchen-card-btn h-9 px-2 rounded-xl bg-[#E50914] border border-[#C8102E] text-white text-[10.5px] font-black shadow-sm flex items-center justify-center gap-1 whitespace-nowrap shrink-0';
             }
         });
     }
@@ -1740,6 +2077,40 @@
     const csrfMetaToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
     async function updateDeliveryStep(orderId, action) {
+        if (kitchenOrderBusySet.has(orderId)) return;
+        const order = activeOrdersMap[orderId];
+        const snapshot = order ? {
+            status: order.status,
+            kitchen_step: order.kitchen_step,
+            cooking_started_at: order.cooking_started_at,
+        } : null;
+
+        const nextPatch = {};
+        if (action === 'accept') {
+            nextPatch.kitchen_step = 2;
+            nextPatch.cooking_started_at = null;
+            if (!order || ['pending', 'ready'].includes(order.status)) {
+                nextPatch.status = 'confirmed';
+            }
+        } else if (action === 'start_cooking') {
+            nextPatch.kitchen_step = 2;
+            nextPatch.cooking_started_at = (order && order.cooking_started_at) ? order.cooking_started_at : new Date().toISOString();
+            nextPatch.status = 'cooking';
+        } else if (action === 'mark_ready') {
+            nextPatch.kitchen_step = 3;
+            nextPatch.status = 'ready';
+        } else if (action === 'back_to_step1') {
+            nextPatch.kitchen_step = 1;
+            nextPatch.cooking_started_at = null;
+            if (!order || ['confirmed', 'cooking', 'ready'].includes(order.status)) {
+                nextPatch.status = 'confirmed';
+            }
+        }
+
+        kitchenOrderBusySet.add(orderId);
+        kitchenMutationEpoch++;
+        applyOptimisticKitchenCardState(orderId, nextPatch);
+
         try {
             const res = await fetch(`/pos/orders/${orderId}/kitchen-step`, {
                 method: 'POST',
@@ -1751,15 +2122,28 @@
                 body: JSON.stringify({ action }),
             });
             const data = await res.json();
-            if (data.success) {
-                await syncKitchenOrdersSilently(true);
-                updateDeliveryCountdowns();
+            if (res.ok && data.success) {
+                if (activeOrdersMap[orderId]) {
+                    activeOrdersMap[orderId].kitchen_step = data.kitchen_step;
+                    activeOrdersMap[orderId].status = data.status;
+                    activeOrdersMap[orderId].cooking_started_at = data.cooking_started_at || null;
+                }
+                const pill = document.querySelector(`#order-card-${orderId} .delivery-countdown-pill`);
+                if (pill && data.cooking_started_at) {
+                    pill.dataset.startedTs = String(Math.floor(new Date(data.cooking_started_at).getTime() / 1000));
+                    updateDeliveryCountdowns();
+                }
+                scheduleQuietKitchenPostMutationSync();
             } else {
+                if (snapshot) applyOptimisticKitchenCardState(orderId, snapshot);
                 alert(data.message || 'ไม่สามารถอัปเดตขั้นตอนได้');
             }
         } catch (err) {
             console.error(err);
+            if (snapshot) applyOptimisticKitchenCardState(orderId, snapshot);
             alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+        } finally {
+            kitchenOrderBusySet.delete(orderId);
         }
     }
 
