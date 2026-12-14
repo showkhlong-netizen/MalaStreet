@@ -319,6 +319,16 @@
                             </div>
                         </div>
                     </div>
+                    @if(!empty($isSuperAdmin))
+                        <a href="{{ route('mystore.index') }}" id="nav-tab-mystore"
+                           title="MyStore — สร้างและโคลนระบบ POS แยกร้าน (เฉพาะ Super Admin)"
+                           class="inline-flex flex-col items-center justify-center px-3 py-1.5 rounded-xl border transition-all shrink-0 {{ request()->routeIs('mystore.*') ? 'bg-[#FFD700]/20 border-[#FFD700] shadow-md shadow-amber-500/20' : 'bg-[#FFD700]/10 border-[#FFD700]/45 hover:bg-[#FFD700]/20 hover:border-[#FFD700]' }}">
+                            <svg class="w-4 h-4 text-[#FFD700]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l1.5-4.5A2 2 0 016.4 3h11.2a2 2 0 011.9 1.5L21 9M3 9v1a2 2 0 002 2 2 2 0 002-2 2 2 0 002 2 2 2 0 002-2 2 2 0 002 2 2 2 0 002-2 2 2 0 002 2 2 2 0 002-2V9m-1 3v7a2 2 0 01-2 2H6a2 2 0 01-2-2v-7m5 7v-5a1 1 0 011-1h4a1 1 0 011 1v5" />
+                            </svg>
+                            <span class="text-[11px] leading-tight mt-0.5 text-[#FFD700] mala-font-mid-bold tracking-wide">MyStore</span>
+                        </a>
+                    @endif
                 @else
                     <!-- Guest Mode: Show Login Button -->
                     <a href="{{ route('login') }}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-700 hover:to-rose-800 text-white shadow-md shadow-red-900/20 transition-all cursor-pointer">
@@ -357,6 +367,14 @@
             @endif
             @if($canNavAccess ?? true)
                 <a href="{{ route('admin.access.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.access.*') ? 'bg-blue-600 text-white font-bold' : 'text-slate-400' }}">การเข้าถึง</a>
+            @endif
+            @if(!empty($isSuperAdmin))
+                <a href="{{ route('mystore.index') }}" id="mobile-nav-tab-mystore" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border {{ request()->routeIs('mystore.*') ? 'bg-[#FFD700]/20 border-[#FFD700] text-[#FFD700] mala-font-max-bold' : 'border-[#FFD700]/45 bg-[#FFD700]/10 text-[#FFD700] mala-font-mid-bold' }}">
+                    <svg class="w-3.5 h-3.5 text-[#FFD700]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l1.5-4.5A2 2 0 016.4 3h11.2a2 2 0 011.9 1.5L21 9M3 9v1a2 2 0 002 2 2 2 0 002-2 2 2 0 002 2 2 2 0 002-2 2 2 0 002 2 2 2 0 002-2V9m-1 3v7a2 2 0 01-2 2H6a2 2 0 01-2-2v-7" />
+                    </svg>
+                    <span>MyStore</span>
+                </a>
             @endif
         </div>
     </header>

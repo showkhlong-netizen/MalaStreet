@@ -8,10 +8,86 @@ use Carbon\Carbon;
 
 class LoginLandingResolver
 {
+    public const ROOT_SUPER_ADMIN_EMAIL = 'salaemaemunib@gmail.com';
+    public const SUPER_ADMIN_SETTING_KEY = 'mystore_super_admin_emails';
+
     /**
      * In-memory per-request cache for access_users_list to avoid repeated DB queries.
      */
     protected static ?array $cachedUsersList = null;
+
+    /**
+     * Strictly verify whether an authenticated user is the sole Root Super Admin
+     * (ONLY salaemaemunib@gmail.com has authority to appoint/revoke Super Admins).
+     */
+    public static function isRootSuperAdmin(?User $user): bool
+    {
+        if (!$user) {
+            return false;
+        }
+        return strtolower(trim((string) $user->email)) === self::ROOT_SUPER_ADMIN_EMAIL;
+    }
+
+    /**
+     * Return lowercase list of additional Super Admin emails explicitly granted by Root Super Admin.
+     */
+    public static function getAppointedSuperAdminEmails(): array
+    {
+        try {
+            $raw = Setting::get(self::SUPER_ADMIN_SETTING_KEY, '[]');
+            $decoded = is_string($raw) ? json_decode($raw, true) : (is_array($raw) ? $raw : []);
+            if (!is_array($decoded)) {
+                return [];
+            }
+
+            return array_values(array_unique(array_filter(array_map(
+                fn ($e) => strtolower(trim((string) $e)),
+                $decoded
+            ))));
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    public static function isSuperAdminEmail(?string $email): bool
+    {
+        $clean = strtolower(trim((string) $email));
+        if ($clean === '') {
+            return false;
+        }
+        if ($clean === self::ROOT_SUPER_ADMIN_EMAIL) {
+            return true;
+        }
+
+        return in_array($clean, self::getAppointedSuperAdminEmails(), true);
+    }
+
+    /**
+     * Determine whether an authenticated user holds Super Admin privileges (sees MyStore).
+     */
+    public static function isSuperAdmin(?User $user): bool
+    {
+        if (!$user) {
+            return false;
+        }
+
+        return self::isSuperAdminEmail((string) $user->email);
+    }
+
+    /**
+     * Update appointed Super Admin emails (strictly called only by Root Super Admin).
+     */
+    public static function setAppointedSuperAdminEmails(array $emails): array
+    {
+        $clean = array_values(array_unique(array_filter(array_map(
+            fn ($e) => strtolower(trim((string) $e)),
+            $emails
+        ), fn ($e) => $e !== '' && $e !== self::ROOT_SUPER_ADMIN_EMAIL && filter_var($e, FILTER_VALIDATE_EMAIL))));
+
+        Setting::set(self::SUPER_ADMIN_SETTING_KEY, json_encode($clean), 'mystore');
+
+        return $clean;
+    }
 
     public static function getSavedUsersList(bool $fresh = false): array
     {

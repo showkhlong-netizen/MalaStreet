@@ -243,6 +243,10 @@ class AuthController extends Controller
                 );
             }
 
+            if (LoginLandingResolver::isSuperAdminEmail($email) && !LoginLandingResolver::isRootSuperAdmin($actor)) {
+                abort(403, 'เฉพาะ Root Super Admin เท่านั้นที่สามารถสลับเข้าใช้งานบัญชี Super Admin ได้');
+            }
+
             if (strtolower((string) ($targetUser['role'] ?? '')) === 'admin' && !LoginLandingResolver::isAdmin($actor)) {
                 abort(403, 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถสลับเข้าใช้งานบัญชี Admin ได้');
             }

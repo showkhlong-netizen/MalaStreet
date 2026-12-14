@@ -1,0 +1,1148 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AttendancePhoto;
+use App\Models\AuditLog;
+use App\Models\Category;
+use App\Models\ChatMessage;
+use App\Models\Expense;
+use App\Models\InventoryDaily;
+use App\Models\MyStore;
+use App\Models\MyStoreEmployee;
+use App\Models\MyStoreSnapshot;
+use App\Models\Order;
+use App\Models\PriceHistory;
+use App\Models\Product;
+use App\Models\RawMaterial;
+use App\Models\Receipt;
+use App\Models\Setting;
+use App\Models\SocialConversation;
+use App\Models\StaffProfile;
+use App\Models\User;
+use App\Support\LoginLandingResolver;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
+class MyStoreProvisioner
+{
+    public const PRIMARY_STORE_SLUG = 'malastreet';
+    public const PRIMARY_STORE_CODE = 'MS-001';
+
+    /**
+     * Keys holding external credentials, webhooks, QR presets, or tokens that should only be cloned if explicitly checked.
+     */
+    protected const SYNC_CREDENTIAL_PREFIXES = [
+        'omnichannel_',
+        'meta_',
+        'instagram_',
+        'tiktok_',
+        'line_',
+        'webhook_',
+        'promptpay_qr',
+        'gemini_',
+        'android_webhook',
+    ];
+
+    /**
+     * Ensure the primary live Mala Street store record exists in `my_stores` and reflects live counts.
+     */
+    public function ensurePrimaryStoreExists(): MyStore
+    {
+        $store = MyStore::where('is_primary', true)->first()
+            ?? MyStore::where('slug', self::PRIMARY_STORE_SLUG)->first();
+
+        $appUrl = rtrim((string) config('app.url', 'https://malastreet.onrender.com'), '/');
+        if ($appUrl === '' || str_contains($appUrl, 'localhost')) {
+            $appUrl = 'https://malastreet.onrender.com';
+        }
+
+        $liveStats = $this->collectPrimaryLiveCounts();
+
+        if (!$store) {
+            $store = MyStore::create([
+                'code' => self::PRIMARY_STORE_CODE,
+                'slug' => self::PRIMARY_STORE_SLUG,
+                'name' => 'หม่าล่าสตรีท (Mala Street)',
+                'short_name' => 'Mala Street',
+                'tagline' => 'ระบบ POS ร้านหม่าล่าสตรีท ต้นแบบหลัก',
+                'business_type' => 'ร้านอาหาร / หม่าล่าสตรีท POS',
+                'phone' => Setting::get('store_phone', ''),
+                'address' => Setting::get('store_address', 'ยะลา - ปัตตานี'),
+                'theme_color' => '#E50914',
+                'logo_icon' => 'flame',
+                'login_title' => 'เข้าสู่ระบบการทำงาน - หม่าล่าสตรีท',
+                'login_subtitle' => 'Mala Street POS & Cloud Operating System',
+                'login_badge' => 'PRIMARY STORE',
+                'is_primary' => true,
+                'status' => 'ACTIVE',
+                'store_admin_name' => 'Munib Salaemae',
+                'store_admin_email' => LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL,
+                'deployment_mode' => 'dedicated_cloud',
+                'app_url' => $appUrl,
+                'git_repo_url' => 'https://github.com/showkhlong-netizen/MalaStreet.git',
+                'git_branch' => 'main',
+                'render_service_id' => 'mala-street',
+                'db_connection_type' => 'dedicated_postgres',
+                'db_host' => 'ep-dawn-pond-azu0undh.c-3.ap-southeast-1.aws.neon.tech',
+                'db_name' => 'neondb',
+                'db_url_masked' => 'postgresql://neondb_owner:****@ep-dawn-pond-azu0undh.c-3.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+                'sync_isolation_key' => 'ms_primary_' . substr(md5($appUrl), 0, 24),
+                'app_version' => 'v2.4.0',
+                'last_deployed_at' => Carbon::now('Asia/Bangkok'),
+                'last_deploy_status' => 'synced_live',
+                'last_deploy_note' => 'ระบบหลักพร้อมใช้งานและเป็นต้นแบบสำหรับโคลน 100%',
+                'created_by_email' => LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL,
+                ...$liveStats,
+            ]);
+        } else {
+            $store->fill($liveStats);
+            if ($store->isDirty()) {
+                $store->save();
+            }
+        }
+
+        return $store;
+    }
+
+    /**
+     * Collect live entity counts from the primary Mala Street database.
+     */
+    public function collectPrimaryLiveCounts(): array
+    {
+        $users = $this->resolvePrimaryEmployeeRows();
+        $attendanceKeysCount = Schema::hasTable('settings')
+            ? Setting::where('key', 'like', 'attendance_today_%')->count()
+            : 0;
+
+        return [
+            'categories_count' => Schema::hasTable('categories') ? Category::count() : 0,
+            'products_count' => Schema::hasTable('products') ? Product::count() : 0,
+            'materials_count' => Schema::hasTable('raw_materials') ? RawMaterial::count() : 0,
+            'employees_count' => count($users),
+            'orders_history_count' => Schema::hasTable('orders') ? Order::count() : 0,
+            'attendance_history_count' => $attendanceKeysCount,
+        ];
+    }
+
+    /**
+     * Build rich preview (counts + full employee roster with salary/schedule/attendance stats) for any source store.
+     */
+    public function buildSourcePreview(?MyStore $sourceStore): array
+    {
+        if (!$sourceStore) {
+            return [
+                'store' => null,
+                'counts' => [
+                    'categories' => 0,
+                    'products' => 0,
+                    'materials' => 0,
+                    'employees' => 0,
+                    'orders' => 0,
+                    'attendance' => 0,
+                ],
+                'employees' => [],
+            ];
+        }
+
+        if ($sourceStore->is_primary) {
+            $counts = $this->collectPrimaryLiveCounts();
+            $employees = $this->listAvailableEmployeesForClone($sourceStore);
+            return [
+                'store' => $sourceStore->only(['id', 'code', 'slug', 'name', 'short_name', 'theme_color', 'is_primary']),
+                'counts' => [
+                    'categories' => $counts['categories_count'],
+                    'products' => $counts['products_count'],
+                    'materials' => $counts['materials_count'],
+                    'employees' => $counts['employees_count'],
+                    'orders' => $counts['orders_history_count'],
+                    'attendance' => $counts['attendance_history_count'],
+                ],
+                'employees' => $employees,
+            ];
+        }
+
+        $catalog = $sourceStore->getSectionPayload('catalog', []);
+        $orders = $sourceStore->getSectionPayload('history_orders', []);
+        $employees = $this->listAvailableEmployeesForClone($sourceStore);
+        $attTotal = collect($employees)->sum('attendance_count');
+
+        return [
+            'store' => $sourceStore->only(['id', 'code', 'slug', 'name', 'short_name', 'theme_color', 'is_primary']),
+            'counts' => [
+                'categories' => count($catalog['categories'] ?? []),
+                'products' => count($catalog['products'] ?? []),
+                'materials' => count($catalog['raw_materials'] ?? []),
+                'employees' => count($employees),
+                'orders' => count($orders['orders'] ?? []),
+                'attendance' => $attTotal,
+            ],
+            'employees' => $employees,
+        ];
+    }
+
+    /**
+     * Return full selectable employee roster (with salary, schedule & historical attendance counts) from a source store.
+     */
+    public function listAvailableEmployeesForClone(?MyStore $sourceStore): array
+    {
+        if (!$sourceStore || $sourceStore->is_primary) {
+            return $this->resolvePrimaryEmployeeRows();
+        }
+
+        return $sourceStore->employees()
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get()
+            ->map(function (MyStoreEmployee $emp) {
+                $payroll = $emp->decodeJsonColumn('payroll_json', []);
+                $schedule = $emp->decodeJsonColumn('schedule_json', []);
+                $wage = $emp->decodeJsonColumn('wage_kpi_json', []);
+                $attLogs = $emp->decodeJsonColumn('attendance_logs_json', []);
+
+                return [
+                    'key' => 'mse_' . $emp->id,
+                    'source_id' => $emp->id,
+                    'name' => $emp->name,
+                    'full_name' => $emp->full_name ?: $emp->name,
+                    'email' => $emp->email,
+                    'phone' => $emp->phone ?? '',
+                    'role' => $emp->role ?? 'Employee',
+                    'role_label' => $emp->role_label ?: ($emp->role ?? 'พนักงาน'),
+                    'branch' => $emp->branch ?: 'สาขาหลัก',
+                    'position' => $emp->position ?: ($emp->role_label ?? 'พนักงาน'),
+                    'initials' => $emp->initials ?: mb_substr($emp->name, 0, 2),
+                    'color' => $emp->color ?: 'bg-blue-600',
+                    'base_salary' => (float) ($payroll['base_salary'] ?? 0),
+                    'daily_wage' => (float) ($wage['daily_wage'] ?? 0),
+                    'ot_rate' => (float) ($payroll['ot_rate'] ?? ($wage['regular_ot_rate'] ?? 0)),
+                    'work_days' => $schedule['days'] ?? ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์'],
+                    'start_time' => $schedule['start_time'] ?? '09:00',
+                    'end_time' => $schedule['end_time'] ?? '19:00',
+                    'attendance_count' => count($attLogs),
+                    'can_transfer' => strtolower(trim((string) $emp->email)) !== LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Resolve live employees from Primary Mala Street DB (`access_users_list` + `employee_data_*` + `attendance_today_*`).
+     */
+    protected function resolvePrimaryEmployeeRows(): array
+    {
+        $savedUsers = LoginLandingResolver::getSavedUsersList(true);
+        if (empty($savedUsers) && Schema::hasTable('users')) {
+            $savedUsers = User::orderBy('id')->get()->map(function (User $u) {
+                $isAdmin = LoginLandingResolver::isAdmin($u);
+                return [
+                    'id' => 'usr_' . $u->id,
+                    'name' => $u->name,
+                    'full_name' => $u->name,
+                    'email' => $u->email,
+                    'phone' => '',
+                    'role' => $isAdmin ? 'Admin' : 'Employee',
+                    'role_label' => $isAdmin ? 'ผู้ดูแลระบบ (Admin)' : 'พนักงานร้าน (Employee)',
+                    'initials' => mb_substr($u->name ?: 'พ', 0, 2),
+                    'color' => $isAdmin ? 'bg-rose-600' : 'bg-blue-600',
+                    'branch' => $isAdmin ? 'ทุกสาขา' : 'สาขาหลัก',
+                ];
+            })->all();
+        }
+
+        // Preload attendance settings in bulk so listing employees is O(1) queries
+        $allAttSettings = Schema::hasTable('settings')
+            ? Setting::where('key', 'like', 'attendance_today_%')->get(['key', 'value'])
+            : collect();
+
+        $out = [];
+        foreach ($savedUsers as $u) {
+            if (!is_array($u) || empty($u['email'])) {
+                continue;
+            }
+            $empKey = (string) ($u['id'] ?? ('email_' . md5(strtolower((string) $u['email']))));
+            $email = strtolower(trim((string) $u['email']));
+
+            $empData = json_decode((string) Setting::get("employee_data_{$empKey}", '{}'), true);
+            if (!is_array($empData)) {
+                $empData = [];
+            }
+
+            $isAdmin = strtolower((string) ($u['role'] ?? '')) === 'admin';
+            $schedule = is_array($empData['schedule'] ?? null) ? $empData['schedule'] : [
+                'days' => ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์'],
+                'week_filter' => 'all',
+                'time_mode' => 'same',
+                'start_time' => '09:00',
+                'end_time' => '19:00',
+            ];
+            $payroll = is_array($empData['payroll'] ?? null) ? $empData['payroll'] : [
+                'base_salary' => $isAdmin ? 0 : 15000,
+                'ot_rate' => $isAdmin ? 0 : 60,
+                'allowance' => $isAdmin ? 0 : 1000,
+                'deduction' => $isAdmin ? 0 : 0,
+            ];
+            $wage = is_array($empData['wage_kpi'] ?? null) ? $empData['wage_kpi'] : [
+                'wage_type' => 'daily',
+                'daily_wage' => $isAdmin ? 0 : 250,
+                'regular_ot_rate' => $isAdmin ? 0 : 50,
+            ];
+
+            $attPrefix = "attendance_today_{$empKey}_";
+            $attMatches = $allAttSettings->filter(fn ($row) => str_starts_with((string) $row->key, $attPrefix));
+
+            $out[] = [
+                'key' => $empKey,
+                'source_id' => $empKey,
+                'name' => (string) ($u['name'] ?? 'พนักงาน'),
+                'full_name' => (string) ($u['full_name'] ?? ($u['name'] ?? 'พนักงาน')),
+                'email' => $email,
+                'phone' => (string) ($u['phone'] ?? ($empData['profile']['phone'] ?? '')),
+                'role' => (string) ($u['role'] ?? ($isAdmin ? 'Admin' : 'Employee')),
+                'role_label' => (string) ($u['role_label'] ?? ($isAdmin ? 'ผู้ดูแลระบบ (Admin)' : 'พนักงานร้าน')),
+                'branch' => (string) ($u['branch'] ?? ($empData['profile']['branch'] ?? 'ทุกสาขา')),
+                'position' => (string) ($u['position'] ?? ($empData['profile']['position'] ?? ($u['role_label'] ?? 'พนักงาน'))),
+                'initials' => (string) ($u['initials'] ?? mb_substr((string) ($u['name'] ?? 'พ'), 0, 2)),
+                'color' => (string) ($u['color'] ?? ($isAdmin ? 'bg-rose-600' : 'bg-blue-600')),
+                'base_salary' => (float) ($payroll['base_salary'] ?? 0),
+                'daily_wage' => (float) ($wage['daily_wage'] ?? 0),
+                'ot_rate' => (float) ($payroll['ot_rate'] ?? ($wage['regular_ot_rate'] ?? 0)),
+                'work_days' => is_array($schedule['days'] ?? null) ? $schedule['days'] : ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์'],
+                'start_time' => (string) ($schedule['start_time'] ?? '09:00'),
+                'end_time' => (string) ($schedule['end_time'] ?? '19:00'),
+                'attendance_count' => $attMatches->count(),
+                'can_transfer' => $email !== LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Create a brand-new isolated POS store, optionally cloning selected modules, staff & history from any existing MyStore.
+     */
+    public function createOrCloneStore(array $input, User $actor): MyStore
+    {
+        return DB::transaction(function () use ($input, $actor) {
+            $sourceStore = !empty($input['source_store_id'])
+                ? MyStore::find((int) $input['source_store_id'])
+                : null;
+
+            $slug = $this->generateUniqueSlug((string) ($input['slug'] ?? $input['name'] ?? 'store'));
+            $code = $this->generateUniqueCode((string) ($input['code'] ?? ''));
+
+            $adminEmail = strtolower(trim((string) ($input['store_admin_email'] ?? '')));
+            $adminPassword = (string) ($input['store_admin_password'] ?? '');
+
+            $cloneOpts = [
+                'include_catalog_menu' => (bool) ($input['include_catalog_menu'] ?? true),
+                'include_raw_materials' => (bool) ($input['include_raw_materials'] ?? true),
+                'include_store_settings' => (bool) ($input['include_store_settings'] ?? true),
+                'include_employees' => (bool) ($input['include_employees'] ?? true),
+                'emp_include_profile_permissions' => (bool) ($input['emp_include_profile_permissions'] ?? true),
+                'emp_include_salary_payroll' => (bool) ($input['emp_include_salary_payroll'] ?? true),
+                'emp_include_schedule_times' => (bool) ($input['emp_include_schedule_times'] ?? true),
+                'emp_include_attendance_history' => (bool) ($input['emp_include_attendance_history'] ?? false),
+                'include_history_orders' => (bool) ($input['include_history_orders'] ?? false),
+                'include_history_finance_inventory' => (bool) ($input['include_history_finance_inventory'] ?? false),
+                'include_history_omnichannel_chat' => (bool) ($input['include_history_omnichannel_chat'] ?? false),
+                'include_sync_credentials' => (bool) ($input['include_sync_credentials'] ?? false),
+            ];
+
+            $appUrl = trim((string) ($input['app_url'] ?? ''));
+            if ($appUrl === '') {
+                $appUrl = url('/s/' . $slug . '/login');
+            }
+
+            $store = new MyStore([
+                'code' => $code,
+                'slug' => $slug,
+                'name' => trim((string) $input['name']),
+                'short_name' => trim((string) ($input['short_name'] ?? '')) ?: mb_substr(trim((string) $input['name']), 0, 28),
+                'tagline' => trim((string) ($input['tagline'] ?? '')) ?: 'ระบบ POS และจัดการร้านครบวงจร',
+                'business_type' => trim((string) ($input['business_type'] ?? 'ร้านอาหาร / หม่าล่า POS')),
+                'phone' => trim((string) ($input['phone'] ?? '')),
+                'address' => trim((string) ($input['address'] ?? '')),
+                'tax_id' => trim((string) ($input['tax_id'] ?? '')),
+                'theme_color' => $this->normalizeHexColor((string) ($input['theme_color'] ?? '#D97706')),
+                'logo_icon' => trim((string) ($input['logo_icon'] ?? 'storefront')) ?: 'storefront',
+                'logo_url' => trim((string) ($input['logo_url'] ?? '')) ?: null,
+                'login_title' => trim((string) ($input['login_title'] ?? '')) ?: ('เข้าสู่ระบบ - ' . trim((string) $input['name'])),
+                'login_subtitle' => trim((string) ($input['login_subtitle'] ?? '')) ?: 'ระบบจัดการขายหน้าร้าน ครัว และพนักงานแยกส่วน',
+                'login_badge' => trim((string) ($input['login_badge'] ?? '')) ?: strtoupper($code),
+                'cloned_from_store_id' => $sourceStore?->id,
+                'is_primary' => false,
+                'status' => trim((string) ($input['status'] ?? 'ACTIVE')) ?: 'ACTIVE',
+                'store_admin_name' => trim((string) ($input['store_admin_name'] ?? '')) ?: ('ผู้ดูแล ' . trim((string) $input['name'])),
+                'store_admin_email' => $adminEmail ?: null,
+                'store_admin_password_hash' => $adminPassword !== '' ? Hash::make($adminPassword) : null,
+                'deployment_mode' => in_array(($input['deployment_mode'] ?? ''), ['integrated_isolated', 'dedicated_cloud'], true)
+                    ? $input['deployment_mode']
+                    : 'integrated_isolated',
+                'app_url' => $appUrl,
+                'git_repo_url' => trim((string) ($input['git_repo_url'] ?? '')) ?: null,
+                'git_branch' => trim((string) ($input['git_branch'] ?? 'main')) ?: 'main',
+                'render_service_id' => trim((string) ($input['render_service_id'] ?? '')) ?: ('store-' . $slug),
+                'render_deploy_hook_url' => trim((string) ($input['render_deploy_hook_url'] ?? '')) ?: null,
+                'db_connection_type' => in_array(($input['db_connection_type'] ?? ''), ['isolated_snapshot', 'dedicated_postgres'], true)
+                    ? $input['db_connection_type']
+                    : 'isolated_snapshot',
+                'db_host' => trim((string) ($input['db_host'] ?? '')) ?: null,
+                'db_name' => trim((string) ($input['db_name'] ?? '')) ?: ('pos_' . str_replace('-', '_', $slug)),
+                'sync_isolation_key' => 'ms_' . str_replace('-', '_', $slug) . '_' . strtolower(Str::random(18)),
+                'app_version' => trim((string) ($input['app_version'] ?? 'v1.0.0')) ?: 'v1.0.0',
+                'last_deployed_at' => Carbon::now('Asia/Bangkok'),
+                'last_deploy_status' => 'provisioned_ready',
+                'last_deploy_note' => $sourceStore
+                    ? "โคลนโครงสร้างจาก {$sourceStore->name} ({$sourceStore->code})"
+                    : 'สร้างระบบร้านใหม่พร้อมใช้งานแยกส่วนทันที',
+                'clone_options_json' => json_encode($cloneOpts, JSON_UNESCAPED_UNICODE),
+                'created_by_email' => strtolower((string) $actor->email),
+            ]);
+
+            if (!empty($input['db_url'])) {
+                $store->setEncryptedDbUrl((string) $input['db_url']);
+            }
+
+            $store->save();
+
+            // Always create dedicated Store Admin entry in isolated roster if email given
+            if ($adminEmail !== '') {
+                MyStoreEmployee::create([
+                    'store_id' => $store->id,
+                    'source_employee_key' => null,
+                    'transfer_mode' => 'created',
+                    'name' => $store->store_admin_name ?: 'แอดมินร้าน',
+                    'full_name' => $store->store_admin_name ?: 'แอดมินร้าน',
+                    'email' => $adminEmail,
+                    'phone' => $store->phone ?: '',
+                    'role' => 'Admin',
+                    'role_label' => 'ผู้ดูแลร้านหลัก (Store Admin)',
+                    'branch' => $store->short_name ?: $store->name,
+                    'position' => 'เจ้าของ / ผู้ดูแลร้าน',
+                    'job_title' => 'Store Admin',
+                    'initials' => mb_substr($store->store_admin_name ?: 'AD', 0, 2),
+                    'color' => 'bg-amber-600',
+                    'is_active' => true,
+                    'password_hash' => $store->store_admin_password_hash,
+                    'permissions_json' => json_encode(AccessControlService::getAllPermissionKeys(), JSON_UNESCAPED_UNICODE),
+                    'profile_json' => json_encode([
+                        'name' => $store->store_admin_name,
+                        'full_name' => $store->store_admin_name,
+                        'email' => $adminEmail,
+                        'role' => 'Admin',
+                        'branch' => $store->short_name ?: $store->name,
+                    ], JSON_UNESCAPED_UNICODE),
+                    'schedule_json' => json_encode([
+                        'days' => ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์', 'อาทิตย์'],
+                        'start_time' => '09:00',
+                        'end_time' => '21:00',
+                    ], JSON_UNESCAPED_UNICODE),
+                    'payroll_json' => json_encode(['base_salary' => 0, 'ot_rate' => 0], JSON_UNESCAPED_UNICODE),
+                    'leave_json' => json_encode([], JSON_UNESCAPED_UNICODE),
+                    'wage_kpi_json' => json_encode([], JSON_UNESCAPED_UNICODE),
+                    'attendance_logs_json' => json_encode([], JSON_UNESCAPED_UNICODE),
+                ]);
+            }
+
+            // Clone selected data & employees from source store
+            if ($sourceStore) {
+                $this->executeClonePayload($sourceStore, $store, $cloneOpts, $input['selected_employees'] ?? [], $actor);
+            } else {
+                $this->seedEmptyStoreSnapshots($store);
+            }
+
+            $this->refreshCachedStoreCounts($store);
+
+            AuditLog::record(
+                'mystore',
+                'store_created',
+                "สร้างระบบร้านใหม่ {$store->name} ({$store->code})",
+                $store->slug,
+                [
+                    'source_store_id' => $sourceStore?->id,
+                    'source_store_code' => $sourceStore?->code,
+                    'clone_options' => $cloneOpts,
+                ]
+            );
+
+            return $store->fresh();
+        });
+    }
+
+    /**
+     * Clone all selected data sections and employees from `$sourceStore` into `$targetStore`.
+     */
+    protected function executeClonePayload(
+        MyStore $sourceStore,
+        MyStore $targetStore,
+        array $opts,
+        array $selectedEmployees,
+        User $actor
+    ): void {
+        // 1. Catalog (Categories, Products) & Raw Materials / Price Histories
+        $catalogData = [
+            'categories' => [],
+            'products' => [],
+            'raw_materials' => [],
+            'price_histories' => [],
+        ];
+
+        if ($sourceStore->is_primary) {
+            if ($opts['include_catalog_menu']) {
+                $catalogData['categories'] = Schema::hasTable('categories')
+                    ? Category::orderBy('sort_order')->get()->toArray()
+                    : [];
+                $catalogData['products'] = Schema::hasTable('products')
+                    ? Product::orderBy('sort_order')->get()->toArray()
+                    : [];
+            }
+            if ($opts['include_raw_materials']) {
+                $catalogData['raw_materials'] = Schema::hasTable('raw_materials')
+                    ? RawMaterial::orderBy('id')->get()->toArray()
+                    : [];
+                $catalogData['price_histories'] = Schema::hasTable('price_histories')
+                    ? PriceHistory::orderByDesc('recorded_at')->limit(500)->get()->toArray()
+                    : [];
+            }
+        } else {
+            $srcCat = $sourceStore->getSectionPayload('catalog', []);
+            if ($opts['include_catalog_menu']) {
+                $catalogData['categories'] = $srcCat['categories'] ?? [];
+                $catalogData['products'] = $srcCat['products'] ?? [];
+            }
+            if ($opts['include_raw_materials']) {
+                $catalogData['raw_materials'] = $srcCat['raw_materials'] ?? [];
+                $catalogData['price_histories'] = $srcCat['price_histories'] ?? [];
+            }
+        }
+
+        $this->upsertSnapshot(
+            $targetStore->id,
+            'catalog',
+            $catalogData,
+            count($catalogData['products']) + count($catalogData['raw_materials'])
+        );
+
+        // 2. Store Settings & Optional Sync / Integration Isolation
+        $settingsData = [
+            'store_location_name' => $targetStore->name,
+            'store_phone' => $targetStore->phone,
+            'store_address' => $targetStore->address,
+            'sync_isolation_key' => $targetStore->sync_isolation_key,
+        ];
+        $syncData = [];
+
+        if ($opts['include_store_settings'] || $opts['include_sync_credentials']) {
+            if ($sourceStore->is_primary && Schema::hasTable('settings')) {
+                $allSettings = Setting::where('key', 'not like', 'employee_data_%')
+                    ->where('key', 'not like', 'attendance_today_%')
+                    ->where('key', 'not like', 'emp_first_login_%')
+                    ->where('key', 'not like', 'mystore_%')
+                    ->where('key', '!=', 'access_users_list')
+                    ->where('key', '!=', 'pending_register_requests')
+                    ->get();
+
+                foreach ($allSettings as $st) {
+                    if ($this->isSyncCredentialKey((string) $st->key)) {
+                        if ($opts['include_sync_credentials']) {
+                            $syncData[$st->key] = $st->value;
+                        }
+                    } elseif ($opts['include_store_settings'] && !in_array($st->key, ['store_location_name', 'store_phone', 'store_address'], true)) {
+                        $settingsData[$st->key] = $st->value;
+                    }
+                }
+            } else {
+                if ($opts['include_store_settings']) {
+                    $srcSettings = $sourceStore->getSectionPayload('settings', []);
+                    $settingsData = array_merge($srcSettings, $settingsData);
+                }
+                if ($opts['include_sync_credentials']) {
+                    $syncData = $sourceStore->getSectionPayload('sync_settings', []);
+                }
+            }
+        }
+
+        $this->upsertSnapshot($targetStore->id, 'settings', $settingsData, count($settingsData));
+        $this->upsertSnapshot($targetStore->id, 'sync_settings', $syncData, count($syncData));
+
+        // 3. Optional Historical Orders, Finance & Inventory, and Omnichannel Chat
+        $ordersPayload = ['orders' => []];
+        if ($opts['include_history_orders']) {
+            if ($sourceStore->is_primary && Schema::hasTable('orders')) {
+                $ordersPayload['orders'] = Order::with('items')->orderByDesc('created_at')->limit(500)->get()->toArray();
+            } else {
+                $ordersPayload = $sourceStore->getSectionPayload('history_orders', ['orders' => []]);
+            }
+        }
+        $this->upsertSnapshot($targetStore->id, 'history_orders', $ordersPayload, count($ordersPayload['orders'] ?? []));
+
+        $financePayload = ['expenses' => [], 'inventory_dailies' => [], 'receipts' => []];
+        if ($opts['include_history_finance_inventory']) {
+            if ($sourceStore->is_primary) {
+                $financePayload['expenses'] = Schema::hasTable('expenses') ? Expense::orderByDesc('id')->limit(500)->get()->toArray() : [];
+                $financePayload['inventory_dailies'] = Schema::hasTable('inventory_dailies') ? InventoryDaily::orderByDesc('id')->limit(500)->get()->toArray() : [];
+                $financePayload['receipts'] = Schema::hasTable('receipts') ? Receipt::with('items')->orderByDesc('id')->limit(300)->get()->toArray() : [];
+            } else {
+                $financePayload = $sourceStore->getSectionPayload('history_finance', $financePayload);
+            }
+        }
+        $this->upsertSnapshot(
+            $targetStore->id,
+            'history_finance',
+            $financePayload,
+            count($financePayload['expenses'] ?? []) + count($financePayload['receipts'] ?? [])
+        );
+
+        $chatPayload = ['conversations' => [], 'messages' => []];
+        if ($opts['include_history_omnichannel_chat']) {
+            if ($sourceStore->is_primary) {
+                $chatPayload['conversations'] = Schema::hasTable('social_conversations')
+                    ? SocialConversation::orderByDesc('last_message_at')->limit(300)->get()->toArray()
+                    : [];
+                $chatPayload['messages'] = Schema::hasTable('chat_messages')
+                    ? ChatMessage::orderByDesc('created_at')->limit(1000)->get()->toArray()
+                    : [];
+            } else {
+                $chatPayload = $sourceStore->getSectionPayload('history_omnichannel', $chatPayload);
+            }
+        }
+        $this->upsertSnapshot(
+            $targetStore->id,
+            'history_omnichannel',
+            $chatPayload,
+            count($chatPayload['conversations'] ?? [])
+        );
+
+        // 4. Employees + Salary + Schedule + Optional Attendance History (with per-employee Copy vs Transfer)
+        if (!empty($opts['include_employees']) && !empty($selectedEmployees)) {
+            $this->pullEmployeesIntoStore($sourceStore, $targetStore, $selectedEmployees, $opts, $actor);
+        }
+    }
+
+    /**
+     * Pull selected employees (with exact chosen sub-modules & copy vs transfer action) into `$targetStore`.
+     */
+    public function pullEmployeesIntoStore(
+        MyStore $sourceStore,
+        MyStore $targetStore,
+        array $selectedEmployees,
+        array $opts,
+        User $actor
+    ): int {
+        $imported = 0;
+        $incProfilePerms = (bool) ($opts['emp_include_profile_permissions'] ?? true);
+        $incSalaryPayroll = (bool) ($opts['emp_include_salary_payroll'] ?? true);
+        $incScheduleTimes = (bool) ($opts['emp_include_schedule_times'] ?? true);
+        $incAttHistory = (bool) ($opts['emp_include_attendance_history'] ?? false);
+
+        if ($sourceStore->is_primary) {
+            $savedUsers = LoginLandingResolver::getSavedUsersList(true);
+            $allAttSettings = Schema::hasTable('settings')
+                ? Setting::where('key', 'like', 'attendance_today_%')->get()
+                : collect();
+            $primaryUpdated = false;
+
+            foreach ($selectedEmployees as $sel) {
+                $empKey = trim((string) ($sel['key'] ?? ''));
+                $mode = ($sel['mode'] ?? 'copy') === 'transfer' ? 'transfer' : 'copy';
+                if ($empKey === '') {
+                    continue;
+                }
+
+                $idx = collect($savedUsers)->search(fn ($u) => (string) ($u['id'] ?? '') === $empKey);
+                $userRow = $idx !== false ? $savedUsers[$idx] : null;
+                if (!$userRow || empty($userRow['email'])) {
+                    continue;
+                }
+
+                $email = strtolower(trim((string) $userRow['email']));
+                if ($email === LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL) {
+                    $mode = 'copy'; // Protect Root Super Admin from ever being transferred out of Primary Store
+                }
+
+                $userModel = User::whereRaw('LOWER(email) = ?', [$email])->first();
+                $empData = json_decode((string) Setting::get("employee_data_{$empKey}", '{}'), true);
+                if (!is_array($empData)) {
+                    $empData = [];
+                }
+
+                $permissions = [];
+                if ($incProfilePerms && $userModel) {
+                    $permissions = AccessControlService::getEffectivePermissions($userModel);
+                }
+
+                $profileJson = $incProfilePerms
+                    ? (is_array($empData['profile'] ?? null) ? $empData['profile'] : $userRow)
+                    : ['name' => $userRow['name'], 'email' => $email];
+
+                $scheduleJson = $incScheduleTimes && is_array($empData['schedule'] ?? null)
+                    ? $empData['schedule']
+                    : ['days' => ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์'], 'start_time' => '09:00', 'end_time' => '19:00'];
+
+                $payrollJson = $incSalaryPayroll && is_array($empData['payroll'] ?? null)
+                    ? $empData['payroll']
+                    : [];
+                $leaveJson = $incSalaryPayroll && is_array($empData['leave'] ?? null)
+                    ? $empData['leave']
+                    : [];
+                $wageKpiJson = $incSalaryPayroll && is_array($empData['wage_kpi'] ?? null)
+                    ? $empData['wage_kpi']
+                    : [];
+
+                $attLogs = [];
+                if ($incAttHistory) {
+                    $attPrefix = "attendance_today_{$empKey}_";
+                    foreach ($allAttSettings as $stRow) {
+                        if (str_starts_with((string) $stRow->key, $attPrefix)) {
+                            $decodedAtt = json_decode((string) $stRow->value, true);
+                            if (is_array($decodedAtt)) {
+                                $attLogs[] = [
+                                    'date_key' => substr((string) $stRow->key, strlen($attPrefix)),
+                                    ...$decodedAtt,
+                                ];
+                            }
+                        }
+                    }
+
+                    if (Schema::hasTable('attendance_photos')) {
+                        $photos = AttendancePhoto::where(function ($q) use ($empKey, $email) {
+                            $q->where('employee_id', $empKey)->orWhere('employee_id', $email);
+                        })->orderByDesc('id')->limit(60)->get(['filename', 'action_type', 'created_at'])->toArray();
+                        if (!empty($photos)) {
+                            $attLogs['photos_meta'] = $photos;
+                        }
+                    }
+                }
+
+                $rawEmpPassword = (string) ($empData['profile']['password'] ?? '');
+                $passwordHash = $userModel?->password ?: ($rawEmpPassword !== '' ? Hash::make($rawEmpPassword) : Hash::make('password123'));
+
+                MyStoreEmployee::updateOrCreate(
+                    ['store_id' => $targetStore->id, 'email' => $email],
+                    [
+                        'source_employee_key' => $empKey,
+                        'transfer_mode' => $mode,
+                        'name' => (string) ($userRow['name'] ?? 'พนักงาน'),
+                        'full_name' => (string) ($userRow['full_name'] ?? ($userRow['name'] ?? 'พนักงาน')),
+                        'phone' => (string) ($userRow['phone'] ?? ($empData['profile']['phone'] ?? '')),
+                        'role' => $incProfilePerms ? (string) ($userRow['role'] ?? 'Employee') : 'Employee',
+                        'role_label' => $incProfilePerms ? (string) ($userRow['role_label'] ?? 'พนักงานร้าน') : 'พนักงานร้าน',
+                        'branch' => $targetStore->short_name ?: $targetStore->name,
+                        'position' => $incProfilePerms ? (string) ($userRow['position'] ?? ($empData['profile']['position'] ?? 'พนักงาน')) : 'พนักงาน',
+                        'job_title' => $incProfilePerms ? (string) ($empData['profile']['job_title'] ?? 'พนักงานร้าน') : 'พนักงานร้าน',
+                        'initials' => (string) ($userRow['initials'] ?? mb_substr((string) ($userRow['name'] ?? 'พ'), 0, 2)),
+                        'color' => (string) ($userRow['color'] ?? 'bg-blue-600'),
+                        'is_active' => true,
+                        'password_hash' => $passwordHash,
+                        'permissions_json' => json_encode($permissions, JSON_UNESCAPED_UNICODE),
+                        'profile_json' => json_encode($profileJson, JSON_UNESCAPED_UNICODE),
+                        'schedule_json' => json_encode($scheduleJson, JSON_UNESCAPED_UNICODE),
+                        'payroll_json' => json_encode($payrollJson, JSON_UNESCAPED_UNICODE),
+                        'leave_json' => json_encode($leaveJson, JSON_UNESCAPED_UNICODE),
+                        'wage_kpi_json' => json_encode($wageKpiJson, JSON_UNESCAPED_UNICODE),
+                        'attendance_logs_json' => json_encode($attLogs, JSON_UNESCAPED_UNICODE),
+                    ]
+                );
+
+                // If transfer ('ย้ายขาด'): deactivate/remove employee from Primary Store
+                if ($mode === 'transfer') {
+                    if ($idx !== false) {
+                        unset($savedUsers[$idx]);
+                        $primaryUpdated = true;
+                    }
+                    if ($userModel && Schema::hasTable('staff_profiles')) {
+                        StaffProfile::where('user_id', $userModel->id)->update(['is_active' => false]);
+                    }
+                    AuditLog::record(
+                        'mystore',
+                        'employee_transferred',
+                        "ย้ายพนักงาน {$userRow['name']} จาก {$sourceStore->name} ไปยัง {$targetStore->name}",
+                        $email,
+                        ['from_store_id' => $sourceStore->id, 'to_store_id' => $targetStore->id, 'by' => $actor->email]
+                    );
+                }
+
+                $imported++;
+            }
+
+            if ($primaryUpdated) {
+                Setting::set('access_users_list', json_encode(array_values($savedUsers), JSON_UNESCAPED_UNICODE), 'access');
+            }
+        } else {
+            // Pull from another cloned MyStore
+            foreach ($selectedEmployees as $sel) {
+                $empKey = trim((string) ($sel['key'] ?? ''));
+                $mode = ($sel['mode'] ?? 'copy') === 'transfer' ? 'transfer' : 'copy';
+                if (!str_starts_with($empKey, 'mse_')) {
+                    continue;
+                }
+                $srcId = (int) substr($empKey, 4);
+                $srcEmp = $sourceStore->employees()->where('id', $srcId)->first();
+                if (!$srcEmp) {
+                    continue;
+                }
+                if (strtolower($srcEmp->email) === LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL) {
+                    $mode = 'copy';
+                }
+
+                MyStoreEmployee::updateOrCreate(
+                    ['store_id' => $targetStore->id, 'email' => $srcEmp->email],
+                    [
+                        'source_employee_key' => $empKey,
+                        'transfer_mode' => $mode,
+                        'name' => $srcEmp->name,
+                        'full_name' => $srcEmp->full_name,
+                        'phone' => $srcEmp->phone,
+                        'role' => $incProfilePerms ? $srcEmp->role : 'Employee',
+                        'role_label' => $incProfilePerms ? $srcEmp->role_label : 'พนักงานร้าน',
+                        'branch' => $targetStore->short_name ?: $targetStore->name,
+                        'position' => $incProfilePerms ? $srcEmp->position : 'พนักงาน',
+                        'job_title' => $incProfilePerms ? $srcEmp->job_title : 'พนักงานร้าน',
+                        'initials' => $srcEmp->initials,
+                        'color' => $srcEmp->color,
+                        'is_active' => true,
+                        'password_hash' => $srcEmp->password_hash,
+                        'permissions_json' => $incProfilePerms ? $srcEmp->permissions_json : json_encode([]),
+                        'profile_json' => $incProfilePerms ? $srcEmp->profile_json : json_encode(['name' => $srcEmp->name, 'email' => $srcEmp->email]),
+                        'schedule_json' => $incScheduleTimes ? $srcEmp->schedule_json : json_encode(['days' => ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์'], 'start_time' => '09:00', 'end_time' => '19:00']),
+                        'payroll_json' => $incSalaryPayroll ? $srcEmp->payroll_json : json_encode([]),
+                        'leave_json' => $incSalaryPayroll ? $srcEmp->leave_json : json_encode([]),
+                        'wage_kpi_json' => $incSalaryPayroll ? $srcEmp->wage_kpi_json : json_encode([]),
+                        'attendance_logs_json' => $incAttHistory ? $srcEmp->attendance_logs_json : json_encode([]),
+                    ]
+                );
+
+                if ($mode === 'transfer') {
+                    $srcEmp->delete();
+                }
+
+                $imported++;
+            }
+
+            $this->refreshCachedStoreCounts($sourceStore);
+        }
+
+        $this->refreshCachedStoreCounts($targetStore);
+
+        return $imported;
+    }
+
+    /**
+     * Update an existing store's settings, branding, login credentials, deployment hooks, and optionally pull additional staff.
+     */
+    public function updateStore(MyStore $store, array $input, User $actor): MyStore
+    {
+        return DB::transaction(function () use ($store, $input, $actor) {
+            $store->fill([
+                'name' => trim((string) ($input['name'] ?? $store->name)),
+                'short_name' => trim((string) ($input['short_name'] ?? $store->short_name)),
+                'tagline' => trim((string) ($input['tagline'] ?? $store->tagline)),
+                'business_type' => trim((string) ($input['business_type'] ?? $store->business_type)),
+                'phone' => trim((string) ($input['phone'] ?? $store->phone)),
+                'address' => trim((string) ($input['address'] ?? $store->address)),
+                'tax_id' => trim((string) ($input['tax_id'] ?? $store->tax_id)),
+                'theme_color' => $this->normalizeHexColor((string) ($input['theme_color'] ?? $store->theme_color)),
+                'logo_icon' => trim((string) ($input['logo_icon'] ?? $store->logo_icon)),
+                'logo_url' => array_key_exists('logo_url', $input) ? (trim((string) $input['logo_url']) ?: null) : $store->logo_url,
+                'login_title' => trim((string) ($input['login_title'] ?? $store->login_title)),
+                'login_subtitle' => trim((string) ($input['login_subtitle'] ?? $store->login_subtitle)),
+                'login_badge' => trim((string) ($input['login_badge'] ?? $store->login_badge)),
+                'store_admin_name' => trim((string) ($input['store_admin_name'] ?? $store->store_admin_name)),
+                'store_admin_email' => array_key_exists('store_admin_email', $input)
+                    ? (strtolower(trim((string) $input['store_admin_email'])) ?: null)
+                    : $store->store_admin_email,
+                'status' => $store->is_primary ? 'ACTIVE' : (trim((string) ($input['status'] ?? $store->status)) ?: 'ACTIVE'),
+                'deployment_mode' => in_array(($input['deployment_mode'] ?? ''), ['integrated_isolated', 'dedicated_cloud'], true)
+                    ? $input['deployment_mode']
+                    : $store->deployment_mode,
+                'app_url' => trim((string) ($input['app_url'] ?? $store->app_url)) ?: $store->app_url,
+                'git_repo_url' => trim((string) ($input['git_repo_url'] ?? '')) ?: $store->git_repo_url,
+                'git_branch' => trim((string) ($input['git_branch'] ?? $store->git_branch)) ?: 'main',
+                'render_service_id' => trim((string) ($input['render_service_id'] ?? '')) ?: $store->render_service_id,
+                'render_deploy_hook_url' => array_key_exists('render_deploy_hook_url', $input)
+                    ? (trim((string) $input['render_deploy_hook_url']) ?: $store->render_deploy_hook_url)
+                    : $store->render_deploy_hook_url,
+                'db_connection_type' => in_array(($input['db_connection_type'] ?? ''), ['isolated_snapshot', 'dedicated_postgres'], true)
+                    ? $input['db_connection_type']
+                    : $store->db_connection_type,
+                'db_host' => trim((string) ($input['db_host'] ?? '')) ?: $store->db_host,
+                'db_name' => trim((string) ($input['db_name'] ?? '')) ?: $store->db_name,
+                'app_version' => trim((string) ($input['app_version'] ?? $store->app_version)) ?: $store->app_version,
+            ]);
+
+            if (!empty($input['store_admin_password'])) {
+                $newHash = Hash::make((string) $input['store_admin_password']);
+                $store->store_admin_password_hash = $newHash;
+
+                if (!empty($store->store_admin_email)) {
+                    MyStoreEmployee::where('store_id', $store->id)
+                        ->where('email', $store->store_admin_email)
+                        ->update(['password_hash' => $newHash]);
+                }
+            }
+
+            if (!empty($input['db_url'])) {
+                $store->setEncryptedDbUrl((string) $input['db_url']);
+            }
+
+            if (!empty($input['regenerate_sync_key'])) {
+                $store->sync_isolation_key = 'ms_' . str_replace('-', '_', $store->slug) . '_' . strtolower(Str::random(18));
+            }
+
+            $store->save();
+
+            // Optionally pull additional employees into this store later
+            if (!$store->is_primary && !empty($input['pull_employees']) && is_array($input['pull_employees'])) {
+                $pullSource = !empty($input['pull_source_store_id'])
+                    ? MyStore::find((int) $input['pull_source_store_id'])
+                    : $this->ensurePrimaryStoreExists();
+                if ($pullSource && $pullSource->id !== $store->id) {
+                    $this->pullEmployeesIntoStore($pullSource, $store, $input['pull_employees'], [
+                        'emp_include_profile_permissions' => (bool) ($input['emp_include_profile_permissions'] ?? true),
+                        'emp_include_salary_payroll' => (bool) ($input['emp_include_salary_payroll'] ?? true),
+                        'emp_include_schedule_times' => (bool) ($input['emp_include_schedule_times'] ?? true),
+                        'emp_include_attendance_history' => (bool) ($input['emp_include_attendance_history'] ?? false),
+                    ], $actor);
+                }
+            }
+
+            $this->refreshCachedStoreCounts($store);
+
+            AuditLog::record(
+                'mystore',
+                'store_updated',
+                "อัปเดตข้อมูลร้าน {$store->name} ({$store->code})",
+                $store->slug,
+                ['by' => $actor->email]
+            );
+
+            return $store->fresh();
+        });
+    }
+
+    /**
+     * Trigger independent deploy/update for a single store without affecting sibling stores.
+     */
+    public function triggerIndependentDeploy(MyStore $store, User $actor): array
+    {
+        $now = Carbon::now('Asia/Bangkok');
+        $hookUrl = trim((string) $store->render_deploy_hook_url);
+
+        if ($hookUrl !== '' && preg_match('#^https://#i', $hookUrl)) {
+            try {
+                $res = Http::timeout(10)->post($hookUrl);
+                if ($res->successful()) {
+                    $store->last_deployed_at = $now;
+                    $store->last_deploy_status = 'hook_triggered';
+                    $store->last_deploy_note = "สั่ง Deploy แยกผ่าน Render Hook สำเร็จ (HTTP {$res->status()})";
+                    $store->save();
+
+                    AuditLog::record('mystore', 'store_deploy', $store->last_deploy_note, $store->slug, ['by' => $actor->email]);
+
+                    return [
+                        'success' => true,
+                        'mode' => 'render_hook',
+                        'message' => $store->last_deploy_note,
+                    ];
+                }
+
+                $store->last_deploy_status = 'hook_failed';
+                $store->last_deploy_note = "Render Deploy Hook ตอบกลับ HTTP {$res->status()}";
+                $store->save();
+
+                return [
+                    'success' => false,
+                    'mode' => 'render_hook',
+                    'message' => $store->last_deploy_note,
+                ];
+            } catch (\Throwable $e) {
+                $store->last_deploy_status = 'hook_failed';
+                $store->last_deploy_note = 'ไม่สามารถเชื่อมต่อ Deploy Hook: ' . $e->getMessage();
+                $store->save();
+
+                return [
+                    'success' => false,
+                    'mode' => 'render_hook',
+                    'message' => $store->last_deploy_note,
+                ];
+            }
+        }
+
+        // Internal isolated runtime version refresh
+        $store->last_deployed_at = $now;
+        $store->last_deploy_status = 'synced_isolated';
+        $store->last_deploy_note = "ซิงค์เวอร์ชันและรีเฟรชข้อมูลร้านแยก ({$store->app_version}) สำเร็จโดยไม่กระทบร้านอื่น";
+        $store->save();
+
+        AuditLog::record('mystore', 'store_deploy', $store->last_deploy_note, $store->slug, ['by' => $actor->email]);
+
+        return [
+            'success' => true,
+            'mode' => 'isolated_sync',
+            'message' => $store->last_deploy_note,
+        ];
+    }
+
+    /**
+     * Build standalone Render + Env deployment blueprint for exporting a store onto independent cloud infrastructure.
+     */
+    public function buildStoreBlueprint(MyStore $store): array
+    {
+        $serviceName = $store->render_service_id ?: ('pos-' . $store->slug);
+        $branch = $store->git_branch ?: 'main';
+        $dbName = $store->db_name ?: ('pos_' . str_replace('-', '_', $store->slug));
+        $appKey = 'base64:' . base64_encode(random_bytes(32));
+
+        $renderYaml = <<<YAML
+services:
+  - type: web
+    name: {$serviceName}
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: {$branch}
+    dockerfilePath: Dockerfile
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: "{$store->name}"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_TIMEZONE
+        value: Asia/Bangkok
+      - key: TZ
+        value: Asia/Bangkok
+      - key: APP_KEY
+        value: {$appKey}
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        value: "postgresql://<DB_USER>:<DB_PASSWORD>@<NEON_HOST>/{$dbName}?sslmode=require"
+      - key: STORE_ISOLATION_CODE
+        value: "{$store->code}"
+      - key: STORE_SYNC_KEY
+        value: "{$store->sync_isolation_key}"
+YAML;
+
+        $envTemplate = <<<ENV
+APP_NAME="{$store->name}"
+APP_URL={$store->app_url}
+STORE_CODE={$store->code}
+STORE_SLUG={$store->slug}
+STORE_SYNC_ISOLATION_KEY={$store->sync_isolation_key}
+DB_CONNECTION=pgsql
+DB_HOST={$store->db_host}
+DB_DATABASE={$dbName}
+ENV;
+
+        return [
+            'render_yaml' => $renderYaml,
+            'env_template' => $envTemplate,
+        ];
+    }
+
+    /**
+     * Refresh cached counts on a store row after mutations.
+     */
+    public function refreshCachedStoreCounts(MyStore $store): void
+    {
+        if ($store->is_primary) {
+            $store->fill($this->collectPrimaryLiveCounts())->save();
+            return;
+        }
+
+        $catalog = $store->getSectionPayload('catalog', []);
+        $orders = $store->getSectionPayload('history_orders', []);
+        $emps = $store->employees()->where('is_active', true)->get();
+        $attCount = $emps->sum(fn (MyStoreEmployee $e) => count($e->decodeJsonColumn('attendance_logs_json', [])));
+
+        $store->fill([
+            'categories_count' => count($catalog['categories'] ?? []),
+            'products_count' => count($catalog['products'] ?? []),
+            'materials_count' => count($catalog['raw_materials'] ?? []),
+            'employees_count' => $emps->count(),
+            'orders_history_count' => count($orders['orders'] ?? []),
+            'attendance_history_count' => $attCount,
+        ])->save();
+    }
+
+    protected function seedEmptyStoreSnapshots(MyStore $store): void
+    {
+        $this->upsertSnapshot($store->id, 'catalog', ['categories' => [], 'products' => [], 'raw_materials' => [], 'price_histories' => []], 0);
+        $this->upsertSnapshot($store->id, 'settings', ['store_location_name' => $store->name, 'sync_isolation_key' => $store->sync_isolation_key], 2);
+        $this->upsertSnapshot($store->id, 'sync_settings', [], 0);
+        $this->upsertSnapshot($store->id, 'history_orders', ['orders' => []], 0);
+        $this->upsertSnapshot($store->id, 'history_finance', ['expenses' => [], 'inventory_dailies' => [], 'receipts' => []], 0);
+        $this->upsertSnapshot($store->id, 'history_omnichannel', ['conversations' => [], 'messages' => []], 0);
+    }
+
+    protected function upsertSnapshot(int $storeId, string $section, array $payload, int $count): void
+    {
+        MyStoreSnapshot::updateOrCreate(
+            ['store_id' => $storeId, 'section' => $section],
+            [
+                'payload_json' => json_encode($payload, JSON_UNESCAPED_UNICODE),
+                'items_count' => $count,
+            ]
+        );
+    }
+
+    protected function isSyncCredentialKey(string $key): bool
+    {
+        $lower = strtolower($key);
+        foreach (self::SYNC_CREDENTIAL_PREFIXES as $prefix) {
+            if (str_starts_with($lower, $prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    protected function generateUniqueSlug(string $base): string
+    {
+        $slug = Str::slug($base);
+        if ($slug === '') {
+            $slug = 'store-' . strtolower(Str::random(6));
+        }
+        $candidate = $slug;
+        $i = 2;
+        while (MyStore::where('slug', $candidate)->exists()) {
+            $candidate = $slug . '-' . $i;
+            $i++;
+        }
+        return $candidate;
+    }
+
+    protected function generateUniqueCode(string $requestedCode): string
+    {
+        $clean = strtoupper(preg_replace('/[^A-Z0-9_-]/i', '', $requestedCode));
+        if ($clean !== '' && !MyStore::where('code', $clean)->exists()) {
+            return substr($clean, 0, 40);
+        }
+
+        $nextNum = (int) MyStore::count() + 1;
+        do {
+            $candidate = 'ST-' . str_pad((string) $nextNum, 3, '0', STR_PAD_LEFT);
+            $nextNum++;
+        } while (MyStore::where('code', $candidate)->exists());
+
+        return $candidate;
+    }
+
+    protected function normalizeHexColor(string $raw): string
+    {
+        $trimmed = trim($raw);
+        if (preg_match('/^#[0-9a-fA-F]{6}$/', $trimmed)) {
+            return strtoupper($trimmed);
+        }
+        return '#D97706';
+    }
+}

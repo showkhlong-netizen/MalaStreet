@@ -1,0 +1,471 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\MyStore;
+use App\Models\MyStoreEmployee;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\RawMaterial;
+use App\Models\Setting;
+use App\Models\StaffProfile;
+use App\Models\User;
+use App\Support\LoginLandingResolver;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class MyStoreProvisioningTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function seedCoreUsers(): array
+    {
+        $root = User::create([
+            'name' => 'Munib Salaemae',
+            'email' => 'salaemaemunib@gmail.com',
+            'password' => Hash::make('RootSecret99!'),
+        ]);
+
+        $normalAdmin = User::create([
+            'name' => 'Branch Manager Admin',
+            'email' => 'admin@malastreet.com',
+            'password' => Hash::make('AdminPass123!'),
+        ]);
+
+        $partner = User::create([
+            'name' => 'Partner Executive',
+            'email' => 'partner@malastreet.com',
+            'password' => Hash::make('PartnerPass123!'),
+        ]);
+
+        $somchai = User::create([
+            'name' => 'Somchai Copy',
+            'email' => 'somchai@malastreet.com',
+            'password' => Hash::make('StaffPass123!'),
+        ]);
+
+        $suda = User::create([
+            'name' => 'Suda Transfer',
+            'email' => 'suda@malastreet.com',
+            'password' => Hash::make('StaffPass123!'),
+        ]);
+
+        StaffProfile::create(['user_id' => $somchai->id, 'staff_code' => 'EMP-001', 'position' => 'แคชเชียร์', 'is_active' => true]);
+        StaffProfile::create(['user_id' => $suda->id, 'staff_code' => 'EMP-002', 'position' => 'หัวหน้าครัว', 'is_active' => true]);
+
+        Setting::set('access_users_list', json_encode([
+            [
+                'id' => 'usr_root',
+                'name' => 'Munib Salaemae',
+                'full_name' => 'Munib Salaemae',
+                'email' => 'salaemaemunib@gmail.com',
+                'role' => 'Admin',
+                'role_label' => 'ผู้ดูแลระบบ (Admin)',
+                'branch' => 'ทุกสาขา',
+            ],
+            [
+                'id' => 'usr_admin',
+                'name' => 'Branch Manager Admin',
+                'full_name' => 'Branch Manager Admin',
+                'email' => 'admin@malastreet.com',
+                'role' => 'Admin',
+                'role_label' => 'ผู้ดูแลระบบ (Admin)',
+                'branch' => 'ทุกสาขา',
+            ],
+            [
+                'id' => 'usr_partner',
+                'name' => 'Partner Executive',
+                'full_name' => 'Partner Executive',
+                'email' => 'partner@malastreet.com',
+                'role' => 'Admin',
+                'role_label' => 'ผู้ดูแลระบบ (Admin)',
+                'branch' => 'ทุกสาขา',
+            ],
+            [
+                'id' => 'emp_copy',
+                'name' => 'Somchai Copy',
+                'full_name' => 'Somchai Copy',
+                'email' => 'somchai@malastreet.com',
+                'role' => 'Employee',
+                'role_label' => 'แคชเชียร์หน้าร้าน',
+                'branch' => 'สาขาหลัก',
+                'position' => 'แคชเชียร์',
+            ],
+            [
+                'id' => 'emp_transfer',
+                'name' => 'Suda Transfer',
+                'full_name' => 'Suda Transfer',
+                'email' => 'suda@malastreet.com',
+                'role' => 'Employee',
+                'role_label' => 'หัวหน้าครัว',
+                'branch' => 'สาขาหลัก',
+                'position' => 'หัวหน้าครัว',
+            ],
+        ], JSON_UNESCAPED_UNICODE), 'access');
+
+        Setting::set('employee_data_emp_copy', json_encode([
+            'payroll' => ['base_salary' => 18000, 'ot_rate' => 75, 'allowance' => 1500, 'deduction' => 0],
+            'schedule' => ['days' => ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์'], 'start_time' => '08:00', 'end_time' => '17:00'],
+            'wage_kpi' => ['wage_type' => 'monthly', 'daily_wage' => 600, 'regular_ot_rate' => 75],
+        ], JSON_UNESCAPED_UNICODE), 'employee');
+
+        Setting::set('employee_data_emp_transfer', json_encode([
+            'payroll' => ['base_salary' => 22000, 'ot_rate' => 90, 'allowance' => 2000, 'deduction' => 0],
+            'schedule' => ['days' => ['พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์', 'อาทิตย์'], 'start_time' => '10:00', 'end_time' => '20:00'],
+            'wage_kpi' => ['wage_type' => 'monthly', 'daily_wage' => 750, 'regular_ot_rate' => 90],
+        ], JSON_UNESCAPED_UNICODE), 'employee');
+
+        Setting::set('attendance_today_emp_copy_20261210', json_encode(['status' => 'checked_in', 'check_in_time' => '08:02']), 'attendance');
+        Setting::set('attendance_today_emp_copy_20261211', json_encode(['status' => 'checked_in', 'check_in_time' => '08:00']), 'attendance');
+        Setting::set('attendance_today_emp_transfer_20261211', json_encode(['status' => 'checked_in', 'check_in_time' => '09:58']), 'attendance');
+
+        return compact('root', 'normalAdmin', 'partner', 'somchai', 'suda');
+    }
+
+    public function test_only_super_admin_sees_gold_mystore_button_after_profile_and_accesses_routes(): void
+    {
+        $users = $this->seedCoreUsers();
+
+        // 1. Root Super Admin sees gold MyStore button placed AFTER #user-nav-dropdown-wrapper
+        $resRoot = $this->actingAs($users['root'])->get('/admin/access');
+        $resRoot->assertOk();
+        $html = $resRoot->getContent();
+        $resRoot->assertSee('id="nav-tab-mystore"', false);
+        $resRoot->assertSee('#FFD700', false);
+        $resRoot->assertSee('MyStore', false);
+
+        $posProfile = strpos($html, 'id="user-nav-dropdown-wrapper"');
+        $posMyStore = strpos($html, 'id="nav-tab-mystore"');
+        $this->assertNotFalse($posProfile);
+        $this->assertNotFalse($posMyStore);
+        $this->assertGreaterThan($posProfile, $posMyStore, 'MyStore button must appear to the right after the profile pill');
+
+        // Root Super Admin enters /mystore cleanly
+        $this->actingAs($users['root'])
+            ->get('/mystore')
+            ->assertOk()
+            ->assertSee('สร้างระบบ POS ร้านใหม่')
+            ->assertSee('btn-open-superadmin-modal');
+
+        // 2. Normal Admin (admin@malastreet.com) must NEVER see MyStore or access routes
+        $resAdmin = $this->actingAs($users['normalAdmin'])->get('/pos');
+        $resAdmin->assertOk();
+        $resAdmin->assertDontSee('id="nav-tab-mystore"', false);
+
+        $this->actingAs($users['normalAdmin'])->get('/mystore')->assertForbidden();
+        $this->actingAs($users['normalAdmin'])->postJson('/mystore/stores', ['name' => 'Hack'])->assertForbidden();
+        $this->actingAs($users['normalAdmin'])->postJson('/mystore/super-admins', ['emails' => ['admin@malastreet.com']])->assertForbidden();
+
+        // 3. Employee must NEVER see MyStore or access routes
+        $this->actingAs($users['somchai'])->get('/mystore')->assertForbidden();
+    }
+
+    public function test_only_root_super_admin_can_grant_or_revoke_super_admin_and_switch_user_is_guarded(): void
+    {
+        $users = $this->seedCoreUsers();
+
+        // Non-root cannot switchUser into Root Super Admin
+        $this->actingAs($users['normalAdmin'])
+            ->post('/switch-user/usr_root')
+            ->assertForbidden();
+
+        // Root appoints partner@malastreet.com as secondary Super Admin
+        $this->actingAs($users['root'])
+            ->postJson('/mystore/super-admins', [
+                'emails' => ['partner@malastreet.com'],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('appointed_emails.0', 'partner@malastreet.com');
+
+        // Partner can now see MyStore button & open /mystore, but CANNOT open or submit /mystore/super-admins
+        $partnerNav = $this->actingAs($users['partner'])->get('/pos');
+        $partnerNav->assertOk()->assertSee('id="nav-tab-mystore"', false);
+
+        $this->actingAs($users['partner'])
+            ->get('/mystore')
+            ->assertOk()
+            ->assertDontSee('btn-open-superadmin-modal');
+
+        $this->actingAs($users['partner'])
+            ->postJson('/mystore/super-admins', ['emails' => ['admin@malastreet.com']])
+            ->assertForbidden();
+
+        // Normal Admin cannot switchUser into appointed Super Admin either
+        $this->actingAs($users['normalAdmin'])
+            ->post('/switch-user/usr_partner')
+            ->assertForbidden();
+
+        // Root revokes partner -> partner loses access immediately
+        $this->actingAs($users['root'])
+            ->postJson('/mystore/super-admins', ['emails' => []])
+            ->assertOk();
+
+        $this->actingAs($users['partner'])->get('/mystore')->assertForbidden();
+    }
+
+    public function test_cloning_store_isolates_credentials_handles_history_toggles_and_copy_vs_transfer(): void
+    {
+        $users = $this->seedCoreUsers();
+
+        // Seed Primary Store data
+        $cat = Category::create(['name' => 'หม่าล่าเสียบไม้', 'slug' => 'mala-skewers', 'sort_order' => 1]);
+        Product::create(['category_id' => $cat->id, 'name' => 'ไส้เป็ดหม่าล่า', 'price_per_stick' => 25, 'stock_sticks' => 50, 'is_available' => true, 'sort_order' => 1]);
+        RawMaterial::create(['name' => 'พริกหม่าล่า', 'purchase_unit' => 'กิโลกรัม', 'current_stock_sticks' => 150, 'latest_cost_price' => 320, 'cost_per_stick' => 2.13]);
+        Order::create([
+            'order_no' => 'ORD-OLD-001',
+            'queue_number' => 'A01',
+            'order_type' => 'pos',
+            'subtotal' => 150,
+            'total_amount' => 150,
+            'status' => 'completed',
+        ]);
+        Setting::set('meta_page_access_token', 'TOP_SECRET_META_TOKEN_DO_NOT_LEAK', 'omnichannel');
+        Setting::set('store_tax_note', 'ใบกำกับภาษีร้านต้นแบบ', 'store');
+
+        // Trigger Primary Store initialization
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        // Clone Primary -> Store 2 (Yala) WITH menu + materials + settings + salary + schedule,
+        // WITHOUT old orders, WITHOUT attendance history, WITHOUT sync credentials!
+        // Select somchai=copy, suda=transfer, plus attempt transfer on root (must fall back to copy!).
+        $createRes = $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'หม่าล่าสตรีท ยะลา',
+            'short_name' => 'Mala Yala',
+            'slug' => 'mala-yala',
+            'business_type' => 'หม่าล่า POS สาขาแยก',
+            'phone' => '081-222-3333',
+            'address' => 'ถ.สิโรรส อ.เมือง จ.ยะลา',
+            'theme_color' => '#2563EB',
+            'logo_icon' => 'flame',
+            'login_title' => 'เข้าสู่ระบบ - หม่าล่าสตรีท ยะลา',
+            'login_badge' => 'YALA BRANCH',
+            'store_admin_name' => 'Yala Boss',
+            'store_admin_email' => 'boss@malayala.com',
+            'store_admin_password' => 'YalaSecret99!',
+            'deployment_mode' => 'dedicated_cloud',
+            'git_repo_url' => 'https://github.com/example/mala-yala.git',
+            'git_branch' => 'yala-prod',
+            'render_service_id' => 'mala-yala-pos',
+            'render_deploy_hook_url' => 'https://api.render.com/deploy/srv-yalatest?key=abc',
+            'db_connection_type' => 'dedicated_postgres',
+            'db_host' => 'ep-yala.neon.tech',
+            'db_name' => 'yala_pos',
+            'db_url' => 'postgresql://yalauser:RawDbPass777@ep-yala.neon.tech/yala_pos?sslmode=require',
+            'include_catalog_menu' => true,
+            'include_raw_materials' => true,
+            'include_store_settings' => true,
+            'include_employees' => true,
+            'emp_include_profile_permissions' => true,
+            'emp_include_salary_payroll' => true,
+            'emp_include_schedule_times' => true,
+            'emp_include_attendance_history' => false,
+            'include_history_orders' => false,
+            'include_history_finance_inventory' => false,
+            'include_history_omnichannel_chat' => false,
+            'include_sync_credentials' => false,
+            'selected_employees' => [
+                ['key' => 'usr_root', 'mode' => 'transfer'],
+                ['key' => 'emp_copy', 'mode' => 'copy'],
+                ['key' => 'emp_transfer', 'mode' => 'transfer'],
+            ],
+        ]);
+
+        $createRes->assertCreated()->assertJsonPath('success', true);
+        $yala = MyStore::where('slug', 'mala-yala')->firstOrFail();
+
+        // Isolation assertions: unique sync key, masked DB URL, secret never exposed
+        $this->assertNotEquals($primary->sync_isolation_key, $yala->sync_isolation_key);
+        $this->assertSame('postgresql://yalauser:****@ep-yala.neon.tech/yala_pos?sslmode=require', $yala->db_url_masked);
+        $showRes = $this->actingAs($users['root'])->getJson("/mystore/stores/{$yala->id}");
+        $showRes->assertOk();
+        $this->assertStringNotContainsString('RawDbPass777', $showRes->getContent());
+        $this->assertStringNotContainsString('YalaSecret99!', $showRes->getContent());
+
+        // Catalog & Raw Materials copied; Orders & Sync Credentials excluded
+        $catSnap = $yala->getSectionPayload('catalog', []);
+        $this->assertCount(1, $catSnap['categories'] ?? []);
+        $this->assertCount(1, $catSnap['products'] ?? []);
+        $this->assertSame('ไส้เป็ดหม่าล่า', $catSnap['products'][0]['name']);
+        $this->assertCount(1, $catSnap['raw_materials'] ?? []);
+
+        $syncSnap = $yala->getSectionPayload('sync_settings', []);
+        $this->assertArrayNotHasKey('meta_page_access_token', $syncSnap);
+        $this->assertSame(0, $yala->orders_history_count);
+        $this->assertSame(0, $yala->attendance_history_count);
+
+        // Employee Copy vs Transfer assertions
+        $yalaSomchai = MyStoreEmployee::where('store_id', $yala->id)->where('email', 'somchai@malastreet.com')->firstOrFail();
+        $yalaSuda = MyStoreEmployee::where('store_id', $yala->id)->where('email', 'suda@malastreet.com')->firstOrFail();
+        $yalaRoot = MyStoreEmployee::where('store_id', $yala->id)->where('email', 'salaemaemunib@gmail.com')->firstOrFail();
+
+        $this->assertSame('copy', $yalaSomchai->transfer_mode);
+        $this->assertSame('transfer', $yalaSuda->transfer_mode);
+        $this->assertSame('copy', $yalaRoot->transfer_mode, 'Root Super Admin must never be transferred out of Primary');
+        $this->assertSame(22000, $yalaSuda->decodeJsonColumn('payroll_json')['base_salary'] ?? null);
+        $this->assertSame('10:00', $yalaSuda->decodeJsonColumn('schedule_json')['start_time'] ?? null);
+        $this->assertCount(0, $yalaSomchai->decodeJsonColumn('attendance_logs_json', []));
+
+        // Verify Primary store had Suda removed & deactivated, while Somchai & Root stayed active
+        $primaryList = collect(LoginLandingResolver::getSavedUsersList(true))->pluck('email')->all();
+        $this->assertNotContains('suda@malastreet.com', $primaryList);
+        $this->assertContains('somchai@malastreet.com', $primaryList);
+        $this->assertContains('salaemaemunib@gmail.com', $primaryList);
+        $this->assertFalse((bool) StaffProfile::where('user_id', $users['suda']->id)->first()->is_active);
+        $this->assertTrue((bool) StaffProfile::where('user_id', $users['somchai']->id)->first()->is_active);
+
+        // Clone Primary -> Store 3 WITH history orders & WITH attendance history checked ON
+        $pattaniRes = $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'หม่าล่าสตรีท ปัตตานี',
+            'slug' => 'mala-pattani',
+            'store_admin_email' => 'boss@malapattani.com',
+            'store_admin_password' => 'PattaniSecret99!',
+            'include_catalog_menu' => true,
+            'include_raw_materials' => false,
+            'include_employees' => true,
+            'emp_include_attendance_history' => true,
+            'include_history_orders' => true,
+            'selected_employees' => [
+                ['key' => 'emp_copy', 'mode' => 'copy'],
+            ],
+        ]);
+        $pattaniRes->assertCreated();
+        $pattani = MyStore::where('slug', 'mala-pattani')->firstOrFail();
+        $this->assertSame(1, $pattani->orders_history_count);
+        $this->assertSame(2, $pattani->attendance_history_count);
+
+        // Chain-Clone Store 2 (Yala) -> Store 4 (Hat Yai) directly from non-primary cloned store!
+        $hatyaiRes = $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $yala->id,
+            'name' => 'หม่าล่าสตรีท หาดใหญ่',
+            'slug' => 'mala-hatyai',
+            'store_admin_email' => 'boss@malahatyai.com',
+            'store_admin_password' => 'HatyaiSecret99!',
+            'include_catalog_menu' => true,
+            'include_raw_materials' => true,
+            'include_employees' => true,
+            'selected_employees' => [
+                ['key' => 'mse_' . $yalaSomchai->id, 'mode' => 'copy'],
+            ],
+        ]);
+        $hatyaiRes->assertCreated();
+        $hatyai = MyStore::where('slug', 'mala-hatyai')->firstOrFail();
+        $this->assertSame($yala->id, $hatyai->cloned_from_store_id);
+        $this->assertSame(1, $hatyai->products_count);
+        $this->assertTrue(MyStoreEmployee::where('store_id', $hatyai->id)->where('email', 'somchai@malastreet.com')->exists());
+    }
+
+    public function test_isolated_store_edit_independent_deploy_hook_and_store_login_isolation(): void
+    {
+        $users = $this->seedCoreUsers();
+        $cat = Category::create(['name' => 'เสียบไม้', 'slug' => 'skewers', 'sort_order' => 1]);
+        Product::create(['category_id' => $cat->id, 'name' => 'เนื้อหม่าล่า', 'price_per_stick' => 30, 'stock_sticks' => 40, 'is_available' => true, 'sort_order' => 1]);
+
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'ร้านแยกสาขาทดสอบ',
+            'slug' => 'isolated-test-shop',
+            'store_admin_email' => 'owner@isolatedshop.com',
+            'store_admin_password' => 'OwnerPass123!',
+            'render_deploy_hook_url' => 'https://api.render.com/deploy/srv-isolated?key=ok1',
+            'include_employees' => true,
+            'selected_employees' => [
+                ['key' => 'emp_copy', 'mode' => 'copy'],
+            ],
+        ])->assertCreated();
+
+        $store = MyStore::where('slug', 'isolated-test-shop')->firstOrFail();
+        $oldSyncKey = $store->sync_isolation_key;
+
+        // Post-creation edit + Regenerate sync key
+        $this->actingAs($users['root'])->putJson("/mystore/stores/{$store->id}", [
+            'name' => 'ร้านแยกสาขาทดสอบ V2',
+            'app_version' => 'v2.1.0',
+            'regenerate_sync_key' => true,
+        ])->assertOk();
+
+        $store->refresh();
+        $this->assertSame('ร้านแยกสาขาทดสอบ V2', $store->name);
+        $this->assertSame('v2.1.0', $store->app_version);
+        $this->assertNotEquals($oldSyncKey, $store->sync_isolation_key);
+
+        // Trigger independent deploy hook with Http::fake()
+        Http::fake([
+            'https://api.render.com/deploy/*' => Http::response(['deploy' => ['id' => 'dep-123']], 200),
+        ]);
+
+        $this->actingAs($users['root'])
+            ->postJson("/mystore/stores/{$store->id}/deploy")
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('mode', 'render_hook');
+
+        Http::assertSent(fn ($req) => $req->url() === 'https://api.render.com/deploy/srv-isolated?key=ok1');
+
+        // Export Blueprint contains store's own sync key
+        $this->actingAs($users['root'])
+            ->getJson("/mystore/stores/{$store->id}/blueprint")
+            ->assertOk()
+            ->assertSee($store->sync_isolation_key, false);
+
+        // Logout global session to test isolated /s/{slug}/login
+        $this->post('/logout');
+
+        // Unassociated primary employee (suda, NOT in isolated-test-shop) MUST be rejected!
+        $this->postJson("/s/{$store->slug}/login", [
+            'email' => 'suda@malastreet.com',
+            'password' => 'StaffPass123!',
+        ])->assertStatus(422);
+
+        $this->get("/s/{$store->slug}/workspace")->assertRedirect("/s/{$store->slug}/login");
+
+        // Store Admin authenticates cleanly into isolated workspace
+        $this->post("/s/{$store->slug}/login", [
+            'email' => 'owner@isolatedshop.com',
+            'password' => 'OwnerPass123!',
+        ])->assertRedirect("/s/{$store->slug}/workspace");
+
+        $this->get("/s/{$store->slug}/workspace")
+            ->assertOk()
+            ->assertSee('ร้านแยกสาขาทดสอบ V2')
+            ->assertSee('เนื้อหม่าล่า')
+            ->assertSee('Somchai Copy')
+            ->assertSee($store->sync_isolation_key);
+
+        // Logout Store Admin and test copied employee Somchai Copy authenticating into store workspace
+        $this->post("/s/{$store->slug}/logout")
+            ->assertRedirect("/s/{$store->slug}/login");
+        $this->get("/s/{$store->slug}/workspace")->assertRedirect("/s/{$store->slug}/login");
+
+        $this->post("/s/{$store->slug}/login", [
+            'email' => 'somchai@malastreet.com',
+            'password' => 'StaffPass123!',
+        ])->assertRedirect("/s/{$store->slug}/workspace");
+
+        $this->get("/s/{$store->slug}/workspace")
+            ->assertOk()
+            ->assertSee('Somchai Copy');
+
+        // Suspend Store -> copied employee login must be denied
+        $this->post("/s/{$store->slug}/logout");
+        $this->actingAs($users['root'])
+            ->postJson("/mystore/stores/{$store->id}/status", ['status' => 'SUSPENDED'])
+            ->assertOk()
+            ->assertJsonPath('status', 'SUSPENDED');
+
+        $this->post('/logout');
+        $this->postJson("/s/{$store->slug}/login", [
+            'email' => 'somchai@malastreet.com',
+            'password' => 'StaffPass123!',
+        ])->assertStatus(422);
+    }
+}

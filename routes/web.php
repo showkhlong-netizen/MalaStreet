@@ -8,6 +8,7 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\MyStoreController;
 use App\Http\Controllers\OmnichannelController;
 use App\Http\Controllers\OnlineOrderController;
 use App\Http\Controllers\PaymentWebhookController;
@@ -271,4 +272,29 @@ Route::middleware(['auth', 'access.enforce'])->group(function () {
     Route::post('/access/reset/{snapshot}/restore', [AccessManagementController::class, 'restoreDataResetSnapshot'])->name('access.reset.restore');
     Route::post('/access/reset/restore-all', [AccessManagementController::class, 'restoreAllDataResetSnapshots'])->name('access.reset.restore-all');
     Route::delete('/access/reset/{snapshot}/purge', [AccessManagementController::class, 'purgeDataResetSnapshot'])->name('access.reset.purge');
+});
+
+// 5. ระบบ MyStore (เฉพาะ Super Admin เท่านั้น) + หน้า Login และพื้นที่ทำงานแยกอิสระต่อร้าน
+Route::middleware(['auth', 'super.admin'])->prefix('mystore')->name('mystore.')->group(function () {
+    Route::get('/', [MyStoreController::class, 'index'])->name('index');
+    Route::get('/source-preview', [MyStoreController::class, 'sourcePreview'])->name('source_preview');
+    Route::post('/stores', [MyStoreController::class, 'store'])->name('stores.store');
+    Route::get('/stores/{store}', [MyStoreController::class, 'show'])->name('stores.show');
+    Route::put('/stores/{store}', [MyStoreController::class, 'update'])->name('stores.update');
+    Route::post('/stores/{store}/status', [MyStoreController::class, 'toggleStatus'])->name('stores.status');
+    Route::post('/stores/{store}/deploy', [MyStoreController::class, 'deploy'])->name('stores.deploy');
+    Route::get('/stores/{store}/blueprint', [MyStoreController::class, 'blueprint'])->name('stores.blueprint');
+
+    // เฉพาะ Root Super Admin (salaemaemunib@gmail.com) เท่านั้นที่แต่งตั้ง/ถอดถอน Super Admin ได้
+    Route::post('/super-admins', [MyStoreController::class, 'updateSuperAdmins'])
+        ->middleware('super.admin:root')
+        ->name('super_admins.update');
+});
+
+// พื้นที่เข้าสู่ระบบและใช้งานของแต่ละร้านที่โคลนแยกอิสระ (/s/{slug}/...)
+Route::prefix('s/{slug}')->name('mystore.store.')->group(function () {
+    Route::get('/login', [MyStoreController::class, 'showStoreLogin'])->name('login');
+    Route::post('/login', [MyStoreController::class, 'submitStoreLogin'])->name('login.submit');
+    Route::post('/logout', [MyStoreController::class, 'logoutStore'])->name('logout');
+    Route::get('/workspace', [MyStoreController::class, 'storeWorkspace'])->name('workspace');
 });

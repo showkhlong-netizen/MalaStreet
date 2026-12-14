@@ -95,6 +95,8 @@ class AppServiceProvider extends ServiceProvider
 
             $view->with('currentUser', $profile);
             $view->with('currentUserPermissions', $currentUserPermissions);
+            $view->with('isSuperAdmin', (!$isLoggedOut && $user) ? LoginLandingResolver::isSuperAdmin($user) : false);
+            $view->with('isRootSuperAdmin', (!$isLoggedOut && $user) ? LoginLandingResolver::isRootSuperAdmin($user) : false);
             $view->with('allSystemUsers', $savedUsers);
             $view->with('globalAutoLogoutSettings', $cachedAutoLogoutSettings);
             $view->with('thaiServerNow', ThaiDate::now());
