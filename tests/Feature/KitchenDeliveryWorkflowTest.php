@@ -217,4 +217,62 @@ class KitchenDeliveryWorkflowTest extends TestCase
         $this->assertSame('cancelled', $order->fresh()->status);
         $this->assertEquals(53, $p1->fresh()->stock_sticks);
     }
+
+    public function test_kitchen_order_cards_default_1_to_1_5_ratio_and_isolated_expand_per_row(): void
+    {
+        [$admin, $p1, $p2] = $this->seedAdminAndProducts();
+
+        $order = Order::create([
+            'order_no' => 'MS-LM-20261214-001-RATIO',
+            'queue_number' => 'LM01',
+            'order_type' => 'online',
+            'external_platform' => 'lineman',
+            'external_order_id' => 'LM-999',
+            'customer_name' => 'คุณทดสอบ สัดส่วน',
+            'status' => 'confirmed',
+            'kitchen_step' => 1,
+            'payment_method' => 'promptpay',
+            'payment_status' => 'paid',
+            'subtotal' => 95.00,
+            'total_amount' => 95.00,
+            'notes' => 'แยกซอสหม่าล่าให้ด้วยครับ',
+        ]);
+
+        foreach (range(1, 5) as $idx) {
+            $product = ($idx % 2 === 1) ? $p1 : $p2;
+            $order->items()->create([
+                'product_id' => $product->id,
+                'product_name' => $product->name . ' #' . $idx,
+                'quantity_sticks' => 1,
+                'unit_price' => $product->price_per_stick,
+                'subtotal' => $product->price_per_stick,
+                'cooking_type' => 'grill',
+                'grill_style' => 'brush',
+                'spiciness_level' => 'medium',
+            ]);
+        }
+
+        $res = $this->actingAs($admin)->get('/pos/kitchen');
+        $res->assertStatus(200);
+
+        // Grid uses items-start in both initial SSR & 3/4/5 column modes so expanding 1 card never stretches row peers
+        $res->assertSee('id="kitchen-orders-grid" data-cols="4" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 items-start"', false);
+        $res->assertSee('xl:grid-cols-5 gap-3 items-start', false);
+        $res->assertSee('xl:grid-cols-3 gap-5 items-start', false);
+
+        // Aspect ratio 1:1.5 (2 / 3) container-query compact rules & unrestricted expanded state
+        $res->assertSee('container-type: inline-size;', false);
+        $res->assertSee('aspect-ratio: 2 / 3;', false);
+        $res->assertSee('aspect-ratio: auto !important;', false);
+
+        // Cards start collapsed (data-expanded="false") with ดูเพิ่มเติม & hidden extra breakdown
+        $res->assertSee('data-expanded="false"', false);
+        $res->assertSee('id="kitchen-order-extra-summary-' . $order->id . '" class="hidden', false);
+        $res->assertSee('id="toggle-kitchen-more-label-' . $order->id . '">ดูเพิ่มเติม</span>', false);
+
+        // Toggle logic tracks expandedKitchenCards across syncs & flips text to แสดงน้อยลง
+        $res->assertSee('const expandedKitchenCards = new Set();', false);
+        $res->assertSee('reapplyKitchenExpandedCards();', false);
+        $res->assertSee('แสดงน้อยลง');
+    }
 }

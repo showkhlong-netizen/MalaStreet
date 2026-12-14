@@ -70,6 +70,111 @@
         height: 2.05rem !important;
         padding: 0 !important;
     }
+
+    /* Proportional 1:1.5 compact card silhouette + isolated row height */
+    #kitchen-orders-grid .kitchen-order-card {
+        container-type: inline-size;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] {
+        aspect-ratio: 2 / 3;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="true"] {
+        aspect-ratio: auto !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="true"] .kitchen-card-items-wrap {
+        overflow: visible !important;
+        flex: none !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="true"] .kitchen-card-fade-mask {
+        display: none !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner {
+        height: clamp(60px, 31cqw, 138px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar {
+        padding-top: clamp(5px, 2cqw, 11px) !important;
+        padding-left: clamp(6px, 2.5cqw, 10px) !important;
+        padding-right: clamp(6px, 2.5cqw, 10px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar > button {
+        width: clamp(22px, 7.6cqw, 30px) !important;
+        height: clamp(22px, 7.6cqw, 30px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar > div,
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar > div span {
+        font-size: clamp(9.5px, 3cqw, 12px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-mascot-wrap {
+        margin-top: clamp(-14px, -3.2cqw, -6px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-mascot {
+        width: clamp(42px, 21.5cqw, 90px) !important;
+        height: clamp(42px, 21.5cqw, 90px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-step] svg {
+        width: clamp(15px, 5.2cqw, 22px) !important;
+        height: clamp(15px, 5.2cqw, 22px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-step="1"] {
+        width: clamp(16px, 5.6cqw, 24px) !important;
+        height: clamp(16px, 5.6cqw, 24px) !important;
+        font-size: clamp(9px, 2.8cqw, 11px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-sheet {
+        margin-top: clamp(-14px, -3.4cqw, -7px) !important;
+        padding: clamp(5px, 1.9cqw, 10px) clamp(8px, 3.3cqw, 16px) 0 !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-handle {
+        margin-bottom: clamp(3px, 1.4cqw, 8px) !important;
+        width: clamp(24px, 10cqw, 40px);
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-title] {
+        font-size: clamp(11.5px, 4.4cqw, 16px) !important;
+        line-height: 1.15 !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-subtitle] {
+        font-size: clamp(9px, 3cqw, 11.5px) !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-order-timeline] > div:nth-child(3) {
+        margin-top: clamp(3px, 1.5cqw, 9px) !important;
+        margin-bottom: clamp(3px, 1.4cqw, 8px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-divider {
+        margin-top: clamp(3px, 1.4cqw, 8px) !important;
+        margin-bottom: clamp(3px, 1.4cqw, 8px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-store-title {
+        font-size: clamp(10.5px, 3.6cqw, 13.5px) !important;
+        margin-bottom: clamp(2px, 1cqw, 6px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-totals {
+        font-size: clamp(9.5px, 3.1cqw, 12px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-totals > * + * {
+        margin-top: clamp(2px, 0.8cqw, 4px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-toggle-wrap {
+        padding-top: clamp(3px, 1.2cqw, 6px) !important;
+        padding-bottom: clamp(4px, 1.5cqw, 8px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-more-btn {
+        padding-top: clamp(3px, 1.3cqw, 6px) !important;
+        padding-bottom: clamp(3px, 1.3cqw, 6px) !important;
+        font-size: clamp(10px, 3.1cqw, 11.5px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-footer {
+        padding: clamp(5px, 1.9cqw, 10px) clamp(6px, 2.5cqw, 12px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-btn {
+        height: clamp(28px, 8.8cqw, 36px) !important;
+    }
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-icon-btn {
+        width: clamp(28px, 8.8cqw, 36px) !important;
+        height: clamp(28px, 8.8cqw, 36px) !important;
+    }
     .kitchen-push-btn {
         position: relative;
         overflow: hidden;
@@ -426,7 +531,7 @@
                 <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">ย่างเตาถ่านและต้มซุปเสร็จครบทุกรายการแล้ว ระบบจะตรวจจับและดึงออเดอร์ใหม่เข้ามาอัตโนมัติ</p>
             </div>
         @else
-            <div id="kitchen-orders-grid" data-cols="4" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+            <div id="kitchen-orders-grid" data-cols="4" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 items-start">
                 @foreach($allKitchenOrders as $order)
                     @php
                         $extPlatform = strtolower(trim((string) ($order->external_platform ?? '')));
@@ -471,6 +576,7 @@
                          data-external-platform="{{ $extPlatform }}"
                          data-status="{{ $order->status }}"
                          data-is-history="{{ $isHistory ? '1' : '0' }}"
+                         data-expanded="false"
                          data-created-ts="{{ $order->created_at ? $order->created_at->timestamp : 0 }}"
                          data-search="{{ $searchText }}">
                         
@@ -478,7 +584,7 @@
                             $isPaidOrder = ($order->payment_status === 'paid');
                             $queueTimeText = $order->created_at ? $order->created_at->timezone('Asia/Bangkok')->format('H:i') : '';
                         @endphp
-                        <div class="flex-1 flex flex-col">
+                        <div class="kitchen-card-body flex-1 min-h-0 flex flex-col overflow-hidden">
                             <!-- 1. Top Mascot Banner (รายการที่ชำระแล้วพื้นหลังไม่มีสี / ยังไม่ชำระพื้นหลังชมพู) -->
                             <div class="kitchen-card-banner relative h-44 {{ $isPaidOrder ? 'bg-white' : 'bg-gradient-to-b from-[#FFE4E6] via-[#FFF1F2] to-[#FECDD3]' }} overflow-hidden shrink-0">
                                 @if(!$isPaidOrder)
@@ -500,7 +606,7 @@
                                 @endif
 
                                 <!-- Top Bar Controls -->
-                                <div class="relative z-20 flex items-center justify-between gap-1.5 px-2.5 pt-3">
+                                <div class="kitchen-card-banner-topbar relative z-20 flex items-center justify-between gap-1.5 px-2.5 pt-3">
                                     <button type="button"
                                             onclick="openOrderInSideChat('{{ $order->order_no }}')"
                                             aria-label="เปิดแชทกับลูกค้า"
@@ -539,7 +645,7 @@
                                 </div>
 
                                 <!-- Centered Mala Street Red Mascot Character SVG -->
-                                <div class="relative z-10 flex justify-center -mt-3">
+                                <div class="kitchen-card-mascot-wrap relative z-10 flex justify-center -mt-3">
                                     <svg class="kitchen-card-mascot w-24 h-24 sm:w-26 sm:h-26 drop-shadow-md" viewBox="0 0 120 120" fill="none">
                                         <!-- Ground shadow -->
                                         <ellipse cx="60" cy="110" rx="26" ry="5" fill="#BE123C" fill-opacity="0.18"/>
@@ -583,19 +689,21 @@
                             </div>
 
                             <!-- 2. White Sheet Container -->
-                            <div class="kitchen-card-sheet -mt-4 rounded-t-[24px] bg-white relative z-20 px-4 pt-2.5 pb-3.5 flex-1 shadow-[0_-6px_24px_rgba(0,0,0,0.06)] min-w-0">
-                                <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-3"></div>
+                            <div class="kitchen-card-sheet -mt-4 rounded-t-[24px] bg-white relative z-20 px-4 pt-2.5 pb-0 flex-1 min-h-0 flex flex-col shadow-[0_-6px_24px_rgba(0,0,0,0.06)] min-w-0 overflow-hidden">
+                                <div class="kitchen-card-handle w-10 h-1 rounded-full bg-slate-200 mx-auto mb-3 shrink-0"></div>
 
                                 <!-- Synchronized Red-Themed Live Order Timeline -->
-                                @include('online.partials.order-timeline-stepper', ['variant' => 'sheet', 'order' => $order, 'channel' => $orderChannel])
+                                <div class="shrink-0">
+                                    @include('online.partials.order-timeline-stepper', ['variant' => 'sheet', 'order' => $order, 'channel' => $orderChannel])
+                                </div>
 
-                                <hr class="border-slate-100 my-3">
+                                <hr class="kitchen-card-divider border-slate-100 my-3 shrink-0">
 
-                                <!-- Store Name -->
-                                <div class="kitchen-card-store-title text-[14.5px] font-bold text-slate-900 mb-2.5 truncate">หม่าล่าสตรีท (Mala Street)</div>
+                                <!-- Store Name & Payment Summary -->
+                                <div class="shrink-0">
+                                    <div class="kitchen-card-store-title text-[14.5px] font-bold text-slate-900 mb-2.5 truncate">หม่าล่าสตรีท (Mala Street)</div>
 
-                                <!-- Payment & Totals Summary -->
-                                <div class="kitchen-card-totals space-y-2 text-[12.5px]">
+                                    <div class="kitchen-card-totals space-y-2 text-[12.5px]">
                                     <div class="flex items-center justify-between gap-2 text-slate-600 min-w-0">
                                         <span class="shrink-0 whitespace-nowrap">ยอดรวม</span>
                                         <span class="font-bold text-slate-900 text-[13.5px] tabular-nums whitespace-nowrap">฿{{ number_format((float) $order->total_amount, 2) }}</span>
@@ -629,12 +737,13 @@
                                             @endif
                                         </span>
                                     </div>
+                                    </div>
                                 </div>
 
-                                <hr class="border-slate-100 my-3">
+                                <hr class="kitchen-card-divider border-slate-100 my-3 shrink-0">
 
-                                <!-- Order Items List -->
-                                <div class="space-y-2.5">
+                                <!-- Order Items List (ย่อพอดีกรอบ 1:1.5 และกางขยายลงสุดได้เมื่อกดดูเพิ่มเติม) -->
+                                <div class="kitchen-card-items-wrap flex-1 min-h-0 overflow-hidden relative space-y-2">
                                     @foreach($order->items as $idx => $item)
                                         @php
                                             $cookLabel = $item->cooking_type === 'grill'
@@ -652,25 +761,25 @@
                                                 default => $item->spiciness_level ?: 'เผ็ดกลาง',
                                             };
                                         @endphp
-                                        <div class="flex items-start gap-2 min-w-0 {{ $idx >= 2 ? 'extra-kitchen-item-' . $order->id : '' }}">
+                                        <div class="flex items-start gap-2 min-w-0">
                                             <div class="w-5 h-5 rounded-[4px] border border-slate-300 text-[11px] font-bold text-slate-800 flex items-center justify-center shrink-0 mt-0.5">
                                                 {{ $item->quantity_sticks }}
                                             </div>
                                             <div class="flex-1 min-w-0">
-                                                <div class="text-[12.5px] font-semibold text-slate-900 leading-snug break-words">{{ $item->product_name }}</div>
-                                                <div class="text-[10.5px] text-slate-400 leading-snug mt-0.5">{{ $cookLabel }} · {{ $spiceLabel }}</div>
+                                                <div class="text-[12px] font-semibold text-slate-900 leading-snug break-words">{{ $item->product_name }}</div>
+                                                <div class="text-[10px] text-slate-400 leading-snug mt-0.5">{{ $cookLabel }} · {{ $spiceLabel }}</div>
                                                 @if(!empty($item->special_instructions))
-                                                    <div class="text-[10.5px] text-amber-700 font-medium leading-snug mt-0.5 break-words">หมายเหตุ: {{ $item->special_instructions }}</div>
+                                                    <div class="text-[10px] text-amber-700 font-medium leading-snug mt-0.5 break-words">หมายเหตุ: {{ $item->special_instructions }}</div>
                                                 @endif
                                             </div>
-                                            <div class="text-[11.5px] font-semibold text-slate-700 shrink-0 tabular-nums whitespace-nowrap">
+                                            <div class="text-[11px] font-semibold text-slate-700 shrink-0 tabular-nums whitespace-nowrap">
                                                 ฿{{ number_format((float) $item->subtotal, 2) }}
                                             </div>
                                         </div>
                                     @endforeach
 
                                     <!-- Expandable Order Breakdown -->
-                                    <div id="kitchen-order-extra-summary-{{ $order->id }}" class="pt-2 mt-2 border-t border-slate-100 space-y-1.5 text-[11px] text-slate-500">
+                                    <div id="kitchen-order-extra-summary-{{ $order->id }}" class="hidden pt-2 mt-2 border-t border-slate-100 space-y-1.5 text-[11px] text-slate-500">
                                         <div class="flex items-center justify-between gap-2 min-w-0">
                                             <span class="shrink-0 whitespace-nowrap">จำนวนทั้งหมด</span>
                                             <span class="font-bold text-slate-700 tabular-nums whitespace-nowrap">{{ $order->items->sum('quantity_sticks') }} ไม้ ({{ $order->items->count() }} รายการ)</span>
@@ -686,12 +795,16 @@
                                         @endif
                                     </div>
 
+                                    <div class="kitchen-card-fade-mask pointer-events-none sticky bottom-0 inset-x-0 h-5 bg-gradient-to-t from-white via-white/85 to-transparent"></div>
+                                </div>
+
+                                <div class="kitchen-card-toggle-wrap shrink-0 bg-white pt-1.5 pb-2.5 relative z-20">
                                     <button type="button"
                                             id="toggle-kitchen-more-btn-{{ $order->id }}"
                                             onclick="toggleKitchenCardMoreItems({{ $order->id }})"
-                                            class="w-full py-2 text-xs font-bold text-[#D90012] border border-slate-900 hover:bg-rose-50 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer">
-                                        <span id="toggle-kitchen-more-label-{{ $order->id }}">แสดงน้อยลง</span>
-                                        <svg id="toggle-kitchen-more-icon-{{ $order->id }}" class="w-3.5 h-3.5 transition-transform rotate-180" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                            class="kitchen-card-more-btn w-full py-1.5 text-xs font-bold text-[#D90012] border border-slate-900 hover:bg-rose-50 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer">
+                                        <span id="toggle-kitchen-more-label-{{ $order->id }}">ดูเพิ่มเติม</span>
+                                        <svg id="toggle-kitchen-more-icon-{{ $order->id }}" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                                         </svg>
                                     </button>
@@ -1612,7 +1725,7 @@
                 curOrders.innerHTML = newOrders.innerHTML;
                 applyKitchenOrderFiltersAndLayout();
                 updateDeliveryCountdowns();
-                reapplyKitchenCollapsedCards();
+                reapplyKitchenExpandedCards();
             }
 
             // 2. Update activeOrdersMap JSON in memory
@@ -1819,11 +1932,11 @@
         if (grid) {
             grid.dataset.cols = String(kitchenGridColumns);
             if (kitchenGridColumns === 5) {
-                grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3';
+                grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 items-start';
             } else if (kitchenGridColumns === 4) {
-                grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5';
+                grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 items-start';
             } else {
-                grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5';
+                grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-start';
             }
         }
     }
@@ -1996,40 +2109,39 @@
         if (emptyEl) emptyEl.classList.toggle('hidden', visibleCount > 0);
     }
 
-    const collapsedKitchenCards = new Set();
+    const expandedKitchenCards = new Set();
 
-    function applyKitchenCardExpandState(orderId, collapsed) {
-        const extraItems = document.querySelectorAll(`.extra-kitchen-item-${orderId}`);
+    function applyKitchenCardExpandState(orderId, expanded) {
+        const card = document.getElementById(`order-card-${orderId}`);
         const summary = document.getElementById(`kitchen-order-extra-summary-${orderId}`);
         const label = document.getElementById(`toggle-kitchen-more-label-${orderId}`);
         const icon = document.getElementById(`toggle-kitchen-more-icon-${orderId}`);
+        if (card) card.setAttribute('data-expanded', expanded ? 'true' : 'false');
+        if (summary) summary.classList.toggle('hidden', !expanded);
         if (!label || !icon) return;
 
-        extraItems.forEach((el) => el.classList.toggle('hidden', collapsed));
-        if (summary) summary.classList.toggle('hidden', collapsed);
-
-        if (collapsed) {
-            label.textContent = 'ดูเพิ่มเติม';
-            icon.classList.remove('rotate-180');
-        } else {
+        if (expanded) {
             label.textContent = 'แสดงน้อยลง';
             icon.classList.add('rotate-180');
+        } else {
+            label.textContent = 'ดูเพิ่มเติม';
+            icon.classList.remove('rotate-180');
         }
     }
 
     function toggleKitchenCardMoreItems(orderId) {
-        const isCollapsed = collapsedKitchenCards.has(orderId);
-        if (isCollapsed) {
-            collapsedKitchenCards.delete(orderId);
+        const isExpanded = expandedKitchenCards.has(orderId);
+        if (isExpanded) {
+            expandedKitchenCards.delete(orderId);
             applyKitchenCardExpandState(orderId, false);
         } else {
-            collapsedKitchenCards.add(orderId);
+            expandedKitchenCards.add(orderId);
             applyKitchenCardExpandState(orderId, true);
         }
     }
 
-    function reapplyKitchenCollapsedCards() {
-        collapsedKitchenCards.forEach((oid) => applyKitchenCardExpandState(oid, true));
+    function reapplyKitchenExpandedCards() {
+        expandedKitchenCards.forEach((oid) => applyKitchenCardExpandState(oid, true));
     }
 
     document.addEventListener('DOMContentLoaded', () => {
