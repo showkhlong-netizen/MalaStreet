@@ -122,6 +122,15 @@
         from { opacity: 0.65; transform: translateY(3px) scale(0.985); }
         to { opacity: 1; transform: translateY(0) scale(1); }
     }
+    .kitchen-channel-tab {
+        outline: none !important;
+    }
+    .kitchen-tab-active {
+        box-shadow: 0 3px 0 rgba(15, 23, 42, 0.24), 0 4px 10px -2px rgba(15, 23, 42, 0.16);
+    }
+    .kitchen-tab-idle {
+        box-shadow: 0 2px 0 rgba(148, 163, 184, 0.32), 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
 </style>
 <div class="flex-1 bg-slate-100/70 text-slate-800 overflow-x-clip relative">
     <div id="kitchen-layout-shell" class="w-full flex flex-col xl:flex-row items-stretch">
@@ -239,11 +248,11 @@
 
             <!-- Row 2: Compact Single-Row Channel Filter Bar with 3-Mode Switch (Matches Omnichannel Inbox Style) -->
             <div class="pt-2.5 border-t border-slate-100">
-                <div id="kitchen-channel-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                <div id="kitchen-channel-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1.5">
                     <!-- 1. 3-Mode Cycle Switch: ทั้งหมด → ออร์เดอร์ร้านทั้งหมด → แอพไรเดอร์ทั้งหมด -->
                     <button type="button" id="kitchen-all-cycle-btn" data-channel-tab="all" data-cycle-mode="all" onclick="cycleKitchenAllSwitch()"
                             title="กดสลับโหมด 1: ทั้งหมด → 2: ออร์เดอร์ร้านทั้งหมด → 3: แอพไรเดอร์ทั้งหมด"
-                            class="kitchen-channel-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap bg-[#0A66C2] text-white shadow-xs">
+                            class="kitchen-channel-tab kitchen-push-btn kitchen-tab-active shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap bg-[#0A66C2] text-white shadow-xs">
                         {!! $kitchenTabIconSvg('all', 'w-4 h-4') !!}
                         <span id="kitchen-all-cycle-label">ทั้งหมด</span>
                         <span id="tab-count-all" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[14px] sm:text-[15px] font-black leading-none tabular-nums bg-white/25 text-white">{{ $kitchenAllCountSSR }}</span>
@@ -1694,7 +1703,41 @@
         setKitchenChannelTab(nextMode);
     }
 
-    function setKitchenChannelTab(channel) {
+    function scrollKitchenTabToCenter(btnEl, instant = false) {
+        const containerEl = document.getElementById('kitchen-channel-tabs');
+        if (!containerEl || !btnEl || btnEl.classList.contains('hidden')) return;
+        requestAnimationFrame(() => {
+            const cWidth = containerEl.clientWidth;
+            const maxScroll = Math.max(0, containerEl.scrollWidth - cWidth);
+            if (maxScroll <= 0 || !cWidth) return;
+            const cRect = containerEl.getBoundingClientRect();
+            const bRect = btnEl.getBoundingClientRect();
+            const btnCenter = containerEl.scrollLeft + (bRect.left - cRect.left) + (bRect.width / 2);
+            const targetLeft = Math.max(0, Math.min(maxScroll, btnCenter - (cWidth / 2)));
+            if (instant || Math.abs(targetLeft - containerEl.scrollLeft) < 1) {
+                containerEl.scrollLeft = targetLeft;
+                return;
+            }
+            const startLeft = containerEl.scrollLeft;
+            const delta = targetLeft - startLeft;
+            const startTime = performance.now();
+            const duration = 260;
+            if (containerEl.__scrollAnimId) cancelAnimationFrame(containerEl.__scrollAnimId);
+            const step = (now) => {
+                const t = Math.min(1, (now - startTime) / duration);
+                const ease = 1 - Math.pow(1 - t, 3);
+                containerEl.scrollLeft = startLeft + delta * ease;
+                if (t < 1) {
+                    containerEl.__scrollAnimId = requestAnimationFrame(step);
+                } else {
+                    containerEl.__scrollAnimId = null;
+                }
+            };
+            containerEl.__scrollAnimId = requestAnimationFrame(step);
+        });
+    }
+
+    function setKitchenChannelTab(channel, instantScroll = false) {
         const next = Object.prototype.hasOwnProperty.call(KITCHEN_TAB_ACTIVE_CLS, channel) ? channel : 'all';
         kitchenChannelTab = next;
         if (KITCHEN_ALL_CYCLE_MODES.includes(next)) {
@@ -1707,6 +1750,11 @@
         localStorage.setItem('kitchen_channel_tab', kitchenChannelTab);
         renderKitchenChannelTabsUI();
         applyKitchenOrderFiltersAndLayout();
+
+        const targetBtn = KITCHEN_ALL_CYCLE_MODES.includes(kitchenChannelTab)
+            ? document.getElementById('kitchen-all-cycle-btn')
+            : document.querySelector(`#kitchen-channel-tabs .kitchen-channel-tab[data-channel-tab="${CSS.escape(kitchenChannelTab)}"]`);
+        scrollKitchenTabToCenter(targetBtn, instantScroll);
     }
 
     function renderKitchenAllSwitchUI() {
@@ -1715,11 +1763,11 @@
         const isActiveGroup = KITCHEN_ALL_CYCLE_MODES.includes(kitchenChannelTab);
         const mode = KITCHEN_ALL_CYCLE_MODES.includes(kitchenAllCycleMode) ? kitchenAllCycleMode : 'all';
         const meta = KITCHEN_ALL_CYCLE_META[mode] || KITCHEN_ALL_CYCLE_META.all;
-        const baseCls = 'kitchen-channel-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ';
+        const baseCls = 'kitchen-channel-tab kitchen-push-btn shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ';
 
         btn.dataset.channelTab = mode;
         btn.dataset.cycleMode = mode;
-        btn.className = baseCls + (isActiveGroup ? meta.bg : 'text-slate-700 hover:bg-slate-100');
+        btn.className = baseCls + (isActiveGroup ? `kitchen-tab-active ${meta.bg}` : 'kitchen-tab-idle bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50');
 
         const lbl = document.getElementById('kitchen-all-cycle-label');
         if (lbl) lbl.textContent = meta.label;
@@ -1759,8 +1807,8 @@
             const activeBg = KITCHEN_TAB_ACTIVE_CLS[tab] || KITCHEN_TAB_ACTIVE_CLS.all;
             const visibilityCls = btn.classList.contains('hidden') ? 'hidden' : 'inline-flex';
 
-            btn.className = `kitchen-channel-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer ${visibilityCls} items-center gap-1.5 whitespace-nowrap ` +
-                (isActive ? activeBg : 'text-slate-700 hover:bg-slate-100');
+            btn.className = `kitchen-channel-tab kitchen-push-btn shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer ${visibilityCls} items-center gap-1.5 whitespace-nowrap ` +
+                (isActive ? `kitchen-tab-active ${activeBg}` : 'kitchen-tab-idle bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50');
 
             const cntBadge = btn.querySelector('.kitchen-tab-count');
             if (cntBadge) {
@@ -2014,6 +2062,10 @@
             }, { passive: false });
         }
         applyKitchenOrderFiltersAndLayout();
+        const initTabBtn = KITCHEN_ALL_CYCLE_MODES.includes(kitchenChannelTab)
+            ? document.getElementById('kitchen-all-cycle-btn')
+            : document.querySelector(`#kitchen-channel-tabs .kitchen-channel-tab[data-channel-tab="${CSS.escape(kitchenChannelTab)}"]`);
+        scrollKitchenTabToCenter(initTabBtn, true);
         updateDeliveryCountdowns();
     });
 

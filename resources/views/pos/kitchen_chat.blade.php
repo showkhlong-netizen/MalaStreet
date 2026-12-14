@@ -45,6 +45,54 @@
             border-right-width: 0 !important;
             box-shadow: none !important;
         }
+        .pill-push-btn {
+            position: relative;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            outline: none !important;
+            transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                        background-color 180ms ease,
+                        border-color 160ms ease,
+                        color 160ms ease;
+            will-change: transform, box-shadow;
+        }
+        .pill-push-btn:focus-visible {
+            box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.25), 0 3px 0 rgba(15, 23, 42, 0.22);
+        }
+        .pill-push-active {
+            box-shadow: 0 3px 0 rgba(15, 23, 42, 0.24), 0 4px 10px -2px rgba(15, 23, 42, 0.16);
+        }
+        .pill-push-idle {
+            box-shadow: 0 2px 0 rgba(148, 163, 184, 0.32), 0 1px 3px rgba(15, 23, 42, 0.05);
+        }
+        @media (hover: hover) {
+            .pill-push-btn:hover {
+                transform: translateY(-1px);
+            }
+        }
+        .pill-push-btn:active,
+        .pill-push-btn.is-pressed {
+            transform: translateY(2px) scale(0.955) !important;
+            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.2), inset 0 2px 4px rgba(0, 0, 0, 0.15) !important;
+        }
+        .pill-push-btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 68%);
+            opacity: 0;
+            transform: scale(0.4);
+            transition: opacity 260ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+        }
+        .pill-push-btn:active::after,
+        .pill-push-btn.is-pressed::after {
+            opacity: 1;
+            transform: scale(1.35);
+            transition: none;
+        }
     </style>
     <script>
         if (window.self !== window.top) {
@@ -161,7 +209,7 @@
         <div id="view-chat-inbox" class="{{ $hasActiveRoom ? 'hidden' : 'flex' }} flex-col flex-1 h-full min-h-0 bg-white">
 
             <!-- 1.1 TOP PLATFORM TABS BAR (Synced 1:1 with Omnichannel 3-Mode Switch & Platform Tabs) -->
-            <div id="inbox-channel-tabs" class="px-3 py-2 border-b border-slate-200 bg-white flex items-center gap-1 overflow-x-auto hide-scrollbar shrink-0">
+            <div id="inbox-channel-tabs" class="px-3 py-2.5 border-b border-slate-200 bg-white flex items-center gap-1.5 overflow-x-auto hide-scrollbar shrink-0">
                 @php
                     $kActiveClsMap = [
                         'all' => 'bg-[#0A66C2] text-white shadow-xs',
@@ -200,7 +248,7 @@
                                 data-cycle-mode="{{ $kInitAllMode }}"
                                 onclick="cycleInboxAllSwitch()"
                                 title="กดสลับโหมด 1: ข้อความทั้งหมด → 2: โซเชียลทั้งหมด → 3: เดลิเวอรี่ทั้งหมด"
-                                class="inbox-channel-pill shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? $actBgCls : 'text-slate-700 hover:bg-slate-100' }}">
+                                class="inbox-channel-pill pill-push-btn shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? 'pill-push-active ' . $actBgCls : 'pill-push-idle bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50' }}">
                             {!! $channelIconSvg('all', 'w-4 h-4') !!}
                             <span id="inbox-all-cycle-label">{{ $curKAllMeta['label'] }}</span>
                             <span id="inbox-all-cycle-count" class="inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold {{ $isTabActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500' }}">{{ $curKAllMeta['cnt'] }}</span>
@@ -227,7 +275,7 @@
                                 data-inbox-channel="{{ $pt['key'] }}"
                                 data-plat-group="{{ $platGroup }}"
                                 onclick="setInboxChannelFilter('{{ $pt['key'] }}')"
-                                class="inbox-channel-pill shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer {{ $showTabBtn ? 'inline-flex' : 'hidden' }} items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? $actBgCls : 'text-slate-700 hover:bg-slate-100' }}">
+                                class="inbox-channel-pill pill-push-btn shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer {{ $showTabBtn ? 'inline-flex' : 'hidden' }} items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? 'pill-push-active ' . $actBgCls : 'pill-push-idle bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50' }}">
                             {!! $channelIconSvg($pt['key'], 'w-4 h-4') !!}
                             <span>{{ $pt['label'] }}</span>
                             @if($unreadSw > 0)
@@ -266,21 +314,21 @@
                 </div>
 
                 <!-- Meta Quick Filter Chips -->
-                <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
+                <div id="inbox-quick-filters" class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-1">
                     <button type="button" data-qfilter="all" onclick="setInboxQuickFilter('all')"
-                            class="inbox-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#EBF5FF] text-[#0A66C2]">
+                            class="inbox-qfilter pill-push-btn pill-push-active shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-[#EBF5FF] text-[#0A66C2] border border-sky-200/80">
                         ทั้งหมด
                     </button>
                     <button type="button" data-qfilter="unread" onclick="setInboxQuickFilter('unread')"
-                            class="inbox-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200">
+                            class="inbox-qfilter pill-push-btn pill-push-idle shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80">
                         ยังไม่ได้อ่าน
                     </button>
                     <button type="button" data-qfilter="has_order" onclick="setInboxQuickFilter('has_order')"
-                            class="inbox-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200">
+                            class="inbox-qfilter pill-push-btn pill-push-idle shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80">
                         มีออเดอร์แล้ว
                     </button>
                     <button type="button" data-qfilter="delivery" onclick="setInboxQuickFilter('delivery')"
-                            class="inbox-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200">
+                            class="inbox-qfilter pill-push-btn pill-push-idle shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80">
                         Delivery ภายนอก
                     </button>
                 </div>
@@ -1433,6 +1481,10 @@
             }
             renderInboxChannelTabsUI();
             applyInboxFilter();
+            const initTargetBtn = INBOX_ALL_CYCLE_MODES.includes(currentChannelFilter)
+                ? document.getElementById('inbox-all-cycle-btn')
+                : document.querySelector(`#inbox-channel-tabs .inbox-channel-pill[data-inbox-channel="${CSS.escape(currentChannelFilter)}"]`);
+            scrollTabToCenter(tabsBar, initTargetBtn, true);
             scrollToBottom();
             // Start polling every 3 seconds for new chat messages
             setInterval(pollNewMessages, 3000);
@@ -1471,6 +1523,50 @@
                 ? localStorage.getItem('kitchen_chat_all_cycle_mode')
                 : 'all');
 
+        function scrollTabToCenter(containerEl, btnEl, instant = false) {
+            if (!containerEl || !btnEl || btnEl.classList.contains('hidden')) return;
+            requestAnimationFrame(() => {
+                const cWidth = containerEl.clientWidth;
+                const maxScroll = Math.max(0, containerEl.scrollWidth - cWidth);
+                if (maxScroll <= 0 || !cWidth) return;
+                const cRect = containerEl.getBoundingClientRect();
+                const bRect = btnEl.getBoundingClientRect();
+                const btnCenter = containerEl.scrollLeft + (bRect.left - cRect.left) + (bRect.width / 2);
+                const targetLeft = Math.max(0, Math.min(maxScroll, btnCenter - (cWidth / 2)));
+                if (instant || Math.abs(targetLeft - containerEl.scrollLeft) < 1) {
+                    containerEl.scrollLeft = targetLeft;
+                    return;
+                }
+                const startLeft = containerEl.scrollLeft;
+                const delta = targetLeft - startLeft;
+                const startTime = performance.now();
+                const duration = 260;
+                if (containerEl.__scrollAnimId) cancelAnimationFrame(containerEl.__scrollAnimId);
+                const step = (now) => {
+                    const t = Math.min(1, (now - startTime) / duration);
+                    const ease = 1 - Math.pow(1 - t, 3);
+                    containerEl.scrollLeft = startLeft + delta * ease;
+                    if (t < 1) {
+                        containerEl.__scrollAnimId = requestAnimationFrame(step);
+                    } else {
+                        containerEl.__scrollAnimId = null;
+                    }
+                };
+                containerEl.__scrollAnimId = requestAnimationFrame(step);
+            });
+        }
+
+        document.addEventListener('pointerdown', (e) => {
+            const pill = e.target?.closest?.('.pill-push-btn');
+            if (!pill) return;
+            pill.classList.add('is-pressed');
+            const rel = () => pill.classList.remove('is-pressed');
+            pill.addEventListener('pointerup', rel, { once: true });
+            pill.addEventListener('pointerleave', rel, { once: true });
+            pill.addEventListener('pointercancel', rel, { once: true });
+            setTimeout(rel, 220);
+        });
+
         function renderInboxAllSwitchUi() {
             const btn = document.getElementById('inbox-all-cycle-btn');
             if (!btn) return;
@@ -1480,8 +1576,8 @@
 
             btn.dataset.cycleMode = mode;
             btn.className = isActiveGroup
-                ? `inbox-channel-pill shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${meta.bg}`
-                : 'inbox-channel-pill shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100';
+                ? `inbox-channel-pill pill-push-btn pill-push-active shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${meta.bg}`
+                : 'inbox-channel-pill pill-push-btn pill-push-idle shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50';
 
             const lbl = document.getElementById('inbox-all-cycle-label');
             if (lbl) lbl.textContent = meta.label;
@@ -1528,7 +1624,7 @@
             setInboxChannelFilter(nextMode);
         }
 
-        function setInboxChannelFilter(channel) {
+        function setInboxChannelFilter(channel, instantScroll = false) {
             currentChannelFilter = channel || 'all';
             if (INBOX_ALL_CYCLE_MODES.includes(currentChannelFilter)) {
                 currentInboxAllMode = currentChannelFilter;
@@ -1537,17 +1633,26 @@
             localStorage.setItem('kitchen_chat_channel_filter', currentChannelFilter);
             renderInboxChannelTabsUI();
             applyInboxFilter();
+
+            const tabsBar = document.getElementById('inbox-channel-tabs');
+            const targetBtn = INBOX_ALL_CYCLE_MODES.includes(currentChannelFilter)
+                ? document.getElementById('inbox-all-cycle-btn')
+                : document.querySelector(`#inbox-channel-tabs .inbox-channel-pill[data-inbox-channel="${CSS.escape(currentChannelFilter)}"]`);
+            scrollTabToCenter(tabsBar, targetBtn, instantScroll);
         }
 
         function setInboxQuickFilter(qf) {
             currentQuickFilter = qf || 'all';
+            let activeBtn = null;
             document.querySelectorAll('.inbox-qfilter').forEach((btn) => {
                 const active = btn.getAttribute('data-qfilter') === currentQuickFilter;
+                if (active) activeBtn = btn;
                 btn.className = active
-                    ? 'inbox-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#EBF5FF] text-[#0A66C2]'
-                    : 'inbox-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200';
+                    ? 'inbox-qfilter pill-push-btn pill-push-active shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-[#EBF5FF] text-[#0A66C2] border border-sky-200/80'
+                    : 'inbox-qfilter pill-push-btn pill-push-idle shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80';
             });
             applyInboxFilter();
+            scrollTabToCenter(document.getElementById('inbox-quick-filters'), activeBtn, false);
         }
 
         function renderInboxChannelTabsUI() {
@@ -1556,8 +1661,8 @@
                 const ch = btn.getAttribute('data-inbox-channel') || 'all';
                 const active = ch === currentChannelFilter;
                 const activeCls = INBOX_PLAT_ACTIVE_CLS[ch] || INBOX_PLAT_ACTIVE_CLS.all;
-                btn.className = 'inbox-channel-pill shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer items-center gap-1.5 whitespace-nowrap ' +
-                    (active ? activeCls : 'text-slate-700 hover:bg-slate-100');
+                btn.className = 'inbox-channel-pill pill-push-btn shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer items-center gap-1.5 whitespace-nowrap ' +
+                    (active ? `pill-push-active ${activeCls}` : 'pill-push-idle bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50');
                 const badge = btn.querySelector('.inbox-ch-count');
                 if (badge && !badge.classList.contains('inbox-ch-unread')) {
                     badge.className = 'inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold ' +

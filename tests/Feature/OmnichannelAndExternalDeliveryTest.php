@@ -113,11 +113,13 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $omniRes->assertSee('Shopee Rider #SF99');
         $omniRes->assertSee('มาจาก ShopeeFood');
 
-        // Compact Sidebar Chat inside Kitchen Display (Image 3 upgrade: switchable or combined)
+        // Compact Sidebar Chat inside Kitchen Display (Image 3 upgrade: switchable or combined + tactile pills & center-slide)
         $sideRes = $this->actingAs($this->adminUser)->get('/kitchen/chat');
         $sideRes->assertStatus(200);
         $sideRes->assertSee('inbox-channel-tabs', false);
         $sideRes->assertSee('inbox-online-switch', false);
+        $sideRes->assertSee('pill-push-btn', false);
+        $sideRes->assertSee('scrollTabToCenter', false);
         $sideRes->assertSee('ข้อความทั้งหมด');
         $sideRes->assertSee('Instagram');
         $sideRes->assertSee('Delivery ภายนอก');

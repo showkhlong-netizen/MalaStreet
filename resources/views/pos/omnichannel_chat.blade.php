@@ -24,6 +24,54 @@
             opacity: 0 !important;
             pointer-events: none !important;
         }
+        .pill-push-btn {
+            position: relative;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            outline: none !important;
+            transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                        background-color 180ms ease,
+                        border-color 160ms ease,
+                        color 160ms ease;
+            will-change: transform, box-shadow;
+        }
+        .pill-push-btn:focus-visible {
+            box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.25), 0 3px 0 rgba(15, 23, 42, 0.22);
+        }
+        .pill-push-active {
+            box-shadow: 0 3px 0 rgba(15, 23, 42, 0.24), 0 4px 10px -2px rgba(15, 23, 42, 0.16);
+        }
+        .pill-push-idle {
+            box-shadow: 0 2px 0 rgba(148, 163, 184, 0.32), 0 1px 3px rgba(15, 23, 42, 0.05);
+        }
+        @media (hover: hover) {
+            .pill-push-btn:hover {
+                transform: translateY(-1px);
+            }
+        }
+        .pill-push-btn:active,
+        .pill-push-btn.is-pressed {
+            transform: translateY(2px) scale(0.955) !important;
+            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.2), inset 0 2px 4px rgba(0, 0, 0, 0.15) !important;
+        }
+        .pill-push-btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 68%);
+            opacity: 0;
+            transform: scale(0.4);
+            transition: opacity 260ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+        }
+        .pill-push-btn:active::after,
+        .pill-push-btn.is-pressed::after {
+            opacity: 1;
+            transform: scale(1.35);
+            transition: none;
+        }
     </style>
 </head>
 <body class="h-screen bg-[#EEF2F6] text-slate-900 flex overflow-hidden font-prompt selection:bg-[#0A66C2] selection:text-white">
@@ -220,7 +268,7 @@
         <div class="flex-1 min-h-0 bg-white rounded-xl border border-slate-200/90 shadow-xs flex flex-col overflow-hidden">
 
             <!-- FULL-WIDTH TOP PLATFORM TABS BAR (Matches Image 3 with Monochrome Single-Color Icons) -->
-            <div id="omni-platform-tabs" class="px-3 sm:px-4 py-2 border-b border-slate-200 bg-white flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
+            <div id="omni-platform-tabs" class="px-3 sm:px-4 py-2.5 border-b border-slate-200 bg-white flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
                 @php
                     $platActiveClsMap = [
                         'all' => 'bg-[#0A66C2] text-white shadow-xs',
@@ -253,7 +301,7 @@
                     @if($isGroupAll)
                         <button type="button" id="omni-all-cycle-btn" data-plat="all" data-cycle-mode="{{ $initAllMode }}" onclick="cycleOmniAllSwitch()"
                             title="กดสลับโหมด 1: ข้อความทั้งหมด → 2: โซเชียลทั้งหมด → 3: เดลิเวอรี่ทั้งหมด"
-                            class="omni-plat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? $actBgCls : 'text-slate-700 hover:bg-slate-100' }}">
+                            class="omni-plat-tab pill-push-btn shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? 'pill-push-active ' . $actBgCls : 'pill-push-idle bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50' }}">
                             {!! $channelIconSvg('all', 'w-4 h-4') !!}
                             <span id="omni-all-cycle-label">{{ $curAllMeta['label'] }}</span>
                             <span id="omni-all-cycle-count" class="omni-plat-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold {{ $isTabActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500' }}">{{ $curAllMeta['cnt'] }}</span>
@@ -277,7 +325,7 @@
                             $showTabBtn = ($initAllMode === 'all') || ($platGroup === $initAllMode);
                         @endphp
                         <button type="button" data-plat="{{ $pt['key'] }}" data-plat-group="{{ $platGroup }}" onclick="selectOmniPlatformTab('{{ $pt['key'] }}')"
-                            class="omni-plat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer {{ $showTabBtn ? 'inline-flex' : 'hidden' }} items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? $actBgCls : 'text-slate-700 hover:bg-slate-100' }}">
+                            class="omni-plat-tab pill-push-btn shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer {{ $showTabBtn ? 'inline-flex' : 'hidden' }} items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? 'pill-push-active ' . $actBgCls : 'pill-push-idle bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50' }}">
                             {!! $channelIconSvg($pt['key'], 'w-4 h-4') !!}
                             <span>{{ $pt['label'] }}</span>
                             @if($unr > 0)
@@ -317,21 +365,21 @@
                         </div>
 
                         <!-- Meta Quick Filter Chips -->
-                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                        <div id="omni-quick-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
                             <button type="button" data-qfilter="all" onclick="setOmniQuickFilter('all')"
-                                class="omni-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#EBF5FF] text-[#0A66C2]">
+                                class="omni-qfilter pill-push-btn pill-push-active shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-[#EBF5FF] text-[#0A66C2] border border-sky-200/80">
                                 ทั้งหมด
                             </button>
                             <button type="button" data-qfilter="unread" onclick="setOmniQuickFilter('unread')"
-                                class="omni-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200">
+                                class="omni-qfilter pill-push-btn pill-push-idle shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80">
                                 ยังไม่ได้อ่าน
                             </button>
                             <button type="button" data-qfilter="has_order" onclick="setOmniQuickFilter('has_order')"
-                                class="omni-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200">
+                                class="omni-qfilter pill-push-btn pill-push-idle shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80">
                                 มีออเดอร์แล้ว
                             </button>
                             <button type="button" data-qfilter="delivery" onclick="setOmniQuickFilter('delivery')"
-                                class="omni-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200">
+                                class="omni-qfilter pill-push-btn pill-push-idle shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80">
                                 Delivery ภายนอก
                             </button>
                         </div>
@@ -1696,6 +1744,50 @@
         };
         let currentAllCycleMode = OMNI_ALL_CYCLE_MODES.includes(currentOmniTabFilter) ? currentOmniTabFilter : 'all';
 
+        function scrollOmniTabToCenter(containerEl, btnEl, instant = false) {
+            if (!containerEl || !btnEl || btnEl.classList.contains('hidden')) return;
+            requestAnimationFrame(() => {
+                const cWidth = containerEl.clientWidth;
+                const maxScroll = Math.max(0, containerEl.scrollWidth - cWidth);
+                if (maxScroll <= 0 || !cWidth) return;
+                const cRect = containerEl.getBoundingClientRect();
+                const bRect = btnEl.getBoundingClientRect();
+                const btnCenter = containerEl.scrollLeft + (bRect.left - cRect.left) + (bRect.width / 2);
+                const targetLeft = Math.max(0, Math.min(maxScroll, btnCenter - (cWidth / 2)));
+                if (instant || Math.abs(targetLeft - containerEl.scrollLeft) < 1) {
+                    containerEl.scrollLeft = targetLeft;
+                    return;
+                }
+                const startLeft = containerEl.scrollLeft;
+                const delta = targetLeft - startLeft;
+                const startTime = performance.now();
+                const duration = 260;
+                if (containerEl.__scrollAnimId) cancelAnimationFrame(containerEl.__scrollAnimId);
+                const step = (now) => {
+                    const t = Math.min(1, (now - startTime) / duration);
+                    const ease = 1 - Math.pow(1 - t, 3);
+                    containerEl.scrollLeft = startLeft + delta * ease;
+                    if (t < 1) {
+                        containerEl.__scrollAnimId = requestAnimationFrame(step);
+                    } else {
+                        containerEl.__scrollAnimId = null;
+                    }
+                };
+                containerEl.__scrollAnimId = requestAnimationFrame(step);
+            });
+        }
+
+        document.addEventListener('pointerdown', (e) => {
+            const pill = e.target?.closest?.('.pill-push-btn');
+            if (!pill) return;
+            pill.classList.add('is-pressed');
+            const rel = () => pill.classList.remove('is-pressed');
+            pill.addEventListener('pointerup', rel, { once: true });
+            pill.addEventListener('pointerleave', rel, { once: true });
+            pill.addEventListener('pointercancel', rel, { once: true });
+            setTimeout(rel, 220);
+        });
+
         function renderAllSwitchButtonUi() {
             const btn = document.getElementById('omni-all-cycle-btn');
             if (!btn) return;
@@ -1705,8 +1797,8 @@
 
             btn.dataset.cycleMode = mode;
             btn.className = isActiveGroup
-                ? `omni-plat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${meta.bg}`
-                : 'omni-plat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100';
+                ? `omni-plat-tab pill-push-btn pill-push-active shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${meta.bg}`
+                : 'omni-plat-tab pill-push-btn pill-push-idle shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50';
 
             const lbl = document.getElementById('omni-all-cycle-label');
             if (lbl) lbl.textContent = meta.label;
@@ -1753,7 +1845,7 @@
             selectOmniPlatformTab(nextMode);
         }
 
-        function selectOmniPlatformTab(key) {
+        function selectOmniPlatformTab(key, instantScroll = false) {
             currentOmniTabFilter = key || 'all';
             if (OMNI_ALL_CYCLE_MODES.includes(currentOmniTabFilter)) {
                 currentAllCycleMode = currentOmniTabFilter;
@@ -1764,8 +1856,8 @@
                 const act = plat === currentOmniTabFilter;
                 const activeBg = OMNI_TAB_ACTIVE_CLS[plat] || OMNI_TAB_ACTIVE_CLS.all;
                 btn.className = act
-                    ? `omni-plat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${activeBg}`
-                    : 'omni-plat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100';
+                    ? `omni-plat-tab pill-push-btn pill-push-active shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${activeBg}`
+                    : 'omni-plat-tab pill-push-btn pill-push-idle shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50';
                 const cntBadge = btn.querySelector('.omni-plat-count');
                 if (cntBadge) {
                     cntBadge.className = act
@@ -1775,17 +1867,25 @@
             });
             renderAllSwitchButtonUi();
             filterOmniThreads();
+
+            const targetBtn = OMNI_ALL_CYCLE_MODES.includes(currentOmniTabFilter)
+                ? document.getElementById('omni-all-cycle-btn')
+                : document.querySelector(`#omni-platform-tabs .omni-plat-tab[data-plat="${CSS.escape(currentOmniTabFilter)}"]`);
+            scrollOmniTabToCenter(document.getElementById('omni-platform-tabs'), targetBtn, instantScroll);
         }
 
         function setOmniQuickFilter(mode) {
             currentOmniQuickFilter = mode || 'all';
+            let activeBtn = null;
             document.querySelectorAll('.omni-qfilter').forEach((btn) => {
                 const act = btn.dataset.qfilter === currentOmniQuickFilter;
+                if (act) activeBtn = btn;
                 btn.className = act
-                    ? 'omni-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#EBF5FF] text-[#0A66C2]'
-                    : 'omni-qfilter shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition bg-[#F0F2F5] text-slate-700 hover:bg-slate-200';
+                    ? 'omni-qfilter pill-push-btn pill-push-active shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-[#EBF5FF] text-[#0A66C2] border border-sky-200/80'
+                    : 'omni-qfilter pill-push-btn pill-push-idle shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80';
             });
             filterOmniThreads();
+            scrollOmniTabToCenter(document.getElementById('omni-quick-filters'), activeBtn, false);
         }
 
         function filterOmniThreads() {
@@ -3209,6 +3309,19 @@
             syncOmniRightPanelUi();
             loadCustomQuickReplies();
             autoResizeReplyInput();
+            const omniTabsBar = document.getElementById('omni-platform-tabs');
+            if (omniTabsBar) {
+                omniTabsBar.addEventListener('wheel', (e) => {
+                    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                        omniTabsBar.scrollLeft += e.deltaY;
+                        e.preventDefault();
+                    }
+                }, { passive: false });
+                const initOmniBtn = OMNI_ALL_CYCLE_MODES.includes(currentOmniTabFilter)
+                    ? document.getElementById('omni-all-cycle-btn')
+                    : document.querySelector(`#omni-platform-tabs .omni-plat-tab[data-plat="${CSS.escape(currentOmniTabFilter)}"]`);
+                scrollOmniTabToCenter(omniTabsBar, initOmniBtn, true);
+            }
             setTimeout(() => runSilentMetaBackgroundSync(), 1800);
             setInterval(() => {
                 if (!document.hidden) refreshOmnichannelLive(false);
