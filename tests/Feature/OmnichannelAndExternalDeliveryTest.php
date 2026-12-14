@@ -1368,6 +1368,25 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
             ->getContent();
         $this->assertMatchesRegularExpression('/data-plat="facebook"[^>]*inline-flex/', $socialPageHtml);
         $this->assertMatchesRegularExpression('/data-plat="grabfood"[^>]*hidden/', $socialPageHtml);
+
+        $kitchenAllHtml = $this->actingAs($this->adminUser)
+            ->get('/kitchen/chat')
+            ->assertStatus(200)
+            ->assertSee('inbox-all-cycle-btn', false)
+            ->assertSee('inbox-all-switch-pips', false)
+            ->assertSee('cycleInboxAllSwitch', false)
+            ->assertSee('โซเชียลทั้งหมด')
+            ->assertSee('เดลิเวอรี่ทั้งหมด')
+            ->assertSee("['line', 'facebook', 'instagram', 'tiktok'].includes(rowChannel)", false)
+            ->getContent();
+        $this->assertMatchesRegularExpression('/data-inbox-channel="web"\s+data-plat-group="web"/s', $kitchenAllHtml);
+
+        $kitchenSocialHtml = $this->actingAs($this->adminUser)
+            ->get('/kitchen/chat?channel=social')
+            ->assertStatus(200)
+            ->getContent();
+        $this->assertMatchesRegularExpression('/data-inbox-channel="facebook"\s+data-plat-group="social"[^>]*inline-flex/s', $kitchenSocialHtml);
+        $this->assertMatchesRegularExpression('/data-inbox-channel="grabfood"\s+data-plat-group="delivery"[^>]*hidden/s', $kitchenSocialHtml);
     }
 
     public function test_meta_multipage_customer_avatar_fallbacks_and_no_global_starvation(): void

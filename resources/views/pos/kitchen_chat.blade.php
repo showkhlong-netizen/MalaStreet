@@ -75,6 +75,7 @@
             $unifiedList = $unifiedThreads ?? [];
             $chCounts = $channelCounts ?? [
                 'all' => count($unifiedList),
+                'social' => 0,
                 'web' => 0,
                 'line' => 0,
                 'facebook' => 0,
@@ -138,26 +139,83 @@
         <!-- ========================================================================= -->
         <div id="view-chat-inbox" class="{{ $hasActiveRoom ? 'hidden' : 'flex' }} flex-col flex-1 h-full min-h-0 bg-white">
 
-            <!-- 1.1 TOP PLATFORM TABS BAR -->
+            <!-- 1.1 TOP PLATFORM TABS BAR (Synced 1:1 with Omnichannel 3-Mode Switch & Platform Tabs) -->
             <div id="inbox-channel-tabs" class="px-3 py-2 border-b border-slate-200 bg-white flex items-center gap-1 overflow-x-auto hide-scrollbar shrink-0">
+                @php
+                    $kActiveClsMap = [
+                        'all' => 'bg-[#0A66C2] text-white shadow-xs',
+                        'social' => 'bg-[#4F46E5] text-white shadow-xs',
+                        'delivery' => 'bg-[#00B14F] text-white shadow-xs',
+                        'web' => 'bg-[#E50914] text-white shadow-xs',
+                        'line' => 'bg-[#06C755] text-white shadow-xs',
+                        'facebook' => 'bg-[#1877F2] text-white shadow-xs',
+                        'instagram' => 'bg-gradient-to-r from-[#D62976] via-[#C13584] to-[#962FBF] text-white shadow-xs',
+                        'tiktok' => 'bg-[#111827] text-white shadow-xs',
+                        'grabfood' => 'bg-[#00B14F] text-white shadow-xs',
+                        'shopeefood' => 'bg-[#EE4D2D] text-white shadow-xs',
+                        'lineman' => 'bg-[#00B900] text-white shadow-xs',
+                    ];
+                    $kSelCh = strtolower(trim((string) request()->query('channel', 'all')));
+                    $kInitAllMode = in_array($kSelCh, ['all', 'social', 'delivery'], true) ? $kSelCh : 'all';
+                    $kAllModeMeta = [
+                        'all' => ['label' => 'ข้อความทั้งหมด', 'bg' => $kActiveClsMap['all'], 'cnt' => (int) ($chCounts['all'] ?? 0)],
+                        'social' => ['label' => 'โซเชียลทั้งหมด', 'bg' => $kActiveClsMap['social'], 'cnt' => (int) ($chCounts['social'] ?? 0)],
+                        'delivery' => ['label' => 'เดลิเวอรี่ทั้งหมด', 'bg' => $kActiveClsMap['delivery'], 'cnt' => (int) ($chCounts['delivery'] ?? 0)],
+                    ];
+                @endphp
                 @foreach($platTabs as $pt)
                     @php
                         $cnt = (int) ($chCounts[$pt['key']] ?? 0);
                         $unreadSw = (int) ($chUnread[$pt['key']] ?? 0);
-                        $isTabActive = $pt['key'] === 'all';
+                        $isGroupAll = $pt['key'] === 'all';
+                        $isTabActive = $isGroupAll ? in_array($kSelCh, ['all', 'social', 'delivery'], true) : ($kSelCh === $pt['key']);
+                        $curKAllMeta = $kAllModeMeta[$kInitAllMode];
+                        $actBgCls = $isGroupAll ? $curKAllMeta['bg'] : ($kActiveClsMap[$pt['key']] ?? $kActiveClsMap['all']);
                     @endphp
-                    <button type="button"
-                            data-inbox-channel="{{ $pt['key'] }}"
-                            onclick="setInboxChannelFilter('{{ $pt['key'] }}')"
-                            class="inbox-channel-pill shrink-0 px-3 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? 'bg-[#EBF5FF] text-[#0A66C2]' : 'text-slate-700 hover:bg-slate-100' }}">
-                        {!! $channelIconSvg($pt['key'], 'w-4 h-4') !!}
-                        <span>{{ $pt['label'] }}</span>
-                        @if($unreadSw > 0 && $pt['key'] !== 'all')
-                            <span class="inbox-ch-count px-1.5 py-0.2 rounded-full bg-[#B91C1C] text-white text-[10px] font-extrabold leading-tight">{{ $unreadSw > 9 ? '9+' : $unreadSw }}</span>
-                        @else
-                            <span class="inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold {{ $isTabActive ? 'bg-white/80 text-[#0A66C2]' : 'bg-slate-100 text-slate-500' }}">{{ $cnt }}</span>
-                        @endif
-                    </button>
+                    @if($isGroupAll)
+                        <button type="button"
+                                id="inbox-all-cycle-btn"
+                                data-inbox-channel="all"
+                                data-cycle-mode="{{ $kInitAllMode }}"
+                                onclick="cycleInboxAllSwitch()"
+                                title="กดสลับโหมด 1: ข้อความทั้งหมด → 2: โซเชียลทั้งหมด → 3: เดลิเวอรี่ทั้งหมด"
+                                class="inbox-channel-pill shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? $actBgCls : 'text-slate-700 hover:bg-slate-100' }}">
+                            {!! $channelIconSvg('all', 'w-4 h-4') !!}
+                            <span id="inbox-all-cycle-label">{{ $curKAllMeta['label'] }}</span>
+                            <span id="inbox-all-cycle-count" class="inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold {{ $isTabActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500' }}">{{ $curKAllMeta['cnt'] }}</span>
+                            <span id="inbox-all-switch-pips" class="ml-0.5 inline-flex items-center gap-0.5 px-1.5 py-1 rounded-full {{ $isTabActive ? 'bg-black/20' : 'bg-slate-200/80' }}" aria-hidden="true">
+                                @foreach(['all', 'social', 'delivery'] as $sMode)
+                                    @php
+                                        $pipOn = $kInitAllMode === $sMode;
+                                        $pipCls = $isTabActive
+                                            ? ($pipOn ? 'w-3 h-1.5 rounded-full bg-white shadow-2xs' : 'w-1.5 h-1.5 rounded-full bg-white/40')
+                                            : ($pipOn ? 'w-3 h-1.5 rounded-full bg-slate-700' : 'w-1.5 h-1.5 rounded-full bg-slate-400/70');
+                                    @endphp
+                                    <span data-switch-mode="{{ $sMode }}" class="inbox-switch-pip transition-all {{ $pipCls }}"></span>
+                                @endforeach
+                            </span>
+                        </button>
+                    @else
+                        @php
+                            $platGroup = in_array($pt['key'], ['line', 'facebook', 'instagram', 'tiktok'], true)
+                                ? 'social'
+                                : (in_array($pt['key'], ['grabfood', 'shopeefood', 'lineman'], true) ? 'delivery' : 'web');
+                            $showTabBtn = ($kInitAllMode === 'all') || ($platGroup === $kInitAllMode);
+                        @endphp
+                        <button type="button"
+                                data-inbox-channel="{{ $pt['key'] }}"
+                                data-plat-group="{{ $platGroup }}"
+                                onclick="setInboxChannelFilter('{{ $pt['key'] }}')"
+                                class="inbox-channel-pill shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer {{ $showTabBtn ? 'inline-flex' : 'hidden' }} items-center gap-1.5 whitespace-nowrap {{ $isTabActive ? $actBgCls : 'text-slate-700 hover:bg-slate-100' }}">
+                            {!! $channelIconSvg($pt['key'], 'w-4 h-4') !!}
+                            <span>{{ $pt['label'] }}</span>
+                            @if($unreadSw > 0)
+                                <span class="inbox-ch-count inbox-ch-unread px-1.5 py-0.2 rounded-full bg-[#B91C1C] text-white text-[10px] font-extrabold leading-tight">{{ $unreadSw > 9 ? '9+' : $unreadSw }}</span>
+                            @else
+                                <span class="inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold {{ $isTabActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500' }}">{{ $cnt }}</span>
+                            @endif
+                        </button>
+                    @endif
                 @endforeach
             </div>
 
@@ -639,7 +697,8 @@
         let lastMessageCount = {{ $messages->count() }};
         let currentTabFilter = 'online'; // 'online', 'offline'
         let currentQuickFilter = 'all'; // 'all', 'unread', 'has_order', 'delivery'
-        let currentChannelFilter = localStorage.getItem('kitchen_chat_channel_filter') || 'all';
+        const _urlKitchenCh = new URLSearchParams(window.location.search).get('channel');
+        let currentChannelFilter = (_urlKitchenCh || localStorage.getItem('kitchen_chat_channel_filter') || 'all').toLowerCase().trim();
         let aiAutoReplyEnabled = {{ ($aiAutoReplyEnabled ?? true) ? 'true' : 'false' }};
         let hasGeminiKey = {{ ($hasGeminiKey ?? false) ? 'true' : 'false' }};
         let isTogglingAi = false;
@@ -782,6 +841,15 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            const tabsBar = document.getElementById('inbox-channel-tabs');
+            if (tabsBar) {
+                tabsBar.addEventListener('wheel', (e) => {
+                    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                        tabsBar.scrollLeft += e.deltaY;
+                        e.preventDefault();
+                    }
+                }, { passive: false });
+            }
             renderInboxChannelTabsUI();
             applyInboxFilter();
             scrollToBottom();
@@ -790,7 +858,9 @@
         });
 
         const INBOX_PLAT_ACTIVE_CLS = {
-            all: 'bg-[#EBF5FF] text-[#0A66C2]',
+            all: 'bg-[#0A66C2] text-white shadow-xs',
+            social: 'bg-[#4F46E5] text-white shadow-xs',
+            delivery: 'bg-[#00B14F] text-white shadow-xs',
             web: 'bg-[#E50914] text-white shadow-xs',
             line: 'bg-[#06C755] text-white shadow-xs',
             facebook: 'bg-[#1877F2] text-white shadow-xs',
@@ -800,9 +870,89 @@
             shopeefood: 'bg-[#EE4D2D] text-white shadow-xs',
             lineman: 'bg-[#00B900] text-white shadow-xs',
         };
+        const INBOX_ALL_CYCLE_MODES = ['all', 'social', 'delivery'];
+        const INBOX_ALL_CYCLE_META = {
+            all: { label: 'ข้อความทั้งหมด', bg: INBOX_PLAT_ACTIVE_CLS.all },
+            social: { label: 'โซเชียลทั้งหมด', bg: INBOX_PLAT_ACTIVE_CLS.social },
+            delivery: { label: 'เดลิเวอรี่ทั้งหมด', bg: INBOX_PLAT_ACTIVE_CLS.delivery },
+        };
+        const inboxAllCountsCache = {
+            all: {{ (int) ($chCounts['all'] ?? 0) }},
+            social: {{ (int) ($chCounts['social'] ?? 0) }},
+            delivery: {{ (int) ($chCounts['delivery'] ?? 0) }},
+        };
+        if (!INBOX_PLAT_ACTIVE_CLS[currentChannelFilter]) {
+            currentChannelFilter = 'all';
+        }
+        let currentInboxAllMode = INBOX_ALL_CYCLE_MODES.includes(currentChannelFilter)
+            ? currentChannelFilter
+            : (INBOX_ALL_CYCLE_MODES.includes(localStorage.getItem('kitchen_chat_all_cycle_mode') || '')
+                ? localStorage.getItem('kitchen_chat_all_cycle_mode')
+                : 'all');
+
+        function renderInboxAllSwitchUi() {
+            const btn = document.getElementById('inbox-all-cycle-btn');
+            if (!btn) return;
+            const isActiveGroup = INBOX_ALL_CYCLE_MODES.includes(currentChannelFilter);
+            const mode = INBOX_ALL_CYCLE_MODES.includes(currentInboxAllMode) ? currentInboxAllMode : 'all';
+            const meta = INBOX_ALL_CYCLE_META[mode] || INBOX_ALL_CYCLE_META.all;
+
+            btn.dataset.cycleMode = mode;
+            btn.className = isActiveGroup
+                ? `inbox-channel-pill shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${meta.bg}`
+                : 'inbox-channel-pill shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100';
+
+            const lbl = document.getElementById('inbox-all-cycle-label');
+            if (lbl) lbl.textContent = meta.label;
+
+            const cntEl = document.getElementById('inbox-all-cycle-count');
+            if (cntEl) {
+                cntEl.textContent = String(Number(inboxAllCountsCache[mode] || 0));
+                cntEl.className = isActiveGroup
+                    ? 'inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold bg-white/25 text-white'
+                    : 'inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold bg-slate-100 text-slate-500';
+            }
+
+            const track = document.getElementById('inbox-all-switch-pips');
+            if (track) {
+                track.className = isActiveGroup
+                    ? 'ml-0.5 inline-flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-black/20'
+                    : 'ml-0.5 inline-flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-slate-200/80';
+                track.querySelectorAll('.inbox-switch-pip').forEach((pip) => {
+                    const isOn = pip.dataset.switchMode === mode;
+                    pip.className = isActiveGroup
+                        ? (isOn ? 'inbox-switch-pip transition-all w-3 h-1.5 rounded-full bg-white shadow-2xs' : 'inbox-switch-pip transition-all w-1.5 h-1.5 rounded-full bg-white/40')
+                        : (isOn ? 'inbox-switch-pip transition-all w-3 h-1.5 rounded-full bg-slate-700' : 'inbox-switch-pip transition-all w-1.5 h-1.5 rounded-full bg-slate-400/70');
+                });
+            }
+
+            // Sync platform tabs visibility to match the active 3-way switch (All / Social / Delivery)
+            document.querySelectorAll('#inbox-channel-tabs .inbox-channel-pill[data-inbox-channel]').forEach((tabBtn) => {
+                if (tabBtn.id === 'inbox-all-cycle-btn') return;
+                const grp = tabBtn.dataset.platGroup || 'web';
+                const showTab = (mode === 'all') || (grp === mode);
+                tabBtn.classList.toggle('hidden', !showTab);
+                tabBtn.classList.toggle('inline-flex', showTab);
+            });
+        }
+
+        function cycleInboxAllSwitch() {
+            const wasActiveGroup = INBOX_ALL_CYCLE_MODES.includes(currentChannelFilter);
+            if (!wasActiveGroup) {
+                setInboxChannelFilter(currentInboxAllMode || 'all');
+                return;
+            }
+            const curIdx = INBOX_ALL_CYCLE_MODES.indexOf(currentInboxAllMode);
+            const nextMode = INBOX_ALL_CYCLE_MODES[(curIdx + 1) % INBOX_ALL_CYCLE_MODES.length];
+            setInboxChannelFilter(nextMode);
+        }
 
         function setInboxChannelFilter(channel) {
             currentChannelFilter = channel || 'all';
+            if (INBOX_ALL_CYCLE_MODES.includes(currentChannelFilter)) {
+                currentInboxAllMode = currentChannelFilter;
+                localStorage.setItem('kitchen_chat_all_cycle_mode', currentInboxAllMode);
+            }
             localStorage.setItem('kitchen_chat_channel_filter', currentChannelFilter);
             renderInboxChannelTabsUI();
             applyInboxFilter();
@@ -820,18 +970,20 @@
         }
 
         function renderInboxChannelTabsUI() {
-            document.querySelectorAll('.inbox-channel-pill').forEach((btn) => {
+            document.querySelectorAll('#inbox-channel-tabs .inbox-channel-pill[data-inbox-channel]').forEach((btn) => {
+                if (btn.id === 'inbox-all-cycle-btn') return;
                 const ch = btn.getAttribute('data-inbox-channel') || 'all';
                 const active = ch === currentChannelFilter;
                 const activeCls = INBOX_PLAT_ACTIVE_CLS[ch] || INBOX_PLAT_ACTIVE_CLS.all;
-                btn.className = 'inbox-channel-pill shrink-0 px-3 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ' +
+                btn.className = 'inbox-channel-pill shrink-0 px-3.5 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer items-center gap-1.5 whitespace-nowrap ' +
                     (active ? activeCls : 'text-slate-700 hover:bg-slate-100');
                 const badge = btn.querySelector('.inbox-ch-count');
-                if (badge && !badge.classList.contains('bg-[#B91C1C]')) {
+                if (badge && !badge.classList.contains('inbox-ch-unread')) {
                     badge.className = 'inbox-ch-count px-1.5 py-0.2 rounded-full text-[10.5px] font-semibold ' +
-                        (active ? (ch === 'all' ? 'bg-white/80 text-[#0A66C2]' : 'bg-white/25 text-white') : 'bg-slate-100 text-slate-500');
+                        (active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500');
                 }
             });
+            renderInboxAllSwitchUi();
         }
 
         // 1. INBOX SWITCH: ONLINE vs OFFLINE
@@ -880,7 +1032,9 @@
                 const searchData = row.getAttribute('data-search') || '';
 
                 let matchesChannel = true;
-                if (currentChannelFilter === 'delivery') {
+                if (currentChannelFilter === 'social') {
+                    matchesChannel = ['line', 'facebook', 'instagram', 'tiktok'].includes(rowChannel);
+                } else if (currentChannelFilter === 'delivery') {
                     matchesChannel = ['grabfood', 'shopeefood', 'lineman'].includes(rowChannel);
                 } else if (currentChannelFilter !== 'all') {
                     matchesChannel = (rowChannel === currentChannelFilter);
