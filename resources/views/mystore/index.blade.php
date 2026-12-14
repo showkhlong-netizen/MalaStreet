@@ -27,7 +27,56 @@
     $colorSwatches = ['#D97706', '#E50914', '#2563EB', '#059669', '#7C3AED', '#0F172A', '#DB2777', '#0891B2'];
 @endphp
 
-<div class="space-y-6 pb-12">
+<style>
+    #mystore-page-viewport {
+        width: 100%;
+        padding-left: 5%;
+        padding-right: 5%;
+    }
+    .mystore-compact-2 {
+        zoom: 0.84;
+    }
+    .mystore-modal-backdrop {
+        padding-left: 5%;
+        padding-right: 5%;
+    }
+    .mystore-modal-card {
+        zoom: 0.82;
+        max-height: calc(88vh / 0.82);
+    }
+    .ms-label {
+        display: block;
+        font-size: 11px;
+        color: #475569;
+        margin-bottom: 5px;
+        font-weight: 500;
+    }
+    .ms-input {
+        width: 100%;
+        padding: 8px 12px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        background-color: #f8fafc;
+        font-size: 12px;
+        color: #0f172a;
+        outline: none;
+        transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .ms-input:focus {
+        background-color: #ffffff;
+        border-color: #d97706;
+        box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.10);
+    }
+    .ms-card-section {
+        background-color: #ffffff;
+        border-radius: 18px;
+        border: 1px solid #e2e8f0;
+        padding: 20px 22px;
+    }
+</style>
+
+<div id="mystore-page-viewport">
+<div class="space-y-4 pb-10 mystore-compact-2">
     {{-- Control Center Header --}}
     <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -322,310 +371,342 @@
         @endforeach
     </div>
 </div>
+</div>
 
 {{-- ======================================================================= --}}
-{{-- MODAL 1: CREATE / CLONE NEW POS STORE                                   --}}
+{{-- MODAL 1: CREATE / CLONE NEW POS STORE (Airy Tabbed Wizard)              --}}
 {{-- ======================================================================= --}}
-<div id="mystore-create-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
-        {{-- Sticky Modal Header --}}
-        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-4 shrink-0">
+<div id="mystore-create-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center py-6 mystore-modal-backdrop">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl flex flex-col overflow-hidden mystore-modal-card">
+        {{-- Slim Sticky Modal Header --}}
+        <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-4 shrink-0">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-[#FFD700]/15 border border-[#FFD700]/40 flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5 text-[#FFD700]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <div class="w-9 h-9 rounded-xl bg-[#FFD700]/15 border border-[#FFD700]/40 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4 text-[#FFD700]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPaths['storefront'] }}" />
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-base sm:text-lg text-white mala-font-max-bold">สร้างระบบ POS สำหรับร้านใหม่ / โคลน 100%</h3>
-                    <p class="text-xs text-slate-300 mala-font-thin">เลือกร้านต้นแบบ ตั้งค่าหน้าล็อกอิน โมดูลที่จะโคลน ดึงพนักงาน และกำหนดการดีพลอยแยกอิสระ</p>
+                    <h3 class="text-sm sm:text-base text-white mala-font-max-bold">สร้างระบบ POS สำหรับร้านใหม่ / โคลน 100%</h3>
+                    <p class="text-[11px] text-slate-300 mala-font-thin">แบ่งหัวข้อเป็นขั้นตอน สบายตา อ่านง่าย หรือกด "แสดงทั้งหมด" เพื่อดูรวดเดียว</p>
                 </div>
             </div>
-            <button type="button" onclick="closeModal('mystore-create-modal')" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <button type="button" onclick="closeModal('mystore-create-modal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
             </button>
         </div>
 
-        {{-- Scrollable Form Body --}}
-        <form id="mystore-create-form" onsubmit="submitCreateStore(event)" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6 bg-slate-50/70">
-            {{-- Section 1: Source Store Template --}}
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-                <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                    <span class="w-7 h-7 rounded-lg bg-slate-900 text-[#FFD700] flex items-center justify-center">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h10a2 2 0 012 2v10a2 2 0 01-2 2H8a2 2 0 01-2-2V9a2 2 0 012-2zm-4 9V5a2 2 0 012-2h10" />
-                        </svg>
-                    </span>
-                    <div>
-                        <h4 class="text-sm sm:text-base text-slate-900 mala-font-max-bold">1. เลือกร้านต้นแบบที่จะโคลนโครงสร้างและข้อมูล</h4>
-                        <p class="text-xs text-slate-500 mala-font-thin">เลือกโคลน 100% จากร้านเดิมที่มีใน MyStore หรือเริ่มจากร้านเปล่า</p>
+        {{-- Calm Interactive Step Tabs --}}
+        <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0" id="create-modal-tabs">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-create-tab="1" onclick="switchCreateModalTab(1)" class="create-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-mid-bold bg-slate-900 text-[#FFD700] cursor-pointer transition">1. ต้นแบบ & ข้อมูลร้าน</button>
+                <button type="button" data-create-tab="2" onclick="switchCreateModalTab(2)" class="create-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition">2. หน้า Login & แอดมิน</button>
+                <button type="button" data-create-tab="3" onclick="switchCreateModalTab(3)" class="create-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition">3. โมดูล & ประวัติโคลน</button>
+                <button type="button" data-create-tab="4" onclick="switchCreateModalTab(4)" class="create-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition">4. พนักงาน & กะ</button>
+                <button type="button" data-create-tab="5" onclick="switchCreateModalTab(5)" class="create-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition">5. ดีพลอย & DB แยก</button>
+            </div>
+            <button type="button" id="btn-create-show-all" onclick="toggleCreateAllSections()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] text-slate-600 mala-font-bold cursor-pointer transition">
+                แสดงทั้งหมด
+            </button>
+        </div>
+
+        {{-- Scrollable Airy Form Body --}}
+        <form id="mystore-create-form" novalidate onsubmit="submitCreateStore(event)" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 bg-slate-50/50">
+
+            {{-- TAB 1: Source Clone Template + Store Identity + Theme/Icon --}}
+            <div class="create-tab-panel space-y-5" data-create-panel="1">
+                <div class="ms-card-section space-y-4">
+                    <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-slate-900 text-[#FFD700] flex items-center justify-center shrink-0">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h10a2 2 0 012 2v10a2 2 0 01-2 2H8a2 2 0 01-2-2V9a2 2 0 012-2zm-4 9V5a2 2 0 012-2h10" />
+                                </svg>
+                            </span>
+                            <div>
+                                <h4 class="text-sm text-slate-900 mala-font-max-bold">1. เลือกร้านต้นแบบที่จะโคลน</h4>
+                                <p class="text-[11px] text-slate-500 mala-font-thin">เลือกร้านเดิมในระบบมาโคลน 100% หรือสร้างร้านเปล่า</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center">
+                        <div>
+                            <label class="ms-label mala-font-bold">ร้านต้นแบบ (Clone Template)</label>
+                            <select id="create-source-store-id" name="source_store_id" onchange="handleCreateSourceChange()"
+                                    class="ms-input mala-font-mid-bold bg-white">
+                                @foreach($stores as $st)
+                                    <option value="{{ $st->id }}">{{ $st->name }} ({{ $st->code }}) {{ $st->is_primary ? '— ต้นแบบหลัก' : '' }}</option>
+                                @endforeach
+                                <option value="">สร้างระบบร้านเปล่า (ไม่โคลนข้อมูลจากร้านใด)</option>
+                            </select>
+                        </div>
+
+                        <div id="create-source-preview-box" class="rounded-xl border border-amber-200/80 bg-amber-50/50 px-4 py-3">
+                            <div class="text-[11px] text-amber-900 mala-font-mid-bold mb-0.5">ข้อมูลพร้อมโคลนจากต้นแบบ</div>
+                            <div id="create-source-preview-text" class="text-[11px] text-slate-600 mala-font-thin leading-relaxed">
+                                กำลังโหลดสรุปข้อมูล...
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center">
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1.5">ร้านต้นแบบ (Clone Template)</label>
-                        <select id="create-source-store-id" name="source_store_id" onchange="handleCreateSourceChange()"
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 mala-font-mid-bold focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none">
-                            @foreach($stores as $st)
-                                <option value="{{ $st->id }}">{{ $st->name }} ({{ $st->code }}) {{ $st->is_primary ? '— ต้นแบบหลัก' : '' }}</option>
-                            @endforeach
-                            <option value="">สร้างระบบร้านเปล่า (ไม่โคลนข้อมูลจากร้านใด)</option>
-                        </select>
+                <div class="ms-card-section space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                        <span class="w-7 h-7 rounded-lg bg-slate-900 text-[#FFD700] flex items-center justify-center shrink-0">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPaths['storefront'] }}" />
+                            </svg>
+                        </span>
+                        <div>
+                            <h4 class="text-sm text-slate-900 mala-font-max-bold">ข้อมูลตัวตนร้านใหม่ ธีมสี และไอคอน</h4>
+                            <p class="text-[11px] text-slate-500 mala-font-thin">กำหนดชื่อ ลิงก์ Slug และอัตลักษณ์ของร้านใหม่เพื่อแยกออกจากร้านต้นแบบ</p>
+                        </div>
                     </div>
 
-                    <div id="create-source-preview-box" class="rounded-2xl border border-amber-200 bg-amber-50/60 p-3.5">
-                        <div class="text-[11px] text-amber-900 mala-font-mid-bold mb-1">ข้อมูลพร้อมโคลนจากร้านต้นแบบ</div>
-                        <div id="create-source-preview-text" class="text-xs text-slate-700 mala-font-thin">
-                            กำลังโหลดสรุปข้อมูล...
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-3.5">
+                        <div>
+                            <label class="ms-label mala-font-bold">ชื่อร้านใหม่ * <span class="text-rose-500">(จำเป็น)</span></label>
+                            <input type="text" name="name" id="create-store-name" required oninput="autoSuggestStoreSlug(this.value)"
+                                   placeholder="เช่น หม่าล่าสตรีท สาขายะลา"
+                                   class="ms-input mala-font-mid-bold">
+                        </div>
+                        <div>
+                            <label class="ms-label mala-font-bold">ชื่อย่อร้าน (Short Name)</label>
+                            <input type="text" name="short_name" id="create-store-short-name" placeholder="เช่น Mala Yala"
+                                   class="ms-input mala-font-thin">
+                        </div>
+                        <div>
+                            <label class="ms-label mala-font-bold">รหัสร้าน (เว้นว่างให้สร้างอัตโนมัติ)</label>
+                            <input type="text" name="code" placeholder="เช่น MS-002"
+                                   class="ms-input mala-font-thin uppercase">
+                        </div>
+
+                        <div>
+                            <label class="ms-label mala-font-bold">Slug URL เข้าร้าน (/s/.../login)</label>
+                            <input type="text" name="slug" id="create-store-slug" placeholder="mala-yala"
+                                   class="ms-input font-mono mala-font-thin">
+                        </div>
+                        <div>
+                            <label class="ms-label mala-font-bold">ประเภทธุรกิจ</label>
+                            <input type="text" name="business_type" value="ร้านอาหาร / หม่าล่า POS"
+                                   class="ms-input mala-font-thin">
+                        </div>
+                        <div>
+                            <label class="ms-label mala-font-bold">เบอร์โทรติดต่อร้าน</label>
+                            <input type="text" name="phone" placeholder="08x-xxx-xxxx"
+                                   class="ms-input mala-font-thin">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="ms-label mala-font-bold">สโลแกน / คำอธิบายร้าน</label>
+                            <input type="text" name="tagline" placeholder="ระบบขายหน้าร้าน ครัว และสต๊อกแยกสาขาสมบูรณ์"
+                                   class="ms-input mala-font-thin">
+                        </div>
+                        <div>
+                            <label class="ms-label mala-font-bold">เลขประจำตัวผู้เสียภาษี (ถ้ามี)</label>
+                            <input type="text" name="tax_id" placeholder="0-0000-00000-00-0"
+                                   class="ms-input mala-font-thin">
+                        </div>
+
+                        <div class="sm:col-span-2 lg:col-span-3">
+                            <label class="ms-label mala-font-bold">ที่อยู่ร้านใหม่ (สำหรับแสดงบนบิล / ใบเสร็จ / หน้าล็อกอิน)</label>
+                            <input type="text" name="address" placeholder="เลขที่ ถนน ตำบล อำเภอ จังหวัด..."
+                                   class="ms-input mala-font-thin">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-3 border-t border-slate-100">
+                        <div>
+                            <label class="ms-label mala-font-bold mb-2">ไอคอนสีเดียวประจำร้าน (Monochrome Icon)</label>
+                            <input type="hidden" name="logo_icon" id="create-logo-icon" value="storefront">
+                            <div class="grid grid-cols-4 gap-2" id="create-icon-picker">
+                                @foreach($iconPaths as $key => $path)
+                                    <button type="button" data-icon="{{ $key }}" onclick="selectCreateIcon('{{ $key }}')"
+                                            class="icon-opt flex flex-col items-center gap-1 p-2 rounded-xl border text-[10px] mala-font-thin transition cursor-pointer {{ $key === 'storefront' ? 'border-slate-900 bg-slate-900 text-[#FFD700]' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100' }}">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="{{ $path }}" />
+                                        </svg>
+                                        <span class="truncate w-full text-center">{{ $iconLabels[$key] }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col justify-between">
+                            <div>
+                                <label class="ms-label mala-font-bold mb-2">สีธีมประจำร้าน (Theme Accent)</label>
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    @foreach($colorSwatches as $hex)
+                                        <button type="button" onclick="selectCreateColor('{{ $hex }}')"
+                                                class="w-7 h-7 rounded-xl border-2 border-white shadow ring-1 ring-slate-200 transition hover:scale-110 cursor-pointer"
+                                                style="background-color: {{ $hex }};" title="{{ $hex }}"></button>
+                                    @endforeach
+                                    <input type="color" name="theme_color" id="create-theme-color" value="#D97706"
+                                           class="w-9 h-8 rounded-xl border border-slate-200 cursor-pointer bg-white p-0.5">
+                                </div>
+                            </div>
+                            <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-[11px] text-slate-500 mala-font-thin mt-3">
+                                ขั้นถัดไป: กำหนดหน้า Login แยกของร้านใหม่ และบัญชีผู้ดูแลร้าน
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {{-- Section 2: Store Identity, Theme, Monochrome Icon & Dedicated Login --}}
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-5">
+            {{-- TAB 2: Dedicated Store Login & Store Admin Account --}}
+            <div class="create-tab-panel hidden ms-card-section space-y-5" data-create-panel="2">
                 <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                    <span class="w-7 h-7 rounded-lg bg-slate-900 text-[#FFD700] flex items-center justify-center">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPaths['storefront'] }}" />
-                        </svg>
-                    </span>
-                    <div>
-                        <h4 class="text-sm sm:text-base text-slate-900 mala-font-max-bold">2. ข้อมูลตัวตนร้านใหม่ & หน้า Login แยกประจำร้าน</h4>
-                        <p class="text-xs text-slate-500 mala-font-thin">ส่วนสำคัญที่สร้างใหม่แยกขาดจากร้านเดิม เพื่อป้องกันชื่อ ลิงก์ และบัญชีพนักงานสับสน</p>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">ชื่อร้านใหม่ * <span class="text-rose-500">(จำเป็น)</span></label>
-                        <input type="text" name="name" id="create-store-name" required oninput="autoSuggestStoreSlug(this.value)"
-                               placeholder="เช่น หม่าล่าสตรีท สาขายะลา"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 mala-font-mid-bold focus:border-amber-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">ชื่อย่อร้าน (Short Name)</label>
-                        <input type="text" name="short_name" id="create-store-short-name" placeholder="เช่น Mala Yala"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-800 mala-font-thin focus:border-amber-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">รหัสร้าน (เว้นว่างให้ระบบสร้าง)</label>
-                        <input type="text" name="code" placeholder="เช่น MS-002"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-800 mala-font-thin uppercase focus:border-amber-500 outline-none">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Slug URL เข้าร้าน (/s/.../login)</label>
-                        <input type="text" name="slug" id="create-store-slug" placeholder="mala-yala"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-800 font-mono mala-font-thin focus:border-amber-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">ประเภทธุรกิจ</label>
-                        <input type="text" name="business_type" value="ร้านอาหาร / หม่าล่า POS"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-800 mala-font-thin focus:border-amber-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">เบอร์โทรติดต่อร้าน</label>
-                        <input type="text" name="phone" placeholder="08x-xxx-xxxx"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-800 mala-font-thin focus:border-amber-500 outline-none">
-                    </div>
-
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">สโลแกน / คำอธิบายร้าน</label>
-                        <input type="text" name="tagline" placeholder="ระบบขายหน้าร้าน ครัว และสต๊อกแยกสาขาสมบูรณ์"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-800 mala-font-thin focus:border-amber-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">เลขประจำตัวผู้เสียภาษี (ถ้ามี)</label>
-                        <input type="text" name="tax_id" placeholder="0-0000-00000-00-0"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-800 mala-font-thin focus:border-amber-500 outline-none">
-                    </div>
-
-                    <div class="sm:col-span-2 lg:col-span-3">
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">ที่อยู่ร้านใหม่ (สำหรับแสดงบนบิล/ใบเสร็จ/หน้าล็อกอิน)</label>
-                        <input type="text" name="address" placeholder="เลขที่ ถนน ตำบล อำเภอ จังหวัด..."
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-800 mala-font-thin focus:border-amber-500 outline-none">
-                    </div>
-                </div>
-
-                {{-- Monochrome Icon & Theme Color Picker --}}
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-2">เลือกไอคอนสีเดียวประจำร้าน (Monochrome Icon)</label>
-                        <input type="hidden" name="logo_icon" id="create-logo-icon" value="storefront">
-                        <div class="grid grid-cols-4 gap-2" id="create-icon-picker">
-                            @foreach($iconPaths as $key => $path)
-                                <button type="button" data-icon="{{ $key }}" onclick="selectCreateIcon('{{ $key }}')"
-                                        class="icon-opt flex flex-col items-center gap-1 p-2.5 rounded-xl border text-[11px] mala-font-thin transition cursor-pointer {{ $key === 'storefront' ? 'border-slate-900 bg-slate-900 text-[#FFD700]' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100' }}">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="{{ $path }}" />
-                                    </svg>
-                                    <span class="truncate w-full text-center">{{ $iconLabels[$key] }}</span>
-                                </button>
-                            @endforeach
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-2">สีธีมประจำร้าน (Theme Accent)</label>
-                        <div class="flex flex-wrap items-center gap-2.5">
-                            @foreach($colorSwatches as $hex)
-                                <button type="button" onclick="selectCreateColor('{{ $hex }}')"
-                                        class="w-8 h-8 rounded-xl border-2 border-white shadow ring-1 ring-slate-300 transition hover:scale-110 cursor-pointer"
-                                        style="background-color: {{ $hex }};" title="{{ $hex }}"></button>
-                            @endforeach
-                            <input type="color" name="theme_color" id="create-theme-color" value="#D97706"
-                                   class="w-10 h-9 rounded-xl border border-slate-300 cursor-pointer bg-white p-0.5">
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-                            <div>
-                                <label class="block text-xs text-slate-700 mala-font-bold mb-1">ป้ายหัวหน้า Login (Badge)</label>
-                                <input type="text" name="login_badge" placeholder="เช่น NEW BRANCH POS"
-                                       class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 mala-font-thin outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-xs text-slate-700 mala-font-bold mb-1">คำบรรยายหน้า Login</label>
-                                <input type="text" name="login_subtitle" value="ระบบจัดการขายหน้าร้าน ครัว และพนักงานแยกส่วน"
-                                       class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 mala-font-thin outline-none">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Store Login Title & Dedicated Store Admin Credentials --}}
-                <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-                    <div class="text-xs text-slate-900 mala-font-mid-bold flex items-center gap-2">
-                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                    <span class="w-7 h-7 rounded-lg bg-slate-900 text-[#FFD700] flex items-center justify-center shrink-0">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                         </svg>
-                        บัญชีผู้ดูแลร้านใหม่ & หัวข้อหน้าเข้าสู่ระบบแยก (Store Admin Login)
+                    </span>
+                    <div>
+                        <h4 class="text-sm text-slate-900 mala-font-max-bold">2. หน้าเข้าสู่ระบบแยก & บัญชีผู้ดูแลร้านใหม่</h4>
+                        <p class="text-[11px] text-slate-500 mala-font-thin">หน้าล็อกอิน `/s/slug/login` และรหัสผ่านผู้ดูแลจะแยกจากร้านเดิมอย่างสมบูรณ์</p>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-4">
+                    <div class="sm:col-span-2 lg:col-span-2">
+                        <label class="ms-label mala-font-bold">ชื่อหัวข้อหน้า Login</label>
+                        <input type="text" name="login_title" id="create-login-title" placeholder="เข้าสู่ระบบ - ชื่อร้านใหม่"
+                               class="ms-input mala-font-mid-bold">
+                    </div>
+                    <div>
+                        <label class="ms-label mala-font-bold">ป้ายหัวหน้า Login (Badge)</label>
+                        <input type="text" name="login_badge" placeholder="เช่น NEW BRANCH POS"
+                               class="ms-input mala-font-thin">
+                    </div>
+                    <div class="sm:col-span-2 lg:col-span-3">
+                        <label class="ms-label mala-font-bold">คำบรรยายใต้หัวข้อหน้า Login</label>
+                        <input type="text" name="login_subtitle" value="ระบบจัดการขายหน้าร้าน ครัว และพนักงานแยกส่วน"
+                               class="ms-input mala-font-thin">
+                    </div>
+                </div>
+
+                <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3.5">
+                    <div class="text-xs text-slate-900 mala-font-mid-bold">บัญชีเจ้าของ / แอดมินร้านใหม่ (Store Admin Credentials)</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-3.5">
                         <div>
-                            <label class="block text-xs text-slate-700 mala-font-bold mb-1">ชื่อหัวข้อหน้า Login</label>
-                            <input type="text" name="login_title" id="create-login-title" placeholder="เข้าสู่ระบบ - ชื่อร้านใหม่"
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-800 mala-font-thin outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs text-slate-700 mala-font-bold mb-1">ชื่อผู้ดูแลร้านใหม่</label>
+                            <label class="ms-label mala-font-bold">ชื่อผู้ดูแลร้านใหม่</label>
                             <input type="text" name="store_admin_name" placeholder="เช่น ผู้จัดการร้านใหม่"
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-800 mala-font-thin outline-none">
+                                   class="ms-input bg-white mala-font-thin">
                         </div>
                         <div>
-                            <label class="block text-xs text-slate-700 mala-font-bold mb-1">อีเมลล็อกอินร้านใหม่ * <span class="text-rose-500">(จำเป็น)</span></label>
-                            <input type="email" name="store_admin_email" required placeholder="admin@newstore.com"
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 mala-font-mid-bold outline-none">
+                            <label class="ms-label mala-font-bold">อีเมลล็อกอินร้านใหม่ * <span class="text-rose-500">(จำเป็น)</span></label>
+                            <input type="email" name="store_admin_email" id="create-store-admin-email" required placeholder="admin@newstore.com"
+                                   class="ms-input bg-white mala-font-mid-bold">
                         </div>
                         <div>
-                            <label class="block text-xs text-slate-700 mala-font-bold mb-1">รหัสผ่านร้านใหม่ * <span class="text-rose-500">(ขั้นต่ำ 6 ตัว)</span></label>
-                            <input type="password" name="store_admin_password" required minlength="6" placeholder="กำหนดรหัสผ่านใหม่"
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 mala-font-mid-bold outline-none">
+                            <label class="ms-label mala-font-bold">รหัสผ่านร้านใหม่ * <span class="text-rose-500">(ขั้นต่ำ 6 ตัว)</span></label>
+                            <input type="password" name="store_admin_password" id="create-store-admin-password" required minlength="6" placeholder="กำหนดรหัสผ่านใหม่"
+                                   class="ms-input bg-white mala-font-mid-bold">
                         </div>
                     </div>
                 </div>
             </div>
 
-            {{-- Section 3: Granular Clone Data & Historical Options --}}
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            {{-- TAB 3: Granular Clone Data & Historical Options --}}
+            <div class="create-tab-panel hidden ms-card-section space-y-4" data-create-panel="3">
                 <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                    <span class="w-7 h-7 rounded-lg bg-slate-900 text-[#FFD700] flex items-center justify-center">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <span class="w-7 h-7 rounded-lg bg-slate-900 text-[#FFD700] flex items-center justify-center shrink-0">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                         </svg>
                     </span>
                     <div>
-                        <h4 class="text-sm sm:text-base text-slate-900 mala-font-max-bold">3. เลือกโมดูลข้อมูลที่จะโคลนและประวัติย้อนหลัง</h4>
-                        <p class="text-xs text-slate-500 mala-font-thin">ติ๊กเลือกให้ละเอียดว่าส่วนไหนจะดึงจากร้านต้นแบบไปร้านใหม่ และส่วนไหนจะเริ่มประวัติใหม่หมด</p>
+                        <h4 class="text-sm text-slate-900 mala-font-max-bold">3. เลือกโมดูลข้อมูลที่จะโคลนและประวัติย้อนหลัง</h4>
+                        <p class="text-[11px] text-slate-500 mala-font-thin">เลือกอย่างละเอียดว่าส่วนไหนจะดึงจากร้านต้นแบบ และส่วนไหนจะเริ่มใหม่</p>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="rounded-2xl border border-slate-200 p-4 space-y-2.5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="rounded-2xl border border-slate-200 p-4 space-y-3">
                         <div class="text-xs text-slate-900 mala-font-mid-bold">ข้อมูลโครงสร้างหลัก (แนะนำให้โคลน 100%)</div>
                         <label class="flex items-start gap-2.5 text-xs cursor-pointer">
                             <input type="checkbox" name="include_catalog_menu" value="1" checked class="mt-0.5 rounded border-slate-300 text-slate-900">
                             <span>
                                 <span class="block text-slate-800 mala-font-bold">หมวดหมู่ เมนูอาหาร ราคา และตัวเลือกสินค้า</span>
-                                <span class="text-slate-500 mala-font-thin">โคลนโครงสร้างเมนูหน้าร้าน POS ไปเปิดขายได้ทันที</span>
+                                <span class="text-[11px] text-slate-500 mala-font-thin">โคลนโครงสร้างเมนูหน้าร้าน POS ไปเปิดขายได้ทันที</span>
                             </span>
                         </label>
                         <label class="flex items-start gap-2.5 text-xs cursor-pointer">
                             <input type="checkbox" name="include_raw_materials" value="1" checked class="mt-0.5 rounded border-slate-300 text-slate-900">
                             <span>
                                 <span class="block text-slate-800 mala-font-bold">รายการวัตถุดิบ สต๊อกตั้งต้น และราคาวัตถุดิบ</span>
-                                <span class="text-slate-500 mala-font-thin">แยกหน่วยนับและฐานข้อมูลสต๊อกของร้านใหม่อิสระ</span>
+                                <span class="text-[11px] text-slate-500 mala-font-thin">แยกหน่วยนับและฐานข้อมูลสต๊อกของร้านใหม่อิสระ</span>
                             </span>
                         </label>
                         <label class="flex items-start gap-2.5 text-xs cursor-pointer">
                             <input type="checkbox" name="include_store_settings" value="1" checked class="mt-0.5 rounded border-slate-300 text-slate-900">
                             <span>
                                 <span class="block text-slate-800 mala-font-bold">การตั้งค่าระบบร้านทั่วไป & กฎความปลอดภัย</span>
-                                <span class="text-slate-500 mala-font-thin">ยกเว้นชื่อร้านเดิมและ Sync Credentials ที่ตั้งแยกไว้</span>
+                                <span class="text-[11px] text-slate-500 mala-font-thin">ยกเว้นชื่อร้านเดิมและ Sync Credentials ที่ตั้งแยกไว้</span>
                             </span>
                         </label>
                     </div>
 
-                    <div class="rounded-2xl border border-slate-200 p-4 space-y-2.5 bg-slate-50/50">
+                    <div class="rounded-2xl border border-slate-200 p-4 space-y-3 bg-slate-50/50">
                         <div class="text-xs text-slate-900 mala-font-mid-bold">ประวัติเก่าและ Token ซิงค์ (ติ๊กเฉพาะเมื่อต้องการนำไปด้วย)</div>
                         <label class="flex items-start gap-2.5 text-xs cursor-pointer">
                             <input type="checkbox" name="include_history_orders" value="1" class="mt-0.5 rounded border-slate-300 text-slate-900">
                             <span>
                                 <span class="block text-slate-800 mala-font-bold">ดึงประวัติออเดอร์ / บิลขายย้อนหลัง</span>
-                                <span class="text-slate-500 mala-font-thin">ปกติไม่ติ๊ก เพื่อให้ร้านใหม่เริ่มเลขบิล 001 สะอาด</span>
+                                <span class="text-[11px] text-slate-500 mala-font-thin">ปกติไม่ติ๊ก เพื่อให้ร้านใหม่เริ่มเลขบิล 001 สะอาด</span>
                             </span>
                         </label>
                         <label class="flex items-start gap-2.5 text-xs cursor-pointer">
                             <input type="checkbox" name="include_history_finance_inventory" value="1" class="mt-0.5 rounded border-slate-300 text-slate-900">
                             <span>
                                 <span class="block text-slate-800 mala-font-bold">ดึงประวัติรายรับ-รายจ่าย สต๊อกรายวัน และใบเสร็จ</span>
-                                <span class="text-slate-500 mala-font-thin">ดึงรายงานการเงินเก่าเพื่อใช้อ้างอิงในร้านใหม่</span>
+                                <span class="text-[11px] text-slate-500 mala-font-thin">ดึงรายงานการเงินเก่าเพื่อใช้อ้างอิงในร้านใหม่</span>
                             </span>
                         </label>
                         <label class="flex items-start gap-2.5 text-xs cursor-pointer">
                             <input type="checkbox" name="include_history_omnichannel_chat" value="1" class="mt-0.5 rounded border-slate-300 text-slate-900">
                             <span>
                                 <span class="block text-slate-800 mala-font-bold">ดึงประวัติแชทลูกค้า Omnichannel ย้อนหลัง</span>
-                                <span class="text-slate-500 mala-font-thin">คัดลอกบทสนทนาเดิมเข้าพื้นที่ร้านใหม่ (ไม่ซิงค์ทับร้านเดิม)</span>
+                                <span class="text-[11px] text-slate-500 mala-font-thin">คัดลอกบทสนทนาเดิมเข้าพื้นที่ร้านใหม่ (ไม่ซิงค์ทับร้านเดิม)</span>
                             </span>
                         </label>
                         <label class="flex items-start gap-2.5 text-xs cursor-pointer">
                             <input type="checkbox" name="include_sync_credentials" value="1" class="mt-0.5 rounded border-slate-300 text-slate-900">
                             <span>
                                 <span class="block text-slate-800 mala-font-bold">คัดลอก Webhook / Meta Token / PromptPay QR เดิม</span>
-                                <span class="text-slate-500 mala-font-thin">แนะนำให้ "ไม่ติ๊ก" เพื่อให้แต่ละร้านใช้ช่องทางรับเงินและแชทแยกกัน</span>
+                                <span class="text-[11px] text-slate-500 mala-font-thin">แนะนำให้ "ไม่ติ๊ก" เพื่อให้แต่ละร้านใช้ช่องทางรับเงินและแชทแยกกัน</span>
                             </span>
                         </label>
                     </div>
                 </div>
             </div>
 
-            {{-- Section 4: Employee Pull & Copy vs Transfer --}}
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            {{-- TAB 4: Employee Pull & Copy vs Transfer --}}
+            <div class="create-tab-panel hidden ms-card-section space-y-4" data-create-panel="4">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-3">
                     <div class="flex items-center gap-2.5">
-                        <span class="w-7 h-7 rounded-lg bg-slate-900 text-[#FFD700] flex items-center justify-center">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <span class="w-7 h-7 rounded-lg bg-slate-900 text-[#FFD700] flex items-center justify-center shrink-0">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-4-4h-1m-4 6H2v-2a4 4 0 014-4h3m4-4a3.5 3.5 0 11-7 0 3.5 3.5 0 017 0zm7 1a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
                         </span>
                         <div>
-                            <h4 class="text-sm sm:text-base text-slate-900 mala-font-max-bold">4. ดึงพนักงานเข้าสู่ร้านใหม่ & เลือกข้อมูลพนักงานที่ติดตัวไป</h4>
-                            <p class="text-xs text-slate-500 mala-font-thin">เลือกรายคนว่าจะ "คัดลอก" (อยู่ทั้ง 2 ร้าน) หรือ "ย้ายขาด" (ย้ายออกจากร้านต้นแบบ) พร้อมติ๊กประวัติที่ต้องการ</p>
+                            <h4 class="text-sm text-slate-900 mala-font-max-bold">4. ดึงพนักงาน & เลือกข้อมูลพนักงานที่ติดตัวไป</h4>
+                            <p class="text-[11px] text-slate-500 mala-font-thin">เลือกรายคนว่าจะ "คัดลอก" (อยู่ทั้ง 2 ร้าน) หรือ "ย้ายขาด" พร้อมติ๊กประวัติที่ต้องการ</p>
                         </div>
                     </div>
 
-                    <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 text-xs text-slate-800 mala-font-mid-bold cursor-pointer">
+                    <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 text-[11px] text-slate-800 mala-font-mid-bold cursor-pointer">
                         <input type="checkbox" name="include_employees" id="create-include-employees" value="1" checked onchange="toggleEmployeePanel()" class="rounded border-slate-300 text-slate-900">
                         <span>ดึงพนักงานเข้าสู่ระบบร้านใหม่ด้วย</span>
                     </label>
                 </div>
 
                 <div id="create-employees-panel" class="space-y-4">
-                    {{-- Employee Sub-data Checkboxes --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
                         <label class="flex items-start gap-2 text-xs cursor-pointer">
                             <input type="checkbox" name="emp_include_profile_permissions" value="1" checked class="mt-0.5 rounded border-slate-300">
                             <span>
@@ -656,26 +737,24 @@
                         </label>
                     </div>
 
-                    {{-- Bulk & Search Controls --}}
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <input type="text" id="create-emp-search" oninput="filterCreateEmployees()" placeholder="ค้นหาชื่อหรืออีเมลพนักงาน..."
-                               class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs w-full sm:w-64 outline-none focus:border-amber-500 mala-font-thin">
+                               class="ms-input sm:w-64">
                         <div class="flex items-center gap-2">
-                            <button type="button" onclick="selectAllCreateEmployees(true, 'copy')" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs text-slate-700 mala-font-bold cursor-pointer">เลือกทั้งหมด (คัดลอก)</button>
-                            <button type="button" onclick="selectAllCreateEmployees(false)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs text-slate-600 mala-font-thin cursor-pointer">ล้างการเลือก</button>
+                            <button type="button" onclick="selectAllCreateEmployees(true, 'copy')" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] text-slate-700 mala-font-bold cursor-pointer">เลือกทั้งหมด (คัดลอก)</button>
+                            <button type="button" onclick="selectAllCreateEmployees(false)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[11px] text-slate-600 mala-font-thin cursor-pointer">ล้างการเลือก</button>
                         </div>
                     </div>
 
-                    {{-- Employee Table --}}
-                    <div class="border border-slate-200 rounded-2xl overflow-hidden max-h-64 overflow-y-auto">
+                    <div class="border border-slate-200 rounded-2xl overflow-hidden max-h-60 overflow-y-auto">
                         <table class="w-full text-left text-xs">
                             <thead class="bg-slate-100 text-slate-600 mala-font-bold sticky top-0">
                                 <tr>
-                                    <th class="px-3 py-2.5 w-10 text-center">เลือก</th>
-                                    <th class="px-3 py-2.5">พนักงาน</th>
-                                    <th class="px-3 py-2.5">เงินเดือน / กะงาน</th>
-                                    <th class="px-3 py-2.5 text-center">ประวัติเข้างาน</th>
-                                    <th class="px-3 py-2.5 w-44">รูปแบบการดึง</th>
+                                    <th class="px-3 py-2 w-10 text-center">เลือก</th>
+                                    <th class="px-3 py-2">พนักงาน</th>
+                                    <th class="px-3 py-2">เงินเดือน / กะงาน</th>
+                                    <th class="px-3 py-2 text-center">ประวัติเข้างาน</th>
+                                    <th class="px-3 py-2 w-44">รูปแบบการดึง</th>
                                 </tr>
                             </thead>
                             <tbody id="create-employees-tbody" class="divide-y divide-slate-100 bg-white">
@@ -688,80 +767,80 @@
                 </div>
             </div>
 
-            {{-- Section 5: Independent Deployment, Git, Render & Database --}}
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            {{-- TAB 5: Independent Deployment, Git, Render & Database --}}
+            <div class="create-tab-panel hidden ms-card-section space-y-4" data-create-panel="5">
                 <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                    <span class="w-7 h-7 rounded-lg bg-slate-900 text-[#FFD700] flex items-center justify-center">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <span class="w-7 h-7 rounded-lg bg-slate-900 text-[#FFD700] flex items-center justify-center shrink-0">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-5 5m5-5l5 5M5 19h14" />
                         </svg>
                     </span>
                     <div>
-                        <h4 class="text-sm sm:text-base text-slate-900 mala-font-max-bold">5. การแยกเซิร์ฟเวอร์ ดีพลอย Git / Render และฐานข้อมูลอิสระ</h4>
-                        <p class="text-xs text-slate-500 mala-font-thin">ระบุข้อมูลอัปเดตแยกส่วนเพื่อให้แต่ละร้านดีพลอยและอัปเกรดได้เองโดยไม่กระทบกัน (สามารถแก้ไขเพิ่มทีหลังได้)</p>
+                        <h4 class="text-sm text-slate-900 mala-font-max-bold">5. การแยกเซิร์ฟเวอร์ ดีพลอย Git / Render และฐานข้อมูลอิสระ</h4>
+                        <p class="text-[11px] text-slate-500 mala-font-thin">ระบุข้อมูลอัปเดตแยกส่วนเพื่อให้แต่ละร้านดีพลอยและอัปเกรดได้เองโดยไม่กระทบกัน (แก้ไขเพิ่มทีหลังได้)</p>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <label class="flex items-start gap-2.5 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 cursor-pointer">
                         <input type="radio" name="deployment_mode" value="integrated_isolated" checked class="mt-0.5 text-slate-900">
                         <span class="text-xs">
-                            <span class="block text-slate-900 mala-font-mid-bold">ใช้งานได้ทันทีบนระบบแยกส่วน (แนะนำ + เร็วที่สุด)</span>
-                            <span class="text-slate-500 mala-font-thin">สร้างหน้าล็อกอิน `/s/slug/login`, Sync Key และข้อมูล Snapshot แยกทันที</span>
+                            <span class="block text-slate-900 mala-font-mid-bold">ใช้งานได้ทันทีบนระบบแยกส่วน (แนะนำ)</span>
+                            <span class="text-[11px] text-slate-500 mala-font-thin">สร้างหน้าล็อกอิน `/s/slug/login`, Sync Key และข้อมูล Snapshot แยกทันที</span>
                         </span>
                     </label>
                     <label class="flex items-start gap-2.5 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 cursor-pointer">
                         <input type="radio" name="deployment_mode" value="dedicated_cloud" class="mt-0.5 text-slate-900">
                         <span class="text-xs">
                             <span class="block text-slate-900 mala-font-mid-bold">เชื่อมต่อ Cloud / Render / DB แยกเต็มรูปแบบ</span>
-                            <span class="text-slate-500 mala-font-thin">ผูก Git Branch + Render Deploy Hook + Neon Postgres แยกเครื่อง</span>
+                            <span class="text-[11px] text-slate-500 mala-font-thin">ผูก Git Branch + Render Deploy Hook + Neon Postgres แยกเครื่อง</span>
                         </span>
                     </label>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-3.5">
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">App Version เริ่มต้น</label>
-                        <input type="text" name="app_version" value="v1.0.0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 mala-font-mid-bold outline-none">
+                        <label class="ms-label mala-font-bold">App Version เริ่มต้น</label>
+                        <input type="text" name="app_version" value="v1.0.0" class="ms-input mala-font-mid-bold">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">URL เว็บไซต์ร้าน (ถ้ามีโดเมนแยก)</label>
-                        <input type="text" name="app_url" placeholder="เว้นว่างเพื่อใช้ /s/slug/login" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">URL เว็บไซต์ร้าน (ถ้ามีโดเมนแยก)</label>
+                        <input type="text" name="app_url" placeholder="เว้นว่างเพื่อใช้ /s/slug/login" class="ms-input mala-font-thin">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">ประเภทฐานข้อมูล (DB Isolation)</label>
-                        <select name="db_connection_type" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-800 mala-font-thin outline-none">
-                            <option value="isolated_snapshot">Isolated Schema / Snapshot (พร้อมใช้งานทันที)</option>
+                        <label class="ms-label mala-font-bold">ประเภทฐานข้อมูล (DB Isolation)</label>
+                        <select name="db_connection_type" class="ms-input bg-white mala-font-thin">
+                            <option value="isolated_snapshot">Isolated Schema / Snapshot (พร้อมใช้ทันที)</option>
                             <option value="dedicated_postgres">Dedicated PostgreSQL / Neon (แยก DB เฉพาะร้าน)</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Git Repository URL</label>
-                        <input type="text" name="git_repo_url" placeholder="https://github.com/..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">Git Repository URL</label>
+                        <input type="text" name="git_repo_url" placeholder="https://github.com/..." class="ms-input mala-font-thin">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Git Branch</label>
-                        <input type="text" name="git_branch" value="main" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">Git Branch</label>
+                        <input type="text" name="git_branch" value="main" class="ms-input mala-font-thin">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Render Service ID / ชื่อบริการ</label>
-                        <input type="text" name="render_service_id" placeholder="เช่น pos-branch-yala" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">Render Service ID / ชื่อบริการ</label>
+                        <input type="text" name="render_service_id" placeholder="เช่น pos-branch-yala" class="ms-input mala-font-thin">
                     </div>
                     <div class="sm:col-span-2 lg:col-span-3">
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Render Deploy Hook URL (สำหรับสั่งดีพลอยร้านนี้โดยเฉพาะ)</label>
-                        <input type="url" name="render_deploy_hook_url" placeholder="https://api.render.com/deploy/srv-xxxx?key=xxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 font-mono mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">Render Deploy Hook URL (สำหรับสั่งดีพลอยร้านนี้โดยเฉพาะ)</label>
+                        <input type="url" name="render_deploy_hook_url" placeholder="https://api.render.com/deploy/srv-xxxx?key=xxxx" class="ms-input font-mono mala-font-thin">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Database Host</label>
-                        <input type="text" name="db_host" placeholder="ep-xxxx.aws.neon.tech" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">Database Host</label>
+                        <input type="text" name="db_host" placeholder="ep-xxxx.aws.neon.tech" class="ms-input mala-font-thin">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Database Name</label>
-                        <input type="text" name="db_name" placeholder="pos_new_store" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">Database Name</label>
+                        <input type="text" name="db_name" placeholder="pos_new_store" class="ms-input mala-font-thin">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Database URL (เข้ารหัสเก็บปลอดภัย)</label>
-                        <input type="password" name="db_url" placeholder="postgresql://user:pass@host/db" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">Database URL (เข้ารหัสเก็บปลอดภัย)</label>
+                        <input type="password" name="db_url" placeholder="postgresql://user:pass@host/db" class="ms-input mala-font-thin">
                     </div>
                 </div>
             </div>
@@ -769,13 +848,15 @@
             <div id="mystore-create-error" class="hidden rounded-2xl border border-rose-200 bg-rose-50 text-rose-800 px-4 py-3 text-xs mala-font-bold"></div>
         </form>
 
-        {{-- Sticky Footer --}}
-        <div class="px-6 py-4 bg-white border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">
-            <span class="text-xs text-slate-500 mala-font-thin">ระบบจะสร้างรหัส Sync Key, หน้าล็อกอิน และข้อมูลแยกให้ทันทีโดยไม่กระทบร้านอื่น</span>
-            <div class="flex items-center gap-2.5">
-                <button type="button" onclick="closeModal('mystore-create-modal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-700 mala-font-bold hover:bg-slate-50 cursor-pointer">ยกเลิก</button>
+        {{-- Slim Sticky Footer --}}
+        <div class="px-5 py-3 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <span class="text-[11px] text-slate-500 mala-font-thin">ระบบจะสร้าง Sync Key, หน้า Login และข้อมูลแยกให้ทันทีโดยไม่กระทบร้านอื่น</span>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-create-prev" onclick="stepCreateModalTab(-1)" class="hidden px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-700 mala-font-bold hover:bg-slate-50 cursor-pointer">← ย้อนกลับ</button>
+                <button type="button" id="btn-create-next" onclick="stepCreateModalTab(1)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 mala-font-mid-bold hover:bg-slate-100 cursor-pointer">ถัดไป →</button>
+                <button type="button" onclick="closeModal('mystore-create-modal')" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-600 mala-font-bold hover:bg-slate-50 cursor-pointer">ยกเลิก</button>
                 <button type="submit" form="mystore-create-form" id="btn-submit-create-store"
-                        class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[#FFD700] text-xs sm:text-sm mala-font-mid-bold shadow-md transition cursor-pointer">
+                        class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-[#FFD700] text-xs mala-font-mid-bold shadow-sm transition cursor-pointer">
                     ยืนยันสร้างระบบ POS ร้านใหม่
                 </button>
             </div>
@@ -784,140 +865,156 @@
 </div>
 
 {{-- ======================================================================= --}}
-{{-- MODAL 2: EDIT STORE + PULL ADDITIONAL STAFF LATER                       --}}
+{{-- MODAL 2: EDIT STORE + PULL ADDITIONAL STAFF LATER (Calm Tabs)           --}}
 {{-- ======================================================================= --}}
-<div id="mystore-edit-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
-        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+<div id="mystore-edit-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center py-6 mystore-modal-backdrop">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl flex flex-col overflow-hidden mystore-modal-card">
+        <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
             <div>
-                <h3 class="text-base sm:text-lg text-white mala-font-max-bold" id="edit-modal-title">แก้ไขและเพิ่มข้อมูลร้าน</h3>
-                <p class="text-xs text-slate-300 mala-font-thin" id="edit-modal-subtitle">ปรับปรุงข้อมูลตัวตน หน้าล็อกอิน ระบบแยก DB/Deploy และดึงพนักงานเพิ่ม</p>
+                <h3 class="text-sm sm:text-base text-white mala-font-max-bold" id="edit-modal-title">แก้ไขและเพิ่มข้อมูลร้าน</h3>
+                <p class="text-[11px] text-slate-300 mala-font-thin" id="edit-modal-subtitle">ปรับปรุงข้อมูลตัวตน หน้าล็อกอิน ระบบแยก DB/Deploy และดึงพนักงานเพิ่ม</p>
             </div>
-            <button type="button" onclick="closeModal('mystore-edit-modal')" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <button type="button" onclick="closeModal('mystore-edit-modal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
             </button>
         </div>
 
-        <form id="mystore-edit-form" onsubmit="submitEditStore(event)" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 bg-slate-50/70">
+        {{-- Calm Edit Tabs --}}
+        <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0" id="edit-modal-tabs">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-edit-tab="1" onclick="switchEditModalTab(1)" class="edit-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-mid-bold bg-slate-900 text-[#FFD700] cursor-pointer transition">1. ข้อมูลร้าน & หน้าล็อกอิน</button>
+                <button type="button" data-edit-tab="2" onclick="switchEditModalTab(2)" class="edit-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition">2. Cloud / DB & Sync</button>
+                <button type="button" id="btn-edit-tab-staff" data-edit-tab="3" onclick="switchEditModalTab(3)" class="edit-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition">3. ดึงพนักงานเพิ่ม</button>
+            </div>
+            <button type="button" id="btn-edit-show-all" onclick="toggleEditAllSections()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] text-slate-600 mala-font-bold cursor-pointer transition">
+                แสดงทั้งหมด
+            </button>
+        </div>
+
+        <form id="mystore-edit-form" novalidate onsubmit="submitEditStore(event)" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 bg-slate-50/50">
             <input type="hidden" id="edit-store-id">
 
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-                <h4 class="text-sm text-slate-900 mala-font-max-bold">ข้อมูลตัวตน & สถานะร้าน</h4>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">ชื่อร้าน</label>
-                        <input type="text" name="name" id="edit-name" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-mid-bold outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">ชื่อย่อร้าน</label>
-                        <input type="text" name="short_name" id="edit-short-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-thin outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">สถานะการทำงาน</label>
-                        <select name="status" id="edit-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs mala-font-mid-bold outline-none">
-                            <option value="ACTIVE">เปิดใช้งาน (ACTIVE)</option>
-                            <option value="MAINTENANCE">ปิดปรับปรุง (MAINTENANCE)</option>
-                            <option value="SUSPENDED">ระงับชั่วคราว (SUSPENDED)</option>
-                        </select>
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">คำอธิบาย / สโลแกน</label>
-                        <input type="text" name="tagline" id="edit-tagline" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-thin outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">สีธีมร้าน & ไอคอน</label>
-                        <div class="flex items-center gap-2">
-                            <input type="color" name="theme_color" id="edit-theme-color" class="w-10 h-9 rounded-lg border border-slate-300 cursor-pointer p-0.5">
-                            <select name="logo_icon" id="edit-logo-icon" class="flex-1 px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs mala-font-thin outline-none">
-                                @foreach($iconLabels as $k => $lbl)
-                                    <option value="{{ $k }}">{{ $lbl }}</option>
-                                @endforeach
+            {{-- EDIT TAB 1: Identity & Login --}}
+            <div class="edit-tab-panel space-y-5" data-edit-panel="1">
+                <div class="ms-card-section space-y-4">
+                    <h4 class="text-sm text-slate-900 mala-font-max-bold border-b border-slate-100 pb-2.5">ข้อมูลตัวตน & สถานะร้าน</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-3.5">
+                        <div>
+                            <label class="ms-label mala-font-bold">ชื่อร้าน</label>
+                            <input type="text" name="name" id="edit-name" required class="ms-input mala-font-mid-bold">
+                        </div>
+                        <div>
+                            <label class="ms-label mala-font-bold">ชื่อย่อร้าน</label>
+                            <input type="text" name="short_name" id="edit-short-name" class="ms-input mala-font-thin">
+                        </div>
+                        <div>
+                            <label class="ms-label mala-font-bold">สถานะการทำงาน</label>
+                            <select name="status" id="edit-status" class="ms-input bg-white mala-font-mid-bold">
+                                <option value="ACTIVE">เปิดใช้งาน (ACTIVE)</option>
+                                <option value="MAINTENANCE">ปิดปรับปรุง (MAINTENANCE)</option>
+                                <option value="SUSPENDED">ระงับชั่วคราว (SUSPENDED)</option>
                             </select>
                         </div>
+                        <div class="sm:col-span-2">
+                            <label class="ms-label mala-font-bold">คำอธิบาย / สโลแกน</label>
+                            <input type="text" name="tagline" id="edit-tagline" class="ms-input mala-font-thin">
+                        </div>
+                        <div>
+                            <label class="ms-label mala-font-bold">สีธีมร้าน & ไอคอน</label>
+                            <div class="flex items-center gap-2">
+                                <input type="color" name="theme_color" id="edit-theme-color" class="w-9 h-8 rounded-lg border border-slate-200 cursor-pointer p-0.5 bg-white">
+                                <select name="logo_icon" id="edit-logo-icon" class="ms-input bg-white mala-font-thin flex-1">
+                                    @foreach($iconLabels as $k => $lbl)
+                                        <option value="{{ $k }}">{{ $lbl }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="ms-label mala-font-bold">เบอร์โทรศัพท์</label>
+                            <input type="text" name="phone" id="edit-phone" class="ms-input mala-font-thin">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="ms-label mala-font-bold">ที่อยู่ร้าน</label>
+                            <input type="text" name="address" id="edit-address" class="ms-input mala-font-thin">
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">เบอร์โทรศัพท์</label>
-                        <input type="text" name="phone" id="edit-phone" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-thin outline-none">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">ที่อยู่ร้าน</label>
-                        <input type="text" name="address" id="edit-address" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-thin outline-none">
+                </div>
+
+                <div class="ms-card-section space-y-4">
+                    <h4 class="text-sm text-slate-900 mala-font-max-bold border-b border-slate-100 pb-2.5">หน้าล็อกอินร้าน & รหัสผ่านแอดมินร้าน</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-3.5">
+                        <div>
+                            <label class="ms-label mala-font-bold">หัวข้อหน้า Login</label>
+                            <input type="text" name="login_title" id="edit-login-title" class="ms-input mala-font-thin">
+                        </div>
+                        <div>
+                            <label class="ms-label mala-font-bold">ป้าย Login Badge</label>
+                            <input type="text" name="login_badge" id="edit-login-badge" class="ms-input mala-font-thin">
+                        </div>
+                        <div>
+                            <label class="ms-label mala-font-bold">อีเมลแอดมินร้าน</label>
+                            <input type="email" name="store_admin_email" id="edit-store-admin-email" class="ms-input mala-font-mid-bold">
+                        </div>
+                        <div>
+                            <label class="ms-label mala-font-bold">ตั้งรหัสผ่านใหม่ (เว้นว่างได้)</label>
+                            <input type="password" name="store_admin_password" id="edit-store-admin-password" minlength="6" placeholder="••••••" class="ms-input mala-font-thin">
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-                <h4 class="text-sm text-slate-900 mala-font-max-bold">หน้าล็อกอินร้าน & รหัสผ่านแอดมินร้าน</h4>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">หัวข้อหน้า Login</label>
-                        <input type="text" name="login_title" id="edit-login-title" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-thin outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">ป้าย Login Badge</label>
-                        <input type="text" name="login_badge" id="edit-login-badge" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-thin outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">อีเมลแอดมินร้าน</label>
-                        <input type="email" name="store_admin_email" id="edit-store-admin-email" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-mid-bold outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">ตั้งรหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)</label>
-                        <input type="password" name="store_admin_password" id="edit-store-admin-password" minlength="6" placeholder="••••••" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-thin outline-none">
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-                <div class="flex items-center justify-between">
+            {{-- EDIT TAB 2: Independent Cloud / DB / Sync Key --}}
+            <div class="edit-tab-panel hidden ms-card-section space-y-4" data-edit-panel="2">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                     <h4 class="text-sm text-slate-900 mala-font-max-bold">การแยกส่วน Cloud / Render / DB / Sync Key</h4>
                     <label class="inline-flex items-center gap-1.5 text-xs text-amber-800 mala-font-bold cursor-pointer">
                         <input type="checkbox" name="regenerate_sync_key" id="edit-regen-sync-key" value="1" class="rounded border-slate-300">
                         <span>สร้าง Sync Key ใหม่</span>
                     </label>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-3.5">
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">App Version</label>
-                        <input type="text" name="app_version" id="edit-app-version" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-mid-bold outline-none">
+                        <label class="ms-label mala-font-bold">App Version</label>
+                        <input type="text" name="app_version" id="edit-app-version" class="ms-input mala-font-mid-bold">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Git Branch</label>
-                        <input type="text" name="git_branch" id="edit-git-branch" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">Git Branch</label>
+                        <input type="text" name="git_branch" id="edit-git-branch" class="ms-input mala-font-thin">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Render Service ID</label>
-                        <input type="text" name="render_service_id" id="edit-render-service-id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">Render Service ID</label>
+                        <input type="text" name="render_service_id" id="edit-render-service-id" class="ms-input mala-font-thin">
                     </div>
                     <div class="sm:col-span-3">
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Render Deploy Hook URL</label>
-                        <input type="url" name="render_deploy_hook_url" id="edit-render-deploy-hook-url" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">Render Deploy Hook URL</label>
+                        <input type="url" name="render_deploy_hook_url" id="edit-render-deploy-hook-url" class="ms-input font-mono mala-font-thin">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Database Host</label>
-                        <input type="text" name="db_host" id="edit-db-host" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">Database Host</label>
+                        <input type="text" name="db_host" id="edit-db-host" class="ms-input mala-font-thin">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Database Name</label>
-                        <input type="text" name="db_name" id="edit-db-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">Database Name</label>
+                        <input type="text" name="db_name" id="edit-db-name" class="ms-input mala-font-thin">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">อัปเดต Database URL (ปัจจุบัน: <span id="edit-db-masked-label" class="mala-font-thin text-slate-500">-</span>)</label>
-                        <input type="password" name="db_url" id="edit-db-url" placeholder="ใส่ใหม่เมื่อต้องการเปลี่ยนเท่านั้น" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">อัปเดต Database URL (<span id="edit-db-masked-label" class="mala-font-thin text-slate-500">-</span>)</label>
+                        <input type="password" name="db_url" id="edit-db-url" placeholder="ใส่ใหม่เมื่อต้องการเปลี่ยน" class="ms-input mala-font-thin">
                     </div>
                 </div>
             </div>
 
-            {{-- Optional Pull Additional Staff Later --}}
-            <div id="edit-pull-staff-section" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            {{-- EDIT TAB 3: Optional Pull Additional Staff Later --}}
+            <div class="edit-tab-panel hidden ms-card-section space-y-4" data-edit-panel="3" id="edit-pull-staff-section">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-2.5">
                     <div>
                         <h4 class="text-sm text-slate-900 mala-font-max-bold">ดึงพนักงานเพิ่มย้อนหลังเข้าร้านนี้</h4>
                         <p class="text-[11px] text-slate-500 mala-font-thin">เลือกพนักงานจากร้านต้นแบบเพื่อคัดลอกหรือย้ายขาดเข้ามาเพิ่มเติมได้ทุกเมื่อ</p>
                     </div>
-                    <select id="edit-pull-source-id" onchange="loadEditPullEmployees()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs mala-font-bold outline-none">
+                    <select id="edit-pull-source-id" onchange="loadEditPullEmployees()" class="ms-input sm:w-64 bg-white mala-font-bold">
                         @foreach($stores as $st)
                             <option value="{{ $st->id }}">ดึงจาก: {{ $st->name }} ({{ $st->code }})</option>
                         @endforeach
@@ -931,7 +1028,7 @@
                     <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="edit-emp-attendance" class="rounded border-slate-300"> ประวัติเข้างานย้อนหลัง</label>
                 </div>
 
-                <div class="border border-slate-200 rounded-xl overflow-hidden max-h-44 overflow-y-auto">
+                <div class="border border-slate-200 rounded-xl overflow-hidden max-h-52 overflow-y-auto">
                     <table class="w-full text-left text-xs">
                         <thead class="bg-slate-100 text-slate-600 mala-font-bold sticky top-0">
                             <tr>
@@ -948,53 +1045,53 @@
             <div id="mystore-edit-error" class="hidden rounded-2xl border border-rose-200 bg-rose-50 text-rose-800 px-4 py-3 text-xs mala-font-bold"></div>
         </form>
 
-        <div class="px-6 py-4 bg-white border-t border-slate-200 flex items-center justify-end gap-2.5 shrink-0">
+        <div class="px-5 py-3 bg-white border-t border-slate-200 flex items-center justify-end gap-2.5 shrink-0">
             <button type="button" onclick="closeModal('mystore-edit-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs text-slate-700 mala-font-bold cursor-pointer">ปิด</button>
-            <button type="submit" form="mystore-edit-form" id="btn-submit-edit-store" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[#FFD700] text-xs sm:text-sm mala-font-mid-bold cursor-pointer">บันทึกการแก้ไข</button>
+            <button type="submit" form="mystore-edit-form" id="btn-submit-edit-store" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-[#FFD700] text-xs mala-font-mid-bold cursor-pointer">บันทึกการแก้ไข</button>
         </div>
     </div>
 </div>
 
 {{-- ======================================================================= --}}
-{{-- MODAL 3: INDEPENDENT DEPLOY & BLUEPRINT EXPORTER                        --}}
+{{-- MODAL 3: INDEPENDENT DEPLOY & BLUEPRINT EXPORTER (Clean Tabs)           --}}
 {{-- ======================================================================= --}}
-<div id="mystore-deploy-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
-        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+<div id="mystore-deploy-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center py-6 mystore-modal-backdrop">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl flex flex-col overflow-hidden mystore-modal-card">
+        <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
             <div>
-                <h3 class="text-base sm:text-lg text-white mala-font-max-bold" id="deploy-modal-title">ดีพลอยแยกส่วนเฉพาะร้าน</h3>
-                <p class="text-xs text-slate-300 mala-font-thin">อัปเดตเวอร์ชันหรือยิง Render Deploy Hook ของร้านนี้โดยไม่กระทบร้านอื่น</p>
+                <h3 class="text-sm sm:text-base text-white mala-font-max-bold" id="deploy-modal-title">ดีพลอยแยกส่วนเฉพาะร้าน</h3>
+                <p class="text-[11px] text-slate-300 mala-font-thin">อัปเดตเวอร์ชันหรือยิง Render Deploy Hook ของร้านนี้โดยไม่กระทบร้านอื่น</p>
             </div>
-            <button type="button" onclick="closeModal('mystore-deploy-modal')" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <button type="button" onclick="closeModal('mystore-deploy-modal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
             </button>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 bg-slate-50/70">
+        <div class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 bg-slate-50/50">
             <input type="hidden" id="deploy-store-id">
 
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="ms-card-section space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3.5">
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">App Version</label>
-                        <input type="text" id="deploy-app-version" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-mid-bold outline-none">
+                        <label class="ms-label mala-font-bold">App Version</label>
+                        <input type="text" id="deploy-app-version" class="ms-input mala-font-mid-bold">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Git Branch</label>
-                        <input type="text" id="deploy-git-branch" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">Git Branch</label>
+                        <input type="text" id="deploy-git-branch" class="ms-input mala-font-thin">
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="block text-xs text-slate-700 mala-font-bold mb-1">Render Deploy Hook URL</label>
-                        <input type="url" id="deploy-hook-url" placeholder="https://api.render.com/deploy/..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono mala-font-thin outline-none">
+                        <label class="ms-label mala-font-bold">Render Deploy Hook URL</label>
+                        <input type="url" id="deploy-hook-url" placeholder="https://api.render.com/deploy/..." class="ms-input font-mono mala-font-thin">
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-                    <div class="text-xs text-slate-500 mala-font-thin" id="deploy-last-status-note">-</div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <div class="text-[11px] text-slate-500 mala-font-thin" id="deploy-last-status-note">-</div>
                     <button type="button" onclick="triggerDeployNow()" id="btn-trigger-deploy-now"
-                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[#FFD700] text-xs mala-font-mid-bold cursor-pointer">
+                            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-[#FFD700] text-xs mala-font-mid-bold cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-5 5m5-5l5 5M5 19h14" />
                         </svg>
@@ -1005,18 +1102,16 @@
                 <div id="deploy-result-banner" class="hidden rounded-xl px-4 py-2.5 text-xs mala-font-bold"></div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-                <div class="flex items-center justify-between">
-                    <h4 class="text-sm text-slate-900 mala-font-max-bold">Blueprint สำหรับแยกเซิร์ฟเวอร์อิสระ (render.yaml & .env)</h4>
-                    <button type="button" onclick="copyTextFromId('deploy-render-yaml')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] text-slate-700 mala-font-bold cursor-pointer">คัดลอก render.yaml</button>
+            <div class="ms-card-section space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="deploy-bp-btn-yaml" onclick="switchDeployBlueprintTab('yaml')" class="px-3 py-1.5 rounded-xl text-[11px] mala-font-mid-bold bg-slate-900 text-white cursor-pointer">render.yaml Blueprint</button>
+                        <button type="button" id="deploy-bp-btn-env" onclick="switchDeployBlueprintTab('env')" class="px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">.env Template</button>
+                    </div>
+                    <button type="button" id="btn-copy-active-blueprint" onclick="copyActiveBlueprint()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] text-slate-700 mala-font-bold cursor-pointer">คัดลอกโค้ดนี้</button>
                 </div>
-                <pre id="deploy-render-yaml" class="rounded-xl bg-slate-950 text-amber-300 p-3.5 text-[11px] font-mono overflow-x-auto leading-relaxed"></pre>
-
-                <div class="flex items-center justify-between pt-2">
-                    <span class="text-xs text-slate-700 mala-font-bold">ตัวแปรสภาพแวดล้อมแยก (.env Template)</span>
-                    <button type="button" onclick="copyTextFromId('deploy-env-template')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] text-slate-700 mala-font-bold cursor-pointer">คัดลอก .env</button>
-                </div>
-                <pre id="deploy-env-template" class="rounded-xl bg-slate-900 text-emerald-300 p-3.5 text-[11px] font-mono overflow-x-auto leading-relaxed"></pre>
+                <pre id="deploy-render-yaml" class="rounded-xl bg-slate-950 text-amber-300 p-4 text-[11px] font-mono overflow-x-auto leading-relaxed max-h-56"></pre>
+                <pre id="deploy-env-template" class="hidden rounded-xl bg-slate-900 text-emerald-300 p-4 text-[11px] font-mono overflow-x-auto leading-relaxed max-h-56"></pre>
             </div>
         </div>
     </div>
@@ -1026,32 +1121,32 @@
 {{-- MODAL 4: ROOT-ONLY SUPER ADMIN GOVERNANCE (salaemaemunib@gmail.com)     --}}
 {{-- ======================================================================= --}}
 @if(!empty($isRootSuperAdmin))
-<div id="mystore-superadmin-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
-        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+<div id="mystore-superadmin-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center py-6 mystore-modal-backdrop">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-xl flex flex-col overflow-hidden mystore-modal-card">
+        <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
             <div>
-                <h3 class="text-base sm:text-lg text-[#FFD700] mala-font-max-bold">จัดการสิทธิ์ Super Admin (Root Authority Only)</h3>
-                <p class="text-xs text-slate-300 mala-font-thin">เฉพาะ {{ $rootSuperAdminEmail }} เท่านั้นที่สามารถอนุญาตหรือถอดถอนสิทธิ์เห็นปุ่ม MyStore ของบัญชีอื่นได้</p>
+                <h3 class="text-sm sm:text-base text-[#FFD700] mala-font-max-bold">จัดการสิทธิ์ Super Admin (Root Authority Only)</h3>
+                <p class="text-[11px] text-slate-300 mala-font-thin">เฉพาะ {{ $rootSuperAdminEmail }} เท่านั้นที่สามารถอนุญาตหรือถอดถอนสิทธิ์เห็นปุ่ม MyStore</p>
             </div>
-            <button type="button" onclick="closeModal('mystore-superadmin-modal')" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <button type="button" onclick="closeModal('mystore-superadmin-modal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
             </button>
         </div>
 
-        <form onsubmit="submitSuperAdmins(event)" class="flex-1 overflow-y-auto p-5 space-y-4">
-            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 flex items-center justify-between">
+        <form onsubmit="submitSuperAdmins(event)" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+            <div class="rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 flex items-center justify-between">
                 <div>
                     <div class="text-xs text-amber-900 mala-font-max-bold">Root Super Admin (หลักถาวร — ถอดถอนไม่ได้)</div>
-                    <div class="text-xs text-amber-800 mala-font-thin mt-0.5">Munib Salaemae · {{ $rootSuperAdminEmail }}</div>
+                    <div class="text-[11px] text-amber-800 mala-font-thin mt-0.5">Munib Salaemae · {{ $rootSuperAdminEmail }}</div>
                 </div>
-                <span class="px-2.5 py-1 rounded-full bg-amber-200 text-amber-950 text-[11px] mala-font-mid-bold">ROOT OWNER</span>
+                <span class="px-2.5 py-1 rounded-full bg-amber-200/80 text-amber-950 text-[10px] mala-font-mid-bold">ROOT OWNER</span>
             </div>
 
             <div>
-                <label class="block text-xs text-slate-700 mala-font-bold mb-2">เลือกบัญชีที่ได้รับสิทธิ์เห็นปุ่ม MyStore (Super Admin รอง)</label>
-                <div class="border border-slate-200 rounded-2xl divide-y divide-slate-100 max-h-60 overflow-y-auto">
+                <label class="ms-label mala-font-bold mb-1.5">เลือกบัญชีที่ได้รับสิทธิ์เห็นปุ่ม MyStore (Super Admin รอง)</label>
+                <div class="border border-slate-200 rounded-2xl divide-y divide-slate-100 max-h-56 overflow-y-auto">
                     @foreach($systemUsers as $su)
                         @php
                             $em = strtolower(trim((string) ($su['email'] ?? '')));
@@ -1072,14 +1167,13 @@
             </div>
 
             <div>
-                <label class="block text-xs text-slate-700 mala-font-bold mb-1">หรือเพิ่มอีเมลเพิ่มเติม (คั่นด้วยลูกน้ำ)</label>
-                <input type="text" id="superadmin-extra-emails" placeholder="partner@malastreet.com"
-                       class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs mala-font-thin outline-none">
+                <label class="ms-label mala-font-bold">หรือเพิ่มอีเมลเพิ่มเติม (คั่นด้วยลูกน้ำ)</label>
+                <input type="text" id="superadmin-extra-emails" placeholder="partner@malastreet.com" class="ms-input mala-font-thin">
             </div>
 
             <div id="superadmin-modal-status" class="hidden rounded-xl px-4 py-2.5 text-xs mala-font-bold"></div>
 
-            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button type="button" onclick="closeModal('mystore-superadmin-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs text-slate-700 mala-font-bold cursor-pointer">ปิด</button>
                 <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 text-[#FFD700] text-xs mala-font-mid-bold cursor-pointer">บันทึกสิทธิ์ Super Admin</button>
             </div>
@@ -1166,6 +1260,113 @@ function toggleEmployeePanel() {
     if (panel) panel.style.display = enabled ? '' : 'none';
 }
 
+let currentCreateTab = 1;
+let createShowAll = false;
+let currentEditTab = 1;
+let editShowAll = false;
+let currentDeployBpTab = 'yaml';
+
+function switchCreateModalTab(tabNum) {
+    currentCreateTab = tabNum;
+    createShowAll = false;
+    updateCreateModalTabUI();
+}
+
+function toggleCreateAllSections() {
+    createShowAll = !createShowAll;
+    updateCreateModalTabUI();
+}
+
+function stepCreateModalTab(delta) {
+    if (createShowAll) {
+        switchCreateModalTab(1);
+        return;
+    }
+    const next = Math.max(1, Math.min(5, currentCreateTab + delta));
+    switchCreateModalTab(next);
+}
+
+function updateCreateModalTabUI() {
+    document.querySelectorAll('.create-tab-panel').forEach(panel => {
+        const num = Number(panel.dataset.createPanel);
+        panel.classList.toggle('hidden', !createShowAll && num !== currentCreateTab);
+    });
+    document.querySelectorAll('#create-modal-tabs .create-tab-btn').forEach(btn => {
+        const num = Number(btn.dataset.createTab);
+        const active = !createShowAll && num === currentCreateTab;
+        btn.className = active
+            ? 'create-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-mid-bold bg-slate-900 text-[#FFD700] cursor-pointer transition'
+            : 'create-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition';
+    });
+    const allBtn = document.getElementById('btn-create-show-all');
+    if (allBtn) {
+        allBtn.className = createShowAll
+            ? 'px-2.5 py-1.5 rounded-xl border border-slate-900 bg-slate-900 text-white text-[11px] mala-font-mid-bold cursor-pointer transition'
+            : 'px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] text-slate-600 mala-font-bold cursor-pointer transition';
+        allBtn.textContent = createShowAll ? 'แสดงทีละขั้น' : 'แสดงทั้งหมด';
+    }
+    const prevBtn = document.getElementById('btn-create-prev');
+    const nextBtn = document.getElementById('btn-create-next');
+    if (prevBtn) prevBtn.classList.toggle('hidden', createShowAll || currentCreateTab <= 1);
+    if (nextBtn) nextBtn.classList.toggle('hidden', createShowAll || currentCreateTab >= 5);
+}
+
+function switchEditModalTab(tabNum) {
+    currentEditTab = tabNum;
+    editShowAll = false;
+    updateEditModalTabUI();
+}
+
+function toggleEditAllSections() {
+    editShowAll = !editShowAll;
+    updateEditModalTabUI();
+}
+
+function updateEditModalTabUI() {
+    const isPrimaryHidden = document.getElementById('btn-edit-tab-staff')?.classList.contains('hidden');
+    document.querySelectorAll('.edit-tab-panel').forEach(panel => {
+        const num = Number(panel.dataset.editPanel);
+        if (num === 3 && isPrimaryHidden) {
+            panel.classList.add('hidden');
+            return;
+        }
+        panel.classList.toggle('hidden', !editShowAll && num !== currentEditTab);
+    });
+    document.querySelectorAll('#edit-modal-tabs .edit-tab-btn').forEach(btn => {
+        const num = Number(btn.dataset.editTab);
+        const active = !editShowAll && num === currentEditTab;
+        if (num === 3 && isPrimaryHidden) return;
+        btn.className = active
+            ? 'edit-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-mid-bold bg-slate-900 text-[#FFD700] cursor-pointer transition'
+            : 'edit-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition';
+    });
+    const allBtn = document.getElementById('btn-edit-show-all');
+    if (allBtn) {
+        allBtn.className = editShowAll
+            ? 'px-2.5 py-1.5 rounded-xl border border-slate-900 bg-slate-900 text-white text-[11px] mala-font-mid-bold cursor-pointer transition'
+            : 'px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] text-slate-600 mala-font-bold cursor-pointer transition';
+        allBtn.textContent = editShowAll ? 'แสดงทีละแท็บ' : 'แสดงทั้งหมด';
+    }
+}
+
+function switchDeployBlueprintTab(tab) {
+    currentDeployBpTab = tab;
+    document.getElementById('deploy-render-yaml')?.classList.toggle('hidden', tab !== 'yaml');
+    document.getElementById('deploy-env-template')?.classList.toggle('hidden', tab !== 'env');
+    const yBtn = document.getElementById('deploy-bp-btn-yaml');
+    const eBtn = document.getElementById('deploy-bp-btn-env');
+    if (yBtn) yBtn.className = tab === 'yaml'
+        ? 'px-3 py-1.5 rounded-xl text-[11px] mala-font-mid-bold bg-slate-900 text-white cursor-pointer'
+        : 'px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer';
+    if (eBtn) eBtn.className = tab === 'env'
+        ? 'px-3 py-1.5 rounded-xl text-[11px] mala-font-mid-bold bg-slate-900 text-white cursor-pointer'
+        : 'px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer';
+}
+
+function copyActiveBlueprint() {
+    copyTextFromId(currentDeployBpTab === 'env' ? 'deploy-env-template' : 'deploy-render-yaml');
+}
+
 function openCreateStoreModal(sourceStoreId) {
     const form = document.getElementById('mystore-create-form');
     form?.reset();
@@ -1179,6 +1380,7 @@ function openCreateStoreModal(sourceStoreId) {
     if (sel) {
         sel.value = sourceStoreId ? String(sourceStoreId) : String(PRIMARY_STORE_ID);
     }
+    switchCreateModalTab(1);
     toggleEmployeePanel();
     handleCreateSourceChange();
     document.getElementById('mystore-create-modal')?.classList.remove('hidden');
@@ -1283,6 +1485,31 @@ async function submitCreateStore(e) {
     const btn = document.getElementById('btn-submit-create-store');
     errBox?.classList.add('hidden');
 
+    const storeNameEl = document.getElementById('create-store-name');
+    const adminEmailEl = document.getElementById('create-store-admin-email');
+    const adminPwdEl = document.getElementById('create-store-admin-password');
+    if (!storeNameEl?.value.trim()) {
+        switchCreateModalTab(1);
+        errBox.textContent = 'กรุณาระบุชื่อร้านใหม่ในแท็บที่ 1';
+        errBox.classList.remove('hidden');
+        storeNameEl?.focus();
+        return;
+    }
+    if (!adminEmailEl?.value.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmailEl.value.trim())) {
+        switchCreateModalTab(2);
+        errBox.textContent = 'กรุณาระบุอีเมลผู้ดูแลร้านใหม่ให้ถูกต้องในแท็บที่ 2';
+        errBox.classList.remove('hidden');
+        adminEmailEl?.focus();
+        return;
+    }
+    if (!adminPwdEl?.value || adminPwdEl.value.length < 6) {
+        switchCreateModalTab(2);
+        errBox.textContent = 'กรุณากำหนดรหัสผ่านสำหรับเข้าสู่ระบบร้านใหม่อย่างน้อย 6 ตัวอักษรในแท็บที่ 2';
+        errBox.classList.remove('hidden');
+        adminPwdEl?.focus();
+        return;
+    }
+
     const fd = new FormData(form);
     const payload = {};
     const boolKeys = [
@@ -1379,13 +1606,14 @@ async function openEditStoreModal(storeId) {
     document.getElementById('edit-db-name').value = st.db_name || '';
     document.getElementById('edit-db-masked-label').textContent = st.db_url_masked || 'ยังไม่เชื่อมต่อภายนอก';
 
-    const pullSec = document.getElementById('edit-pull-staff-section');
-    if (pullSec) {
-        pullSec.style.display = st.is_primary ? 'none' : '';
+    const staffTabBtn = document.getElementById('btn-edit-tab-staff');
+    if (staffTabBtn) {
+        staffTabBtn.classList.toggle('hidden', !!st.is_primary);
     }
     if (!st.is_primary) {
         loadEditPullEmployees();
     }
+    switchEditModalTab(1);
 
     document.getElementById('mystore-edit-modal')?.classList.remove('hidden');
 }
@@ -1421,6 +1649,15 @@ async function submitEditStore(e) {
     const storeId = document.getElementById('edit-store-id').value;
     const errBox = document.getElementById('mystore-edit-error');
     errBox?.classList.add('hidden');
+
+    const editNameEl = document.getElementById('edit-name');
+    if (!editNameEl?.value.trim()) {
+        switchEditModalTab(1);
+        errBox.textContent = 'กรุณาระบุชื่อร้าน';
+        errBox.classList.remove('hidden');
+        editNameEl?.focus();
+        return;
+    }
 
     const payload = {
         name: document.getElementById('edit-name').value,
@@ -1500,6 +1737,7 @@ async function openDeployModal(storeId) {
     document.getElementById('deploy-last-status-note').textContent = `สถานะล่าสุด: ${st.last_deploy_status || '-'} (${st.last_deploy_note || ''})`;
     document.getElementById('deploy-render-yaml').textContent = data.blueprint?.render_yaml || '';
     document.getElementById('deploy-env-template').textContent = data.blueprint?.env_template || '';
+    switchDeployBlueprintTab('yaml');
 
     document.getElementById('mystore-deploy-modal')?.classList.remove('hidden');
 }
