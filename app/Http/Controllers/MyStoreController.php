@@ -162,6 +162,14 @@ class MyStoreController extends Controller
             'include_raw_materials' => 'nullable|boolean',
             'include_store_settings' => 'nullable|boolean',
             'include_employees' => 'nullable|boolean',
+            'module_pos_cashier' => 'nullable|boolean',
+            'module_inventory_materials' => 'nullable|boolean',
+            'module_store_settings' => 'nullable|boolean',
+            'module_employees_hr' => 'nullable|boolean',
+            'module_kitchen_kds' => 'nullable|boolean',
+            'module_online_qr' => 'nullable|boolean',
+            'module_omnichannel_chat' => 'nullable|boolean',
+            'module_finance_accounting' => 'nullable|boolean',
             'emp_include_profile_permissions' => 'nullable|boolean',
             'emp_include_salary_payroll' => 'nullable|boolean',
             'emp_include_schedule_times' => 'nullable|boolean',
@@ -271,6 +279,22 @@ class MyStoreController extends Controller
             'emp_include_salary_payroll' => 'nullable|boolean',
             'emp_include_schedule_times' => 'nullable|boolean',
             'emp_include_attendance_history' => 'nullable|boolean',
+            'module_pos_cashier' => 'nullable|boolean',
+            'module_inventory_materials' => 'nullable|boolean',
+            'module_store_settings' => 'nullable|boolean',
+            'module_employees_hr' => 'nullable|boolean',
+            'module_kitchen_kds' => 'nullable|boolean',
+            'module_online_qr' => 'nullable|boolean',
+            'module_omnichannel_chat' => 'nullable|boolean',
+            'module_finance_accounting' => 'nullable|boolean',
+            'include_catalog_menu' => 'nullable|boolean',
+            'include_raw_materials' => 'nullable|boolean',
+            'include_store_settings' => 'nullable|boolean',
+            'include_employees' => 'nullable|boolean',
+            'include_history_orders' => 'nullable|boolean',
+            'include_history_finance_inventory' => 'nullable|boolean',
+            'include_history_omnichannel_chat' => 'nullable|boolean',
+            'include_sync_credentials' => 'nullable|boolean',
         ], [
             'render_deploy_hook_url.url' => 'Render Deploy Hook URL ต้องเป็นลิงก์ URL ที่ถูกต้อง (https://...)',
             'store_admin_password.min' => 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร',
@@ -378,6 +402,62 @@ class MyStoreController extends Controller
             'message' => "ลบร้าน {$deleted['name']} ({$deleted['code']}) เรียบร้อยแล้ว",
             'deleted' => $deleted,
         ]);
+    }
+
+    /**
+     * Granular two-tier module clone & sync for an existing cloned store:
+     * 'core' = sync essential core systems first;
+     * 'full' = sync selected extended systems & full operational data;
+     * 'staged_all' = run core first, then immediately run full sync.
+     */
+    public function syncModules(Request $request, MyStore $store): JsonResponse
+    {
+        $actor = Auth::user();
+        if (!$actor || !LoginLandingResolver::isSuperAdmin($actor)) {
+            abort(403, 'เฉพาะ Super Admin เท่านั้นที่สามารถซิงค์ระบบร้านได้');
+        }
+
+        if ($store->is_primary) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ร้านต้นแบบหลักเป็นข้อมูลจริงโดยตรง ไม่สามารถโคลนหรือซิงค์ทับจากร้านอื่นได้',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'source_store_id' => 'nullable|integer|exists:my_stores,id',
+            'sync_phase' => 'required|in:core,full,staged_all',
+            'module_pos_cashier' => 'nullable|boolean',
+            'module_inventory_materials' => 'nullable|boolean',
+            'module_store_settings' => 'nullable|boolean',
+            'module_employees_hr' => 'nullable|boolean',
+            'module_kitchen_kds' => 'nullable|boolean',
+            'module_online_qr' => 'nullable|boolean',
+            'module_omnichannel_chat' => 'nullable|boolean',
+            'module_finance_accounting' => 'nullable|boolean',
+            'include_catalog_menu' => 'nullable|boolean',
+            'include_raw_materials' => 'nullable|boolean',
+            'include_store_settings' => 'nullable|boolean',
+            'include_employees' => 'nullable|boolean',
+            'include_history_orders' => 'nullable|boolean',
+            'include_history_finance_inventory' => 'nullable|boolean',
+            'include_history_omnichannel_chat' => 'nullable|boolean',
+            'include_sync_credentials' => 'nullable|boolean',
+        ]);
+
+        $sourceStore = !empty($validated['source_store_id'])
+            ? MyStore::find((int) $validated['source_store_id'])
+            : $store->parentStore;
+
+        $result = $this->provisioner->syncStoreModules(
+            $store,
+            $sourceStore,
+            (string) $validated['sync_phase'],
+            $validated,
+            $actor
+        );
+
+        return response()->json($result, !empty($result['success']) ? 200 : 422);
     }
 
     /**

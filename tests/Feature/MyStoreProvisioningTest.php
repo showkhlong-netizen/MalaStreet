@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\RawMaterial;
 use App\Models\Setting;
+use App\Models\SocialConversation;
 use App\Models\StaffProfile;
 use App\Models\User;
 use App\Support\LoginLandingResolver;
@@ -661,5 +662,150 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertDatabaseHas('my_stores', ['id' => $primary->id]);
         $child->refresh();
         $this->assertNull($child->cloned_from_store_id);
+    }
+
+    public function test_numbered_circle_steppers_create_module_bar_and_two_tier_edit_sync(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        // Seed live data on Primary Store
+        $cat = Category::create(['name' => 'หม่าล่าเสียบไม้', 'slug' => 'mala-skewers', 'sort_order' => 1]);
+        Product::create([
+            'category_id' => $cat->id,
+            'name' => 'สามชั้นสไลซ์',
+            'price_per_stick' => 25,
+            'stock_sticks' => 50,
+            'is_available' => true,
+            'sort_order' => 1,
+        ]);
+        RawMaterial::create([
+            'name' => 'พริกหม่าล่าซิงค์',
+            'purchase_unit' => 'กิโลกรัม',
+            'current_stock_sticks' => 150,
+            'latest_cost_price' => 320,
+            'cost_per_stick' => 2.13,
+        ]);
+        Order::create([
+            'order_no' => 'ORD-SYNC-001',
+            'queue_number' => 'S01',
+            'order_type' => 'pos',
+            'subtotal' => 125,
+            'total_amount' => 125,
+            'status' => 'completed',
+        ]);
+        SocialConversation::create([
+            'channel' => 'facebook',
+            'thread_key' => 'fb_sync_test_001',
+            'external_user_id' => 'ext-sync-user-1',
+            'customer_name' => 'ลูกค้าทดสอบซิงค์',
+            'last_message' => 'สั่ง 5 ไม้ค่ะ',
+            'last_message_sender' => 'customer',
+            'last_message_at' => now(),
+        ]);
+        Setting::set('online_banner', 'https://example.com/banner.jpg');
+
+        // Verify Console UI includes numbered circle steppers, thin lines, bold/thin weight rules, create module bar & edit sync tab
+        $this->actingAs($users['root'])
+            ->get('/mystore')
+            ->assertOk()
+            ->assertSee('step-circle', false)
+            ->assertSee('step-label', false)
+            ->assertSee('create-step-line', false)
+            ->assertSee('edit-step-line', false)
+            ->assertSee('mala-font-max-bold', false)
+            ->assertSee('mala-font-thin', false)
+            ->assertSee('id="create-clone-systems-bar"', false)
+            ->assertSee('name="module_pos_cashier"', false)
+            ->assertSee('id="edit-clone-sync-section"', false)
+            ->assertSee('id="btn-edit-sync-core"', false)
+            ->assertSee('id="btn-edit-sync-full"', false);
+
+        // Create clean empty store first (so we test modular cloning selectively into an existing store)
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => null,
+            'name' => 'สาขาซิงค์ทีละขั้น',
+            'slug' => 'staged-sync-branch',
+            'store_admin_email' => 'owner@stagedsync.com',
+            'store_admin_password' => 'SyncPass123!',
+            'module_pos_cashier' => false,
+            'module_inventory_materials' => false,
+            'module_kitchen_kds' => false,
+            'module_online_qr' => false,
+        ])->assertCreated();
+
+        $store = MyStore::where('slug', 'staged-sync-branch')->firstOrFail();
+        $origIsolationKey = $store->sync_isolation_key;
+        $this->assertSame(0, $store->products_count);
+        $this->assertSame(0, $store->materials_count);
+
+        // Non-Super Admin must be blocked
+        $this->actingAs($users['normalAdmin'])
+            ->postJson("/mystore/stores/{$store->id}/sync-modules", [
+                'sync_phase' => 'core',
+            ])
+            ->assertForbidden();
+
+        // Primary store cannot be synced over from another store
+        $this->actingAs($users['root'])
+            ->postJson("/mystore/stores/{$primary->id}/sync-modules", [
+                'sync_phase' => 'core',
+            ])
+            ->assertStatus(422);
+
+        // Phase 1: Core Sync First (syncs POS Catalog, Materials, Settings, Online QR immediately; defers heavy orders/chat history)
+        $this->actingAs($users['root'])
+            ->postJson("/mystore/stores/{$store->id}/sync-modules", [
+                'source_store_id' => $primary->id,
+                'sync_phase' => 'core',
+                'module_pos_cashier' => true,
+                'module_inventory_materials' => true,
+                'module_store_settings' => true,
+                'module_online_qr' => true,
+                'module_kitchen_kds' => true,
+                'include_history_orders' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('deploy_status', 'core_synced')
+            ->assertJsonPath('phase_results.0.phase', 'core');
+
+        $store->refresh();
+        $this->assertSame($origIsolationKey, $store->sync_isolation_key);
+        $this->assertSame(1, $store->products_count);
+        $this->assertSame(1, $store->materials_count);
+        $this->assertSame(0, $store->orders_history_count);
+        $onlineSnap = $store->getSectionPayload('online_storefront', []);
+        $this->assertTrue(!empty($onlineSnap['settings']['online_banner']));
+
+        // Phase 2: Staged Full System Sync (runs Core first, then Full KDS orders + Omnichannel chat)
+        $this->actingAs($users['root'])
+            ->postJson("/mystore/stores/{$store->id}/sync-modules", [
+                'source_store_id' => $primary->id,
+                'sync_phase' => 'staged_all',
+                'module_pos_cashier' => true,
+                'module_inventory_materials' => true,
+                'module_store_settings' => true,
+                'module_online_qr' => true,
+                'module_kitchen_kds' => true,
+                'module_omnichannel_chat' => true,
+                'include_history_orders' => true,
+                'include_history_omnichannel_chat' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('deploy_status', 'full_synced')
+            ->assertJsonPath('phase_results.0.phase', 'core')
+            ->assertJsonPath('phase_results.1.phase', 'full');
+
+        $store->refresh();
+        $this->assertSame($origIsolationKey, $store->sync_isolation_key);
+        $this->assertSame(1, $store->orders_history_count);
+        $chatSnap = $store->getSectionPayload('history_omnichannel', []);
+        $this->assertCount(1, $chatSnap['conversations'] ?? []);
+        $modSnap = $store->getSectionPayload('enabled_modules', []);
+        $this->assertContains('omnichannel_chat', $modSnap['modules'] ?? []);
+        $this->assertContains('pos_cashier', $modSnap['modules'] ?? []);
     }
 }

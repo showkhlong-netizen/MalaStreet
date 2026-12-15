@@ -340,20 +340,7 @@ class MyStoreProvisioner
             $adminEmail = strtolower(trim((string) ($input['store_admin_email'] ?? '')));
             $adminPassword = (string) ($input['store_admin_password'] ?? '');
 
-            $cloneOpts = [
-                'include_catalog_menu' => (bool) ($input['include_catalog_menu'] ?? true),
-                'include_raw_materials' => (bool) ($input['include_raw_materials'] ?? true),
-                'include_store_settings' => (bool) ($input['include_store_settings'] ?? true),
-                'include_employees' => (bool) ($input['include_employees'] ?? true),
-                'emp_include_profile_permissions' => (bool) ($input['emp_include_profile_permissions'] ?? true),
-                'emp_include_salary_payroll' => (bool) ($input['emp_include_salary_payroll'] ?? true),
-                'emp_include_schedule_times' => (bool) ($input['emp_include_schedule_times'] ?? true),
-                'emp_include_attendance_history' => (bool) ($input['emp_include_attendance_history'] ?? false),
-                'include_history_orders' => (bool) ($input['include_history_orders'] ?? false),
-                'include_history_finance_inventory' => (bool) ($input['include_history_finance_inventory'] ?? false),
-                'include_history_omnichannel_chat' => (bool) ($input['include_history_omnichannel_chat'] ?? false),
-                'include_sync_credentials' => (bool) ($input['include_sync_credentials'] ?? false),
-            ];
+            $cloneOpts = $this->normalizeCloneOptions($input);
 
             $appUrl = trim((string) ($input['app_url'] ?? ''));
             if ($appUrl === '') {
@@ -481,6 +468,61 @@ class MyStoreProvisioner
     }
 
     /**
+     * Normalize system module and data clone flags cleanly across create, edit, and partial/full sync flows.
+     */
+    public function normalizeCloneOptions(array $input, array $existing = []): array
+    {
+        $boolVal = function (string $key, bool $default) use ($input, $existing): bool {
+            if (array_key_exists($key, $input)) {
+                return filter_var($input[$key], FILTER_VALIDATE_BOOLEAN);
+            }
+            if (array_key_exists($key, $existing)) {
+                return (bool) $existing[$key];
+            }
+            return $default;
+        };
+
+        $modPos = $boolVal('module_pos_cashier', $boolVal('include_catalog_menu', true));
+        $modMaterials = $boolVal('module_inventory_materials', $boolVal('include_raw_materials', true));
+        $modSettings = $boolVal('module_store_settings', $boolVal('include_store_settings', true));
+        $modEmployees = $boolVal('module_employees_hr', $boolVal('include_employees', true));
+
+        return [
+            // Selectable POS Subsystems (Tier 1 Core vs Tier 2 Extended)
+            'module_pos_cashier' => $modPos,
+            'module_inventory_materials' => $modMaterials,
+            'module_store_settings' => $modSettings,
+            'module_employees_hr' => $modEmployees,
+            'module_kitchen_kds' => $boolVal('module_kitchen_kds', true),
+            'module_online_qr' => $boolVal('module_online_qr', true),
+            'module_omnichannel_chat' => $boolVal('module_omnichannel_chat', false),
+            'module_finance_accounting' => $boolVal('module_finance_accounting', false),
+
+            // Snapshot data toggles
+            'include_catalog_menu' => array_key_exists('include_catalog_menu', $input)
+                ? filter_var($input['include_catalog_menu'], FILTER_VALIDATE_BOOLEAN)
+                : $modPos,
+            'include_raw_materials' => array_key_exists('include_raw_materials', $input)
+                ? filter_var($input['include_raw_materials'], FILTER_VALIDATE_BOOLEAN)
+                : $modMaterials,
+            'include_store_settings' => array_key_exists('include_store_settings', $input)
+                ? filter_var($input['include_store_settings'], FILTER_VALIDATE_BOOLEAN)
+                : $modSettings,
+            'include_employees' => array_key_exists('include_employees', $input)
+                ? filter_var($input['include_employees'], FILTER_VALIDATE_BOOLEAN)
+                : $modEmployees,
+            'emp_include_profile_permissions' => $boolVal('emp_include_profile_permissions', true),
+            'emp_include_salary_payroll' => $boolVal('emp_include_salary_payroll', true),
+            'emp_include_schedule_times' => $boolVal('emp_include_schedule_times', true),
+            'emp_include_attendance_history' => $boolVal('emp_include_attendance_history', false),
+            'include_history_orders' => $boolVal('include_history_orders', false),
+            'include_history_finance_inventory' => $boolVal('include_history_finance_inventory', false),
+            'include_history_omnichannel_chat' => $boolVal('include_history_omnichannel_chat', false),
+            'include_sync_credentials' => $boolVal('include_sync_credentials', false),
+        ];
+    }
+
+    /**
      * Clone all selected data sections and employees from `$sourceStore` into `$targetStore`.
      */
     protected function executeClonePayload(
@@ -490,16 +532,194 @@ class MyStoreProvisioner
         array $selectedEmployees,
         User $actor
     ): void {
-        // 1. Catalog (Categories, Products) & Raw Materials / Price Histories
+        $this->syncCatalogSnapshot($sourceStore, $targetStore, $opts, false);
+        $this->syncSettingsSnapshots($sourceStore, $targetStore, $opts, false);
+        $this->syncOnlineStorefrontSnapshot($sourceStore, $targetStore, $opts);
+        $this->syncOrdersSnapshot($sourceStore, $targetStore, $opts, false);
+        $this->syncFinanceSnapshot($sourceStore, $targetStore, $opts, false);
+        $this->syncOmnichannelSnapshot($sourceStore, $targetStore, $opts, false);
+        $this->syncEnabledModulesSnapshot($targetStore, $opts, 'provisioned');
+
+        // 4. Employees + Salary + Schedule + Optional Attendance History (with per-employee Copy vs Transfer)
+        if (!empty($opts['include_employees']) && !empty($selectedEmployees)) {
+            $this->pullEmployeesIntoStore($sourceStore, $targetStore, $selectedEmployees, $opts, $actor);
+        }
+    }
+
+    /**
+     * Perform granular two-tier module cloning/syncing into an existing cloned store:
+     * - 'core': Sync essential core systems first (POS catalog, materials, settings/RBAC, light storefront config).
+     * - 'full': Sync selected extended systems & full operational data (KDS orders, online QR, omnichannel, finance, credentials).
+     * - 'staged_all': Execute Core Sync first, immediately followed by Full System Sync in order.
+     */
+    public function syncStoreModules(
+        MyStore $targetStore,
+        ?MyStore $sourceStore,
+        string $syncPhase,
+        array $input,
+        User $actor
+    ): array {
+        if ($targetStore->is_primary) {
+            return [
+                'success' => false,
+                'message' => 'ร้านต้นแบบหลักเป็นแหล่งข้อมูลแม่โดยตรง ไม่สามารถซิงค์ทับจากร้านอื่นได้',
+            ];
+        }
+
+        $sourceStore = ($sourceStore && $sourceStore->id !== $targetStore->id)
+            ? $sourceStore
+            : $this->ensurePrimaryStoreExists();
+
+        $existingOpts = $targetStore->clone_options;
+        $mergedOpts = $this->normalizeCloneOptions($input, $existingOpts);
+
+        return DB::transaction(function () use ($targetStore, $sourceStore, $syncPhase, $mergedOpts, $actor) {
+            $syncedLabels = [];
+            $phaseResults = [];
+
+            $runCore = in_array($syncPhase, ['core', 'full', 'staged_all'], true);
+            $runFull = in_array($syncPhase, ['full', 'staged_all'], true);
+
+            if ($runCore) {
+                $coreItems = $this->executeCoreSyncPhase($sourceStore, $targetStore, $mergedOpts);
+                $phaseResults[] = [
+                    'phase' => 'core',
+                    'label' => 'ขั้นที่ 1: ซิงค์ส่วนสำคัญหลัก',
+                    'items' => $coreItems,
+                ];
+                $syncedLabels = array_merge($syncedLabels, $coreItems);
+            }
+
+            if ($runFull) {
+                $fullItems = $this->executeFullSyncPhase($sourceStore, $targetStore, $mergedOpts);
+                $phaseResults[] = [
+                    'phase' => 'full',
+                    'label' => 'ขั้นที่ 2: ซิงค์เต็มระบบส่วนที่เลือก',
+                    'items' => $fullItems,
+                ];
+                $syncedLabels = array_merge($syncedLabels, $fullItems);
+            }
+
+            $statusTag = $syncPhase === 'core' ? 'core_synced' : 'full_synced';
+            $now = Carbon::now('Asia/Bangkok');
+
+            $targetStore->clone_options_json = json_encode($mergedOpts, JSON_UNESCAPED_UNICODE);
+            $targetStore->cloned_from_store_id = $targetStore->cloned_from_store_id ?: $sourceStore->id;
+            $targetStore->last_deployed_at = $now;
+            $targetStore->last_deploy_status = $statusTag;
+            $summaryText = count($syncedLabels) > 0 ? implode(', ', $syncedLabels) : 'อัปเดตโครงสร้างโมดูลร้าน';
+            $targetStore->last_deploy_note = ($syncPhase === 'core'
+                ? "ซิงค์ส่วนสำคัญก่อนจาก {$sourceStore->name}: "
+                : "ซิงค์เต็มระบบจาก {$sourceStore->name}: ") . $summaryText;
+            $targetStore->save();
+
+            $this->syncEnabledModulesSnapshot($targetStore, $mergedOpts, $statusTag);
+            $this->refreshCachedStoreCounts($targetStore);
+
+            AuditLog::record(
+                'mystore',
+                'store_modules_synced',
+                $targetStore->last_deploy_note,
+                $targetStore->slug,
+                [
+                    'by' => $actor->email,
+                    'source_store_id' => $sourceStore->id,
+                    'sync_phase' => $syncPhase,
+                    'modules' => $mergedOpts,
+                    'synced_items' => $syncedLabels,
+                ]
+            );
+
+            return [
+                'success' => true,
+                'sync_phase' => $syncPhase,
+                'deploy_status' => $statusTag,
+                'synced_items' => $syncedLabels,
+                'phase_results' => $phaseResults,
+                'message' => $targetStore->last_deploy_note,
+                'store' => $targetStore->fresh(),
+            ];
+        });
+    }
+
+    protected function executeCoreSyncPhase(MyStore $sourceStore, MyStore $targetStore, array $opts): array
+    {
+        $items = [];
+
+        if (!empty($opts['module_pos_cashier']) || !empty($opts['module_inventory_materials'])
+            || !empty($opts['include_catalog_menu']) || !empty($opts['include_raw_materials'])) {
+            $catalogCounts = $this->syncCatalogSnapshot($sourceStore, $targetStore, $opts, true);
+            if (!empty($opts['module_pos_cashier']) || !empty($opts['include_catalog_menu'])) {
+                $items[] = "POS 1/2 ({$catalogCounts['categories']} หมวด / {$catalogCounts['products']} เมนู)";
+            }
+            if (!empty($opts['module_inventory_materials']) || !empty($opts['include_raw_materials'])) {
+                $items[] = "วัตถุดิบ ({$catalogCounts['materials']} รายการ)";
+            }
+        }
+
+        if (!empty($opts['module_store_settings']) || !empty($opts['include_store_settings'])) {
+            // Core phase intentionally preserves sync_settings unless Full Sync explicitly requests credentials
+            $coreSettingsOpts = array_merge($opts, ['include_sync_credentials' => false]);
+            $this->syncSettingsSnapshots($sourceStore, $targetStore, $coreSettingsOpts, true);
+            $items[] = 'ตั้งค่าร้าน & RBAC';
+        }
+
+        if (!empty($opts['module_online_qr'])) {
+            // Online QR storefront configuration can sync immediately in full without history conflicts
+            $this->syncOnlineStorefrontSnapshot($sourceStore, $targetStore, $opts);
+            $items[] = 'หน้าร้านออนไลน์ QR (พร้อมใช้เต็มระบบ)';
+        }
+
+        return $items;
+    }
+
+    protected function executeFullSyncPhase(MyStore $sourceStore, MyStore $targetStore, array $opts): array
+    {
+        $items = [];
+
+        if (!empty($opts['module_kitchen_kds']) || !empty($opts['include_history_orders'])) {
+            $orderCount = $this->syncOrdersSnapshot($sourceStore, $targetStore, $opts, true);
+            $items[] = !empty($opts['include_history_orders'])
+                ? "จอครัว KDS & บิล ({$orderCount} ออเดอร์)"
+                : 'จอครัว KDS (พร้อมระบบรับบิล)';
+        }
+
+        if (!empty($opts['module_finance_accounting']) || !empty($opts['include_history_finance_inventory'])) {
+            $finCount = $this->syncFinanceSnapshot($sourceStore, $targetStore, $opts, true);
+            $items[] = "การเงิน & คลังรายวัน ({$finCount} รายการ)";
+        }
+
+        if (!empty($opts['module_omnichannel_chat']) || !empty($opts['include_history_omnichannel_chat'])) {
+            $chatCount = $this->syncOmnichannelSnapshot($sourceStore, $targetStore, $opts, true);
+            $items[] = !empty($opts['include_history_omnichannel_chat'])
+                ? "Omnichannel แชท ({$chatCount} ห้องแชท)"
+                : 'Omnichannel Inbox (พร้อมเชื่อมต่อเพจ)';
+        }
+
+        if (!empty($opts['include_sync_credentials'])) {
+            $credOpts = array_merge($opts, ['include_store_settings' => false]);
+            $this->syncSettingsSnapshots($sourceStore, $targetStore, $credOpts, true);
+            $items[] = 'Webhook & Sync Credentials';
+        }
+
+        return $items;
+    }
+
+    protected function syncCatalogSnapshot(MyStore $sourceStore, MyStore $targetStore, array $opts, bool $preserveUnselected): array
+    {
+        $existing = $preserveUnselected ? $targetStore->getSectionPayload('catalog', []) : [];
         $catalogData = [
-            'categories' => [],
-            'products' => [],
-            'raw_materials' => [],
-            'price_histories' => [],
+            'categories' => $existing['categories'] ?? [],
+            'products' => $existing['products'] ?? [],
+            'raw_materials' => $existing['raw_materials'] ?? [],
+            'price_histories' => $existing['price_histories'] ?? [],
         ];
 
+        $syncMenu = !empty($opts['include_catalog_menu']) || !empty($opts['module_pos_cashier']);
+        $syncMaterials = !empty($opts['include_raw_materials']) || !empty($opts['module_inventory_materials']);
+
         if ($sourceStore->is_primary) {
-            if ($opts['include_catalog_menu']) {
+            if ($syncMenu) {
                 $catalogData['categories'] = Schema::hasTable('categories')
                     ? Category::orderBy('sort_order')->get()->toArray()
                     : [];
@@ -507,7 +727,7 @@ class MyStoreProvisioner
                     ? Product::orderBy('sort_order')->get()->toArray()
                     : [];
             }
-            if ($opts['include_raw_materials']) {
+            if ($syncMaterials) {
                 $catalogData['raw_materials'] = Schema::hasTable('raw_materials')
                     ? RawMaterial::orderBy('id')->get()->toArray()
                     : [];
@@ -517,11 +737,11 @@ class MyStoreProvisioner
             }
         } else {
             $srcCat = $sourceStore->getSectionPayload('catalog', []);
-            if ($opts['include_catalog_menu']) {
+            if ($syncMenu) {
                 $catalogData['categories'] = $srcCat['categories'] ?? [];
                 $catalogData['products'] = $srcCat['products'] ?? [];
             }
-            if ($opts['include_raw_materials']) {
+            if ($syncMaterials) {
                 $catalogData['raw_materials'] = $srcCat['raw_materials'] ?? [];
                 $catalogData['price_histories'] = $srcCat['price_histories'] ?? [];
             }
@@ -534,16 +754,28 @@ class MyStoreProvisioner
             count($catalogData['products']) + count($catalogData['raw_materials'])
         );
 
-        // 2. Store Settings & Optional Sync / Integration Isolation
-        $settingsData = [
+        return [
+            'categories' => count($catalogData['categories']),
+            'products' => count($catalogData['products']),
+            'materials' => count($catalogData['raw_materials']),
+        ];
+    }
+
+    protected function syncSettingsSnapshots(MyStore $sourceStore, MyStore $targetStore, array $opts, bool $preserveUnselected): void
+    {
+        $existingSettings = $preserveUnselected ? $targetStore->getSectionPayload('settings', []) : [];
+        $settingsData = array_merge($existingSettings, [
             'store_location_name' => $targetStore->name,
             'store_phone' => $targetStore->phone,
             'store_address' => $targetStore->address,
             'sync_isolation_key' => $targetStore->sync_isolation_key,
-        ];
-        $syncData = [];
+        ]);
+        $syncData = $preserveUnselected ? $targetStore->getSectionPayload('sync_settings', []) : [];
 
-        if ($opts['include_store_settings'] || $opts['include_sync_credentials']) {
+        $wantSettings = !empty($opts['include_store_settings']) || !empty($opts['module_store_settings']);
+        $wantCreds = !empty($opts['include_sync_credentials']);
+
+        if ($wantSettings || $wantCreds) {
             if ($sourceStore->is_primary && Schema::hasTable('settings')) {
                 $allSettings = Setting::where('key', 'not like', 'employee_data_%')
                     ->where('key', 'not like', 'attendance_today_%')
@@ -555,40 +787,87 @@ class MyStoreProvisioner
 
                 foreach ($allSettings as $st) {
                     if ($this->isSyncCredentialKey((string) $st->key)) {
-                        if ($opts['include_sync_credentials']) {
+                        if ($wantCreds) {
                             $syncData[$st->key] = $st->value;
                         }
-                    } elseif ($opts['include_store_settings'] && !in_array($st->key, ['store_location_name', 'store_phone', 'store_address'], true)) {
+                    } elseif ($wantSettings && !in_array($st->key, ['store_location_name', 'store_phone', 'store_address'], true)) {
                         $settingsData[$st->key] = $st->value;
                     }
                 }
             } else {
-                if ($opts['include_store_settings']) {
+                if ($wantSettings) {
                     $srcSettings = $sourceStore->getSectionPayload('settings', []);
                     $settingsData = array_merge($srcSettings, $settingsData);
                 }
-                if ($opts['include_sync_credentials']) {
+                if ($wantCreds) {
                     $syncData = $sourceStore->getSectionPayload('sync_settings', []);
                 }
             }
         }
 
-        $this->upsertSnapshot($targetStore->id, 'settings', $settingsData, count($settingsData));
-        $this->upsertSnapshot($targetStore->id, 'sync_settings', $syncData, count($syncData));
+        if (!$preserveUnselected || $wantSettings) {
+            $this->upsertSnapshot($targetStore->id, 'settings', $settingsData, count($settingsData));
+        }
+        if (!$preserveUnselected || $wantCreds) {
+            $this->upsertSnapshot($targetStore->id, 'sync_settings', $syncData, count($syncData));
+        }
+    }
 
-        // 3. Optional Historical Orders, Finance & Inventory, and Omnichannel Chat
-        $ordersPayload = ['orders' => []];
-        if ($opts['include_history_orders']) {
+    protected function syncOnlineStorefrontSnapshot(MyStore $sourceStore, MyStore $targetStore, array $opts): void
+    {
+        if (empty($opts['module_online_qr'])) {
+            return;
+        }
+        $payload = ['enabled' => true, 'settings' => []];
+        if ($sourceStore->is_primary && Schema::hasTable('settings')) {
+            $onlineKeys = Setting::where('key', 'like', 'online_%')
+                ->orWhereIn('key', ['loyalty_points_per_baht', 'loyalty_redeem_min', 'promo_banners_json'])
+                ->get();
+            foreach ($onlineKeys as $row) {
+                $payload['settings'][$row->key] = $row->value;
+            }
+        } else {
+            $payload = $sourceStore->getSectionPayload('online_storefront', $payload);
+        }
+        $this->upsertSnapshot($targetStore->id, 'online_storefront', $payload, count($payload['settings'] ?? []));
+    }
+
+    protected function syncOrdersSnapshot(MyStore $sourceStore, MyStore $targetStore, array $opts, bool $preserveUnselected): int
+    {
+        $wantOrders = !empty($opts['include_history_orders']);
+        if ($preserveUnselected && empty($opts['module_kitchen_kds']) && !$wantOrders) {
+            return count($targetStore->getSectionPayload('history_orders', ['orders' => []])['orders'] ?? []);
+        }
+
+        $ordersPayload = $preserveUnselected
+            ? $targetStore->getSectionPayload('history_orders', ['orders' => []])
+            : ['orders' => []];
+
+        if ($wantOrders) {
             if ($sourceStore->is_primary && Schema::hasTable('orders')) {
                 $ordersPayload['orders'] = Order::with('items')->orderByDesc('created_at')->limit(500)->get()->toArray();
             } else {
                 $ordersPayload = $sourceStore->getSectionPayload('history_orders', ['orders' => []]);
             }
         }
-        $this->upsertSnapshot($targetStore->id, 'history_orders', $ordersPayload, count($ordersPayload['orders'] ?? []));
+        $count = count($ordersPayload['orders'] ?? []);
+        $this->upsertSnapshot($targetStore->id, 'history_orders', $ordersPayload, $count);
+        return $count;
+    }
 
-        $financePayload = ['expenses' => [], 'inventory_dailies' => [], 'receipts' => []];
-        if ($opts['include_history_finance_inventory']) {
+    protected function syncFinanceSnapshot(MyStore $sourceStore, MyStore $targetStore, array $opts, bool $preserveUnselected): int
+    {
+        $wantFinance = !empty($opts['include_history_finance_inventory']);
+        if ($preserveUnselected && empty($opts['module_finance_accounting']) && !$wantFinance) {
+            $existing = $targetStore->getSectionPayload('history_finance', ['expenses' => [], 'receipts' => []]);
+            return count($existing['expenses'] ?? []) + count($existing['receipts'] ?? []);
+        }
+
+        $financePayload = $preserveUnselected
+            ? $targetStore->getSectionPayload('history_finance', ['expenses' => [], 'inventory_dailies' => [], 'receipts' => []])
+            : ['expenses' => [], 'inventory_dailies' => [], 'receipts' => []];
+
+        if ($wantFinance || (!empty($opts['module_finance_accounting']) && $preserveUnselected)) {
             if ($sourceStore->is_primary) {
                 $financePayload['expenses'] = Schema::hasTable('expenses') ? Expense::orderByDesc('id')->limit(500)->get()->toArray() : [];
                 $financePayload['inventory_dailies'] = Schema::hasTable('inventory_dailies') ? InventoryDaily::orderByDesc('id')->limit(500)->get()->toArray() : [];
@@ -597,15 +876,24 @@ class MyStoreProvisioner
                 $financePayload = $sourceStore->getSectionPayload('history_finance', $financePayload);
             }
         }
-        $this->upsertSnapshot(
-            $targetStore->id,
-            'history_finance',
-            $financePayload,
-            count($financePayload['expenses'] ?? []) + count($financePayload['receipts'] ?? [])
-        );
+        $count = count($financePayload['expenses'] ?? []) + count($financePayload['receipts'] ?? []);
+        $this->upsertSnapshot($targetStore->id, 'history_finance', $financePayload, $count);
+        return $count;
+    }
 
-        $chatPayload = ['conversations' => [], 'messages' => []];
-        if ($opts['include_history_omnichannel_chat']) {
+    protected function syncOmnichannelSnapshot(MyStore $sourceStore, MyStore $targetStore, array $opts, bool $preserveUnselected): int
+    {
+        $wantChat = !empty($opts['include_history_omnichannel_chat']);
+        if ($preserveUnselected && empty($opts['module_omnichannel_chat']) && !$wantChat) {
+            $existing = $targetStore->getSectionPayload('history_omnichannel', ['conversations' => []]);
+            return count($existing['conversations'] ?? []);
+        }
+
+        $chatPayload = $preserveUnselected
+            ? $targetStore->getSectionPayload('history_omnichannel', ['conversations' => [], 'messages' => []])
+            : ['conversations' => [], 'messages' => []];
+
+        if ($wantChat) {
             if ($sourceStore->is_primary) {
                 $chatPayload['conversations'] = Schema::hasTable('social_conversations')
                     ? SocialConversation::orderByDesc('last_message_at')->limit(300)->get()->toArray()
@@ -617,17 +905,30 @@ class MyStoreProvisioner
                 $chatPayload = $sourceStore->getSectionPayload('history_omnichannel', $chatPayload);
             }
         }
-        $this->upsertSnapshot(
-            $targetStore->id,
-            'history_omnichannel',
-            $chatPayload,
-            count($chatPayload['conversations'] ?? [])
-        );
+        $count = count($chatPayload['conversations'] ?? []);
+        $this->upsertSnapshot($targetStore->id, 'history_omnichannel', $chatPayload, $count);
+        return $count;
+    }
 
-        // 4. Employees + Salary + Schedule + Optional Attendance History (with per-employee Copy vs Transfer)
-        if (!empty($opts['include_employees']) && !empty($selectedEmployees)) {
-            $this->pullEmployeesIntoStore($sourceStore, $targetStore, $selectedEmployees, $opts, $actor);
-        }
+    protected function syncEnabledModulesSnapshot(MyStore $store, array $opts, string $syncStage): void
+    {
+        $enabledKeys = array_values(array_filter([
+            !empty($opts['module_pos_cashier']) ? 'pos_cashier' : null,
+            !empty($opts['module_inventory_materials']) ? 'inventory_materials' : null,
+            !empty($opts['module_store_settings']) ? 'store_settings' : null,
+            !empty($opts['module_employees_hr']) ? 'employees_hr' : null,
+            !empty($opts['module_kitchen_kds']) ? 'kitchen_kds' : null,
+            !empty($opts['module_online_qr']) ? 'online_qr' : null,
+            !empty($opts['module_omnichannel_chat']) ? 'omnichannel_chat' : null,
+            !empty($opts['module_finance_accounting']) ? 'finance_accounting' : null,
+        ]));
+
+        $this->upsertSnapshot($store->id, 'enabled_modules', [
+            'sync_stage' => $syncStage,
+            'modules' => $enabledKeys,
+            'options' => $opts,
+            'synced_at' => Carbon::now('Asia/Bangkok')->toIso8601String(),
+        ], count($enabledKeys));
     }
 
     /**
@@ -885,6 +1186,20 @@ class MyStoreProvisioner
                 'app_version' => trim((string) ($input['app_version'] ?? $store->app_version)) ?: $store->app_version,
             ]);
 
+            $moduleKeys = [
+                'module_pos_cashier', 'module_inventory_materials', 'module_store_settings', 'module_employees_hr',
+                'module_kitchen_kds', 'module_online_qr', 'module_omnichannel_chat', 'module_finance_accounting',
+                'include_catalog_menu', 'include_raw_materials', 'include_store_settings', 'include_employees',
+                'include_history_orders', 'include_history_finance_inventory', 'include_history_omnichannel_chat',
+                'include_sync_credentials',
+            ];
+            $hasModuleInput = count(array_intersect($moduleKeys, array_keys($input))) > 0;
+            if ($hasModuleInput && !$store->is_primary) {
+                $mergedOpts = $this->normalizeCloneOptions($input, $store->clone_options);
+                $store->clone_options_json = json_encode($mergedOpts, JSON_UNESCAPED_UNICODE);
+                $this->syncEnabledModulesSnapshot($store, $mergedOpts, (string) ($store->last_deploy_status ?: 'updated'));
+            }
+
             if (!empty($input['store_admin_password'])) {
                 $newHash = Hash::make((string) $input['store_admin_password']);
                 $store->store_admin_password_hash = $newHash;
@@ -1088,9 +1403,11 @@ ENV;
         $this->upsertSnapshot($store->id, 'catalog', ['categories' => [], 'products' => [], 'raw_materials' => [], 'price_histories' => []], 0);
         $this->upsertSnapshot($store->id, 'settings', ['store_location_name' => $store->name, 'sync_isolation_key' => $store->sync_isolation_key], 2);
         $this->upsertSnapshot($store->id, 'sync_settings', [], 0);
+        $this->upsertSnapshot($store->id, 'online_storefront', ['enabled' => false, 'settings' => []], 0);
         $this->upsertSnapshot($store->id, 'history_orders', ['orders' => []], 0);
         $this->upsertSnapshot($store->id, 'history_finance', ['expenses' => [], 'inventory_dailies' => [], 'receipts' => []], 0);
         $this->upsertSnapshot($store->id, 'history_omnichannel', ['conversations' => [], 'messages' => []], 0);
+        $this->syncEnabledModulesSnapshot($store, $store->clone_options, 'empty_ready');
     }
 
     protected function upsertSnapshot(int $storeId, string $section, array $payload, int $count): void

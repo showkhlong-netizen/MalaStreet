@@ -283,6 +283,7 @@ Route::middleware(['auth', 'super.admin'])->prefix('mystore')->name('mystore.')-
     Route::put('/stores/{store}', [MyStoreController::class, 'update'])->name('stores.update');
     Route::delete('/stores/{store}', [MyStoreController::class, 'destroy'])->name('stores.destroy');
     Route::post('/stores/{store}/status', [MyStoreController::class, 'toggleStatus'])->name('stores.status');
+    Route::post('/stores/{store}/sync-modules', [MyStoreController::class, 'syncModules'])->name('stores.sync_modules');
     Route::post('/stores/{store}/deploy', [MyStoreController::class, 'deploy'])->name('stores.deploy');
     Route::get('/stores/{store}/blueprint', [MyStoreController::class, 'blueprint'])->name('stores.blueprint');
 

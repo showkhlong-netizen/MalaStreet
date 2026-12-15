@@ -427,16 +427,35 @@
             </button>
         </div>
 
-        {{-- Calm Interactive Step Tabs --}}
-        <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0" id="create-modal-tabs">
-            <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" data-create-tab="1" onclick="switchCreateModalTab(1)" class="create-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-mid-bold bg-slate-900 text-[#FFD700] cursor-pointer transition">1. ต้นแบบ & ข้อมูลร้าน</button>
-                <button type="button" data-create-tab="2" onclick="switchCreateModalTab(2)" class="create-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition">2. หน้า Login & แอดมิน</button>
-                <button type="button" data-create-tab="3" onclick="switchCreateModalTab(3)" class="create-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition">3. โมดูล & ประวัติโคลน</button>
-                <button type="button" data-create-tab="4" onclick="switchCreateModalTab(4)" class="create-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition">4. พนักงาน & กะ</button>
-                <button type="button" data-create-tab="5" onclick="switchCreateModalTab(5)" class="create-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition">5. ดีพลอย & DB แยก</button>
+        {{-- Numbered Horizontal Stepper (Thin lines + Circle Numbers) --}}
+        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0" id="create-modal-tabs">
+            <div class="flex items-center flex-1 min-w-0 overflow-x-auto py-0.5">
+                <button type="button" data-create-tab="1" onclick="switchCreateModalTab(1)" class="create-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl shrink-0 cursor-pointer transition">
+                    <span class="step-circle w-6 h-6 rounded-full border flex items-center justify-center text-[11px] shrink-0 transition">1</span>
+                    <span class="step-label text-[11px] whitespace-nowrap transition">ต้นแบบ & ข้อมูลร้าน</span>
+                </button>
+                <span class="create-step-line h-px flex-1 min-w-[12px] bg-slate-200 mx-1 transition" data-after-step="1"></span>
+                <button type="button" data-create-tab="2" onclick="switchCreateModalTab(2)" class="create-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl shrink-0 cursor-pointer transition">
+                    <span class="step-circle w-6 h-6 rounded-full border flex items-center justify-center text-[11px] shrink-0 transition">2</span>
+                    <span class="step-label text-[11px] whitespace-nowrap transition">หน้า Login & แอดมิน</span>
+                </button>
+                <span class="create-step-line h-px flex-1 min-w-[12px] bg-slate-200 mx-1 transition" data-after-step="2"></span>
+                <button type="button" data-create-tab="3" onclick="switchCreateModalTab(3)" class="create-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl shrink-0 cursor-pointer transition">
+                    <span class="step-circle w-6 h-6 rounded-full border flex items-center justify-center text-[11px] shrink-0 transition">3</span>
+                    <span class="step-label text-[11px] whitespace-nowrap transition">โมดูล & ประวัติโคลน</span>
+                </button>
+                <span class="create-step-line h-px flex-1 min-w-[12px] bg-slate-200 mx-1 transition" data-after-step="3"></span>
+                <button type="button" data-create-tab="4" onclick="switchCreateModalTab(4)" class="create-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl shrink-0 cursor-pointer transition">
+                    <span class="step-circle w-6 h-6 rounded-full border flex items-center justify-center text-[11px] shrink-0 transition">4</span>
+                    <span class="step-label text-[11px] whitespace-nowrap transition">พนักงาน & กะ</span>
+                </button>
+                <span class="create-step-line h-px flex-1 min-w-[12px] bg-slate-200 mx-1 transition" data-after-step="4"></span>
+                <button type="button" data-create-tab="5" onclick="switchCreateModalTab(5)" class="create-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl shrink-0 cursor-pointer transition">
+                    <span class="step-circle w-6 h-6 rounded-full border flex items-center justify-center text-[11px] shrink-0 transition">5</span>
+                    <span class="step-label text-[11px] whitespace-nowrap transition">ดีพลอย & DB แยก</span>
+                </button>
             </div>
-            <button type="button" id="btn-create-show-all" onclick="toggleCreateAllSections()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] text-slate-600 mala-font-bold cursor-pointer transition">
+            <button type="button" id="btn-create-show-all" onclick="toggleCreateAllSections()" class="shrink-0 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] text-slate-600 mala-font-thin cursor-pointer transition">
                 แสดงทั้งหมด
             </button>
         </div>
@@ -478,6 +497,54 @@
                             <div id="create-source-preview-text" class="text-[11px] text-slate-600 mala-font-thin leading-relaxed">
                                 กำลังโหลดสรุปข้อมูล...
                             </div>
+                        </div>
+                    </div>
+
+                    {{-- Quick Clone Systems Selector Bar inside Create Step 1 --}}
+                    <div id="create-clone-systems-bar" class="pt-3.5 border-t border-slate-100 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <div class="text-xs text-slate-900 mala-font-mid-bold">แถบส่วนและระบบที่จะโคลนเข้าสู่ร้านใหม่</div>
+                                <p class="text-[10.5px] text-slate-500 mala-font-thin">เลือกระบบที่ต้องการโคลนทันที หรือกำหนดประวัติเพิ่มเติมได้ที่ขั้นที่ 3</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="applyCreateModulePreset('core')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[10.5px] text-slate-700 mala-font-bold cursor-pointer">เฉพาะส่วนสำคัญก่อน</button>
+                                <button type="button" onclick="applyCreateModulePreset('full')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-[#FFD700] text-[10.5px] mala-font-mid-bold cursor-pointer">เลือกระบบครบ 100%</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-[11px] cursor-pointer hover:bg-slate-100/70">
+                                <input type="checkbox" name="module_pos_cashier" id="create-mod-pos" value="1" checked onchange="syncCreateModuleMirror('module_pos_cashier', 'include_catalog_menu')" class="rounded border-slate-300 text-slate-900">
+                                <span class="text-slate-800 mala-font-mid-bold truncate">POS 1 &amp; POS 2</span>
+                            </label>
+                            <label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-[11px] cursor-pointer hover:bg-slate-100/70">
+                                <input type="checkbox" name="module_inventory_materials" id="create-mod-materials" value="1" checked onchange="syncCreateModuleMirror('module_inventory_materials', 'include_raw_materials')" class="rounded border-slate-300 text-slate-900">
+                                <span class="text-slate-800 mala-font-mid-bold truncate">วัตถุดิบ &amp; ราคา</span>
+                            </label>
+                            <label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-[11px] cursor-pointer hover:bg-slate-100/70">
+                                <input type="checkbox" name="module_store_settings" id="create-mod-settings" value="1" checked onchange="syncCreateModuleMirror('module_store_settings', 'include_store_settings')" class="rounded border-slate-300 text-slate-900">
+                                <span class="text-slate-800 mala-font-mid-bold truncate">ตั้งค่าร้าน &amp; RBAC</span>
+                            </label>
+                            <label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-[11px] cursor-pointer hover:bg-slate-100/70">
+                                <input type="checkbox" name="module_employees_hr" id="create-mod-employees" value="1" checked onchange="syncCreateModuleMirror('module_employees_hr', 'include_employees')" class="rounded border-slate-300 text-slate-900">
+                                <span class="text-slate-800 mala-font-mid-bold truncate">พนักงาน &amp; กะ</span>
+                            </label>
+                            <label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] cursor-pointer hover:bg-slate-50">
+                                <input type="checkbox" name="module_kitchen_kds" id="create-mod-kitchen" value="1" checked class="rounded border-slate-300 text-slate-900">
+                                <span class="text-slate-700 mala-font-bold truncate">จอครัว KDS</span>
+                            </label>
+                            <label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] cursor-pointer hover:bg-slate-50">
+                                <input type="checkbox" name="module_online_qr" id="create-mod-online" value="1" checked class="rounded border-slate-300 text-slate-900">
+                                <span class="text-slate-700 mala-font-bold truncate">สั่งออนไลน์ QR</span>
+                            </label>
+                            <label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] cursor-pointer hover:bg-slate-50">
+                                <input type="checkbox" name="module_omnichannel_chat" id="create-mod-omnichannel" value="1" class="rounded border-slate-300 text-slate-900">
+                                <span class="text-slate-700 mala-font-bold truncate">Omnichannel แชท</span>
+                            </label>
+                            <label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] cursor-pointer hover:bg-slate-50">
+                                <input type="checkbox" name="module_finance_accounting" id="create-mod-finance" value="1" class="rounded border-slate-300 text-slate-900">
+                                <span class="text-slate-700 mala-font-bold truncate">การเงิน &amp; สต๊อกวัน</span>
+                            </label>
                         </div>
                     </div>
                 </div>
@@ -726,21 +793,21 @@
                     <div class="rounded-2xl border border-slate-200 p-4 space-y-3">
                         <div class="text-xs text-slate-900 mala-font-mid-bold">ข้อมูลโครงสร้างหลัก (แนะนำให้โคลน 100%)</div>
                         <label class="flex items-start gap-2.5 text-xs cursor-pointer">
-                            <input type="checkbox" name="include_catalog_menu" value="1" checked class="mt-0.5 rounded border-slate-300 text-slate-900">
+                            <input type="checkbox" name="include_catalog_menu" value="1" checked onchange="syncCreateModuleMirror('include_catalog_menu', 'module_pos_cashier')" class="mt-0.5 rounded border-slate-300 text-slate-900">
                             <span>
                                 <span class="block text-slate-800 mala-font-bold">หมวดหมู่ เมนูอาหาร ราคา และตัวเลือกสินค้า</span>
                                 <span class="text-[11px] text-slate-500 mala-font-thin">โคลนโครงสร้างเมนูหน้าร้าน POS ไปเปิดขายได้ทันที</span>
                             </span>
                         </label>
                         <label class="flex items-start gap-2.5 text-xs cursor-pointer">
-                            <input type="checkbox" name="include_raw_materials" value="1" checked class="mt-0.5 rounded border-slate-300 text-slate-900">
+                            <input type="checkbox" name="include_raw_materials" value="1" checked onchange="syncCreateModuleMirror('include_raw_materials', 'module_inventory_materials')" class="mt-0.5 rounded border-slate-300 text-slate-900">
                             <span>
                                 <span class="block text-slate-800 mala-font-bold">รายการวัตถุดิบ สต๊อกตั้งต้น และราคาวัตถุดิบ</span>
                                 <span class="text-[11px] text-slate-500 mala-font-thin">แยกหน่วยนับและฐานข้อมูลสต๊อกของร้านใหม่อิสระ</span>
                             </span>
                         </label>
                         <label class="flex items-start gap-2.5 text-xs cursor-pointer">
-                            <input type="checkbox" name="include_store_settings" value="1" checked class="mt-0.5 rounded border-slate-300 text-slate-900">
+                            <input type="checkbox" name="include_store_settings" value="1" checked onchange="syncCreateModuleMirror('include_store_settings', 'module_store_settings')" class="mt-0.5 rounded border-slate-300 text-slate-900">
                             <span>
                                 <span class="block text-slate-800 mala-font-bold">การตั้งค่าระบบร้านทั่วไป & กฎความปลอดภัย</span>
                                 <span class="text-[11px] text-slate-500 mala-font-thin">ยกเว้นชื่อร้านเดิมและ Sync Credentials ที่ตั้งแยกไว้</span>
@@ -798,7 +865,7 @@
                     </div>
 
                     <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 text-[11px] text-slate-800 mala-font-mid-bold cursor-pointer">
-                        <input type="checkbox" name="include_employees" id="create-include-employees" value="1" checked onchange="toggleEmployeePanel()" class="rounded border-slate-300 text-slate-900">
+                        <input type="checkbox" name="include_employees" id="create-include-employees" value="1" checked onchange="syncCreateModuleMirror('include_employees', 'module_employees_hr'); toggleEmployeePanel()" class="rounded border-slate-300 text-slate-900">
                         <span>ดึงพนักงานเข้าสู่ระบบร้านใหม่ด้วย</span>
                     </label>
                 </div>
@@ -979,14 +1046,30 @@
             </button>
         </div>
 
-        {{-- Calm Edit Tabs --}}
-        <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0" id="edit-modal-tabs">
-            <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" data-edit-tab="1" onclick="switchEditModalTab(1)" class="edit-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-mid-bold bg-slate-900 text-[#FFD700] cursor-pointer transition">1. ข้อมูลร้าน & หน้าล็อกอิน</button>
-                <button type="button" data-edit-tab="2" onclick="switchEditModalTab(2)" class="edit-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition">2. Cloud / DB & Sync</button>
-                <button type="button" id="btn-edit-tab-staff" data-edit-tab="3" onclick="switchEditModalTab(3)" class="edit-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition">3. ดึงพนักงานเพิ่ม</button>
+        {{-- Numbered Horizontal Stepper (Thin lines + Circle Numbers) --}}
+        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0" id="edit-modal-tabs">
+            <div class="flex items-center flex-1 min-w-0 overflow-x-auto py-0.5">
+                <button type="button" data-edit-tab="1" onclick="switchEditModalTab(1)" class="edit-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl shrink-0 cursor-pointer transition">
+                    <span class="step-circle w-6 h-6 rounded-full border flex items-center justify-center text-[11px] shrink-0 transition">1</span>
+                    <span class="step-label text-[11px] whitespace-nowrap transition">ข้อมูลร้าน &amp; หน้าล็อกอิน</span>
+                </button>
+                <span class="edit-step-line h-px flex-1 min-w-[14px] bg-slate-200 mx-1 transition" data-after-step="1"></span>
+                <button type="button" id="btn-edit-tab-clone" data-edit-tab="2" onclick="switchEditModalTab(2)" class="edit-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl shrink-0 cursor-pointer transition">
+                    <span class="step-circle w-6 h-6 rounded-full border flex items-center justify-center text-[11px] shrink-0 transition">2</span>
+                    <span class="step-label text-[11px] whitespace-nowrap transition">โคลนระบบ &amp; ซิงค์ข้อมูล</span>
+                </button>
+                <span class="edit-step-line h-px flex-1 min-w-[14px] bg-slate-200 mx-1 transition" data-after-step="2"></span>
+                <button type="button" data-edit-tab="3" onclick="switchEditModalTab(3)" class="edit-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl shrink-0 cursor-pointer transition">
+                    <span class="step-circle w-6 h-6 rounded-full border flex items-center justify-center text-[11px] shrink-0 transition">3</span>
+                    <span class="step-label text-[11px] whitespace-nowrap transition">Cloud / DB &amp; Sync</span>
+                </button>
+                <span class="edit-step-line h-px flex-1 min-w-[14px] bg-slate-200 mx-1 transition" data-after-step="3"></span>
+                <button type="button" id="btn-edit-tab-staff" data-edit-tab="4" onclick="switchEditModalTab(4)" class="edit-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl shrink-0 cursor-pointer transition">
+                    <span class="step-circle w-6 h-6 rounded-full border flex items-center justify-center text-[11px] shrink-0 transition">4</span>
+                    <span class="step-label text-[11px] whitespace-nowrap transition">ดึงพนักงานเพิ่ม</span>
+                </button>
             </div>
-            <button type="button" id="btn-edit-show-all" onclick="toggleEditAllSections()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] text-slate-600 mala-font-bold cursor-pointer transition">
+            <button type="button" id="btn-edit-show-all" onclick="toggleEditAllSections()" class="shrink-0 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] text-slate-600 mala-font-thin cursor-pointer transition">
                 แสดงทั้งหมด
             </button>
         </div>
@@ -1118,8 +1201,149 @@
                 </div>
             </div>
 
-            {{-- EDIT TAB 2: Independent Cloud / DB / Sync Key --}}
-            <div class="edit-tab-panel hidden ms-card-section space-y-4" data-edit-panel="2">
+            {{-- EDIT TAB 2: Modular Clone Selector & Two-Tier Sync --}}
+            <div class="edit-tab-panel hidden ms-card-section space-y-4" data-edit-panel="2" id="edit-clone-sync-section">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div>
+                        <h4 class="text-sm text-slate-900 mala-font-max-bold">เลือกโคลนเฉพาะระบบ &amp; ซิงค์ข้อมูลสองจังหวะ</h4>
+                        <p class="text-[11px] text-slate-500 mala-font-thin">เลือกได้ว่าจะโคลน/อัปเดตเฉพาะระบบใด โดยระบบจะซิงค์ส่วนสำคัญก่อน แล้วค่อยซิงค์เต็มระบบได้โดยไม่ทับหน้าล็อกอินและ Sync Key เดิม</p>
+                    </div>
+                    <div id="edit-clone-preset-btns" class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="selectEditClonePreset('core')" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[11px] text-slate-700 mala-font-bold cursor-pointer">เลือกส่วนสำคัญก่อน</button>
+                        <button type="button" onclick="selectEditClonePreset('full')" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[#FFD700] text-[11px] mala-font-mid-bold cursor-pointer">เลือกครบทุกระบบ</button>
+                    </div>
+                </div>
+
+                <div id="edit-clone-primary-notice" class="hidden rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900 mala-font-mid-bold">
+                    ร้านต้นแบบหลักใช้ฐานข้อมูลจริงของระบบโดยตรง จึงไม่จำเป็นต้องโคลนเข้าหาตัวเอง — ใช้เป็นร้านต้นทางสำหรับส่งระบบไปร้านสาขาอื่นได้เลย
+                </div>
+
+                <div id="edit-clone-non-primary-box" class="space-y-4">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-center">
+                        <div>
+                            <label class="ms-label mala-font-bold">ร้านต้นทางสำหรับโคลน / ซิงค์</label>
+                            <select id="edit-clone-source-store-id" onchange="loadEditCloneSourcePreview()" class="ms-input bg-white mala-font-mid-bold">
+                                @foreach($stores as $st)
+                                    <option value="{{ $st->id }}">{{ $st->name }} ({{ $st->code }}) {{ $st->is_primary ? '— ต้นแบบหลัก' : '' }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5">
+                            <div class="text-[10.5px] text-slate-500 mala-font-bold">ความคืบหน้าการซิงค์ (ส่วนสำคัญ → เต็มระบบ)</div>
+                            <div id="edit-clone-source-preview" class="text-[11px] text-slate-700 mala-font-thin mt-0.5">พร้อมโคลนเฉพาะระบบที่เลือก</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {{-- Core Systems Column --}}
+                        <div class="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                                <span class="text-xs text-slate-900 mala-font-max-bold">ขั้นที่ 1 : ส่วนสำคัญหลัก (ซิงค์ก่อน)</span>
+                                <span id="edit-sync-stage-1-pill" class="px-2 py-0.5 rounded-full text-[10px] border border-slate-200 bg-slate-50 text-slate-600 mala-font-bold">รอดำเนินการ</span>
+                            </div>
+
+                            <label class="flex items-start gap-2 text-xs cursor-pointer">
+                                <input type="checkbox" id="edit-mod-pos" checked class="mt-0.5 rounded border-slate-300 text-slate-900">
+                                <span>
+                                    <span class="block text-slate-800 mala-font-mid-bold">ระบบ POS 1 &amp; POS 2 (หมวดหมู่ + เมนู + ราคา)</span>
+                                    <span class="text-[10.5px] text-slate-500 mala-font-thin">ซิงค์เมนูขายหน้าร้านเต็มระบบส่วนนี้ได้ทันที</span>
+                                </span>
+                            </label>
+                            <label class="flex items-start gap-2 text-xs cursor-pointer">
+                                <input type="checkbox" id="edit-mod-materials" checked class="mt-0.5 rounded border-slate-300 text-slate-900">
+                                <span>
+                                    <span class="block text-slate-800 mala-font-mid-bold">คลังวัตถุดิบ &amp; ประวัติราคาต้นทุน</span>
+                                    <span class="text-[10.5px] text-slate-500 mala-font-thin">ซิงค์รายการวัตถุดิบตั้งต้นเต็มระบบทันที</span>
+                                </span>
+                            </label>
+                            <label class="flex items-start gap-2 text-xs cursor-pointer">
+                                <input type="checkbox" id="edit-mod-settings" checked class="mt-0.5 rounded border-slate-300 text-slate-900">
+                                <span>
+                                    <span class="block text-slate-800 mala-font-mid-bold">ตั้งค่าร้านหลัก, ภาษี &amp; กฎสิทธิ์ RBAC</span>
+                                    <span class="text-[10.5px] text-slate-500 mala-font-thin">ไม่เขียนทับชื่อร้าน ที่อยู่ และ Sync Key ของร้านนี้</span>
+                                </span>
+                            </label>
+                            <label class="flex items-start gap-2 text-xs cursor-pointer">
+                                <input type="checkbox" id="edit-mod-online" checked class="mt-0.5 rounded border-slate-300 text-slate-900">
+                                <span>
+                                    <span class="block text-slate-800 mala-font-mid-bold">หน้าร้านออนไลน์ QR (/order) &amp; โปรโมชั่น</span>
+                                    <span class="text-[10.5px] text-slate-500 mala-font-thin">พร้อมเปิดใช้งานเต็มระบบได้ทันทีโดยไม่รอกประวัติเก่า</span>
+                                </span>
+                            </label>
+                        </div>
+
+                        {{-- Extended Full Systems Column --}}
+                        <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2.5">
+                            <div class="flex items-center justify-between border-b border-slate-200/70 pb-2">
+                                <span class="text-xs text-slate-900 mala-font-max-bold">ขั้นที่ 2 : ระบบเสริม &amp; ซิงค์เต็มระบบ</span>
+                                <span id="edit-sync-stage-2-pill" class="px-2 py-0.5 rounded-full text-[10px] border border-slate-200 bg-white text-slate-600 mala-font-bold">ซิงค์ต่อภายหลังได้</span>
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="flex items-start gap-2 text-xs cursor-pointer">
+                                    <input type="checkbox" id="edit-mod-kitchen" checked class="mt-0.5 rounded border-slate-300 text-slate-900">
+                                    <span class="text-slate-800 mala-font-mid-bold">ระบบจอครัว KDS &amp; กระบวนการคิว</span>
+                                </label>
+                                <label class="ml-5 inline-flex items-center gap-1.5 text-[10.5px] text-slate-600 cursor-pointer mala-font-thin">
+                                    <input type="checkbox" id="edit-hist-orders" class="rounded border-slate-300 text-slate-900">
+                                    <span>ดึงประวัติบิลออเดอร์เก่ามาด้วย</span>
+                                </label>
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="flex items-start gap-2 text-xs cursor-pointer">
+                                    <input type="checkbox" id="edit-mod-omnichannel" class="mt-0.5 rounded border-slate-300 text-slate-900">
+                                    <span class="text-slate-800 mala-font-mid-bold">Omnichannel Inbox (กล่องข้อความลูกค้า)</span>
+                                </label>
+                                <label class="ml-5 inline-flex items-center gap-1.5 text-[10.5px] text-slate-600 cursor-pointer mala-font-thin">
+                                    <input type="checkbox" id="edit-hist-omnichannel" class="rounded border-slate-300 text-slate-900">
+                                    <span>ดึงประวัติแชทลูกค้าย้อนหลังด้วย</span>
+                                </label>
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="flex items-start gap-2 text-xs cursor-pointer">
+                                    <input type="checkbox" id="edit-mod-finance" class="mt-0.5 rounded border-slate-300 text-slate-900">
+                                    <span class="text-slate-800 mala-font-mid-bold">การเงิน รายรับ-รายจ่าย &amp; คลังรายวัน</span>
+                                </label>
+                                <label class="ml-5 inline-flex items-center gap-1.5 text-[10.5px] text-slate-600 cursor-pointer mala-font-thin">
+                                    <input type="checkbox" id="edit-hist-finance" class="rounded border-slate-300 text-slate-900">
+                                    <span>รวมรายการรับ-จ่าย &amp; ใบเสร็จเก่า</span>
+                                </label>
+                            </div>
+
+                            <label class="flex items-center gap-2 text-xs cursor-pointer pt-0.5">
+                                <input type="checkbox" id="edit-mod-employees" checked class="rounded border-slate-300 text-slate-900">
+                                <span class="text-slate-800 mala-font-bold">เปิดใช้โมดูลพนักงาน &amp; กะ (กำหนดรายคนที่ขั้น 4)</span>
+                            </label>
+
+                            <label class="flex items-center gap-2 text-[11px] cursor-pointer text-amber-800">
+                                <input type="checkbox" id="edit-mod-sync-creds" class="rounded border-slate-300 text-amber-700">
+                                <span class="mala-font-thin">คัดลอก Webhook / Meta Token / Payment เดิม (ค่าเริ่มต้นปิด)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="edit-sync-result-banner" class="hidden rounded-xl border px-3.5 py-2.5 text-xs mala-font-bold"></div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+                        <span class="text-[10.5px] text-slate-500 mala-font-thin">กดปุ่มด้านขวาเพื่อซิงค์ทันที หรือกด "บันทึกการแก้ไข" เพื่อเก็บสิทธิ์ระบบไว้ใช้</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="btn-edit-sync-core" onclick="syncEditStoreModules('core')"
+                                    class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs text-slate-800 mala-font-mid-bold cursor-pointer transition">
+                                1. ซิงค์ส่วนสำคัญก่อน
+                            </button>
+                            <button type="button" id="btn-edit-sync-full" onclick="syncEditStoreModules('staged_all')"
+                                    class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-[#FFD700] text-xs mala-font-mid-bold cursor-pointer transition">
+                                2. ซิงค์ส่วนสำคัญ + เต็มระบบ
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- EDIT TAB 3: Independent Cloud / DB / Sync Key --}}
+            <div class="edit-tab-panel hidden ms-card-section space-y-4" data-edit-panel="3">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                     <h4 class="text-sm text-slate-900 mala-font-max-bold">การแยกส่วน Cloud / Render / DB / Sync Key</h4>
                     <label class="inline-flex items-center gap-1.5 text-xs text-amber-800 mala-font-bold cursor-pointer">
@@ -1159,8 +1383,8 @@
                 </div>
             </div>
 
-            {{-- EDIT TAB 3: Optional Pull Additional Staff Later --}}
-            <div class="edit-tab-panel hidden ms-card-section space-y-4" data-edit-panel="3" id="edit-pull-staff-section">
+            {{-- EDIT TAB 4: Optional Pull Additional Staff Later --}}
+            <div class="edit-tab-panel hidden ms-card-section space-y-4" data-edit-panel="4" id="edit-pull-staff-section">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-2.5">
                     <div>
                         <h4 class="text-sm text-slate-900 mala-font-max-bold">ดึงพนักงานเพิ่มย้อนหลังเข้าร้านนี้</h4>
@@ -1530,25 +1754,76 @@ function stepCreateModalTab(delta) {
     switchCreateModalTab(next);
 }
 
+function renderNumberedStepper({ tabSelector, lineSelector, allBtnSelector, currentTab, showAll, hiddenTabs = [], singleModeLabel = 'แสดงทีละขั้น' }) {
+    document.querySelectorAll(tabSelector).forEach(btn => {
+        const num = Number(btn.dataset.createTab || btn.dataset.editTab);
+        if (hiddenTabs.includes(num)) return;
+
+        const circle = btn.querySelector('.step-circle');
+        const label = btn.querySelector('.step-label');
+        const isActive = !showAll && num === currentTab;
+        const isPassed = !showAll && num < currentTab;
+
+        if (isActive) {
+            btn.className = btn.classList.contains('create-tab-btn')
+                ? 'create-tab-btn inline-flex items-center gap-1.5 px-2 py-1 rounded-xl bg-white shadow-xs shrink-0 cursor-pointer transition'
+                : 'edit-tab-btn inline-flex items-center gap-1.5 px-2 py-1 rounded-xl bg-white shadow-xs shrink-0 cursor-pointer transition';
+            if (circle) circle.className = 'step-circle w-6 h-6 rounded-full border border-slate-900 bg-slate-900 text-[#FFD700] flex items-center justify-center text-[11px] mala-font-max-bold shrink-0 transition';
+            if (label) label.className = 'step-label text-[11px] whitespace-nowrap text-slate-900 mala-font-max-bold transition';
+        } else if (showAll) {
+            btn.className = btn.classList.contains('create-tab-btn')
+                ? 'create-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl hover:bg-white/80 shrink-0 cursor-pointer transition'
+                : 'edit-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl hover:bg-white/80 shrink-0 cursor-pointer transition';
+            if (circle) circle.className = 'step-circle w-6 h-6 rounded-full border border-slate-800 bg-slate-800 text-[#FFD700] flex items-center justify-center text-[11px] mala-font-mid-bold shrink-0 transition';
+            if (label) label.className = 'step-label text-[11px] whitespace-nowrap text-slate-800 mala-font-mid-bold transition';
+        } else if (isPassed) {
+            btn.className = btn.classList.contains('create-tab-btn')
+                ? 'create-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl hover:bg-white/80 shrink-0 cursor-pointer transition'
+                : 'edit-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl hover:bg-white/80 shrink-0 cursor-pointer transition';
+            if (circle) circle.className = 'step-circle w-6 h-6 rounded-full border border-emerald-400 bg-emerald-50 text-emerald-700 flex items-center justify-center text-[11px] mala-font-thin shrink-0 transition';
+            if (label) label.className = 'step-label text-[11px] whitespace-nowrap text-slate-600 mala-font-thin transition';
+        } else {
+            btn.className = btn.classList.contains('create-tab-btn')
+                ? 'create-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl hover:bg-white/80 shrink-0 cursor-pointer transition'
+                : 'edit-tab-btn inline-flex items-center gap-1.5 px-1.5 py-1 rounded-xl hover:bg-white/80 shrink-0 cursor-pointer transition';
+            if (circle) circle.className = 'step-circle w-6 h-6 rounded-full border border-slate-300 bg-white text-slate-400 flex items-center justify-center text-[11px] mala-font-thin shrink-0 transition';
+            if (label) label.className = 'step-label text-[11px] whitespace-nowrap text-slate-400 mala-font-thin transition';
+        }
+    });
+
+    document.querySelectorAll(lineSelector).forEach(line => {
+        const afterStep = Number(line.dataset.afterStep);
+        const hideForHiddenNext = hiddenTabs.includes(afterStep + 1);
+        line.classList.toggle('hidden', hideForHiddenNext);
+        const passed = showAll || afterStep < currentTab;
+        line.className = (hideForHiddenNext ? 'hidden ' : '')
+            + (line.classList.contains('create-step-line') ? 'create-step-line ' : 'edit-step-line ')
+            + 'h-px flex-1 min-w-[12px] mx-1 transition '
+            + (passed ? 'bg-emerald-400/75' : 'bg-slate-200');
+    });
+
+    const allBtn = document.querySelector(allBtnSelector);
+    if (allBtn) {
+        allBtn.className = showAll
+            ? 'shrink-0 px-2.5 py-1.5 rounded-xl border border-slate-900 bg-slate-900 text-white text-[11px] mala-font-mid-bold cursor-pointer transition'
+            : 'shrink-0 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] text-slate-600 mala-font-thin cursor-pointer transition';
+        allBtn.textContent = showAll ? singleModeLabel : 'แสดงทั้งหมด';
+    }
+}
+
 function updateCreateModalTabUI() {
     document.querySelectorAll('.create-tab-panel').forEach(panel => {
         const num = Number(panel.dataset.createPanel);
         panel.classList.toggle('hidden', !createShowAll && num !== currentCreateTab);
     });
-    document.querySelectorAll('#create-modal-tabs .create-tab-btn').forEach(btn => {
-        const num = Number(btn.dataset.createTab);
-        const active = !createShowAll && num === currentCreateTab;
-        btn.className = active
-            ? 'create-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-mid-bold bg-slate-900 text-[#FFD700] cursor-pointer transition'
-            : 'create-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition';
+    renderNumberedStepper({
+        tabSelector: '#create-modal-tabs .create-tab-btn',
+        lineSelector: '#create-modal-tabs .create-step-line',
+        allBtnSelector: '#btn-create-show-all',
+        currentTab: currentCreateTab,
+        showAll: createShowAll,
+        singleModeLabel: 'แสดงทีละขั้น'
     });
-    const allBtn = document.getElementById('btn-create-show-all');
-    if (allBtn) {
-        allBtn.className = createShowAll
-            ? 'px-2.5 py-1.5 rounded-xl border border-slate-900 bg-slate-900 text-white text-[11px] mala-font-mid-bold cursor-pointer transition'
-            : 'px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] text-slate-600 mala-font-bold cursor-pointer transition';
-        allBtn.textContent = createShowAll ? 'แสดงทีละขั้น' : 'แสดงทั้งหมด';
-    }
     const prevBtn = document.getElementById('btn-create-prev');
     const nextBtn = document.getElementById('btn-create-next');
     if (prevBtn) prevBtn.classList.toggle('hidden', createShowAll || currentCreateTab <= 1);
@@ -1567,30 +1842,61 @@ function toggleEditAllSections() {
 }
 
 function updateEditModalTabUI() {
-    const isPrimaryHidden = document.getElementById('btn-edit-tab-staff')?.classList.contains('hidden');
+    const isStaffHidden = document.getElementById('btn-edit-tab-staff')?.classList.contains('hidden');
+    const hiddenTabs = isStaffHidden ? [4] : [];
     document.querySelectorAll('.edit-tab-panel').forEach(panel => {
         const num = Number(panel.dataset.editPanel);
-        if (num === 3 && isPrimaryHidden) {
+        if (hiddenTabs.includes(num)) {
             panel.classList.add('hidden');
             return;
         }
         panel.classList.toggle('hidden', !editShowAll && num !== currentEditTab);
     });
-    document.querySelectorAll('#edit-modal-tabs .edit-tab-btn').forEach(btn => {
-        const num = Number(btn.dataset.editTab);
-        const active = !editShowAll && num === currentEditTab;
-        if (num === 3 && isPrimaryHidden) return;
-        btn.className = active
-            ? 'edit-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-mid-bold bg-slate-900 text-[#FFD700] cursor-pointer transition'
-            : 'edit-tab-btn px-3 py-1.5 rounded-xl text-[11px] mala-font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer transition';
+    renderNumberedStepper({
+        tabSelector: '#edit-modal-tabs .edit-tab-btn',
+        lineSelector: '#edit-modal-tabs .edit-step-line',
+        allBtnSelector: '#btn-edit-show-all',
+        currentTab: currentEditTab,
+        showAll: editShowAll,
+        hiddenTabs,
+        singleModeLabel: 'แสดงทีละข้อ'
     });
-    const allBtn = document.getElementById('btn-edit-show-all');
-    if (allBtn) {
-        allBtn.className = editShowAll
-            ? 'px-2.5 py-1.5 rounded-xl border border-slate-900 bg-slate-900 text-white text-[11px] mala-font-mid-bold cursor-pointer transition'
-            : 'px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] text-slate-600 mala-font-bold cursor-pointer transition';
-        allBtn.textContent = editShowAll ? 'แสดงทีละแท็บ' : 'แสดงทั้งหมด';
+}
+
+function syncCreateModuleMirror(changedName, mirrorName) {
+    const form = document.getElementById('mystore-create-form');
+    if (!form) return;
+    const srcEl = form.querySelector(`[name="${changedName}"]`);
+    const dstEl = form.querySelector(`[name="${mirrorName}"]`);
+    if (srcEl && dstEl) {
+        dstEl.checked = srcEl.checked;
+        if (mirrorName === 'include_employees' || changedName === 'include_employees') {
+            toggleEmployeePanel();
+        }
     }
+}
+
+function applyCreateModulePreset(mode) {
+    const form = document.getElementById('mystore-create-form');
+    if (!form) return;
+    const isFull = mode === 'full';
+    const setCheck = (name, val) => {
+        const el = form.querySelector(`[name="${name}"]`);
+        if (el) el.checked = val;
+    };
+    setCheck('module_pos_cashier', true);
+    setCheck('include_catalog_menu', true);
+    setCheck('module_inventory_materials', true);
+    setCheck('include_raw_materials', true);
+    setCheck('module_store_settings', true);
+    setCheck('include_store_settings', true);
+    setCheck('module_employees_hr', true);
+    setCheck('include_employees', true);
+    setCheck('module_kitchen_kds', true);
+    setCheck('module_online_qr', true);
+    setCheck('module_omnichannel_chat', isFull);
+    setCheck('module_finance_accounting', isFull);
+    toggleEmployeePanel();
 }
 
 function switchDeployBlueprintTab(tab) {
@@ -1858,6 +2164,8 @@ async function submitCreateStore(e) {
     const fd = new FormData(form);
     const payload = {};
     const boolKeys = [
+        'module_pos_cashier', 'module_inventory_materials', 'module_store_settings', 'module_employees_hr',
+        'module_kitchen_kds', 'module_online_qr', 'module_omnichannel_chat', 'module_finance_accounting',
         'include_catalog_menu', 'include_raw_materials', 'include_store_settings',
         'include_employees', 'emp_include_profile_permissions', 'emp_include_salary_payroll',
         'emp_include_schedule_times', 'emp_include_attendance_history',
@@ -1970,12 +2278,195 @@ async function openEditStoreModal(storeId) {
     if (staffTabBtn) {
         staffTabBtn.classList.toggle('hidden', !!st.is_primary);
     }
+    const clonePrimaryNotice = document.getElementById('edit-clone-primary-notice');
+    const cloneNonPrimaryBox = document.getElementById('edit-clone-non-primary-box');
+    const clonePresetBtns = document.getElementById('edit-clone-preset-btns');
+    if (clonePrimaryNotice) clonePrimaryNotice.classList.toggle('hidden', !st.is_primary);
+    if (cloneNonPrimaryBox) cloneNonPrimaryBox.classList.toggle('hidden', !!st.is_primary);
+    if (clonePresetBtns) clonePresetBtns.classList.toggle('hidden', !!st.is_primary);
+
+    const syncBanner = document.getElementById('edit-sync-result-banner');
+    if (syncBanner) syncBanner.classList.add('hidden');
+
     if (!st.is_primary) {
+        const cloneSrcSel = document.getElementById('edit-clone-source-store-id');
+        if (cloneSrcSel) {
+            Array.from(cloneSrcSel.options).forEach(opt => {
+                opt.disabled = Number(opt.value) === Number(st.id);
+            });
+            const preferredSrc = (st.cloned_from_store_id && Number(st.cloned_from_store_id) !== Number(st.id))
+                ? st.cloned_from_store_id
+                : PRIMARY_STORE_ID;
+            cloneSrcSel.value = String(preferredSrc);
+        }
+
+        const opts = st.clone_options || {};
+        const setChecked = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.checked = !!val;
+        };
+        setChecked('edit-mod-pos', opts.module_pos_cashier ?? opts.include_catalog_menu ?? true);
+        setChecked('edit-mod-materials', opts.module_inventory_materials ?? opts.include_raw_materials ?? true);
+        setChecked('edit-mod-settings', opts.module_store_settings ?? opts.include_store_settings ?? true);
+        setChecked('edit-mod-online', opts.module_online_qr ?? true);
+        setChecked('edit-mod-kitchen', opts.module_kitchen_kds ?? true);
+        setChecked('edit-hist-orders', opts.include_history_orders ?? false);
+        setChecked('edit-mod-omnichannel', opts.module_omnichannel_chat ?? false);
+        setChecked('edit-hist-omnichannel', opts.include_history_omnichannel_chat ?? false);
+        setChecked('edit-mod-finance', opts.module_finance_accounting ?? false);
+        setChecked('edit-hist-finance', opts.include_history_finance_inventory ?? false);
+        setChecked('edit-mod-employees', opts.module_employees_hr ?? opts.include_employees ?? true);
+        setChecked('edit-mod-sync-creds', opts.include_sync_credentials ?? false);
+
+        updateEditSyncStageBadges(st.last_deploy_status || '');
+        loadEditCloneSourcePreview();
         loadEditPullEmployees();
     }
     switchEditModalTab(1);
 
     document.getElementById('mystore-edit-modal')?.classList.remove('hidden');
+}
+
+function updateEditSyncStageBadges(status) {
+    const p1 = document.getElementById('edit-sync-stage-1-pill');
+    const p2 = document.getElementById('edit-sync-stage-2-pill');
+    if (p1) {
+        const done1 = status === 'core_synced' || status === 'full_synced' || status === 'provisioned_ready';
+        p1.className = done1
+            ? 'px-2 py-0.5 rounded-full text-[10px] border border-emerald-200 bg-emerald-50 text-emerald-700 mala-font-mid-bold'
+            : 'px-2 py-0.5 rounded-full text-[10px] border border-slate-200 bg-slate-50 text-slate-600 mala-font-bold';
+        p1.textContent = done1 ? 'ขั้นที่ 1 ซิงค์แล้ว' : 'รอดำเนินการ';
+    }
+    if (p2) {
+        const done2 = status === 'full_synced';
+        p2.className = done2
+            ? 'px-2 py-0.5 rounded-full text-[10px] border border-emerald-200 bg-emerald-50 text-emerald-700 mala-font-mid-bold'
+            : 'px-2 py-0.5 rounded-full text-[10px] border border-slate-200 bg-white text-slate-600 mala-font-bold';
+        p2.textContent = done2 ? 'เต็มระบบเรียบร้อย' : 'ซิงค์ต่อภายหลังได้';
+    }
+}
+
+function collectEditCloneModulesPayload() {
+    const isOn = id => !!document.getElementById(id)?.checked;
+    return {
+        module_pos_cashier: isOn('edit-mod-pos'),
+        module_inventory_materials: isOn('edit-mod-materials'),
+        module_store_settings: isOn('edit-mod-settings'),
+        module_online_qr: isOn('edit-mod-online'),
+        module_kitchen_kds: isOn('edit-mod-kitchen'),
+        module_omnichannel_chat: isOn('edit-mod-omnichannel'),
+        module_finance_accounting: isOn('edit-mod-finance'),
+        module_employees_hr: isOn('edit-mod-employees'),
+        include_catalog_menu: isOn('edit-mod-pos'),
+        include_raw_materials: isOn('edit-mod-materials'),
+        include_store_settings: isOn('edit-mod-settings'),
+        include_employees: isOn('edit-mod-employees'),
+        include_history_orders: isOn('edit-hist-orders'),
+        include_history_omnichannel_chat: isOn('edit-hist-omnichannel'),
+        include_history_finance_inventory: isOn('edit-hist-finance'),
+        include_sync_credentials: isOn('edit-mod-sync-creds'),
+    };
+}
+
+function selectEditClonePreset(mode) {
+    const isFull = mode === 'full';
+    const set = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = v;
+    };
+    set('edit-mod-pos', true);
+    set('edit-mod-materials', true);
+    set('edit-mod-settings', true);
+    set('edit-mod-online', true);
+    set('edit-mod-kitchen', isFull);
+    set('edit-mod-omnichannel', isFull);
+    set('edit-mod-finance', isFull);
+    set('edit-mod-employees', true);
+    set('edit-hist-orders', isFull);
+    set('edit-hist-omnichannel', isFull);
+    set('edit-hist-finance', isFull);
+    if (!isFull) {
+        set('edit-mod-sync-creds', false);
+    }
+}
+
+async function loadEditCloneSourcePreview() {
+    const srcId = document.getElementById('edit-clone-source-store-id')?.value;
+    const previewEl = document.getElementById('edit-clone-source-preview');
+    if (!srcId || !previewEl) return;
+    try {
+        const res = await fetch(`{{ route('mystore.source_preview') }}?store_id=${encodeURIComponent(srcId)}`, {
+            headers: { 'Accept': 'application/json' }
+        });
+        const data = await res.json();
+        if (data.success && data.counts) {
+            const c = data.counts;
+            previewEl.textContent = `ต้นทางพร้อมซิงค์: หมวดหมู่ ${c.categories} · เมนู ${c.products} · วัตถุดิบ ${c.materials} · บิล ${c.orders} · พนักงาน ${c.employees} คน`;
+        }
+    } catch (e) {
+        previewEl.textContent = 'พร้อมโคลนและซิงค์เฉพาะระบบที่เลือก';
+    }
+}
+
+async function syncEditStoreModules(syncPhase) {
+    const storeId = document.getElementById('edit-store-id')?.value;
+    const sourceId = document.getElementById('edit-clone-source-store-id')?.value || PRIMARY_STORE_ID;
+    const banner = document.getElementById('edit-sync-result-banner');
+    const btnCore = document.getElementById('btn-edit-sync-core');
+    const btnFull = document.getElementById('btn-edit-sync-full');
+    if (!storeId) return;
+
+    const payload = {
+        source_store_id: Number(sourceId),
+        sync_phase: syncPhase,
+        ...collectEditCloneModulesPayload(),
+    };
+
+    if (btnCore) btnCore.disabled = true;
+    if (btnFull) btnFull.disabled = true;
+    if (banner) {
+        banner.className = 'rounded-xl border border-slate-200 bg-slate-50 text-slate-700 px-3.5 py-2.5 text-xs mala-font-mid-bold';
+        banner.textContent = syncPhase === 'core'
+            ? 'กำลังซิงค์ส่วนสำคัญหลักเข้าสู่ร้านนี้...'
+            : 'กำลังซิงค์ส่วนสำคัญขั้นที่ 1 และต่อด้วยเต็มระบบขั้นที่ 2...';
+        banner.classList.remove('hidden');
+    }
+
+    try {
+        const res = await fetch(`/mystore/stores/${storeId}/sync-modules`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': MYSTORE_CSRF
+            },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            if (banner) {
+                banner.className = 'rounded-xl border border-rose-200 bg-rose-50 text-rose-800 px-3.5 py-2.5 text-xs mala-font-bold';
+                banner.textContent = data.message || 'ไม่สามารถซิงค์ระบบได้';
+            }
+            return;
+        }
+        updateEditSyncStageBadges(data.deploy_status || (syncPhase === 'core' ? 'core_synced' : 'full_synced'));
+        const phaseSummary = (data.phase_results || [])
+            .map(p => `${p.label}: ${(p.items || []).join(', ') || 'พร้อมใช้'}`)
+            .join(' | ');
+        if (banner) {
+            banner.className = 'rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 px-3.5 py-2.5 text-xs mala-font-mid-bold';
+            banner.textContent = phaseSummary || data.message || 'ซิงค์ระบบสำเร็จแล้ว';
+        }
+    } catch (err) {
+        if (banner) {
+            banner.className = 'rounded-xl border border-rose-200 bg-rose-50 text-rose-800 px-3.5 py-2.5 text-xs mala-font-bold';
+            banner.textContent = 'เกิดข้อผิดพลาดระหว่างซิงค์: ' + err.message;
+        }
+    } finally {
+        if (btnCore) btnCore.disabled = false;
+        if (btnFull) btnFull.disabled = false;
+    }
 }
 
 function loadEditPullEmployees() {
@@ -2056,6 +2547,8 @@ async function submitEditStore(e) {
     payload.cover_image_url = document.getElementById('edit-cover-url')?.value || '';
     payload.cover_image_base64 = document.getElementById('edit-cover-base64')?.value || '';
     payload.clear_cover_image = document.getElementById('edit-cover-clear')?.value === '1';
+
+    Object.assign(payload, collectEditCloneModulesPayload());
 
     const pullEmployees = [];
     document.querySelectorAll('#edit-pull-employees-tbody tr.edit-pull-row').forEach(tr => {
