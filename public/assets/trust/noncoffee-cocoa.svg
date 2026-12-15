@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="bgCocoa" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF8F5"/>
+      <stop offset="100%" stop-color="#EFE7DF"/>
+    </linearGradient>
+    <linearGradient id="cocoaDrink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4B2C20"/>
+      <stop offset="65%" stop-color="#6B3E2E"/>
+      <stop offset="100%" stop-color="#D7B89E"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bgCocoa)"/>
+  <ellipse cx="200" cy="342" rx="86" ry="14" fill="#C9B7A6" opacity="0.65"/>
+  <!-- Clear Glass Cup -->
+  <path d="M138 122 L262 122 L245 332 Q243 340 233 340 L167 340 Q157 340 155 332 Z" fill="#FFFFFF" fill-opacity="0.7" stroke="#CBD5E1" stroke-width="4"/>
+  <!-- Rich Iced Cocoa Body -->
+  <path d="M142 146 L258 146 L243 328 Q241 335 232 335 L168 335 Q159 335 157 328 Z" fill="url(#cocoaDrink)"/>
+  <!-- Ice Cubes -->
+  <rect x="160" y="152" width="32" height="30" rx="6" transform="rotate(-12 176 167)" fill="#FFFFFF" fill-opacity="0.25" stroke="#EADBC8" stroke-width="2"/>
+  <rect x="206" y="154" width="34" height="32" rx="6" transform="rotate(14 223 170)" fill="#FFFFFF" fill-opacity="0.25" stroke="#EADBC8" stroke-width="2"/>
+  <!-- Whipped Cream Swirl + Chocolate Drizzle -->
+  <path d="M150 130 Q158 95 200 92 Q242 95 250 130 Z" fill="#FFFDF9" stroke="#EADBC8" stroke-width="2"/>
+  <path d="M172 104 Q200 72 228 104" fill="#FFFDF9"/>
+  <path d="M170 112 Q185 100 200 110 Q215 100 230 112" fill="none" stroke="#3B1F14" stroke-width="5" stroke-linecap="round"/>
+  <!-- Straw -->
+  <path d="M238 58 L220 120" stroke="#1E293B" stroke-width="7" stroke-linecap="round"/>
+</svg>

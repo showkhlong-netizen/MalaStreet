@@ -177,6 +177,9 @@ class MyStoreTenantHydrator
             }
             $this->syncStoreIdentitySettingsInCurrentTenant($store);
             $this->syncEmployeesRosterIntoCurrentTenant($store);
+            if ($this->isTrustStoreModel($store)) {
+                $this->seedTrustCafeMenuInCurrentTenant();
+            }
         });
     }
 
@@ -351,9 +354,213 @@ class MyStoreTenantHydrator
             // 9. Always stamp target store's own identity & hydrate target store's employees/admin roster
             $this->syncStoreIdentitySettingsInCurrentTenant($targetStore);
             $this->syncEmployeesRosterIntoCurrentTenant($targetStore);
+            if ($this->isTrustStoreModel($targetStore)) {
+                $this->seedTrustCafeMenuInCurrentTenant();
+            }
         });
 
         return $syncedCounts;
+    }
+
+    public function isTrustStoreModel(?MyStore $store): bool
+    {
+        if (!$store || $store->is_primary) {
+            return false;
+        }
+        $name = mb_strtolower((string) $store->name);
+        $slug = strtolower((string) $store->slug);
+        return str_contains($name, 'trust') || str_starts_with($slug, 'trust');
+    }
+
+    /**
+     * Ensure an existing or newly cloned Trust store uses the 6 cafe/bistro categories
+     * and 12 mock menu items (2 per category with images), running strictly once so manual edits persist.
+     */
+    public function ensureTrustCafeCategoriesAndMockMenuInCurrentTenant(): void
+    {
+        if (!Schema::hasTable('categories') || !Schema::hasTable('products') || !Schema::hasTable('settings')) {
+            return;
+        }
+        if (Setting::get('trust_cafe_menu_v1_seeded') === '1') {
+            return;
+        }
+
+        $this->seedTrustCafeMenuInCurrentTenant();
+    }
+
+    public function seedTrustCafeMenuInCurrentTenant(): void
+    {
+        if (!Schema::hasTable('categories') || !Schema::hasTable('products') || !Schema::hasTable('settings')) {
+            return;
+        }
+
+        $categoriesSpec = [
+            [
+                'slug' => 'trust-coffee',
+                'name' => 'เมนูกาแฟ',
+                'icon' => 'assets/trust/coffee-espresso.jpg',
+                'sort_order' => 1,
+                'items' => [
+                    [
+                        'name' => 'เอสเปรสโซ่เย็น (Iced Espresso TRUST)',
+                        'description' => 'กาแฟคั่วกลาง-เข้ม รสเข้มข้นหอมมัน สไตล์ TRUST',
+                        'price_per_stick' => 65,
+                        'stock_sticks' => 120,
+                        'image_url' => 'assets/trust/coffee-espresso.jpg',
+                    ],
+                    [
+                        'name' => 'ลาเต้เย็น (Iced Latte TRUST)',
+                        'description' => 'ช็อตเอสเปรสโซ่ผสมนมสดเย็นเนื้อนุ่ม กลมกล่อม',
+                        'price_per_stick' => 70,
+                        'stock_sticks' => 120,
+                        'image_url' => 'assets/trust/coffee-latte.svg',
+                    ],
+                ],
+            ],
+            [
+                'slug' => 'trust-non-coffee',
+                'name' => 'เมนูนอนกาแฟ',
+                'icon' => 'assets/trust/noncoffee-matcha.jpg',
+                'sort_order' => 2,
+                'items' => [
+                    [
+                        'name' => 'มัทฉะลาเต้เย็น (Iced Matcha Latte)',
+                        'description' => 'ผงมัทฉะแท้พรีเมียมชงสดกับนมสดเย็น หวานน้อยหอมละมุน',
+                        'price_per_stick' => 75,
+                        'stock_sticks' => 100,
+                        'image_url' => 'assets/trust/noncoffee-matcha.jpg',
+                    ],
+                    [
+                        'name' => 'โกโก้เย็นซิกเนเจอร์ (Signature Iced Cocoa)',
+                        'description' => 'โกโก้เข้มข้นพรีเมียม ผสานนมสดเย็นเนื้อเนียน',
+                        'price_per_stick' => 65,
+                        'stock_sticks' => 100,
+                        'image_url' => 'assets/trust/noncoffee-cocoa.svg',
+                    ],
+                ],
+            ],
+            [
+                'slug' => 'trust-soda',
+                'name' => 'เมนู Soda',
+                'icon' => 'assets/trust/soda-strawberry.jpg',
+                'sort_order' => 3,
+                'items' => [
+                    [
+                        'name' => 'อิตาเลียนโซดาสตรอว์เบอร์รี่',
+                        'description' => 'สตรอว์เบอร์รี่ซอสฉ่ำ ซ่าสดชื่นตัดเลี่ยน',
+                        'price_per_stick' => 60,
+                        'stock_sticks' => 100,
+                        'image_url' => 'assets/trust/soda-strawberry.jpg',
+                    ],
+                    [
+                        'name' => 'ยูซุน้ำผึ้งโซดา (Yuzu Honey Soda)',
+                        'description' => 'ส้มยูซุญี่ปุ่นหอมสดชื่นผสมน้ำผึ้งและโซดาซ่า',
+                        'price_per_stick' => 65,
+                        'stock_sticks' => 100,
+                        'image_url' => 'assets/trust/soda-yuzu.jpg',
+                    ],
+                ],
+            ],
+            [
+                'slug' => 'trust-tea',
+                'name' => 'เมนู ชา',
+                'icon' => 'assets/trust/tea-thai.jpg',
+                'sort_order' => 4,
+                'items' => [
+                    [
+                        'name' => 'ชาไทยเย็น (Iced Thai Tea)',
+                        'description' => 'ใบชาไทยสูตรโบราณ ชงเข้มข้น หอมมัน',
+                        'price_per_stick' => 60,
+                        'stock_sticks' => 110,
+                        'image_url' => 'assets/trust/tea-thai.jpg',
+                    ],
+                    [
+                        'name' => 'ชามะนาวเย็น (Iced Lemon Tea)',
+                        'description' => 'ชาแดงคัดพิเศษคั้นมะนาวสด เย็นชื่นใจ',
+                        'price_per_stick' => 55,
+                        'stock_sticks' => 110,
+                        'image_url' => 'assets/trust/tea-lemon.jpg',
+                    ],
+                ],
+            ],
+            [
+                'slug' => 'trust-dessert-toast',
+                'name' => 'เมนู ขนม/โทสต์',
+                'icon' => 'assets/trust/toast-honey.jpg',
+                'sort_order' => 5,
+                'items' => [
+                    [
+                        'name' => 'ฮันนี่โทสต์คาราเมลไอศกรีม',
+                        'description' => 'ขนมปังโทสต์อบเนยกรอบนอกนุ่มใน เสิร์ฟคู่ไอศกรีมวานิลลาและน้ำผึ้ง',
+                        'price_per_stick' => 129,
+                        'stock_sticks' => 40,
+                        'image_url' => 'assets/trust/toast-honey.jpg',
+                    ],
+                    [
+                        'name' => 'โทสต์เนยน้ำตาลอบกรอบ',
+                        'description' => 'ขนมปังแผ่นหนาชุ่มเนยสด โรยน้ำตาลคาราเมลกรอบหอม',
+                        'price_per_stick' => 79,
+                        'stock_sticks' => 60,
+                        'image_url' => 'assets/trust/toast-butter.jpg',
+                    ],
+                ],
+            ],
+            [
+                'slug' => 'trust-food',
+                'name' => 'เมนูอาหาร',
+                'icon' => 'assets/trust/food-basil.jpg',
+                'sort_order' => 6,
+                'items' => [
+                    [
+                        'name' => 'ข้าวกะเพราหมูสับไข่ดาว',
+                        'description' => 'กะเพราผัดแห้งหอมพริกกระเทียม เสิร์ฟคู่ข้าวหอมมะลิและไข่ดาวกรอบ',
+                        'price_per_stick' => 89,
+                        'stock_sticks' => 50,
+                        'image_url' => 'assets/trust/food-basil.jpg',
+                    ],
+                    [
+                        'name' => 'สปาเก็ตตี้ขี้เมาไก่',
+                        'description' => 'เส้นสปาเก็ตตี้ผัดขี้เมารสจัดจ้าน พริกไทยอ่อนและใบโหระพา',
+                        'price_per_stick' => 109,
+                        'stock_sticks' => 50,
+                        'image_url' => 'assets/trust/food-spaghetti.jpg',
+                    ],
+                ],
+            ],
+        ];
+
+        // Clear old Mala-inherited categories & products cleanly before seeding Trust's 6 categories & 12 items
+        DB::table('products')->delete();
+        DB::table('categories')->delete();
+
+        $prodSort = 1;
+        foreach ($categoriesSpec as $catSpec) {
+            $cat = Category::create([
+                'name' => $catSpec['name'],
+                'slug' => $catSpec['slug'],
+                'icon' => $catSpec['icon'],
+                'sort_order' => $catSpec['sort_order'],
+                'is_active' => true,
+            ]);
+
+            foreach ($catSpec['items'] as $item) {
+                Product::create([
+                    'category_id' => $cat->id,
+                    'raw_material_id' => null,
+                    'name' => $item['name'],
+                    'description' => $item['description'],
+                    'price_per_stick' => $item['price_per_stick'],
+                    'image_url' => $item['image_url'],
+                    'stock_sticks' => $item['stock_sticks'],
+                    'is_available' => true,
+                    'supports_grill' => false,
+                    'supports_soup' => false,
+                    'sort_order' => $prodSort++,
+                ]);
+            }
+        }
+
+        Setting::set('trust_cafe_menu_v1_seeded', '1', 'store');
     }
 
     /**
@@ -368,6 +575,9 @@ class MyStoreTenantHydrator
         TenantDatabaseManager::runOnStore($store, function () use ($store) {
             $this->syncStoreIdentitySettingsInCurrentTenant($store);
             $this->syncEmployeesRosterIntoCurrentTenant($store);
+            if ($this->isTrustStoreModel($store)) {
+                $this->seedTrustCafeMenuInCurrentTenant();
+            }
         });
     }
 

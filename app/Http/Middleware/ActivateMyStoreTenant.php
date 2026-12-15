@@ -64,6 +64,10 @@ class ActivateMyStoreTenant
         TenantDatabaseManager::activateTenant($targetStore);
 
         try {
+            if ($hydrator->isTrustStoreModel($targetStore)) {
+                $hydrator->ensureTrustCafeCategoriesAndMockMenuInCurrentTenant();
+            }
+
             // Hydrate authenticated user cleanly inside the tenant DB
             $this->hydrateTenantAuth($request, $targetStore, $hydrator, $isSuperAdminSession);
 

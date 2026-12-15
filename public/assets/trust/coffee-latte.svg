@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="bgLatte" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#F1ECE4"/>
+    </linearGradient>
+    <linearGradient id="milkLayer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EFE4D6"/>
+    </linearGradient>
+    <linearGradient id="espressoLayer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6F4E37"/>
+      <stop offset="100%" stop-color="#A67B5B"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bgLatte)"/>
+  <ellipse cx="200" cy="340" rx="85" ry="14" fill="#D6C8B8" opacity="0.65"/>
+  <!-- Tall Clear Cafe Glass -->
+  <path d="M138 110 L262 110 L244 330 Q242 340 232 340 L168 340 Q158 340 156 330 Z" fill="#FFFFFF" fill-opacity="0.7" stroke="#CBD5E1" stroke-width="4"/>
+  <!-- Cold Milk Base -->
+  <path d="M148 188 L252 188 L242 326 Q240 335 231 335 L169 335 Q160 335 158 326 Z" fill="url(#milkLayer)"/>
+  <!-- Rich Espresso Swirl Layer -->
+  <path d="M143 138 Q200 152 257 138 L252 210 Q200 232 148 205 Z" fill="url(#espressoLayer)" opacity="0.92"/>
+  <!-- Ice Cubes -->
+  <rect x="160" y="122" width="34" height="32" rx="6" transform="rotate(-10 177 138)" fill="#FFFFFF" fill-opacity="0.55" stroke="#E2E8F0" stroke-width="2"/>
+  <rect x="202" y="124" width="36" height="34" rx="6" transform="rotate(12 220 141)" fill="#FFFFFF" fill-opacity="0.55" stroke="#E2E8F0" stroke-width="2"/>
+  <rect x="178" y="158" width="32" height="30" rx="6" transform="rotate(5 194 173)" fill="#FFFFFF" fill-opacity="0.45" stroke="#E2E8F0" stroke-width="2"/>
+  <!-- Microfoam Top -->
+  <ellipse cx="200" cy="116" rx="58" ry="10" fill="#FFFDF9" stroke="#E5DDD3" stroke-width="2"/>
+  <!-- Straw -->
+  <path d="M235 60 L218 116" stroke="#1E293B" stroke-width="7" stroke-linecap="round"/>
+</svg>

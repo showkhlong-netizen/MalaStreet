@@ -12,6 +12,7 @@ use App\Models\Receipt;
 use App\Models\ReceiptItem;
 use App\Models\Setting;
 use App\Models\UploadedMedia;
+use App\Services\MyStoreTenantHydrator;
 use App\Services\TenantDatabaseManager;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -1027,6 +1028,10 @@ class ReceiptController extends Controller
                 str_contains(mb_strtolower((string) $activeStore->name), 'trust')
                 || str_starts_with(strtolower((string) $activeStore->slug), 'trust')
             );
+
+        if ($isTrustStore) {
+            (new MyStoreTenantHydrator())->ensureTrustCafeCategoriesAndMockMenuInCurrentTenant();
+        }
 
         // บนร้านหลัก: กรองเฉพาะวัตถุดิบที่มีรายการจริงในหน้าสแกนใบเสร็จ (ตัดรายการเทสออก)
         // บนร้านโคลน (เช่น Trust): แสดงวัตถุดิบทั้งหมดที่โคลนหรือเพิ่มเข้าในร้านโดยตรงแม้ยังไม่มีการสแกนใบเสร็จ

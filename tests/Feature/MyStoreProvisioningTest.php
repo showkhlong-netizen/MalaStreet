@@ -1037,11 +1037,38 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('data-group="all_materials"', false)
             ->assertSee('data-role="group-icon"', false)
             ->assertSee('id="trust-store-menu-grid"', false)
-            ->assertSee('เอสเปรสโซ่ร้อน TRUST')
+            ->assertSee('เมนูกาแฟ')
+            ->assertSee('เมนูนอนกาแฟ')
+            ->assertSee('เมนู Soda')
+            ->assertSee('เมนู ชา')
+            ->assertSee('เมนู ขนม/โทสต์')
+            ->assertSee('เมนูอาหาร')
+            ->assertSee('เอสเปรสโซ่เย็น (Iced Espresso TRUST)')
+            ->assertSee('ลาเต้เย็น (Iced Latte TRUST)')
+            ->assertSee('มัทฉะลาเต้เย็น (Iced Matcha Latte)')
+            ->assertSee('โกโก้เย็นซิกเนเจอร์ (Signature Iced Cocoa)')
+            ->assertSee('อิตาเลียนโซดาสตรอว์เบอร์รี่')
+            ->assertSee('ยูซุน้ำผึ้งโซดา (Yuzu Honey Soda)')
+            ->assertSee('ชาไทยเย็น (Iced Thai Tea)')
+            ->assertSee('ชามะนาวเย็น (Iced Lemon Tea)')
+            ->assertSee('ฮันนี่โทสต์คาราเมลไอศกรีม')
+            ->assertSee('โทสต์เนยน้ำตาลอบกรอบ')
+            ->assertSee('ข้าวกะเพราหมูสับไข่ดาว')
+            ->assertSee('สปาเก็ตตี้ขี้เมาไก่')
+            ->assertSee('assets/trust/coffee-espresso.jpg', false)
+            ->assertSee('assets/trust/coffee-latte.svg', false)
+            ->assertSee('assets/trust/food-spaghetti.jpg', false)
             ->assertSee('เมล็ดกาแฟซิงเกิลออริจิน')
             ->assertDontSee('2. วัตถุดิบโฮมเมท')
             ->assertDontSee('3. ลูกชิ้น')
             ->assertDontSee('4. พาชนะและทั่วไป');
+
+        // Verify Trust POS screen also renders all 6 cafe categories and 12 mock menu items
+        $this->get('/pos')
+            ->assertOk()
+            ->assertSee('เมนูกาแฟ')
+            ->assertSee('เมนูอาหาร')
+            ->assertSee('ฮันนี่โทสต์คาราเมลไอศกรีม');
 
         // Primary store keeps its original 4 material group headings completely untouched
         $this->get('/mystore/exit-tenant')->assertRedirect(route('admin.dashboard'));

@@ -55,6 +55,11 @@ class Product extends Model
      */
     public function getDisplayImageAttribute(): string
     {
+        if (!empty($this->image_url) && str_contains($this->image_url, 'assets/trust/')) {
+            $path = preg_replace('#^https?://(?:localhost|127\.0\.0\.1)(?::\d+)?/#', '', $this->image_url);
+            return str_starts_with($path, 'http') ? $path : asset(ltrim($path, '/'));
+        }
+
         $rawImg = $this->rawMaterial?->image_url;
         if (!empty($rawImg) && !str_contains($rawImg, 'beef-premium.png')) {
             $path = preg_replace('#^https?://(?:localhost|127\.0\.0\.1)(?::\d+)?/#', '', $rawImg);
