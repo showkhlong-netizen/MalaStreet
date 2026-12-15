@@ -12,7 +12,7 @@
         body { font-family: 'Prompt', sans-serif; background-color: #0b0f19; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center px-4 py-8 text-slate-900">
+<body class="min-h-screen flex flex-col items-center justify-center px-4 py-8 text-slate-900 relative overflow-x-hidden">
 @php
     $iconPaths = [
         'storefront' => 'M3 9l1.5-4.5A2 2 0 016.4 3h11.2a2 2 0 011.9 1.5L21 9M3 9v1a2 2 0 002 2 2 2 0 002-2 2 2 0 002 2 2 2 0 002-2 2 2 0 002 2 2 2 0 002-2 2 2 0 002 2 2 2 0 002-2V9m-1 3v7a2 2 0 01-2 2H6a2 2 0 01-2-2v-7m5 7v-5a1 1 0 011-1h4a1 1 0 011 1v5',
@@ -28,17 +28,38 @@
     $themeHex = $store->theme_color ?: '#D97706';
 @endphp
 
-    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+    @if(!empty($store->watermark_logo_url))
+        <div class="fixed inset-0 pointer-events-none select-none flex items-center justify-center overflow-hidden z-0" aria-hidden="true">
+            <img src="{{ $store->watermark_logo_url }}" alt="" class="w-80 h-80 sm:w-[440px] sm:h-[440px] object-contain opacity-[0.07]">
+        </div>
+    @endif
+
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden relative z-10">
         <div class="h-2 w-full" style="background-color: {{ $themeHex }};"></div>
 
-        <div class="p-6 sm:p-8 space-y-6">
+        @if(!empty($store->cover_image_url))
+            <div class="w-full aspect-[5/2] overflow-hidden border-b border-slate-100 bg-slate-100">
+                <img src="{{ $store->cover_image_url }}" alt="{{ $store->name }}" class="w-full h-full object-cover">
+            </div>
+        @endif
+
+        <div class="p-6 sm:p-8 space-y-6 relative overflow-hidden">
+            @if(!empty($store->watermark_logo_url))
+                <img src="{{ $store->watermark_logo_url }}" alt="" aria-hidden="true"
+                     class="pointer-events-none select-none absolute -right-6 -bottom-6 w-40 h-40 object-contain opacity-[0.06]">
+            @endif
+
             {{-- Store Brand Header --}}
-            <div class="text-center space-y-2.5">
-                <div class="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center border shadow-sm"
+            <div class="text-center space-y-2.5 relative z-10">
+                <div class="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center border shadow-sm overflow-hidden"
                      style="background-color: {{ $themeHex }}15; border-color: {{ $themeHex }}40; color: {{ $themeHex }};">
-                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}" />
-                    </svg>
+                    @if(!empty($store->logo_url))
+                        <img src="{{ $store->logo_url }}" alt="{{ $store->name }}" class="w-full h-full object-cover">
+                    @else
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}" />
+                        </svg>
+                    @endif
                 </div>
 
                 <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] border mala-font-mid-bold"

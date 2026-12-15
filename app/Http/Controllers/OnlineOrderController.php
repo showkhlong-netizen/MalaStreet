@@ -7,6 +7,7 @@ use App\Models\ChatMessage;
 use App\Models\CustomerReward;
 use App\Models\CustomerReview;
 use App\Models\InventoryDaily;
+use App\Models\MyStore;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -20,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -55,9 +57,18 @@ class OnlineOrderController extends Controller
                 ->values();
         }
 
+        $primaryStoreBrand = null;
+        if (Schema::hasTable('my_stores')) {
+            $primaryStoreBrand = MyStore::where('is_primary', true)
+                ->first(['logo_url', 'watermark_logo_url', 'cover_image_url']);
+        }
+
         $defaultHeroImage = asset('assets/online/hero-banner-ref.png');
-        $heroBannerImage = Setting::get('online_hero_banner_image') ?: $defaultHeroImage;
-        if (str_contains($heroBannerImage, '/uploads/hero/')) {
+        $hasCustomStoreCover = !empty($primaryStoreBrand?->cover_image_url);
+        $heroBannerImage = $hasCustomStoreCover
+            ? $primaryStoreBrand->cover_image_url
+            : (Setting::get('online_hero_banner_image') ?: $defaultHeroImage);
+        if (!$hasCustomStoreCover && str_contains($heroBannerImage, '/uploads/hero/')) {
             $parsedPath = parse_url($heroBannerImage, PHP_URL_PATH);
             if ($parsedPath && !file_exists(public_path(ltrim($parsedPath, '/')))) {
                 $savedBase64 = Setting::get('online_hero_banner_base64');
@@ -74,8 +85,11 @@ class OnlineOrderController extends Controller
         }
 
         $defaultLogoImage = asset('assets/brand/logo-card.png');
-        $profileLogoImage = Setting::get('online_profile_logo_image') ?: $defaultLogoImage;
-        if (str_contains($profileLogoImage, '/uploads/logo/')) {
+        $profileLogoImage = !empty($primaryStoreBrand?->logo_url)
+            ? $primaryStoreBrand->logo_url
+            : (Setting::get('online_profile_logo_image') ?: $defaultLogoImage);
+        $watermarkLogoImage = $primaryStoreBrand?->watermark_logo_url ?: null;
+        if (empty($primaryStoreBrand?->logo_url) && str_contains($profileLogoImage, '/uploads/logo/')) {
             $parsedPath = parse_url($profileLogoImage, PHP_URL_PATH);
             if ($parsedPath && !file_exists(public_path(ltrim($parsedPath, '/')))) {
                 $savedBase64 = Setting::get('online_profile_logo_base64');
@@ -164,7 +178,7 @@ class OnlineOrderController extends Controller
 
         $showLoyaltyBanner = Setting::get('online_show_loyalty_banner', '1') !== '0';
 
-        return view('online.index', compact('categories', 'featuredProducts', 'recommendedProducts', 'heroBannerImage', 'heroBannerPosition', 'heroBannerHistory', 'profileLogoImage', 'profileLogoPosition', 'profileLogoHistory', 'showPromoBanner', 'showLoyaltyBanner', 'savedCustomerProfile', 'promptPaySettings'));
+        return view('online.index', compact('categories', 'featuredProducts', 'recommendedProducts', 'heroBannerImage', 'heroBannerPosition', 'heroBannerHistory', 'profileLogoImage', 'profileLogoPosition', 'profileLogoHistory', 'watermarkLogoImage', 'hasCustomStoreCover', 'showPromoBanner', 'showLoyaltyBanner', 'savedCustomerProfile', 'promptPaySettings'));
     }
 
     /**

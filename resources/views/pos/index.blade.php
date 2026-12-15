@@ -1338,8 +1338,17 @@
             <button type="button" onclick="closeReceiptModal()" class="text-slate-400 hover:text-white">&times;</button>
         </div>
 
-        <div class="p-6 overflow-y-auto" id="thermal-receipt">
-            <div class="text-center border-b border-dashed border-slate-400 pb-3 mb-3">
+        <div class="p-6 overflow-y-auto relative overflow-hidden" id="thermal-receipt">
+            @if(!empty($activeStoreBranding['watermark_logo_url']))
+                <img src="{{ $activeStoreBranding['watermark_logo_url'] }}" alt="" aria-hidden="true"
+                     class="pointer-events-none select-none absolute inset-0 m-auto w-44 h-44 object-contain opacity-[0.08] z-0">
+            @endif
+
+            <div class="text-center border-b border-dashed border-slate-400 pb-3 mb-3 relative z-10">
+                @if(!empty($activeStoreBranding['logo_url']))
+                    <img src="{{ $activeStoreBranding['logo_url'] }}" alt="{{ $activeStoreBranding['name'] ?? 'ร้านหม่าล่าสตรีท' }}"
+                         class="w-12 h-12 mx-auto mb-2 rounded-xl object-contain">
+                @endif
                 <h2 class="text-lg mala-font-max-bold tracking-tight">ร้านหม่าล่าสตรีท</h2>
                 <p class="text-xs text-slate-600">Mala Street Bar & Skewers</p>
                 <p class="text-[11px] text-slate-500">โทร 089-123-4567</p>
@@ -1351,9 +1360,9 @@
                 <div class="text-[10px] text-slate-400" id="receipt-order-no"></div>
             </div>
 
-            <div class="text-xs space-y-1.5 border-b border-dashed border-slate-400 pb-3 mb-3" id="receipt-items-list"></div>
+            <div class="text-xs space-y-1.5 border-b border-dashed border-slate-400 pb-3 mb-3 relative z-10" id="receipt-items-list"></div>
 
-            <div class="text-xs space-y-1 border-b border-dashed border-slate-400 pb-3 mb-3">
+            <div class="text-xs space-y-1 border-b border-dashed border-slate-400 pb-3 mb-3 relative z-10">
                 <div class="flex justify-between mala-font-bold text-sm">
                     <span>ยอดสุทธิทั้งสิ้น:</span>
                     <span id="receipt-total-amount">฿0.00</span>
@@ -1364,7 +1373,7 @@
                 </div>
             </div>
 
-            <div class="text-center text-[10px] text-slate-400 pt-1">
+            <div class="text-center text-[10px] text-slate-400 pt-1 relative z-10">
                 <p>ขอบพระคุณที่อุดหนุนหม่าล่าสตรีท</p>
                 <p>ย่างหอม ซุปเข้มข้น เผ็ดชาถึงใจ!</p>
             </div>

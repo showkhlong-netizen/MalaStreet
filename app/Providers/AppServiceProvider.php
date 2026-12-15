@@ -93,10 +93,37 @@ class AppServiceProvider extends ServiceProvider
                 $currentUserPermissions = AccessControlService::getEffectivePermissions($user);
             }
 
+            $activeStoreBranding = [
+                'name' => 'หม่าล่าสตรีท',
+                'short_name' => 'Mala Street',
+                'phone' => Setting::get('store_phone', ''),
+                'logo_url' => null,
+                'watermark_logo_url' => null,
+                'cover_image_url' => null,
+            ];
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('my_stores')) {
+                    $primaryStoreBrand = \App\Models\MyStore::where('is_primary', true)
+                        ->first(['name', 'short_name', 'phone', 'logo_url', 'watermark_logo_url', 'cover_image_url']);
+                    if ($primaryStoreBrand) {
+                        $activeStoreBranding = [
+                            'name' => $primaryStoreBrand->name ?: 'หม่าล่าสตรีท',
+                            'short_name' => $primaryStoreBrand->short_name ?: 'Mala Street',
+                            'phone' => $primaryStoreBrand->phone ?: '',
+                            'logo_url' => $primaryStoreBrand->logo_url ?: null,
+                            'watermark_logo_url' => $primaryStoreBrand->watermark_logo_url ?: null,
+                            'cover_image_url' => $primaryStoreBrand->cover_image_url ?: null,
+                        ];
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+
             $view->with('currentUser', $profile);
             $view->with('currentUserPermissions', $currentUserPermissions);
             $view->with('isSuperAdmin', (!$isLoggedOut && $user) ? LoginLandingResolver::isSuperAdmin($user) : false);
             $view->with('isRootSuperAdmin', (!$isLoggedOut && $user) ? LoginLandingResolver::isRootSuperAdmin($user) : false);
+            $view->with('activeStoreBranding', $activeStoreBranding);
             $view->with('allSystemUsers', $savedUsers);
             $view->with('globalAutoLogoutSettings', $cachedAutoLogoutSettings);
             $view->with('thaiServerNow', ThaiDate::now());

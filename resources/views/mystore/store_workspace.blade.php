@@ -40,11 +40,15 @@
     <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border"
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border overflow-hidden"
                      style="background-color: {{ $themeHex }}22; border-color: {{ $themeHex }}66; color: {{ $themeHex }};">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}" />
-                    </svg>
+                    @if(!empty($store->logo_url))
+                        <img src="{{ $store->logo_url }}" alt="{{ $store->name }}" class="w-full h-full object-cover">
+                    @else
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}" />
+                        </svg>
+                    @endif
                 </div>
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
@@ -81,7 +85,29 @@
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+    @if(!empty($store->watermark_logo_url))
+        <img src="{{ $store->watermark_logo_url }}" alt="" aria-hidden="true"
+             class="pointer-events-none select-none fixed right-6 bottom-6 w-48 h-48 object-contain opacity-[0.06] z-0">
+    @endif
+
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1 relative z-10">
+        @if(!empty($store->cover_image_url))
+            <div class="relative w-full aspect-[5/2] max-h-60 rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-slate-900">
+                <img src="{{ $store->cover_image_url }}" alt="{{ $store->name }}" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/15 to-transparent flex items-end p-5">
+                    <div class="flex items-center gap-3 text-white">
+                        @if(!empty($store->logo_url))
+                            <img src="{{ $store->logo_url }}" alt="{{ $store->name }}" class="w-11 h-11 rounded-2xl object-cover border border-white/30 bg-white/10">
+                        @endif
+                        <div>
+                            <div class="text-base sm:text-lg mala-font-max-bold leading-tight">{{ $store->name }}</div>
+                            <div class="text-xs text-slate-200 mala-font-thin">{{ $store->tagline ?: $store->business_type }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         {{-- Summary KPIs --}}
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">

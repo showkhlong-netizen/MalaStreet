@@ -19,6 +19,7 @@ use App\Models\Receipt;
 use App\Models\Setting;
 use App\Models\SocialConversation;
 use App\Models\StaffProfile;
+use App\Models\UploadedMedia;
 use App\Models\User;
 use App\Support\LoginLandingResolver;
 use Carbon\Carbon;
@@ -359,6 +360,8 @@ class MyStoreProvisioner
                 $appUrl = url('/s/' . $slug . '/login');
             }
 
+            $brandingMedia = $this->resolveStoreBrandingMedia($input);
+
             $store = new MyStore([
                 'code' => $code,
                 'slug' => $slug,
@@ -371,7 +374,9 @@ class MyStoreProvisioner
                 'tax_id' => trim((string) ($input['tax_id'] ?? '')),
                 'theme_color' => $this->normalizeHexColor((string) ($input['theme_color'] ?? '#D97706')),
                 'logo_icon' => trim((string) ($input['logo_icon'] ?? 'storefront')) ?: 'storefront',
-                'logo_url' => trim((string) ($input['logo_url'] ?? '')) ?: null,
+                'logo_url' => $brandingMedia['logo_url'],
+                'watermark_logo_url' => $brandingMedia['watermark_logo_url'],
+                'cover_image_url' => $brandingMedia['cover_image_url'],
                 'login_title' => trim((string) ($input['login_title'] ?? '')) ?: ('เข้าสู่ระบบ - ' . trim((string) $input['name'])),
                 'login_subtitle' => trim((string) ($input['login_subtitle'] ?? '')) ?: 'ระบบจัดการขายหน้าร้าน ครัว และพนักงานแยกส่วน',
                 'login_badge' => trim((string) ($input['login_badge'] ?? '')) ?: strtoupper($code),
@@ -839,6 +844,8 @@ class MyStoreProvisioner
     public function updateStore(MyStore $store, array $input, User $actor): MyStore
     {
         return DB::transaction(function () use ($store, $input, $actor) {
+            $brandingMedia = $this->resolveStoreBrandingMedia($input, $store);
+
             $store->fill([
                 'name' => trim((string) ($input['name'] ?? $store->name)),
                 'short_name' => trim((string) ($input['short_name'] ?? $store->short_name)),
@@ -849,7 +856,9 @@ class MyStoreProvisioner
                 'tax_id' => trim((string) ($input['tax_id'] ?? $store->tax_id)),
                 'theme_color' => $this->normalizeHexColor((string) ($input['theme_color'] ?? $store->theme_color)),
                 'logo_icon' => trim((string) ($input['logo_icon'] ?? $store->logo_icon)),
-                'logo_url' => array_key_exists('logo_url', $input) ? (trim((string) $input['logo_url']) ?: null) : $store->logo_url,
+                'logo_url' => $brandingMedia['logo_url'],
+                'watermark_logo_url' => $brandingMedia['watermark_logo_url'],
+                'cover_image_url' => $brandingMedia['cover_image_url'],
                 'login_title' => trim((string) ($input['login_title'] ?? $store->login_title)),
                 'login_subtitle' => trim((string) ($input['login_subtitle'] ?? $store->login_subtitle)),
                 'login_badge' => trim((string) ($input['login_badge'] ?? $store->login_badge)),
@@ -1144,5 +1153,66 @@ ENV;
             return strtoupper($trimmed);
         }
         return '#D97706';
+    }
+
+    /**
+     * Resolve optional solid logo, watermark logo, and 1:2.5 cover image URLs,
+     * persisting uploaded base64 payloads cleanly into PostgreSQL-backed UploadedMedia.
+     */
+    protected function resolveStoreBrandingMedia(array $input, ?MyStore $existing = null): array
+    {
+        $specs = [
+            [
+                'col' => 'logo_url',
+                'b64' => 'logo_base64',
+                'clear' => 'clear_logo',
+                'prefix' => 'store_logo',
+            ],
+            [
+                'col' => 'watermark_logo_url',
+                'b64' => 'watermark_logo_base64',
+                'clear' => 'clear_watermark_logo',
+                'prefix' => 'store_watermark',
+            ],
+            [
+                'col' => 'cover_image_url',
+                'b64' => 'cover_image_base64',
+                'clear' => 'clear_cover_image',
+                'prefix' => 'store_cover',
+            ],
+        ];
+
+        $result = [];
+        foreach ($specs as $spec) {
+            $col = $spec['col'];
+            $clearFlag = !empty($input[$spec['clear']]);
+            if ($clearFlag) {
+                $result[$col] = null;
+                continue;
+            }
+
+            $rawBase64 = trim((string) ($input[$spec['b64']] ?? ''));
+            $rawUrl = array_key_exists($col, $input) ? trim((string) $input[$col]) : null;
+
+            if ($rawBase64 === '' && $rawUrl !== null && str_starts_with($rawUrl, 'data:image/')) {
+                $rawBase64 = $rawUrl;
+                $rawUrl = null;
+            }
+
+            if ($rawBase64 !== '') {
+                $stored = UploadedMedia::storeBase64('mystore', $rawBase64, $spec['prefix']);
+                $result[$col] = $stored ?: ($existing?->{$col});
+                continue;
+            }
+
+            if ($rawUrl !== null) {
+                $result[$col] = $rawUrl !== '' ? $rawUrl : null;
+                continue;
+            }
+
+            $result[$col] = $existing?->{$col};
+        }
+
+        return $result;
     }
 }

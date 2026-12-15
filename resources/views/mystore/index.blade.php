@@ -219,24 +219,42 @@
                     default => 'ระงับชั่วคราว',
                 };
             @endphp
-            <div class="mystore-card bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md transition-all flex flex-col overflow-hidden"
+            <div class="mystore-card bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md transition-all flex flex-col overflow-hidden relative"
                  data-store-id="{{ $store->id }}"
                  data-is-primary="{{ $store->is_primary ? '1' : '0' }}"
                  data-status="{{ $store->status }}"
                  data-search="{{ strtolower($store->name . ' ' . $store->short_name . ' ' . $store->code . ' ' . $store->slug . ' ' . ($store->render_service_id ?? '') . ' ' . ($store->store_admin_email ?? '')) }}">
                 {{-- Top Color Stripe --}}
-                <div class="h-1.5 w-full" style="background-color: {{ $themeHex }};"></div>
+                <div class="h-1.5 w-full relative z-10" style="background-color: {{ $themeHex }};"></div>
 
-                <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+                {{-- Optional 1:2.5 Store Cover Banner --}}
+                @if(!empty($store->cover_image_url))
+                    <div class="relative w-full aspect-[5/2] overflow-hidden bg-slate-100 border-b border-slate-100 shrink-0">
+                        <img src="{{ $store->cover_image_url }}" alt="{{ $store->name }}" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent pointer-events-none"></div>
+                    </div>
+                @endif
+
+                <div class="p-5 flex-1 flex flex-col justify-between space-y-4 relative overflow-hidden">
+                    {{-- Optional Watermark Logo Background --}}
+                    @if(!empty($store->watermark_logo_url))
+                        <img src="{{ $store->watermark_logo_url }}" alt="" aria-hidden="true"
+                             class="pointer-events-none select-none absolute -right-4 -bottom-4 w-36 h-36 object-contain opacity-[0.07]">
+                    @endif
+
                     {{-- Header --}}
-                    <div>
+                    <div class="relative z-10">
                         <div class="flex items-start justify-between gap-3">
                             <div class="flex items-start gap-3 min-w-0">
-                                <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border"
+                                <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border overflow-hidden"
                                      style="background-color: {{ $themeHex }}15; border-color: {{ $themeHex }}35; color: {{ $themeHex }};">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPaths[$iconKey] }}" />
-                                    </svg>
+                                    @if(!empty($store->logo_url))
+                                        <img src="{{ $store->logo_url }}" alt="{{ $store->name }}" class="w-full h-full object-cover">
+                                    @else
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPaths[$iconKey] }}" />
+                                        </svg>
+                                    @endif
                                 </div>
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-1.5">
@@ -550,6 +568,75 @@
                             </div>
                             <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-[11px] text-slate-500 mala-font-thin mt-3">
                                 ขั้นถัดไป: กำหนดหน้า Login แยกของร้านใหม่ และบัญชีผู้ดูแลร้าน
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Optional Store Logo (Solid & Watermark) & 1:2.5 Cover Image --}}
+                    <div class="pt-4 border-t border-slate-100 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-xs text-slate-800 mala-font-mid-bold">ภาพโลโก้ร้าน & ภาพปกร้าน (ไม่บังคับ — จะใส่หรือไม่ก็ได้)</div>
+                                <div class="text-[11px] text-slate-500 mala-font-thin">หากใส่ไว้จะแสดงในการ์ดร้าน หน้า Login และพื้นที่ทำงานร้านโดยอัตโนมัติ</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                            {{-- 1. Solid Logo --}}
+                            <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-3 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] text-slate-700 mala-font-bold">โลโก้ร้าน (แบบปกติ)</span>
+                                    <button type="button" onclick="clearMyStoreImage('create', 'logo')" class="text-[10px] text-rose-600 hover:underline mala-font-bold cursor-pointer">ล้างรูป</button>
+                                </div>
+                                <div class="w-16 h-16 mx-auto rounded-2xl border border-dashed border-slate-300 bg-white flex items-center justify-center overflow-hidden">
+                                    <img id="create-logo-preview" src="" alt="" class="hidden w-full h-full object-cover">
+                                    <span id="create-logo-placeholder" class="text-[10px] text-slate-400 mala-font-thin text-center px-1">ไม่มีรูป</span>
+                                </div>
+                                <input type="file" id="create-logo-file" accept="image/*" onchange="handleMyStoreImageUpload(this, 'create', 'logo')" class="hidden">
+                                <input type="hidden" name="logo_base64" id="create-logo-base64">
+                                <input type="hidden" name="clear_logo" id="create-logo-clear" value="0">
+                                <div class="flex items-center gap-1.5">
+                                    <label for="create-logo-file" class="flex-1 text-center py-1.5 px-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[10.5px] text-slate-700 mala-font-mid-bold cursor-pointer">อัปโหลดโลโก้</label>
+                                </div>
+                                <input type="text" name="logo_url" id="create-logo-url" oninput="setMyStoreMediaPreviewFromUrl('create', 'logo', this.value)" placeholder="หรือวาง URL รูปภาพ..." class="ms-input text-[10.5px] py-1">
+                            </div>
+
+                            {{-- 2. Watermark Logo --}}
+                            <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-3 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] text-slate-700 mala-font-bold">โลโก้ร้าน (แบบลายน้ำ)</span>
+                                    <button type="button" onclick="clearMyStoreImage('create', 'watermark')" class="text-[10px] text-rose-600 hover:underline mala-font-bold cursor-pointer">ล้างรูป</button>
+                                </div>
+                                <div class="w-16 h-16 mx-auto rounded-2xl border border-dashed border-slate-300 bg-white flex items-center justify-center overflow-hidden">
+                                    <img id="create-watermark-preview" src="" alt="" class="hidden w-full h-full object-contain opacity-60">
+                                    <span id="create-watermark-placeholder" class="text-[10px] text-slate-400 mala-font-thin text-center px-1">PNG โปร่งใส</span>
+                                </div>
+                                <input type="file" id="create-watermark-file" accept="image/*" onchange="handleMyStoreImageUpload(this, 'create', 'watermark')" class="hidden">
+                                <input type="hidden" name="watermark_logo_base64" id="create-watermark-base64">
+                                <input type="hidden" name="clear_watermark_logo" id="create-watermark-clear" value="0">
+                                <div class="flex items-center gap-1.5">
+                                    <label for="create-watermark-file" class="flex-1 text-center py-1.5 px-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[10.5px] text-slate-700 mala-font-mid-bold cursor-pointer">อัปโหลดลายน้ำ</label>
+                                </div>
+                                <input type="text" name="watermark_logo_url" id="create-watermark-url" oninput="setMyStoreMediaPreviewFromUrl('create', 'watermark', this.value)" placeholder="หรือวาง URL ลายน้ำ..." class="ms-input text-[10.5px] py-1">
+                            </div>
+
+                            {{-- 3. 1:2.5 Horizontal Cover --}}
+                            <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-3 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] text-slate-700 mala-font-bold">ภาพปกร้าน (1:2.5 แนวนอน)</span>
+                                    <button type="button" onclick="clearMyStoreImage('create', 'cover')" class="text-[10px] text-rose-600 hover:underline mala-font-bold cursor-pointer">ล้างรูป</button>
+                                </div>
+                                <div class="w-full aspect-[5/2] rounded-xl border border-dashed border-slate-300 bg-white flex items-center justify-center overflow-hidden">
+                                    <img id="create-cover-preview" src="" alt="" class="hidden w-full h-full object-cover">
+                                    <span id="create-cover-placeholder" class="text-[10px] text-slate-400 mala-font-thin text-center px-2">แนวนอน 1:2.5 (1000×400)</span>
+                                </div>
+                                <input type="file" id="create-cover-file" accept="image/*" onchange="handleMyStoreImageUpload(this, 'create', 'cover')" class="hidden">
+                                <input type="hidden" name="cover_image_base64" id="create-cover-base64">
+                                <input type="hidden" name="clear_cover_image" id="create-cover-clear" value="0">
+                                <div class="flex items-center gap-1.5">
+                                    <label for="create-cover-file" class="flex-1 text-center py-1.5 px-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[10.5px] text-slate-700 mala-font-mid-bold cursor-pointer">อัปโหลดภาพปก</label>
+                                </div>
+                                <input type="text" name="cover_image_url" id="create-cover-url" oninput="setMyStoreMediaPreviewFromUrl('create', 'cover', this.value)" placeholder="หรือวาง URL ภาพปก..." class="ms-input text-[10.5px] py-1">
                             </div>
                         </div>
                     </div>
@@ -939,6 +1026,60 @@
                         <div class="sm:col-span-2">
                             <label class="ms-label mala-font-bold">ที่อยู่ร้าน</label>
                             <input type="text" name="address" id="edit-address" class="ms-input mala-font-thin">
+                        </div>
+                    </div>
+
+                    {{-- Edit Optional Branding Media --}}
+                    <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                        <div class="text-[11px] text-slate-700 mala-font-mid-bold">ภาพโลโก้ ลายน้ำ และภาพปกร้าน (1:2.5 แนวนอน — ไม่บังคับ)</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] text-slate-700 mala-font-bold">โลโก้ร้าน (ปกติ)</span>
+                                    <button type="button" onclick="clearMyStoreImage('edit', 'logo')" class="text-[10px] text-rose-600 hover:underline mala-font-bold cursor-pointer">ล้าง</button>
+                                </div>
+                                <div class="w-14 h-14 mx-auto rounded-xl border border-dashed border-slate-300 bg-white flex items-center justify-center overflow-hidden">
+                                    <img id="edit-logo-preview" src="" alt="" class="hidden w-full h-full object-cover">
+                                    <span id="edit-logo-placeholder" class="text-[10px] text-slate-400 mala-font-thin">ไม่มีรูป</span>
+                                </div>
+                                <input type="file" id="edit-logo-file" accept="image/*" onchange="handleMyStoreImageUpload(this, 'edit', 'logo')" class="hidden">
+                                <input type="hidden" id="edit-logo-base64">
+                                <input type="hidden" id="edit-logo-clear" value="0">
+                                <label for="edit-logo-file" class="block w-full text-center py-1 px-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[10px] text-slate-700 mala-font-mid-bold cursor-pointer">เลือกรูปโลโก้</label>
+                                <input type="text" id="edit-logo-url" oninput="setMyStoreMediaPreviewFromUrl('edit', 'logo', this.value)" placeholder="หรือ URL โลโก้..." class="ms-input text-[10px] py-1">
+                            </div>
+
+                            <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] text-slate-700 mala-font-bold">โลโก้ (ลายน้ำ)</span>
+                                    <button type="button" onclick="clearMyStoreImage('edit', 'watermark')" class="text-[10px] text-rose-600 hover:underline mala-font-bold cursor-pointer">ล้าง</button>
+                                </div>
+                                <div class="w-14 h-14 mx-auto rounded-xl border border-dashed border-slate-300 bg-white flex items-center justify-center overflow-hidden">
+                                    <img id="edit-watermark-preview" src="" alt="" class="hidden w-full h-full object-contain opacity-60">
+                                    <span id="edit-watermark-placeholder" class="text-[10px] text-slate-400 mala-font-thin">ลายน้ำ</span>
+                                </div>
+                                <input type="file" id="edit-watermark-file" accept="image/*" onchange="handleMyStoreImageUpload(this, 'edit', 'watermark')" class="hidden">
+                                <input type="hidden" id="edit-watermark-base64">
+                                <input type="hidden" id="edit-watermark-clear" value="0">
+                                <label for="edit-watermark-file" class="block w-full text-center py-1 px-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[10px] text-slate-700 mala-font-mid-bold cursor-pointer">เลือกรูปลายน้ำ</label>
+                                <input type="text" id="edit-watermark-url" oninput="setMyStoreMediaPreviewFromUrl('edit', 'watermark', this.value)" placeholder="หรือ URL ลายน้ำ..." class="ms-input text-[10px] py-1">
+                            </div>
+
+                            <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] text-slate-700 mala-font-bold">ภาพปก (1:2.5)</span>
+                                    <button type="button" onclick="clearMyStoreImage('edit', 'cover')" class="text-[10px] text-rose-600 hover:underline mala-font-bold cursor-pointer">ล้าง</button>
+                                </div>
+                                <div class="w-full aspect-[5/2] rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center overflow-hidden">
+                                    <img id="edit-cover-preview" src="" alt="" class="hidden w-full h-full object-cover">
+                                    <span id="edit-cover-placeholder" class="text-[10px] text-slate-400 mala-font-thin">1:2.5 แนวนอน</span>
+                                </div>
+                                <input type="file" id="edit-cover-file" accept="image/*" onchange="handleMyStoreImageUpload(this, 'edit', 'cover')" class="hidden">
+                                <input type="hidden" id="edit-cover-base64">
+                                <input type="hidden" id="edit-cover-clear" value="0">
+                                <label for="edit-cover-file" class="block w-full text-center py-1 px-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[10px] text-slate-700 mala-font-mid-bold cursor-pointer">เลือกภาพปกร้าน</label>
+                                <input type="text" id="edit-cover-url" oninput="setMyStoreMediaPreviewFromUrl('edit', 'cover', this.value)" placeholder="หรือ URL ภาพปก..." class="ms-input text-[10px] py-1">
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1367,12 +1508,113 @@ function copyActiveBlueprint() {
     copyTextFromId(currentDeployBpTab === 'env' ? 'deploy-env-template' : 'deploy-render-yaml');
 }
 
+function setMyStoreMediaPreview(prefix, kind, src) {
+    const img = document.getElementById(`${prefix}-${kind}-preview`);
+    const placeholder = document.getElementById(`${prefix}-${kind}-placeholder`);
+    const hasImg = !!(src && String(src).trim() !== '');
+    if (img) {
+        img.src = hasImg ? src : '';
+        img.classList.toggle('hidden', !hasImg);
+    }
+    if (placeholder) {
+        placeholder.classList.toggle('hidden', hasImg);
+    }
+}
+
+function setMyStoreMediaPreviewFromUrl(prefix, kind, val) {
+    const clearEl = document.getElementById(`${prefix}-${kind}-clear`);
+    const b64El = document.getElementById(`${prefix}-${kind}-base64`);
+    if (val && val.trim() !== '') {
+        if (clearEl) clearEl.value = '0';
+        if (b64El) b64El.value = '';
+    }
+    setMyStoreMediaPreview(prefix, kind, val);
+}
+
+function clearMyStoreImage(prefix, kind) {
+    const fileEl = document.getElementById(`${prefix}-${kind}-file`);
+    const b64El = document.getElementById(`${prefix}-${kind}-base64`);
+    const urlEl = document.getElementById(`${prefix}-${kind}-url`);
+    const clearEl = document.getElementById(`${prefix}-${kind}-clear`);
+    if (fileEl) fileEl.value = '';
+    if (b64El) b64El.value = '';
+    if (urlEl) urlEl.value = '';
+    if (clearEl) clearEl.value = '1';
+    setMyStoreMediaPreview(prefix, kind, '');
+}
+
+function handleMyStoreImageUpload(input, prefix, kind) {
+    const file = input?.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+        const img = new Image();
+        img.onload = function () {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            if (kind === 'cover') {
+                // Target exact 1:2.5 landscape ratio (1000 x 400 px) center-crop
+                const targetW = 1000;
+                const targetH = 400;
+                const targetRatio = targetW / targetH;
+                const srcRatio = img.width / img.height;
+                let sx = 0, sy = 0, sw = img.width, sh = img.height;
+                if (srcRatio > targetRatio) {
+                    sw = img.height * targetRatio;
+                    sx = (img.width - sw) / 2;
+                } else if (srcRatio < targetRatio) {
+                    sh = img.width / targetRatio;
+                    sy = (img.height - sh) / 2;
+                }
+                canvas.width = targetW;
+                canvas.height = targetH;
+                ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+            } else {
+                // Keep transparent aspect ratio for logos/watermarks up to 512px max
+                const maxDim = 512;
+                let w = img.width;
+                let h = img.height;
+                if (w > maxDim || h > maxDim) {
+                    if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                    else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                }
+                canvas.width = w;
+                canvas.height = h;
+                ctx.drawImage(img, 0, 0, w, h);
+            }
+
+            // Use PNG to preserve transparency for logo & watermark; JPEG for cover banner
+            const mime = (kind === 'cover') ? 'image/jpeg' : 'image/png';
+            const dataUrl = (kind === 'cover') ? canvas.toDataURL(mime, 0.86) : canvas.toDataURL(mime);
+
+            const b64El = document.getElementById(`${prefix}-${kind}-base64`);
+            const urlEl = document.getElementById(`${prefix}-${kind}-url`);
+            const clearEl = document.getElementById(`${prefix}-${kind}-clear`);
+            if (b64El) b64El.value = dataUrl;
+            if (urlEl) urlEl.value = '';
+            if (clearEl) clearEl.value = '0';
+            setMyStoreMediaPreview(prefix, kind, dataUrl);
+        };
+        img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
 function openCreateStoreModal(sourceStoreId) {
     const form = document.getElementById('mystore-create-form');
     form?.reset();
     document.getElementById('create-store-slug')?.removeAttribute('data-touched');
     document.getElementById('create-login-title')?.removeAttribute('data-touched');
     document.getElementById('mystore-create-error')?.classList.add('hidden');
+    clearMyStoreImage('create', 'logo');
+    clearMyStoreImage('create', 'watermark');
+    clearMyStoreImage('create', 'cover');
+    ['logo', 'watermark', 'cover'].forEach(k => {
+        const cl = document.getElementById(`create-${k}-clear`);
+        if (cl) cl.value = '0';
+    });
     selectCreateIcon('storefront');
     selectCreateColor('#D97706');
 
@@ -1606,6 +1848,21 @@ async function openEditStoreModal(storeId) {
     document.getElementById('edit-db-name').value = st.db_name || '';
     document.getElementById('edit-db-masked-label').textContent = st.db_url_masked || 'ยังไม่เชื่อมต่อภายนอก';
 
+    ['logo', 'watermark', 'cover'].forEach(kind => {
+        const b64El = document.getElementById(`edit-${kind}-base64`);
+        const fileEl = document.getElementById(`edit-${kind}-file`);
+        const clearEl = document.getElementById(`edit-${kind}-clear`);
+        if (b64El) b64El.value = '';
+        if (fileEl) fileEl.value = '';
+        if (clearEl) clearEl.value = '0';
+    });
+    document.getElementById('edit-logo-url').value = st.logo_url || '';
+    setMyStoreMediaPreview('edit', 'logo', st.logo_url || '');
+    document.getElementById('edit-watermark-url').value = st.watermark_logo_url || '';
+    setMyStoreMediaPreview('edit', 'watermark', st.watermark_logo_url || '');
+    document.getElementById('edit-cover-url').value = st.cover_image_url || '';
+    setMyStoreMediaPreview('edit', 'cover', st.cover_image_url || '');
+
     const staffTabBtn = document.getElementById('btn-edit-tab-staff');
     if (staffTabBtn) {
         staffTabBtn.classList.toggle('hidden', !!st.is_primary);
@@ -1684,6 +1941,18 @@ async function submitEditStore(e) {
     if (newPwd) payload.store_admin_password = newPwd;
     const newDbUrl = document.getElementById('edit-db-url').value;
     if (newDbUrl) payload.db_url = newDbUrl;
+
+    payload.logo_url = document.getElementById('edit-logo-url')?.value || '';
+    payload.logo_base64 = document.getElementById('edit-logo-base64')?.value || '';
+    payload.clear_logo = document.getElementById('edit-logo-clear')?.value === '1';
+
+    payload.watermark_logo_url = document.getElementById('edit-watermark-url')?.value || '';
+    payload.watermark_logo_base64 = document.getElementById('edit-watermark-base64')?.value || '';
+    payload.clear_watermark_logo = document.getElementById('edit-watermark-clear')?.value === '1';
+
+    payload.cover_image_url = document.getElementById('edit-cover-url')?.value || '';
+    payload.cover_image_base64 = document.getElementById('edit-cover-base64')?.value || '';
+    payload.clear_cover_image = document.getElementById('edit-cover-clear')?.value === '1';
 
     const pullEmployees = [];
     document.querySelectorAll('#edit-pull-employees-tbody tr.edit-pull-row').forEach(tr => {

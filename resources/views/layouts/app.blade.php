@@ -57,12 +57,18 @@
                 <!-- Brand / Logo -->
                 <div class="flex items-center space-x-3 shrink-0">
                     <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-3 group">
-                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-rose-600 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-900/40 group-hover:scale-105 transition-transform text-white">
-                            <!-- Chili Pepper SVG -->
-                            <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
-                                <path d="M12 2C11.5 2 11 2.2 10.6 2.6L9.2 4H7C5.3 4 4 5.3 4 7C4 8.7 5.3 10 7 10V11C7 16 10 21 16 22C16.6 22 17 21.6 17 21C17 20.4 16.6 20 16 20C11.8 19.2 9.2 15.6 9 11.7C10.1 11.9 11.2 12 12 12C16.4 12 20 8.4 20 4C20 3.4 19.8 2.8 19.4 2.4C19 2 18.4 1.8 17.8 1.9C16.8 2.1 15.6 2.7 14.5 3.5C13.8 2.6 12.9 2 12 2Z"/>
-                            </svg>
-                        </div>
+                        @if(!empty($activeStoreBranding['logo_url']))
+                            <div id="app-navbar-store-logo" class="w-11 h-11 rounded-2xl overflow-hidden shadow-lg shadow-slate-950/40 ring-1 ring-white/15 group-hover:scale-105 transition-transform bg-white/5 shrink-0">
+                                <img src="{{ $activeStoreBranding['logo_url'] }}" alt="{{ $activeStoreBranding['name'] ?? 'หม่าล่าสตรีท' }}" class="w-full h-full object-cover">
+                            </div>
+                        @else
+                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-rose-600 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-900/40 group-hover:scale-105 transition-transform text-white">
+                                <!-- Chili Pepper SVG -->
+                                <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+                                    <path d="M12 2C11.5 2 11 2.2 10.6 2.6L9.2 4H7C5.3 4 4 5.3 4 7C4 8.7 5.3 10 7 10V11C7 16 10 21 16 22C16.6 22 17 21.6 17 21C17 20.4 16.6 20 16 20C11.8 19.2 9.2 15.6 9 11.7C10.1 11.9 11.2 12 12 12C16.4 12 20 8.4 20 4C20 3.4 19.8 2.8 19.4 2.4C19 2 18.4 1.8 17.8 1.9C16.8 2.1 15.6 2.7 14.5 3.5C13.8 2.6 12.9 2 12 2Z"/>
+                                </svg>
+                            </div>
+                        @endif
                         <div>
                             <span class="font-extrabold text-base text-white tracking-wide block leading-tight">หม่าล่าสตรีท</span>
                             <span class="text-[11px] text-rose-400 font-medium block">Mala Street POS & Cloud</span>

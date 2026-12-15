@@ -468,4 +468,108 @@ class MyStoreProvisioningTest extends TestCase
             'password' => 'StaffPass123!',
         ])->assertStatus(422);
     }
+
+    public function test_optional_store_logo_watermark_and_cover_image_persist_and_render_across_views(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        $samplePngDataUri = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==';
+
+        $res = $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'แบรนด์สโตร์ ปัตตานี',
+            'slug' => 'brand-store-pn',
+            'store_admin_email' => 'owner@brandpn.com',
+            'store_admin_password' => 'BrandPass99!',
+            'logo_base64' => $samplePngDataUri,
+            'watermark_logo_base64' => $samplePngDataUri,
+            'cover_image_base64' => $samplePngDataUri,
+        ]);
+
+        $res->assertCreated()->assertJsonPath('success', true);
+        $store = MyStore::where('slug', 'brand-store-pn')->firstOrFail();
+
+        $this->assertNotNull($store->logo_url);
+        $this->assertNotNull($store->watermark_logo_url);
+        $this->assertNotNull($store->cover_image_url);
+        $this->assertStringStartsWith('/media/mystore/', $store->logo_url);
+        $this->assertStringStartsWith('/media/mystore/', $store->watermark_logo_url);
+        $this->assertStringStartsWith('/media/mystore/', $store->cover_image_url);
+
+        // Media endpoint serves stored assets cleanly
+        $this->get($store->logo_url)->assertOk();
+        $this->get($store->watermark_logo_url)->assertOk();
+        $this->get($store->cover_image_url)->assertOk();
+
+        // Store card on /mystore renders cover (1:2.5 aspect-[5/2]), solid logo, and watermark
+        $this->actingAs($users['root'])
+            ->get('/mystore')
+            ->assertOk()
+            ->assertSee($store->cover_image_url, false)
+            ->assertSee($store->logo_url, false)
+            ->assertSee($store->watermark_logo_url, false)
+            ->assertSee('aspect-[5/2]', false);
+
+        // Store Login & Isolated Store Workspace render uploaded branding assets
+        $this->get("/s/{$store->slug}/login")
+            ->assertOk()
+            ->assertSee($store->cover_image_url, false)
+            ->assertSee($store->logo_url, false)
+            ->assertSee($store->watermark_logo_url, false);
+
+        $this->actingAs($users['root'])
+            ->get("/s/{$store->slug}/workspace")
+            ->assertOk()
+            ->assertSee($store->cover_image_url, false)
+            ->assertSee($store->logo_url, false)
+            ->assertSee($store->watermark_logo_url, false);
+
+        // Clearing watermark via edit removes it while keeping solid logo and cover
+        $this->actingAs($users['root'])
+            ->putJson("/mystore/stores/{$store->id}", [
+                'clear_watermark_logo' => true,
+            ])
+            ->assertOk();
+
+        $store->refresh();
+        $this->assertNull($store->watermark_logo_url);
+        $this->assertNotNull($store->logo_url);
+        $this->assertNotNull($store->cover_image_url);
+
+        // Now upload branding onto Primary Store and confirm live POS navbar, receipts (POS & POS2), and Online QR menu!
+        $this->actingAs($users['root'])
+            ->putJson("/mystore/stores/{$primary->id}", [
+                'logo_base64' => $samplePngDataUri,
+                'watermark_logo_base64' => $samplePngDataUri,
+                'cover_image_base64' => $samplePngDataUri,
+            ])
+            ->assertOk();
+
+        $primary->refresh();
+
+        // 1 & 2. POS / POS2 navbar top-left logo + 80mm Thermal Receipt header logo & center watermark
+        $this->actingAs($users['root'])
+            ->get('/pos')
+            ->assertOk()
+            ->assertSee('id="app-navbar-store-logo"', false)
+            ->assertSee($primary->logo_url, false)
+            ->assertSee($primary->watermark_logo_url, false);
+
+        $this->actingAs($users['root'])
+            ->get('/pos/2')
+            ->assertOk()
+            ->assertSee('id="app-navbar-store-logo"', false)
+            ->assertSee($primary->logo_url, false)
+            ->assertSee($primary->watermark_logo_url, false);
+
+        // 3. Customer Online QR Menu (/order -> online.index) displays 1:2.5 cover banner, profile logo, and subtle watermark
+        $this->get(route('online.index'))
+            ->assertOk()
+            ->assertSee('aspect-[5/2]', false)
+            ->assertSee($primary->cover_image_url, false)
+            ->assertSee($primary->logo_url, false)
+            ->assertSee($primary->watermark_logo_url, false);
+    }
 }
