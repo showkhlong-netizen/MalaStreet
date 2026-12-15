@@ -46,9 +46,7 @@ class MediaController extends Controller
 
         $media = UploadedMedia::findByKey($safePath);
         if ((!$media || empty($media->data_base64)) && TenantDatabaseManager::isTenantActive()) {
-            $media = UploadedMedia::on(TenantDatabaseManager::centralConnectionName())
-                ->where('key', $safePath)
-                ->first();
+            $media = UploadedMedia::findByKey($safePath, TenantDatabaseManager::centralConnectionName());
         }
         if (!$media || empty($media->data_base64)) {
             abort(404);

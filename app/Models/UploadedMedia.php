@@ -88,7 +88,7 @@ class UploadedMedia extends Model
         return static::storeBytes($mediaKey, $decoded, $mime);
     }
 
-    public static function findByKey(string $path): ?self
+    public static function findByKey(string $path, ?string $connection = null): ?self
     {
         $normalized = ltrim(str_replace('\\', '/', trim($path)), '/');
         $candidates = array_values(array_unique(array_filter([
@@ -98,6 +98,7 @@ class UploadedMedia extends Model
             preg_replace('#^uploads/#', '', $normalized),
         ])));
 
-        return static::whereIn('media_key', $candidates)->first();
+        $query = $connection ? static::on($connection) : static::query();
+        return $query->whereIn('media_key', $candidates)->first();
     }
 }

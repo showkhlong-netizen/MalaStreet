@@ -1012,13 +1012,18 @@ class MyStoreProvisioningTest extends TestCase
             'sort_order' => 1,
         ]);
 
+        $samplePng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==';
+
         // Clone TRUST. without receipt history — all cloned raw_materials & products must still render!
         $this->actingAs($users['root'])->postJson('/mystore/stores', [
             'source_store_id' => $primary->id,
             'name' => 'TRUST.',
             'slug' => 'trust-2',
+            'tagline' => 'ระบบ POS และจัดการร้านครบวงจร',
             'store_admin_email' => 'boss@trustcoffee.com',
             'store_admin_password' => 'TrustPass123!',
+            'logo_base64' => $samplePng,
+            'watermark_logo_base64' => $samplePng,
             'include_catalog_menu' => true,
             'include_raw_materials' => true,
             'include_history_finance_inventory' => false,
@@ -1029,8 +1034,13 @@ class MyStoreProvisioningTest extends TestCase
         // Enter TRUST. runtime and visit สต๊อกสินค้า (/admin/price-tracker)
         $this->actingAs($users['root'])->get("/s/{$trust->slug}/enter")->assertRedirect(route('pos.index'));
 
+        // Navbar displays ONLY the unboxed watermark logo + red subtitle (removes framed box & duplicate white name)
         $this->get('/admin/price-tracker')
             ->assertOk()
+            ->assertSee('id="app-navbar-store-watermark-logo"', false)
+            ->assertSee('id="app-navbar-store-subtitle"', false)
+            ->assertDontSee('id="app-navbar-store-logo"', false)
+            ->assertDontSee('id="app-navbar-store-name"', false)
             ->assertSee('1. เมนูในร้าน')
             ->assertSee('2. วัตถุดิบรวม')
             ->assertSee('data-group="store_menu"', false)
@@ -1069,6 +1079,14 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('เมนูกาแฟ')
             ->assertSee('เมนูอาหาร')
             ->assertSee('ฮันนี่โทสต์คาราเมลไอศกรีม');
+
+        // Verify /media/mystore watermark resolves from Central DB even if local disk cache is cold while active tenant
+        $wmKey = ltrim(preg_replace('#^/media/#', '', (string) $trust->watermark_logo_url), '/');
+        $wmCacheFile = storage_path('app/media_cache/' . $wmKey);
+        if (is_file($wmCacheFile)) {
+            @unlink($wmCacheFile);
+        }
+        $this->get($trust->watermark_logo_url)->assertOk();
 
         // Primary store keeps its original 4 material group headings completely untouched
         $this->get('/mystore/exit-tenant')->assertRedirect(route('admin.dashboard'));
