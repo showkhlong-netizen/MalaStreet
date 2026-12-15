@@ -383,6 +383,17 @@
                                 <span>ดีพลอยแยก</span>
                             </button>
                         </div>
+
+                        @if(!$store->is_primary)
+                            <button type="button" id="btn-delete-store-{{ $store->id }}"
+                                    onclick="openDeleteStoreModal({{ $store->id }}, {{ \Illuminate\Support\Js::from($store->name) }}, {{ \Illuminate\Support\Js::from($store->code) }}, {{ \Illuminate\Support\Js::from($store->slug) }}, {{ (int) $store->employees_count }})"
+                                    class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200/80 bg-rose-50/50 hover:bg-rose-100 text-rose-700 text-[11px] mala-font-mid-bold transition cursor-pointer">
+                                <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                                <span>ลบร้านนี้</span>
+                            </button>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -1323,6 +1334,98 @@
 </div>
 @endif
 
+{{-- ======================================================================= --}}
+{{-- MODAL 5: DELETE STORE (2-Step Confirmation + Super Admin Password)      --}}
+{{-- ======================================================================= --}}
+<div id="mystore-delete-modal" class="hidden fixed inset-0 z-[85] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center py-6 mystore-modal-backdrop">
+    <div class="bg-white rounded-3xl shadow-2xl border border-rose-200 w-full max-w-lg flex flex-col overflow-hidden mystore-modal-card">
+        <div class="px-5 py-3.5 bg-rose-950 text-white flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center shrink-0 text-rose-200">
+                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-sm sm:text-base text-white mala-font-max-bold">ยืนยันการลบร้านออกจากระบบ</h3>
+                    <p class="text-[11px] text-rose-200/80 mala-font-thin">ป้องกันการลบผิดพลาดด้วยระบบยืนยัน 2 ขั้นตอน</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeModal('mystore-delete-modal')" class="p-1.5 rounded-xl text-rose-200/70 hover:text-white hover:bg-white/10 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <form id="mystore-delete-form" novalidate onsubmit="submitDeleteStore(event)" class="p-5 sm:p-6 space-y-4">
+            <input type="hidden" id="delete-store-id">
+
+            {{-- Target Store Summary --}}
+            <div class="rounded-2xl border border-rose-200 bg-rose-50/70 p-4 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm text-rose-950 mala-font-max-bold" id="delete-store-name">-</span>
+                    <span class="px-2 py-0.5 rounded-lg bg-rose-200/70 text-rose-900 text-[10px] mala-font-mid-bold" id="delete-store-code">-</span>
+                </div>
+                <div class="text-[11px] text-rose-800/90 mala-font-thin" id="delete-store-meta">-</div>
+            </div>
+
+            {{-- Step 1: Explicit Confirmation --}}
+            <div id="delete-step-1" class="space-y-4">
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 mala-font-thin leading-relaxed space-y-1">
+                    <div class="text-slate-900 mala-font-bold">คำเตือนก่อนดำเนินการ:</div>
+                    <p>• ข้อมูล Snapshot เมนู วัตถุดิบ บัญชีพนักงานแยก และรูปภาพประจำร้านของร้านนี้จะถูกลบถาวร</p>
+                    <p>• ร้านต้นแบบหลัก (<span class="mala-font-bold">MS-001</span>) และร้านสาขาอื่นๆ ใน MyStore จะไม่ได้รับผลกระทบ</p>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('mystore-delete-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs text-slate-700 mala-font-bold hover:bg-slate-50 cursor-pointer">ยกเลิก</button>
+                    <button type="button" id="btn-delete-confirm-step1" onclick="advanceDeleteStep2()"
+                            class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs mala-font-mid-bold shadow-sm transition cursor-pointer">
+                        ยืนยันต้องการลบร้านนี้ →
+                    </button>
+                </div>
+            </div>
+
+            {{-- Step 2: Super Admin Password Verification --}}
+            <div id="delete-step-2" class="hidden space-y-4">
+                <div class="rounded-xl bg-amber-50/70 border border-amber-200 px-3.5 py-2.5 text-[11px] text-amber-950 mala-font-thin">
+                    บัญชี Super Admin ที่ยืนยัน: <span class="mala-font-mid-bold text-slate-900">{{ auth()->user()?->email }}</span>
+                </div>
+
+                <div>
+                    <label for="delete-superadmin-password" class="ms-label mala-font-bold">กรอกรหัสผ่านของ Super Admin เพื่อยืนยันการลบ *</label>
+                    <div class="relative">
+                        <input type="password" id="delete-superadmin-password" autocomplete="current-password"
+                               placeholder="ใส่รหัสผ่าน Super Admin..."
+                               class="ms-input pr-10 mala-font-mid-bold">
+                        <button type="button" onclick="toggleDeletePasswordVisibility()"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 cursor-pointer" title="แสดง/ซ่อนรหัสผ่าน">
+                            <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="mystore-delete-error" class="hidden rounded-xl border border-rose-200 bg-rose-50 text-rose-800 px-3.5 py-2.5 text-xs mala-font-bold"></div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="backToDeleteStep1()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-700 mala-font-bold hover:bg-slate-50 cursor-pointer">← ย้อนกลับ</button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeModal('mystore-delete-modal')" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-600 mala-font-bold hover:bg-slate-50 cursor-pointer">ยกเลิก</button>
+                        <button type="submit" id="btn-submit-delete-store"
+                                class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs mala-font-mid-bold shadow-sm transition cursor-pointer">
+                            ยืนยันรหัสผ่านและลบร้านถาวร
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
 const MYSTORE_CSRF = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 const STORE_EMPLOYEES_MAP = @json($storeEmployeesMap);
@@ -2085,6 +2188,93 @@ function escapeHtml(str) {
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+}
+
+function openDeleteStoreModal(storeId, name, code, slug, employeesCount) {
+    document.getElementById('delete-store-id').value = storeId;
+    document.getElementById('delete-store-name').textContent = name || '-';
+    document.getElementById('delete-store-code').textContent = code || '-';
+    document.getElementById('delete-store-meta').textContent = `URL: /s/${slug}/login · พนักงานในร้าน ${employeesCount || 0} คน`;
+
+    const pwdEl = document.getElementById('delete-superadmin-password');
+    if (pwdEl) {
+        pwdEl.value = '';
+        pwdEl.type = 'password';
+    }
+    document.getElementById('mystore-delete-error')?.classList.add('hidden');
+    backToDeleteStep1();
+    document.getElementById('mystore-delete-modal')?.classList.remove('hidden');
+}
+
+function advanceDeleteStep2() {
+    document.getElementById('delete-step-1')?.classList.add('hidden');
+    document.getElementById('delete-step-2')?.classList.remove('hidden');
+    document.getElementById('mystore-delete-error')?.classList.add('hidden');
+    setTimeout(() => document.getElementById('delete-superadmin-password')?.focus(), 50);
+}
+
+function backToDeleteStep1() {
+    document.getElementById('delete-step-2')?.classList.add('hidden');
+    document.getElementById('delete-step-1')?.classList.remove('hidden');
+}
+
+function toggleDeletePasswordVisibility() {
+    const pwdEl = document.getElementById('delete-superadmin-password');
+    if (pwdEl) {
+        pwdEl.type = pwdEl.type === 'password' ? 'text' : 'password';
+    }
+}
+
+async function submitDeleteStore(e) {
+    e.preventDefault();
+    const storeId = document.getElementById('delete-store-id')?.value;
+    const pwdEl = document.getElementById('delete-superadmin-password');
+    const errBox = document.getElementById('mystore-delete-error');
+    const btn = document.getElementById('btn-submit-delete-store');
+    if (!storeId) return;
+
+    errBox?.classList.add('hidden');
+    const pwd = pwdEl?.value || '';
+    if (!pwd) {
+        errBox.textContent = 'กรุณากรอกรหัสผ่านของ Super Admin ก่อนยืนยันการลบ';
+        errBox.classList.remove('hidden');
+        pwdEl?.focus();
+        return;
+    }
+
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'กำลังตรวจสอบและลบร้าน...';
+
+    try {
+        const res = await fetch(`/mystore/stores/${storeId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': MYSTORE_CSRF
+            },
+            body: JSON.stringify({
+                confirm_delete: true,
+                super_admin_password: pwd
+            })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            const firstErr = data.errors ? Object.values(data.errors).flat()[0] : (data.message || 'ไม่สามารถลบร้านได้');
+            errBox.textContent = firstErr;
+            errBox.classList.remove('hidden');
+            pwdEl?.focus();
+            return;
+        }
+        window.location.reload();
+    } catch (err) {
+        errBox.textContent = 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์: ' + err.message;
+        errBox.classList.remove('hidden');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+    }
 }
 </script>
 @endsection

@@ -572,4 +572,94 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee($primary->logo_url, false)
             ->assertSee($primary->watermark_logo_url, false);
     }
+
+    public function test_deleting_cloned_store_requires_confirmation_and_super_admin_password(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        $samplePngDataUri = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==';
+
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'สาขาลบได้ 1',
+            'slug' => 'deletable-branch',
+            'store_admin_email' => 'owner@deletable.com',
+            'store_admin_password' => 'Pass1234!',
+            'logo_base64' => $samplePngDataUri,
+        ])->assertCreated();
+
+        $store = MyStore::where('slug', 'deletable-branch')->firstOrFail();
+
+        // Child store cloned from deletable-branch verifies orphan cleanup keeps child alive
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $store->id,
+            'name' => 'สาขาลูก 2',
+            'slug' => 'child-branch',
+            'store_admin_email' => 'owner@child.com',
+            'store_admin_password' => 'Pass1234!',
+        ])->assertCreated();
+        $child = MyStore::where('slug', 'child-branch')->firstOrFail();
+
+        // UI renders delete button ONLY on non-primary stores, never Primary
+        $this->actingAs($users['root'])
+            ->get('/mystore')
+            ->assertOk()
+            ->assertSee("id=\"btn-delete-store-{$store->id}\"", false)
+            ->assertDontSee("id=\"btn-delete-store-{$primary->id}\"", false)
+            ->assertSee('id="mystore-delete-modal"', false);
+
+        // Normal Admin cannot delete
+        $this->actingAs($users['normalAdmin'])
+            ->deleteJson("/mystore/stores/{$store->id}", [
+                'confirm_delete' => true,
+                'super_admin_password' => 'AdminPass123!',
+            ])
+            ->assertForbidden();
+
+        // Primary Store cannot be deleted even by Root with valid password
+        $this->actingAs($users['root'])
+            ->deleteJson("/mystore/stores/{$primary->id}", [
+                'confirm_delete' => true,
+                'super_admin_password' => 'RootSecret99!',
+            ])
+            ->assertStatus(422);
+
+        // Missing step-1 confirmation is rejected
+        $this->actingAs($users['root'])
+            ->deleteJson("/mystore/stores/{$store->id}", [
+                'super_admin_password' => 'RootSecret99!',
+            ])
+            ->assertStatus(422);
+
+        // Wrong Super Admin password is rejected and store remains intact
+        $this->actingAs($users['root'])
+            ->deleteJson("/mystore/stores/{$store->id}", [
+                'confirm_delete' => true,
+                'super_admin_password' => 'WrongPassword!',
+            ])
+            ->assertStatus(422);
+        $this->assertDatabaseHas('my_stores', ['id' => $store->id]);
+
+        // Valid 2-step confirmation + exact Super Admin password deletes cleanly
+        $logoUrl = $store->logo_url;
+        $this->actingAs($users['root'])
+            ->deleteJson("/mystore/stores/{$store->id}", [
+                'confirm_delete' => true,
+                'super_admin_password' => 'RootSecret99!',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseMissing('my_stores', ['id' => $store->id]);
+        $this->assertDatabaseMissing('my_store_snapshots', ['store_id' => $store->id]);
+        $this->assertDatabaseMissing('my_store_employees', ['store_id' => $store->id]);
+        $this->get($logoUrl)->assertNotFound();
+
+        // Primary Store & Child Store remain alive and child's parent ref cleanly cleared
+        $this->assertDatabaseHas('my_stores', ['id' => $primary->id]);
+        $child->refresh();
+        $this->assertNull($child->cloned_from_store_id);
+    }
 }

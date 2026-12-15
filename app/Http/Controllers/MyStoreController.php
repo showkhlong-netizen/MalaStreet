@@ -330,6 +330,57 @@ class MyStoreController extends Controller
     }
 
     /**
+     * Delete a non-primary store permanently after explicit 2-step confirmation & Super Admin password check.
+     */
+    public function destroy(Request $request, MyStore $store): JsonResponse
+    {
+        $actor = Auth::user();
+        if (!$actor || !LoginLandingResolver::isSuperAdmin($actor)) {
+            abort(403, 'เฉพาะ Super Admin เท่านั้นที่สามารถลบร้านได้');
+        }
+
+        if ($store->is_primary) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ไม่สามารถลบร้านต้นแบบหลัก (' . $store->code . ') ออกจากระบบได้',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'confirm_delete' => 'required|accepted',
+            'super_admin_password' => 'required|string|max:120',
+        ], [
+            'confirm_delete.required' => 'กรุณากดยืนยันความต้องการลบร้านในขั้นตอนที่ 1 ก่อน',
+            'confirm_delete.accepted' => 'กรุณากดยืนยันความต้องการลบร้านในขั้นตอนที่ 1 ก่อน',
+            'super_admin_password.required' => 'กรุณากรอกรหัสผ่านของ Super Admin เพื่อยืนยันการลบร้าน',
+        ]);
+
+        if (!Hash::check((string) $validated['super_admin_password'], (string) $actor->password)) {
+            AuditLog::record(
+                'mystore',
+                'store_delete_denied_bad_password',
+                "ใส่รหัสผ่าน Super Admin ไม่ถูกต้องขณะพยายามลบร้าน {$store->name} ({$store->code})",
+                $store->slug,
+                ['by' => $actor->email]
+            );
+
+            return response()->json([
+                'success' => false,
+                'message' => 'รหัสผ่านของ Super Admin ไม่ถูกต้อง ไม่สามารถลบร้านได้',
+            ], 422);
+        }
+
+        $deleted = $this->provisioner->deleteStore($store, $actor);
+        $request->session()->forget("mystore_auth_{$deleted['id']}");
+
+        return response()->json([
+            'success' => true,
+            'message' => "ลบร้าน {$deleted['name']} ({$deleted['code']}) เรียบร้อยแล้ว",
+            'deleted' => $deleted,
+        ]);
+    }
+
+    /**
      * Trigger independent deployment / version sync for a single store without touching sibling stores.
      */
     public function deploy(Request $request, MyStore $store): JsonResponse

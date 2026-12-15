@@ -1215,4 +1215,64 @@ ENV;
 
         return $result;
     }
+
+    /**
+     * Permanently delete a cloned/secondary store and its isolated snapshots/employees/orphan media.
+     */
+    public function deleteStore(MyStore $store, User $actor): array
+    {
+        if ($store->is_primary) {
+            throw new \InvalidArgumentException('ไม่สามารถลบร้านต้นแบบหลักได้');
+        }
+
+        return DB::transaction(function () use ($store, $actor) {
+            $storeId = $store->id;
+            $storeName = $store->name;
+            $storeCode = $store->code;
+            $storeSlug = $store->slug;
+
+            $mediaUrls = array_values(array_unique(array_filter([
+                $store->logo_url,
+                $store->watermark_logo_url,
+                $store->cover_image_url,
+            ], fn ($u) => is_string($u) && str_starts_with($u, '/media/mystore/'))));
+
+            MyStore::where('cloned_from_store_id', $storeId)
+                ->update(['cloned_from_store_id' => null]);
+
+            $store->snapshots()->delete();
+            $store->employees()->delete();
+            $store->delete();
+
+            foreach ($mediaUrls as $url) {
+                $stillReferenced = MyStore::where('logo_url', $url)
+                    ->orWhere('watermark_logo_url', $url)
+                    ->orWhere('cover_image_url', $url)
+                    ->exists();
+                if (!$stillReferenced) {
+                    $mediaKey = ltrim(preg_replace('#^/media/#', '', $url), '/');
+                    UploadedMedia::where('media_key', $mediaKey)->delete();
+                    $cachePath = storage_path('app/media_cache/' . $mediaKey);
+                    if (is_file($cachePath)) {
+                        @unlink($cachePath);
+                    }
+                }
+            }
+
+            AuditLog::record(
+                'mystore',
+                'store_deleted',
+                "ลบร้าน {$storeName} ({$storeCode}) ออกจากระบบ MyStore ถาวร",
+                $storeSlug,
+                ['deleted_store_id' => $storeId, 'by' => $actor->email]
+            );
+
+            return [
+                'id' => $storeId,
+                'name' => $storeName,
+                'code' => $storeCode,
+                'slug' => $storeSlug,
+            ];
+        });
+    }
 }
