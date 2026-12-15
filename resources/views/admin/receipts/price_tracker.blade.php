@@ -361,13 +361,25 @@
                 $isTrustStoreView = !empty($isTrustStore);
                 $storeProductsList = $storeProducts ?? collect();
                 if ($isTrustStoreView) {
+                    $trustMaterialsCount = 0;
+                    $trustPackagingCount = 0;
+                    foreach ($rawMaterials as $rmItem) {
+                        $gKey = $rmItem->resolved_material_group ?? \App\Http\Controllers\ReceiptController::resolveMaterialGroup($rmItem);
+                        if ($gKey === 'containers') {
+                            $trustPackagingCount++;
+                        } else {
+                            $trustMaterialsCount++;
+                        }
+                    }
                     $materialGroupDefs = [
                         ['key' => 'store_menu', 'label' => '1. เมนูในร้าน', 'icon' => 'menu'],
                         ['key' => 'all_materials', 'label' => '2. วัตถุดิบรวม', 'icon' => 'materials'],
+                        ['key' => 'packaging', 'label' => '3. บรรจุภัณฑ์', 'icon' => 'packaging'],
                     ];
                     $materialGroupCounts = [
                         'store_menu' => $storeProductsList->count(),
-                        'all_materials' => $rawMaterials->count(),
+                        'all_materials' => $trustMaterialsCount,
+                        'packaging' => $trustPackagingCount,
                     ];
                 } else {
                     $materialGroupDefs = [
@@ -408,6 +420,13 @@
                                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
                                         <path d="M8 7h8M8 11h6" />
+                                    </svg>
+                                @elseif(($grp['icon'] ?? '') === 'packaging')
+                                    {{-- Prominent Monochrome Packaging Box Icon --}}
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                                        <path d="m3.3 7 8.7 5 8.7-5" />
+                                        <path d="M12 22V12" />
                                     </svg>
                                 @else
                                     {{-- Prominent Monochrome Unified Raw Materials Stack Icon --}}
@@ -1515,7 +1534,9 @@
                     class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-700 focus:outline-none focus:border-[#E50914]"
                 >
                     @if(!empty($isTrustStore))
-                        <option value="">2. วัตถุดิบรวม (กลุ่มหลักของร้าน)</option>
+                        <option value="">อัตโนมัติ (จัดเข้า 2. วัตถุดิบรวม หรือ 3. บรรจุภัณฑ์ตามชื่อ)</option>
+                        <option value="ingredients">2. วัตถุดิบรวม</option>
+                        <option value="containers">3. บรรจุภัณฑ์</option>
                     @else
                         <option value="">อัตโนมัติ (จัดกลุ่มตามชื่อและหมวดหมู่)</option>
                         <option value="ingredients">1. วัตถุดิบ</option>
@@ -3034,9 +3055,17 @@
 
     function refreshMaterialGroupCounts() {
         if (IS_TRUST_STORE) {
+            let matCount = 0;
+            let packCount = 0;
+            document.querySelectorAll('#materials-grid .mat-card').forEach(card => {
+                const g = card.getAttribute('data-group') || 'ingredients';
+                if (g === 'containers') packCount++;
+                else matCount++;
+            });
             const counts = {
                 store_menu: document.querySelectorAll('#trust-store-menu-grid .trust-menu-card').length,
-                all_materials: document.querySelectorAll('#materials-grid .mat-card').length,
+                all_materials: matCount,
+                packaging: packCount,
             };
             document.querySelectorAll('#material-group-pills-bar .group-pill-btn').forEach(btn => {
                 const key = btn.getAttribute('data-group');
@@ -3375,7 +3404,7 @@
         let visibleCards = [];
 
         const showMenuGrid = IS_TRUST_STORE && (currentMatGroup === 'all' || currentMatGroup === 'store_menu');
-        const showMaterialsGrid = !IS_TRUST_STORE || (currentMatGroup === 'all' || currentMatGroup === 'all_materials');
+        const showMaterialsGrid = !IS_TRUST_STORE || (currentMatGroup === 'all' || currentMatGroup === 'all_materials' || currentMatGroup === 'packaging');
 
         const menuGrid = document.getElementById('trust-store-menu-grid');
         let visibleMenuCount = 0;
@@ -3404,7 +3433,11 @@
             const cats = (card.getAttribute('data-cats') || '').split(',');
             const group = card.getAttribute('data-group') || 'ingredients';
             const matchGroup = IS_TRUST_STORE
-                ? showMaterialsGrid
+                ? (
+                    currentMatGroup === 'packaging'
+                        ? group === 'containers'
+                        : (currentMatGroup === 'all_materials' ? group !== 'containers' : showMaterialsGrid)
+                )
                 : (currentMatGroup === 'all' || group === currentMatGroup);
             const matchCat = currentMatCategory === 'all' || cats.includes(currentMatCategory);
             const matchQuery = !query || name.includes(query);
