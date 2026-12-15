@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\UploadedMedia;
+use App\Services\TenantDatabaseManager;
 use Symfony\Component\HttpFoundation\Response;
 
 class MediaController extends Controller
@@ -44,6 +45,11 @@ class MediaController extends Controller
         }
 
         $media = UploadedMedia::findByKey($safePath);
+        if ((!$media || empty($media->data_base64)) && TenantDatabaseManager::isTenantActive()) {
+            $media = UploadedMedia::on(TenantDatabaseManager::centralConnectionName())
+                ->where('key', $safePath)
+                ->first();
+        }
         if (!$media || empty($media->data_base64)) {
             abort(404);
         }

@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\TenantDatabaseManager;
 use Carbon\Carbon;
 
 class LoginLandingResolver
@@ -34,7 +35,9 @@ class LoginLandingResolver
     public static function getAppointedSuperAdminEmails(): array
     {
         try {
-            $raw = Setting::get(self::SUPER_ADMIN_SETTING_KEY, '[]');
+            $centralConn = TenantDatabaseManager::centralConnectionName();
+            $row = Setting::on($centralConn)->where('key', self::SUPER_ADMIN_SETTING_KEY)->first();
+            $raw = $row ? $row->value : '[]';
             $decoded = is_string($raw) ? json_decode($raw, true) : (is_array($raw) ? $raw : []);
             if (!is_array($decoded)) {
                 return [];
@@ -84,7 +87,10 @@ class LoginLandingResolver
             $emails
         ), fn ($e) => $e !== '' && $e !== self::ROOT_SUPER_ADMIN_EMAIL && filter_var($e, FILTER_VALIDATE_EMAIL))));
 
-        Setting::set(self::SUPER_ADMIN_SETTING_KEY, json_encode($clean), 'mystore');
+        Setting::on(TenantDatabaseManager::centralConnectionName())->updateOrCreate(
+            ['key' => self::SUPER_ADMIN_SETTING_KEY],
+            ['value' => json_encode($clean), 'group' => 'mystore']
+        );
 
         return $clean;
     }

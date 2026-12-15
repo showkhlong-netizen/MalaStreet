@@ -286,6 +286,7 @@ Route::middleware(['auth', 'super.admin'])->prefix('mystore')->name('mystore.')-
     Route::post('/stores/{store}/sync-modules', [MyStoreController::class, 'syncModules'])->name('stores.sync_modules');
     Route::post('/stores/{store}/deploy', [MyStoreController::class, 'deploy'])->name('stores.deploy');
     Route::get('/stores/{store}/blueprint', [MyStoreController::class, 'blueprint'])->name('stores.blueprint');
+    Route::get('/exit-tenant', [MyStoreController::class, 'exitTenant'])->name('exit_tenant');
 
     // เฉพาะ Root Super Admin (salaemaemunib@gmail.com) เท่านั้นที่แต่งตั้ง/ถอดถอน Super Admin ได้
     Route::post('/super-admins', [MyStoreController::class, 'updateSuperAdmins'])
@@ -298,5 +299,7 @@ Route::prefix('s/{slug}')->name('mystore.store.')->group(function () {
     Route::get('/login', [MyStoreController::class, 'showStoreLogin'])->name('login');
     Route::post('/login', [MyStoreController::class, 'submitStoreLogin'])->name('login.submit');
     Route::post('/logout', [MyStoreController::class, 'logoutStore'])->name('logout');
+    Route::get('/enter', [MyStoreController::class, 'enterStoreRuntime'])->name('enter');
+    Route::get('/order', [MyStoreController::class, 'redirectStoreOnlineOrder'])->name('order');
     Route::get('/workspace', [MyStoreController::class, 'storeWorkspace'])->name('workspace');
 });

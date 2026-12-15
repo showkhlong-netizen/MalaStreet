@@ -8,6 +8,8 @@ use App\Models\MyStoreEmployee;
 use App\Models\User;
 use App\Services\AccessControlService;
 use App\Services\MyStoreProvisioner;
+use App\Services\MyStoreTenantHydrator;
+use App\Services\TenantDatabaseManager;
 use App\Support\LoginLandingResolver;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -38,11 +40,32 @@ class MyStoreController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
+        foreach ($stores as $st) {
+            if (!$st->is_primary && TenantDatabaseManager::isTenantProvisioned($st)) {
+                $this->provisioner->refreshCachedStoreCounts($st);
+                $st->refresh();
+            }
+        }
+
         $primaryPreview = $this->provisioner->buildSourcePreview($primaryStore);
 
         $storeEmployeesMap = [];
+        $storesMetaMap = [];
         foreach ($stores as $st) {
             $storeEmployeesMap[$st->id] = $this->provisioner->listAvailableEmployeesForClone($st);
+            $storesMetaMap[$st->id] = [
+                'id' => $st->id,
+                'code' => $st->code,
+                'name' => $st->name,
+                'slug' => $st->slug,
+                'is_primary' => (bool) $st->is_primary,
+                'categories' => (int) $st->categories_count,
+                'products' => (int) $st->products_count,
+                'materials' => (int) $st->materials_count,
+                'employees' => (int) $st->employees_count,
+                'orders' => (int) $st->orders_history_count,
+                'attendance' => (int) $st->attendance_history_count,
+            ];
         }
 
         $appointedSuperAdmins = LoginLandingResolver::getAppointedSuperAdminEmails();
@@ -91,6 +114,8 @@ class MyStoreController extends Controller
             'primaryStore' => $primaryStore,
             'primaryPreview' => $primaryPreview,
             'storeEmployeesMap' => $storeEmployeesMap,
+            'storesMetaMap' => $storesMetaMap,
+            'systemTabs' => MyStore::SYSTEM_TABS,
             'stats' => $stats,
             'appointedSuperAdmins' => $appointedSuperAdmins,
             'rootSuperAdminEmail' => LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL,
@@ -144,6 +169,11 @@ class MyStoreController extends Controller
             'login_subtitle' => 'nullable|string|max:240',
             'login_badge' => 'nullable|string|max:80',
             'source_store_id' => 'nullable|integer|exists:my_stores,id',
+            'source_store_ids' => 'nullable|array',
+            'source_store_ids.*' => 'integer|exists:my_stores,id',
+            'tab_blueprint' => 'nullable|array',
+            'tab_blueprint.*.enabled' => 'nullable|boolean',
+            'tab_blueprint.*.source_store_id' => 'nullable|integer|exists:my_stores,id',
             'store_admin_name' => 'nullable|string|max:120',
             'store_admin_email' => 'required|email|max:160',
             'store_admin_password' => 'required|string|min:6|max:120',
@@ -181,6 +211,7 @@ class MyStoreController extends Controller
             'selected_employees' => 'nullable|array',
             'selected_employees.*.key' => 'required_with:selected_employees|string|max:100',
             'selected_employees.*.mode' => 'nullable|in:copy,transfer',
+            'selected_employees.*.source_store_id' => 'nullable|integer|exists:my_stores,id',
         ], [
             'name.required' => 'กรุณาระบุชื่อร้านใหม่',
             'store_admin_email.required' => 'กรุณาระบุอีเมลผู้ดูแลร้านใหม่ (ใช้เข้าสู่ระบบแยก)',
@@ -217,9 +248,12 @@ class MyStoreController extends Controller
             'store' => [
                 ...$store->toArray(),
                 'clone_options' => $store->clone_options,
+                'tab_blueprint' => $store->tab_blueprint,
+                'source_store_ids' => $store->source_store_ids,
                 'render_deploy_hook_url' => $store->render_deploy_hook_url,
                 'has_db_url' => !empty($store->db_url_encrypted),
                 'login_url' => route('mystore.store.login', $store->slug),
+                'enter_url' => route('mystore.store.enter', $store->slug),
                 'workspace_url' => route('mystore.store.workspace', $store->slug),
             ],
             'employees' => $store->employees()->orderBy('id')->get(),
@@ -279,6 +313,11 @@ class MyStoreController extends Controller
             'emp_include_salary_payroll' => 'nullable|boolean',
             'emp_include_schedule_times' => 'nullable|boolean',
             'emp_include_attendance_history' => 'nullable|boolean',
+            'source_store_ids' => 'nullable|array',
+            'source_store_ids.*' => 'integer|exists:my_stores,id',
+            'tab_blueprint' => 'nullable|array',
+            'tab_blueprint.*.enabled' => 'nullable|boolean',
+            'tab_blueprint.*.source_store_id' => 'nullable|integer|exists:my_stores,id',
             'module_pos_cashier' => 'nullable|boolean',
             'module_inventory_materials' => 'nullable|boolean',
             'module_store_settings' => 'nullable|boolean',
@@ -426,6 +465,11 @@ class MyStoreController extends Controller
 
         $validated = $request->validate([
             'source_store_id' => 'nullable|integer|exists:my_stores,id',
+            'source_store_ids' => 'nullable|array',
+            'source_store_ids.*' => 'integer|exists:my_stores,id',
+            'tab_blueprint' => 'nullable|array',
+            'tab_blueprint.*.enabled' => 'nullable|boolean',
+            'tab_blueprint.*.source_store_id' => 'nullable|integer|exists:my_stores,id',
             'sync_phase' => 'required|in:core,full,staged_all',
             'module_pos_cashier' => 'nullable|boolean',
             'module_inventory_materials' => 'nullable|boolean',
@@ -659,6 +703,13 @@ class MyStoreController extends Controller
 
         $authenticatedIdentity['logged_in_at'] = Carbon::now('Asia/Bangkok')->toIso8601String();
         $request->session()->put("mystore_auth_{$store->id}", $authenticatedIdentity);
+        if (!$store->is_primary) {
+            (new MyStoreTenantHydrator())->ensureTenantReadyForRuntime($store);
+            $request->session()->put('mystore_active_store_id', $store->id);
+            $request->session()->put('mystore_active_store_slug', $store->slug);
+        } else {
+            $request->session()->forget(['mystore_active_store_id', 'mystore_active_store_slug']);
+        }
 
         $targetUrl = route('mystore.store.workspace', $store->slug);
         if ($request->expectsJson()) {
@@ -679,8 +730,87 @@ class MyStoreController extends Controller
     {
         $store = MyStore::where('slug', $slug)->firstOrFail();
         $request->session()->forget("mystore_auth_{$store->id}");
+        if ((int) $request->session()->get('mystore_active_store_id') === (int) $store->id) {
+            $request->session()->forget(['mystore_active_store_id', 'mystore_active_store_slug']);
+        }
 
         return redirect()->route('mystore.store.login', $store->slug);
+    }
+
+    /**
+     * Enter a store's live full POS runtime (`/s/{slug}/enter`), activating its isolated Tenant DB
+     * and redirecting straight into its full live POS / KDS / Chat / Stock / Employees interface.
+     */
+    public function enterStoreRuntime(Request $request, string $slug): RedirectResponse
+    {
+        $store = MyStore::where('slug', $slug)->firstOrFail();
+        $preferredTab = trim((string) $request->query('tab', '')) ?: null;
+
+        $storeSession = $request->session()->get("mystore_auth_{$store->id}");
+        $centralUser = Auth::user();
+        $isSuperAdmin = $centralUser && LoginLandingResolver::isSuperAdmin($centralUser);
+
+        if (!$storeSession && !$isSuperAdmin) {
+            return redirect()->route('mystore.store.login', $store->slug)
+                ->withErrors(['email' => 'กรุณาเข้าสู่ระบบสำหรับร้าน ' . $store->name]);
+        }
+
+        if ($store->is_primary) {
+            $request->session()->forget(['mystore_active_store_id', 'mystore_active_store_slug']);
+            $targetRoute = $preferredTab && isset(MyStore::SYSTEM_TABS[$preferredTab])
+                ? MyStore::SYSTEM_TABS[$preferredTab]['route']
+                : 'pos.index';
+            return redirect()->route($targetRoute);
+        }
+
+        // Provision & hydrate live tenant DB on-demand (upgrades pre-existing stores seamlessly!)
+        (new MyStoreTenantHydrator())->ensureTenantReadyForRuntime($store);
+
+        if ($isSuperAdmin && $centralUser) {
+            $request->session()->put('mystore_super_admin_central_user_id', $centralUser->id);
+            if (!$storeSession) {
+                $request->session()->put("mystore_auth_{$store->id}", [
+                    'store_id' => $store->id,
+                    'store_slug' => $store->slug,
+                    'email' => strtolower((string) $centralUser->email),
+                    'name' => $centralUser->name,
+                    'role' => 'SuperAdmin',
+                    'role_label' => 'Super Admin',
+                    'is_store_admin' => true,
+                    'employee_id' => null,
+                    'logged_in_at' => Carbon::now('Asia/Bangkok')->toIso8601String(),
+                ]);
+            }
+        }
+
+        $request->session()->put('mystore_active_store_id', $store->id);
+        $request->session()->put('mystore_active_store_slug', $store->slug);
+
+        $targetRoute = $store->getFirstEnabledTabRoute($preferredTab);
+        $params = $targetRoute === 'online.hub' ? ['store' => $store->slug] : [];
+
+        return redirect()->route($targetRoute, $params);
+    }
+
+    /**
+     * Exit active cloned store tenant context and return cleanly to Primary Store on Central DB.
+     */
+    public function exitTenant(Request $request): RedirectResponse
+    {
+        $request->session()->forget(['mystore_active_store_id', 'mystore_active_store_slug']);
+        TenantDatabaseManager::useCentral();
+
+        return redirect()->route('admin.dashboard');
+    }
+
+    /**
+     * Public per-store customer online storefront shortcut (`/s/{slug}/order`).
+     */
+    public function redirectStoreOnlineOrder(Request $request, string $slug): RedirectResponse
+    {
+        $store = MyStore::where('slug', $slug)->firstOrFail();
+        $route = $request->boolean('hub') ? 'online.hub' : 'online.index';
+        return redirect()->route($route, ['store' => $store->slug]);
     }
 
     /**

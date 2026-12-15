@@ -12,6 +12,7 @@ use App\Models\Setting;
 use App\Models\SocialConversation;
 use App\Models\StaffProfile;
 use App\Models\User;
+use App\Services\TenantDatabaseManager;
 use App\Support\LoginLandingResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -21,6 +22,20 @@ use Tests\TestCase;
 class MyStoreProvisioningTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        TenantDatabaseManager::flushRuntimeState();
+        $testDir = storage_path('framework/testing/mystore_tenants');
+        if (is_dir($testDir)) {
+            foreach (glob($testDir . '/*') ?: [] as $file) {
+                if (is_file($file)) {
+                    @unlink($file);
+                }
+            }
+        }
+        parent::tearDown();
+    }
 
     private function seedCoreUsers(): array
     {
@@ -807,5 +822,169 @@ class MyStoreProvisioningTest extends TestCase
         $modSnap = $store->getSectionPayload('enabled_modules', []);
         $this->assertContains('omnichannel_chat', $modSnap['modules'] ?? []);
         $this->assertContains('pos_cashier', $modSnap['modules'] ?? []);
+    }
+
+    public function test_true_multi_store_live_runtime_and_multi_source_per_tab_mix_cloning(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        // Seed Primary Store (Mala Street) live catalog & chat thread
+        $malaCat = Category::create(['name' => 'หม่าล่าเสียบไม้', 'slug' => 'mala-mix-cat', 'sort_order' => 1]);
+        Product::create([
+            'category_id' => $malaCat->id,
+            'name' => 'ไส้เป็ดหม่าล่าต้นแบบ',
+            'price_per_stick' => 25,
+            'stock_sticks' => 60,
+            'is_available' => true,
+            'sort_order' => 1,
+        ]);
+        SocialConversation::create([
+            'channel' => 'facebook',
+            'thread_key' => 'fb_mala_mix_chat_1',
+            'external_user_id' => 'ext-mala-user-99',
+            'customer_name' => 'ลูกค้าแชทหม่าล่าต้นแบบ',
+            'last_message' => 'ขอสั่งหม่าล่า 10 ไม้ครับ',
+            'last_message_sender' => 'customer',
+            'last_message_at' => now(),
+        ]);
+
+        // Verify MyStore Console renders multi-source selector & 9-tab mix-and-match blueprint UI
+        $this->actingAs($users['root'])
+            ->get('/mystore')
+            ->assertOk()
+            ->assertSee('id="create-source-stores-picker"', false)
+            ->assertSee('id="create-tab-blueprint-matrix"', false)
+            ->assertSee('id="edit-source-stores-picker"', false)
+            ->assertSee('id="edit-tab-blueprint-matrix"', false)
+            ->assertSee('/s/' . $primary->slug . '/enter', false);
+
+        // 1. Create Store A: Cafe Trust (isolated tenant DB on same cloud!)
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => null,
+            'name' => 'Cafe Trust',
+            'slug' => 'cafe-trust',
+            'tagline' => 'Specialty Coffee POS',
+            'store_admin_email' => 'owner@cafetrust.com',
+            'store_admin_password' => 'CafePass123!',
+        ])->assertCreated();
+
+        $cafe = MyStore::where('slug', 'cafe-trust')->firstOrFail();
+
+        // Populate live Cafe-only products & coffee beans strictly inside Cafe Trust's isolated Tenant DB
+        TenantDatabaseManager::runOnStore($cafe, function () {
+            $cafeCat = Category::create(['name' => 'กาแฟสด', 'slug' => 'fresh-coffee', 'sort_order' => 1]);
+            Product::create([
+                'category_id' => $cafeCat->id,
+                'name' => 'ลาเต้เย็นสูตรคาเฟ่',
+                'price_per_stick' => 65,
+                'stock_sticks' => 100,
+                'is_available' => true,
+                'sort_order' => 1,
+            ]);
+            RawMaterial::create([
+                'name' => 'เมล็ดกาแฟอาราบิก้าคั่วกลาง',
+                'purchase_unit' => 'กิโลกรัม',
+                'current_stock_sticks' => 80,
+                'latest_cost_price' => 520,
+                'cost_per_stick' => 6.5,
+            ]);
+        });
+
+        // Primary DB MUST NOT contain Cafe Trust's product or raw material
+        $this->assertFalse(Product::where('name', 'ลาเต้เย็นสูตรคาเฟ่')->exists());
+        $this->assertFalse(RawMaterial::where('name', 'เมล็ดกาแฟอาราบิก้าคั่วกลาง')->exists());
+
+        // Enter Cafe Trust live runtime via /s/cafe-trust/enter -> lands directly on real POS with Cafe branding & all 9 tabs!
+        $this->actingAs($users['root'])
+            ->get('/s/cafe-trust/enter')
+            ->assertRedirect(route('pos.index'));
+
+        $this->get('/pos')
+            ->assertOk()
+            ->assertSee('Cafe Trust')
+            ->assertSee('ลาเต้เย็นสูตรคาเฟ่')
+            ->assertDontSee('ไส้เป็ดหม่าล่าต้นแบบ')
+            ->assertSee('id="nav-tab-pos"', false)
+            ->assertSee('id="nav-tab-pos2"', false)
+            ->assertSee('id="nav-tab-kitchen"', false)
+            ->assertSee('id="nav-tab-chat"', false)
+            ->assertSee('id="active-tenant-context-bar"', false);
+
+        // Return to Primary/MyStore cleanly
+        $this->get('/mystore/exit-tenant')->assertRedirect(route('admin.dashboard'));
+
+        // 2. Multi-Source Mix-and-Match Cloning (> 1 source store!):
+        // Create Store B ("Hybrid Mala Cafe") combining:
+        // - POS, POS 2, Inventory tabs cloned from Cafe Trust
+        // - Chat tab cloned from Primary (Mala Street) WITH chat history
+        // - Kitchen (KDS) tab explicitly DISABLED!
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_ids' => [$primary->id, $cafe->id],
+            'name' => 'Hybrid Mala Cafe',
+            'slug' => 'hybrid-mala-cafe',
+            'store_admin_email' => 'boss@hybridcafe.com',
+            'store_admin_password' => 'HybridPass123!',
+            'include_history_omnichannel_chat' => true,
+            'tab_blueprint' => [
+                'pos' => ['enabled' => true, 'source_store_id' => $cafe->id],
+                'pos2' => ['enabled' => true, 'source_store_id' => $cafe->id],
+                'kitchen' => ['enabled' => false, 'source_store_id' => $primary->id],
+                'chat' => ['enabled' => true, 'source_store_id' => $primary->id],
+                'customer_hub' => ['enabled' => true, 'source_store_id' => $cafe->id],
+                'dashboard' => ['enabled' => true, 'source_store_id' => $primary->id],
+                'inventory' => ['enabled' => true, 'source_store_id' => $cafe->id],
+                'employees' => ['enabled' => true, 'source_store_id' => $primary->id],
+                'access' => ['enabled' => true, 'source_store_id' => $primary->id],
+            ],
+        ])->assertCreated();
+
+        $hybrid = MyStore::where('slug', 'hybrid-mala-cafe')->firstOrFail();
+        $this->assertCount(2, $hybrid->source_store_ids);
+        $this->assertFalse($hybrid->isTabEnabled('kitchen'));
+        $this->assertTrue($hybrid->isTabEnabled('pos'));
+        $this->assertTrue($hybrid->isTabEnabled('chat'));
+
+        // MyStore card shows multi-source mixed badge and 8/9 tabs count
+        $this->actingAs($users['root'])
+            ->get('/mystore')
+            ->assertOk()
+            ->assertSee('โคลนผสม 2 ร้าน')
+            ->assertSee('8/9 แท็บ');
+
+        // Enter Hybrid Mala Cafe live runtime!
+        $this->actingAs($users['root'])
+            ->get('/s/hybrid-mala-cafe/enter')
+            ->assertRedirect(route('pos.index'));
+
+        // POS page shows Hybrid Mala Cafe branding, Cafe Trust's Latte (NOT Mala Skewer), hides disabled KDS tab, keeps Chat tab!
+        $this->get('/pos')
+            ->assertOk()
+            ->assertSee('Hybrid Mala Cafe')
+            ->assertSee('ลาเต้เย็นสูตรคาเฟ่')
+            ->assertDontSee('ไส้เป็ดหม่าล่าต้นแบบ')
+            ->assertSee('id="nav-tab-pos"', false)
+            ->assertSee('id="nav-tab-pos2"', false)
+            ->assertSee('id="nav-tab-chat"', false)
+            ->assertDontSee('id="nav-tab-kitchen"', false);
+
+        // Chat tab works live & contains Mala Street's cloned conversation thread!
+        $this->get('/omnichannel-chat')->assertOk();
+        $this->getJson('/pos/omnichannel-chat/threads')
+            ->assertOk()
+            ->assertJsonPath('threads.0.customer_name', 'ลูกค้าแชทหม่าล่าต้นแบบ');
+
+        // Disabled Kitchen (KDS) tab is strictly blocked for Hybrid Mala Cafe
+        $this->get('/pos/kitchen')->assertRedirect(route('pos.index'));
+        $this->getJson('/pos/kitchen')->assertForbidden();
+
+        // Exit tenant back to Primary Store: Mala Street still has its own menu & zero leakage from Cafe/Hybrid!
+        $this->get('/mystore/exit-tenant')->assertRedirect(route('admin.dashboard'));
+        $this->get('/pos')
+            ->assertOk()
+            ->assertSee('หม่าล่าสตรีท')
+            ->assertSee('ไส้เป็ดหม่าล่าต้นแบบ')
+            ->assertDontSee('ลาเต้เย็นสูตรคาเฟ่');
     }
 }

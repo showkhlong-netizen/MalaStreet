@@ -189,6 +189,8 @@ class AuthController extends Controller
     public function logout(Request $request): RedirectResponse
     {
         $reason = $request->input('reason', $request->query('reason', 'logout'));
+        $activeTenantSlug = $request->hasSession() ? $request->session()->get('mystore_active_store_slug') : null;
+        $hasActiveTenant = $request->hasSession() && !empty($request->session()->get('mystore_active_store_id')) && !empty($activeTenantSlug);
 
         AuditLog::record('auth', 'logout', $reason === 'timeout' ? 'ออกจากระบบอัตโนมัติ (Timeout)' : 'ออกจากระบบ', Auth::user()?->name ?? 'ผู้ใช้งาน');
 
@@ -197,6 +199,11 @@ class AuthController extends Controller
             $request->session()->invalidate();
             $request->session()->regenerateToken();
             $request->session()->put('is_logged_out', true);
+        }
+
+        if ($hasActiveTenant) {
+            return redirect()->route('mystore.store.login', $activeTenantSlug)
+                ->with('info', 'ออกจากระบบร้านเรียบร้อยแล้ว');
         }
 
         if ($reason === 'timeout') {

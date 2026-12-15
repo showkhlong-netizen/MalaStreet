@@ -14,6 +14,16 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
 
+        $middleware->web(append: [
+            \App\Http\Middleware\ActivateMyStoreTenant::class,
+        ]);
+
+        // Ensure ActivateMyStoreTenant executes right after StartSession and strictly before SubstituteBindings & Authenticate
+        $middleware->appendToPriorityList(
+            \Illuminate\Session\Middleware\StartSession::class,
+            \App\Http\Middleware\ActivateMyStoreTenant::class,
+        );
+
         $middleware->alias([
             'access.enforce' => \App\Http\Middleware\EnforceModuleAccess::class,
             'super.admin' => \App\Http\Middleware\EnsureSuperAdmin::class,

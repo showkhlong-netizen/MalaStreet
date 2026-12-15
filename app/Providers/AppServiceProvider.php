@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Models\AuditLog;
 use App\Models\MasterSummary;
+use App\Models\MyStore;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\AccessControlService;
+use App\Services\TenantDatabaseManager;
 use App\Support\LoginLandingResolver;
 use App\Support\ThaiDate;
 use Carbon\Carbon;
@@ -30,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        TenantDatabaseManager::boot();
+
         // 1. Strictly enforce Thailand Timezone (Asia/Bangkok) & Thai Locale across the entire application
         date_default_timezone_set('Asia/Bangkok');
         Carbon::setLocale('th');
@@ -71,11 +75,14 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
 
-            // 4. Resolve global auto-logout settings (cached once per request)
-            static $cachedAutoLogoutSettings = null;
-            if ($cachedAutoLogoutSettings === null) {
+            // 4. Resolve active store context & auto-logout settings (keyed per store to avoid cross-tenant bleed)
+            $activeMyStore = TenantDatabaseManager::activeStore();
+            $autoLogoutCacheKey = $activeMyStore ? ('store_' . $activeMyStore->id) : 'primary';
+
+            static $cachedAutoLogoutSettingsByStore = [];
+            if (!isset($cachedAutoLogoutSettingsByStore[$autoLogoutCacheKey])) {
                 $savedSettings = json_decode(Setting::get('access_auto_logout_settings', '{}'), true) ?: [];
-                $cachedAutoLogoutSettings = array_merge([
+                $cachedAutoLogoutSettingsByStore[$autoLogoutCacheKey] = array_merge([
                     'timeout_minutes' => (int) Setting::get('access_auto_logout_minutes', 15),
                     'timeout_action' => 'full_logout',
                     'exempt_kitchen' => true,
@@ -86,6 +93,7 @@ class AppServiceProvider extends ServiceProvider
                     'audit_log' => true,
                 ], $savedSettings);
             }
+            $cachedAutoLogoutSettings = $cachedAutoLogoutSettingsByStore[$autoLogoutCacheKey];
 
             // 5. Resolve current user effective permissions (cached per user in request)
             $currentUserPermissions = [];
@@ -96,23 +104,50 @@ class AppServiceProvider extends ServiceProvider
             $activeStoreBranding = [
                 'name' => 'หม่าล่าสตรีท',
                 'short_name' => 'Mala Street',
+                'tagline' => 'Mala Street POS & Cloud',
                 'phone' => Setting::get('store_phone', ''),
                 'logo_url' => null,
                 'watermark_logo_url' => null,
                 'cover_image_url' => null,
+                'theme_color' => '#E11D48',
+                'slug' => 'malastreet',
+                'code' => 'MS-001',
+                'is_primary' => true,
             ];
+            $activeStoreEnabledTabs = array_keys(MyStore::SYSTEM_TABS);
+
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('my_stores')) {
-                    $primaryStoreBrand = \App\Models\MyStore::where('is_primary', true)
-                        ->first(['name', 'short_name', 'phone', 'logo_url', 'watermark_logo_url', 'cover_image_url']);
+                if ($activeMyStore && !$activeMyStore->is_primary) {
+                    $activeStoreBranding = [
+                        'name' => $activeMyStore->name ?: 'หม่าล่าสตรีท',
+                        'short_name' => $activeMyStore->short_name ?: $activeMyStore->name,
+                        'tagline' => $activeMyStore->tagline ?: ($activeMyStore->business_type ?: 'POS & Cloud'),
+                        'phone' => $activeMyStore->phone ?: '',
+                        'logo_url' => $activeMyStore->logo_url ?: null,
+                        'watermark_logo_url' => $activeMyStore->watermark_logo_url ?: null,
+                        'cover_image_url' => $activeMyStore->cover_image_url ?: null,
+                        'theme_color' => $activeMyStore->theme_color ?: '#D97706',
+                        'slug' => $activeMyStore->slug,
+                        'code' => $activeMyStore->code,
+                        'is_primary' => false,
+                    ];
+                    $activeStoreEnabledTabs = $activeMyStore->getEnabledTabKeys();
+                } elseif (\Illuminate\Support\Facades\Schema::connection(TenantDatabaseManager::centralConnectionName())->hasTable('my_stores')) {
+                    $primaryStoreBrand = MyStore::where('is_primary', true)
+                        ->first(['name', 'short_name', 'tagline', 'phone', 'logo_url', 'watermark_logo_url', 'cover_image_url', 'theme_color', 'slug', 'code']);
                     if ($primaryStoreBrand) {
                         $activeStoreBranding = [
                             'name' => $primaryStoreBrand->name ?: 'หม่าล่าสตรีท',
                             'short_name' => $primaryStoreBrand->short_name ?: 'Mala Street',
+                            'tagline' => $primaryStoreBrand->tagline ?: 'Mala Street POS & Cloud',
                             'phone' => $primaryStoreBrand->phone ?: '',
                             'logo_url' => $primaryStoreBrand->logo_url ?: null,
                             'watermark_logo_url' => $primaryStoreBrand->watermark_logo_url ?: null,
                             'cover_image_url' => $primaryStoreBrand->cover_image_url ?: null,
+                            'theme_color' => $primaryStoreBrand->theme_color ?: '#E11D48',
+                            'slug' => $primaryStoreBrand->slug ?: 'malastreet',
+                            'code' => $primaryStoreBrand->code ?: 'MS-001',
+                            'is_primary' => true,
                         ];
                     }
                 }
@@ -123,6 +158,8 @@ class AppServiceProvider extends ServiceProvider
             $view->with('currentUserPermissions', $currentUserPermissions);
             $view->with('isSuperAdmin', (!$isLoggedOut && $user) ? LoginLandingResolver::isSuperAdmin($user) : false);
             $view->with('isRootSuperAdmin', (!$isLoggedOut && $user) ? LoginLandingResolver::isRootSuperAdmin($user) : false);
+            $view->with('activeMyStore', $activeMyStore);
+            $view->with('activeStoreEnabledTabs', $activeStoreEnabledTabs);
             $view->with('activeStoreBranding', $activeStoreBranding);
             $view->with('allSystemUsers', $savedUsers);
             $view->with('globalAutoLogoutSettings', $cachedAutoLogoutSettings);

@@ -55,11 +55,23 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-20">
                 <!-- Brand / Logo -->
+                @php
+                    $isClonedActiveStore = !empty($activeMyStore) && !$activeMyStore->is_primary;
+                    $brandHomeUrl = $isClonedActiveStore
+                        ? route($activeMyStore->getFirstEnabledTabRoute())
+                        : route('admin.dashboard');
+                    $brandDisplayName = $isClonedActiveStore
+                        ? ($activeStoreBranding['name'] ?? 'POS Store')
+                        : 'หม่าล่าสตรีท';
+                    $brandDisplaySub = $isClonedActiveStore
+                        ? ($activeStoreBranding['tagline'] ?? 'POS & Cloud')
+                        : 'Mala Street POS & Cloud';
+                @endphp
                 <div class="flex items-center space-x-3 shrink-0">
-                    <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-3 group">
+                    <a href="{{ $brandHomeUrl }}" class="flex items-center space-x-3 group">
                         @if(!empty($activeStoreBranding['logo_url']))
                             <div id="app-navbar-store-logo" class="w-11 h-11 rounded-2xl overflow-hidden shadow-lg shadow-slate-950/40 ring-1 ring-white/15 group-hover:scale-105 transition-transform bg-white/5 shrink-0">
-                                <img src="{{ $activeStoreBranding['logo_url'] }}" alt="{{ $activeStoreBranding['name'] ?? 'หม่าล่าสตรีท' }}" class="w-full h-full object-cover">
+                                <img src="{{ $activeStoreBranding['logo_url'] }}" alt="{{ $brandDisplayName }}" class="w-full h-full object-cover">
                             </div>
                         @else
                             <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-rose-600 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-900/40 group-hover:scale-105 transition-transform text-white">
@@ -70,31 +82,39 @@
                             </div>
                         @endif
                         <div>
-                            <span class="font-extrabold text-base text-white tracking-wide block leading-tight">หม่าล่าสตรีท</span>
-                            <span class="text-[11px] text-rose-400 font-medium block">Mala Street POS & Cloud</span>
+                            <span id="app-navbar-store-name" class="font-extrabold text-base text-white tracking-wide block leading-tight max-w-[160px] truncate">{{ $brandDisplayName }}</span>
+                            <span class="text-[11px] text-rose-400 font-medium block max-w-[160px] truncate">{{ $brandDisplaySub }}</span>
                         </div>
                     </a>
                 </div>
 
-                <!-- Navigation Tabs: Icons Prominent, Text Underneath (Filtered by Effective Permissions) -->
+                <!-- Navigation Tabs: Icons Prominent, Text Underneath (Filtered by Effective Permissions & Store Tab Blueprint) -->
                 @php
                     $navPerms = $currentUserPermissions ?? [];
                     $hasNavRestriction = !empty($currentUser) && !empty($navPerms);
-                    $canNavPos = !$hasNavRestriction || in_array('pos.orders.view', $navPerms, true);
-                    $canNavKitchen = !$hasNavRestriction || in_array('kitchen.queue.view', $navPerms, true);
-                    $canNavCustomer = !$hasNavRestriction || in_array('customers.members.view', $navPerms, true) || in_array('pos.orders.view', $navPerms, true);
-                    $canNavDashboard = !$hasNavRestriction || in_array('dashboard.overview.view', $navPerms, true) || in_array('finance.daily.view', $navPerms, true);
-                    $canNavInventory = !$hasNavRestriction || in_array('inventory.stock.view', $navPerms, true) || in_array('inventory.waste.view', $navPerms, true);
-                    $canNavEmployees = !$hasNavRestriction
+                    $storeTabs = $activeStoreEnabledTabs ?? array_keys(\App\Models\MyStore::SYSTEM_TABS);
+                    $tabOn = fn (string $k): bool => in_array($k, $storeTabs, true);
+                    $activeStoreOrderParams = $isClonedActiveStore ? ['store' => $activeMyStore->slug] : [];
+
+                    $canNavPos = (!$hasNavRestriction || in_array('pos.orders.view', $navPerms, true));
+                    $canNavPos1 = $canNavPos && $tabOn('pos');
+                    $canNavPos2 = $canNavPos && $tabOn('pos2');
+                    $canNavKitchenBase = (!$hasNavRestriction || in_array('kitchen.queue.view', $navPerms, true));
+                    $canNavKitchen = $canNavKitchenBase && $tabOn('kitchen');
+                    $canNavChat = $canNavKitchenBase && $tabOn('chat');
+                    $canNavCustomer = (!$hasNavRestriction || in_array('customers.members.view', $navPerms, true) || in_array('pos.orders.view', $navPerms, true)) && $tabOn('customer_hub');
+                    $canNavDashboard = (!$hasNavRestriction || in_array('dashboard.overview.view', $navPerms, true) || in_array('finance.daily.view', $navPerms, true)) && $tabOn('dashboard');
+                    $canNavInventory = (!$hasNavRestriction || in_array('inventory.stock.view', $navPerms, true) || in_array('inventory.waste.view', $navPerms, true)) && $tabOn('inventory');
+                    $canNavEmployees = (!$hasNavRestriction
                         || in_array('employees.attendance.view', $navPerms, true)
                         || in_array('employees.payroll.view', $navPerms, true)
                         || in_array('employees.overview_daily.view', $navPerms, true)
                         || in_array('employees.overview_monthly.view', $navPerms, true)
-                        || in_array('employees.manage_all.view', $navPerms, true);
-                    $canNavAccess = !$hasNavRestriction || in_array('access.users.view', $navPerms, true) || in_array('access.permissions.view', $navPerms, true);
+                        || in_array('employees.manage_all.view', $navPerms, true)) && $tabOn('employees');
+                    $canNavAccess = (!$hasNavRestriction || in_array('access.users.view', $navPerms, true) || in_array('access.permissions.view', $navPerms, true)) && $tabOn('access');
                 @endphp
                 <nav class="hidden lg:flex items-center space-x-1.5 xl:space-x-2.5">
-                    @if($canNavPos)
+                    @if($canNavPos1)
                     <!-- 1. POS -->
                     <a id="nav-tab-pos" href="{{ route('pos.index') }}"
                        onclick="return window.switchPosKitchenPane ? window.switchPosKitchenPane(event, 'pos') : true"
@@ -104,6 +124,8 @@
                         </svg>
                         <span class="text-[10.5px] font-medium mt-1 leading-none tracking-tight whitespace-nowrap">POS</span>
                     </a>
+                    @endif
+                    @if($canNavPos2)
                     <!-- 1.2 POS 2 -->
                     <a id="nav-tab-pos2" href="{{ route('pos.pos2') }}"
                        onclick="return window.switchPosKitchenPane ? window.switchPosKitchenPane(event, 'pos2') : true"
@@ -126,7 +148,9 @@
                         </svg>
                         <span class="text-[10.5px] font-medium mt-1 leading-none tracking-tight whitespace-nowrap">จอครัว (KDS)</span>
                     </a>
+                    @endif
 
+                    @if($canNavChat)
                     <!-- 2.5 Chat (Omnichannel Inbox) -->
                     <a id="nav-tab-chat" href="{{ route('kitchen.omnichannel_chat') }}"
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('kitchen.omnichannel_chat', 'pos.omnichannel.chat') ? 'bg-rose-600 text-white shadow-md shadow-rose-900/40 ring-1 ring-rose-400/30' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}"
@@ -140,7 +164,7 @@
 
                     @if($canNavCustomer)
                     <!-- 3. หน้าลูกค้า (Customer Hub: รวมสั่งออนไลน์, แชทลูกค้า, แต้มสะสม เรียง 3 จอพร้อมกัน) -->
-                    <a href="{{ route('online.hub') }}" target="_blank" 
+                    <a id="nav-tab-customer-hub" href="{{ route('online.hub', $activeStoreOrderParams) }}" target="_blank" 
                        class="group flex flex-col items-center justify-center px-4 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('online.hub') ? 'bg-white text-slate-950 ring-2 ring-amber-400' : 'bg-white hover:bg-slate-100 text-slate-950 shadow-md shadow-white/10 border-2 border-white' }}"
                        title="เปิดหน้าลูกค้า (รวมสั่งออนไลน์, แชทสด, แต้มสะสม เรียง 3 จอพร้อมกัน)">
                         <div class="relative flex items-center justify-center">
@@ -350,16 +374,20 @@
 
         <!-- Mobile sub-navigation bar -->
         <div class="lg:hidden flex overflow-x-auto py-2 px-3 space-x-2 border-t border-slate-800 bg-slate-950 text-xs scrollbar-none">
-            @if($canNavPos ?? true)
+            @if($canNavPos1 ?? true)
                 <a href="{{ route('pos.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.index') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">POS</a>
+            @endif
+            @if($canNavPos2 ?? true)
                 <a href="{{ route('pos.pos2') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.pos2') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">POS 2</a>
             @endif
             @if($canNavKitchen ?? true)
                 <a href="{{ route('pos.kitchen') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.kitchen') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">จอครัว</a>
+            @endif
+            @if($canNavChat ?? true)
                 <a href="{{ route('kitchen.omnichannel_chat') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('kitchen.omnichannel_chat', 'pos.omnichannel.chat') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">Chat</a>
             @endif
             @if($canNavCustomer ?? true)
-                <a href="{{ route('online.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl text-amber-400 border border-amber-500/30">สั่งออนไลน์</a>
+                <a href="{{ route('online.index', $activeStoreOrderParams ?? []) }}" class="shrink-0 px-3 py-1.5 rounded-xl text-amber-400 border border-amber-500/30">สั่งออนไลน์</a>
             @endif
             @if($canNavDashboard ?? true)
                 <a href="{{ route('admin.dashboard') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.dashboard') ? 'bg-slate-800 text-white font-bold' : 'text-slate-400' }}">ภาพรวม</a>
@@ -383,6 +411,26 @@
                 </a>
             @endif
         </div>
+
+        @if(!empty($isClonedActiveStore))
+        <!-- Active Isolated Tenant Store Banner (Clean Context Strip) -->
+        <div id="active-tenant-context-bar" class="bg-slate-900 border-t border-amber-500/30 text-slate-200 px-4 sm:px-6 lg:px-8 py-1.5">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                    <span class="text-amber-300 mala-font-mid-bold shrink-0">พื้นที่ร้านแยกอิสระ:</span>
+                    <span class="text-white mala-font-bold truncate">{{ $activeMyStore->name }} ({{ $activeMyStore->code }})</span>
+                    <span class="hidden sm:inline text-slate-400 mala-font-thin">· ฐานข้อมูลและยอดขายแยกจากร้านหลัก 100%</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="{{ route('mystore.store.workspace', $activeMyStore->slug) }}" class="px-2 py-0.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-300 mala-font-thin transition">ข้อมูลสรุปร้าน</a>
+                    @if(!empty($isSuperAdmin))
+                        <a href="{{ route('mystore.exit_tenant') }}" id="btn-exit-tenant-to-primary" class="px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-white mala-font-mid-bold transition">กลับร้านหลัก</a>
+                    @endif
+                </div>
+            </div>
+        </div>
+        @endif
     </header>
     @endif
 

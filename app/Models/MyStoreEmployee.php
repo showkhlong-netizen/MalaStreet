@@ -2,12 +2,18 @@
 
 namespace App\Models;
 
+use App\Services\TenantDatabaseManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MyStoreEmployee extends Model
 {
     protected $guarded = [];
+
+    public function getConnectionName(): ?string
+    {
+        return TenantDatabaseManager::centralConnectionName();
+    }
 
     protected $hidden = [
         'password_hash',
