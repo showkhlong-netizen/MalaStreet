@@ -282,5 +282,20 @@ class KitchenDeliveryWorkflowTest extends TestCase
         $res->assertSee('const expandedKitchenCards = new Set();', false);
         $res->assertSee('reapplyKitchenExpandedCards();', false);
         $res->assertSee('แสดงน้อยลง');
+
+        // Left pane scaled cleanly down with 5% left whitespace & chat panel glued to top regardless of expand/scroll
+        $res->assertSee('padding-left: 5%;', false);
+        $res->assertSee('id="kitchen-left-scale-wrap"', false);
+        $res->assertSee('top: var(--app-header-h, 80px);', false);
+        $res->assertSee('align-self: flex-start;', false);
+        $res->assertSee('overflow-anchor: none;', false);
+        $res->assertSee('syncKitchenHeaderOffset();', false);
+        $res->assertDontSee('xl:top-[80px]', false);
+
+        // Embedded /pos -> จอครัว iframe mode sets --app-header-h: 0px so chat sidebar sticks flush at y=0
+        $embedRes = $this->actingAs($admin)->get('/pos/kitchen?embed=1');
+        $embedRes->assertStatus(200);
+        $embedRes->assertSee('--app-header-h: 0px !important;', false);
+        $embedRes->assertSee('id="kitchen-side-chat-panel"', false);
     }
 }

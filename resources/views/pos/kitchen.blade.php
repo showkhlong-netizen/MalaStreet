@@ -4,10 +4,29 @@
 <style>
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    #kitchen-main-orders-area {
+        padding-left: 5%;
+        padding-right: 0.75rem;
+        padding-top: 0.65rem;
+        padding-bottom: 1.5rem;
+    }
+    #kitchen-left-scale-wrap {
+        zoom: 0.86;
+    }
+    #kitchen-orders-grid {
+        overflow-anchor: none;
+    }
     #kitchen-side-chat-panel {
         transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+        overflow-anchor: none;
     }
     @media (min-width: 1280px) {
+        #kitchen-side-chat-panel {
+            position: sticky;
+            top: var(--app-header-h, 80px);
+            height: calc(100vh - var(--app-header-h, 80px));
+            align-self: flex-start;
+        }
         #kitchen-side-chat-panel[data-collapsed="true"] {
             width: 0 !important;
             min-width: 0 !important;
@@ -239,10 +258,11 @@
     }
 </style>
 <div class="flex-1 bg-slate-100/70 text-slate-800 overflow-x-clip relative">
-    <div id="kitchen-layout-shell" class="w-full flex flex-col xl:flex-row items-stretch">
+    <div id="kitchen-layout-shell" class="w-full flex flex-col xl:flex-row items-stretch xl:items-start">
         
-        <!-- LEFT: KITCHEN DISPLAY (ขยายเต็มหน้าต่างเมื่อพับแถบแชทขวา) -->
-        <div class="flex-1 min-w-0 p-2 sm:p-2.5 lg:p-3 space-y-2.5 w-full transition-all duration-300" id="kitchen-main-orders-area">
+        <!-- LEFT: KITCHEN DISPLAY (ขยายเต็มหน้าต่างเมื่อพับแถบแชทขวา พร้อมระยะห่างซ้าย 5% และสเกลกระชับ) -->
+        <div class="flex-1 min-w-0 w-full transition-all duration-300" id="kitchen-main-orders-area">
+            <div id="kitchen-left-scale-wrap" class="space-y-2.5">
         
         @php
             $renderPlatformLogo = function (?string $plat, string $boxCls = 'w-5 h-5 rounded-md', string $iconCls = 'w-3.5 h-3.5'): string {
@@ -1015,11 +1035,12 @@
                 </button>
             </div>
         </div>
+            </div> <!-- End of #kitchen-left-scale-wrap -->
         </div> <!-- End of LEFT: KITCHEN DISPLAY (จอคุมเตาย่าง & หม้อซุป) -->
 
-        <!-- RIGHT: DOCKED SLIDEABLE ADMIN CHAT (Scaled Down 2 Levels, Flush Right Edge) -->
+        <!-- RIGHT: DOCKED SLIDEABLE ADMIN CHAT (Locked Flush Top & Right Edge Always) -->
         <aside id="kitchen-side-chat-panel" data-collapsed="false"
-               class="w-full xl:w-[392px] 2xl:w-[408px] shrink-0 xl:sticky xl:top-[80px] h-[560px] xl:h-[calc(100vh-80px)] flex flex-col bg-white border-t xl:border-t-0 xl:border-l border-slate-200/95 shadow-xl overflow-hidden xl:rounded-none rounded-t-2xl">
+               class="w-full xl:w-[392px] 2xl:w-[408px] shrink-0 h-[560px] flex flex-col bg-white border-t xl:border-t-0 xl:border-l border-slate-200/95 shadow-xl overflow-hidden xl:rounded-none rounded-t-2xl">
             <div class="w-full xl:w-[392px] 2xl:w-[408px] h-full flex flex-col min-h-0 bg-white">
                 <!-- Card Top Collapse Header (Single Clean พับแถบขวา Button Only) -->
                 <div class="px-2.5 py-1.5 bg-white border-b border-slate-200/90 flex items-center justify-between gap-1.5 shrink-0">
@@ -1058,6 +1079,16 @@
             </svg>
         </button>
         <script>
+            function syncKitchenHeaderOffset() {
+                const headerEl = document.getElementById('app-main-header');
+                const isEmbedded = document.documentElement.classList.contains('is-embedded-pane') || window.self !== window.top;
+                const h = (!isEmbedded && headerEl && headerEl.offsetParent !== null)
+                    ? Math.round(headerEl.getBoundingClientRect().height)
+                    : 0;
+                document.documentElement.style.setProperty('--app-header-h', h + 'px');
+            }
+            syncKitchenHeaderOffset();
+            window.addEventListener('resize', syncKitchenHeaderOffset);
             try {
                 if (localStorage.getItem('kitchen_side_chat_open') === '0') {
                     document.getElementById('kitchen-side-chat-panel')?.setAttribute('data-collapsed', 'true');
