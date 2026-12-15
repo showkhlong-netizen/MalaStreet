@@ -12,6 +12,7 @@ use App\Models\Receipt;
 use App\Models\ReceiptItem;
 use App\Models\Setting;
 use App\Models\UploadedMedia;
+use App\Services\TenantDatabaseManager;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -1018,19 +1019,35 @@ class ReceiptController extends Controller
     public function priceTracker(Request $request): View|JsonResponse
     {
         $today = Carbon::today()->toDateString();
+        $activeStore = TenantDatabaseManager::activeStore();
+        $isTenantStore = TenantDatabaseManager::isTenantActive();
+        $isTrustStore = $activeStore
+            && !$activeStore->is_primary
+            && (
+                str_contains(mb_strtolower((string) $activeStore->name), 'trust')
+                || str_starts_with(strtolower((string) $activeStore->slug), 'trust')
+            );
 
-        // กรองเฉพาะวัตถุดิบที่มีรายการจริงในหน้าสแกนใบเสร็จ (ตัดรายการเทสที่ไม่มีในใบเสร็จออกทั้งหมดจากหน้าตรวจจับราคา)
-        $rawMaterials = RawMaterial::with([
+        // บนร้านหลัก: กรองเฉพาะวัตถุดิบที่มีรายการจริงในหน้าสแกนใบเสร็จ (ตัดรายการเทสออก)
+        // บนร้านโคลน (เช่น Trust): แสดงวัตถุดิบทั้งหมดที่โคลนหรือเพิ่มเข้าในร้านโดยตรงแม้ยังไม่มีการสแกนใบเสร็จ
+        $rawMaterialsQuery = RawMaterial::with([
             'products.category',
             'priceHistories' => function ($query) {
                 $query->orderByDesc('recorded_at')->orderByDesc('id')->take(5);
             },
-        ])
-        ->where(function ($q) {
-            $q->has('receiptItems')->orHas('priceHistories');
-        })
-        ->orderBy('name')
-        ->get();
+        ]);
+
+        if (!$isTenantStore) {
+            $rawMaterialsQuery->where(function ($q) {
+                $q->has('receiptItems')->orHas('priceHistories');
+            });
+        }
+
+        $rawMaterials = $rawMaterialsQuery->orderBy('name')->get();
+        $storeProducts = Product::with(['category', 'rawMaterial'])
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
 
         // 1. Fetch today's inventory dailies to sync opening sticks (ไม้ยกมาจากเมื่อวาน) and remaining sticks
         $todayInventoryByProduct = DB::table('inventory_dailies')
@@ -1186,7 +1203,7 @@ class ReceiptController extends Controller
             ->sort()
             ->values();
 
-        return view('admin.receipts.price_tracker', compact('rawMaterials', 'priceHistories', 'categories', 'heroSettings', 'todayAvailableCount', 'todayBoughtCount', 'recommendedMaterialIds', 'scannedVendorNames'));
+        return view('admin.receipts.price_tracker', compact('rawMaterials', 'storeProducts', 'isTrustStore', 'priceHistories', 'categories', 'heroSettings', 'todayAvailableCount', 'todayBoughtCount', 'recommendedMaterialIds', 'scannedVendorNames'));
     }
 
     /**

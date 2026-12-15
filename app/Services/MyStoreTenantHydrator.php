@@ -141,13 +141,14 @@ class MyStoreTenantHydrator
             $financeSnap,
             $chatSnap
         ) {
-            $this->writeCatalogIntoCurrentTenant(
-                $catalogSnap['categories'] ?? [],
-                $catalogSnap['products'] ?? []
-            );
-            $this->writeMaterialsIntoCurrentTenant(
+            $matIdMap = $this->writeMaterialsIntoCurrentTenant(
                 $catalogSnap['raw_materials'] ?? [],
                 $catalogSnap['price_histories'] ?? []
+            );
+            $this->writeCatalogIntoCurrentTenant(
+                $catalogSnap['categories'] ?? [],
+                $catalogSnap['products'] ?? [],
+                $matIdMap
             );
             $this->writeSettingsMapIntoCurrentTenant($settingsSnap, $store);
             if (!empty($onlineSnap['settings']) && is_array($onlineSnap['settings'])) {
@@ -258,21 +259,21 @@ class MyStoreTenantHydrator
             $wantSyncCreds,
             &$syncedCounts
         ) {
-            // 1. POS Catalog (Categories & Products)
-            if ($posData !== null) {
-                $this->writeCatalogIntoCurrentTenant($posData['categories'] ?? [], $posData['products'] ?? []);
-                $syncedCounts['categories'] = count($posData['categories'] ?? []);
-                $syncedCounts['products'] = count($posData['products'] ?? []);
-            } elseif (!$preserveUnselected) {
-                $this->writeCatalogIntoCurrentTenant([], []);
-            }
-
-            // 2. Raw Materials & Price History
+            // 1 & 2. Raw Materials first (to get new raw_material_id map) + POS Catalog (Categories & Products)
+            $matIdMap = [];
             if ($matData !== null) {
-                $this->writeMaterialsIntoCurrentTenant($matData['raw_materials'] ?? [], $matData['price_histories'] ?? []);
+                $matIdMap = $this->writeMaterialsIntoCurrentTenant($matData['raw_materials'] ?? [], $matData['price_histories'] ?? []);
                 $syncedCounts['materials'] = count($matData['raw_materials'] ?? []);
             } elseif (!$preserveUnselected) {
                 $this->writeMaterialsIntoCurrentTenant([], []);
+            }
+
+            if ($posData !== null) {
+                $this->writeCatalogIntoCurrentTenant($posData['categories'] ?? [], $posData['products'] ?? [], $matIdMap);
+                $syncedCounts['categories'] = count($posData['categories'] ?? []);
+                $syncedCounts['products'] = count($posData['products'] ?? []);
+            } elseif (!$preserveUnselected) {
+                $this->writeCatalogIntoCurrentTenant([], [], $matIdMap);
             }
 
             // 3. General Store / Access Settings (excluding secrets & store identity)
@@ -443,7 +444,7 @@ class MyStoreTenantHydrator
         });
     }
 
-    protected function writeCatalogIntoCurrentTenant(array $categories, array $products): void
+    protected function writeCatalogIntoCurrentTenant(array $categories, array $products, array $matIdMap = []): void
     {
         if (!Schema::hasTable('categories') || !Schema::hasTable('products')) {
             return;
@@ -478,16 +479,25 @@ class MyStoreTenantHydrator
             } elseif ($firstCatId !== null) {
                 $row['category_id'] = $firstCatId;
             }
+            $oldMatId = isset($prod['raw_material_id']) && is_numeric($prod['raw_material_id'])
+                ? (int) $prod['raw_material_id']
+                : null;
+            if ($oldMatId !== null) {
+                $row['raw_material_id'] = $matIdMap[$oldMatId] ?? null;
+            }
             $row['created_at'] = $row['created_at'] ?? now();
             $row['updated_at'] = $row['updated_at'] ?? now();
             DB::table('products')->insert($row);
         }
     }
 
-    protected function writeMaterialsIntoCurrentTenant(array $materials, array $priceHistories): void
+    /**
+     * @return array<int, int> Map of source raw_material_id => tenant raw_material_id
+     */
+    protected function writeMaterialsIntoCurrentTenant(array $materials, array $priceHistories): array
     {
         if (!Schema::hasTable('raw_materials')) {
-            return;
+            return [];
         }
 
         if (Schema::hasTable('price_histories')) {
@@ -522,6 +532,8 @@ class MyStoreTenantHydrator
                 DB::table('price_histories')->insert($row);
             }
         }
+
+        return $matIdMap;
     }
 
     protected function writeOrdersIntoCurrentTenant(array $orders): void

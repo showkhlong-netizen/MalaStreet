@@ -987,4 +987,70 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('ไส้เป็ดหม่าล่าต้นแบบ')
             ->assertDontSee('ลาเต้เย็นสูตรคาเฟ่');
     }
+
+    public function test_trust_store_inventory_shows_two_monochrome_pills_menu_and_unified_materials(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        $cat = Category::create(['name' => 'กาแฟพิเศษ', 'slug' => 'coffee-special', 'sort_order' => 1]);
+        $mat = RawMaterial::create([
+            'name' => 'เมล็ดกาแฟซิงเกิลออริจิน',
+            'purchase_unit' => 'ถุง 1 กก.',
+            'current_stock_sticks' => 45,
+            'latest_cost_price' => 650,
+            'cost_per_stick' => 13,
+        ]);
+        Product::create([
+            'category_id' => $cat->id,
+            'raw_material_id' => $mat->id,
+            'name' => 'เอสเปรสโซ่ร้อน TRUST',
+            'price_per_stick' => 75,
+            'stock_sticks' => 45,
+            'is_available' => true,
+            'sort_order' => 1,
+        ]);
+
+        // Clone TRUST. without receipt history — all cloned raw_materials & products must still render!
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'TRUST.',
+            'slug' => 'trust-2',
+            'store_admin_email' => 'boss@trustcoffee.com',
+            'store_admin_password' => 'TrustPass123!',
+            'include_catalog_menu' => true,
+            'include_raw_materials' => true,
+            'include_history_finance_inventory' => false,
+        ])->assertCreated();
+
+        $trust = MyStore::where('slug', 'trust-2')->firstOrFail();
+
+        // Enter TRUST. runtime and visit สต๊อกสินค้า (/admin/price-tracker)
+        $this->actingAs($users['root'])->get("/s/{$trust->slug}/enter")->assertRedirect(route('pos.index'));
+
+        $this->get('/admin/price-tracker')
+            ->assertOk()
+            ->assertSee('1. เมนูในร้าน')
+            ->assertSee('2. วัตถุดิบรวม')
+            ->assertSee('data-group="store_menu"', false)
+            ->assertSee('data-group="all_materials"', false)
+            ->assertSee('data-role="group-icon"', false)
+            ->assertSee('id="trust-store-menu-grid"', false)
+            ->assertSee('เอสเปรสโซ่ร้อน TRUST')
+            ->assertSee('เมล็ดกาแฟซิงเกิลออริจิน')
+            ->assertDontSee('2. วัตถุดิบโฮมเมท')
+            ->assertDontSee('3. ลูกชิ้น')
+            ->assertDontSee('4. พาชนะและทั่วไป');
+
+        // Primary store keeps its original 4 material group headings completely untouched
+        $this->get('/mystore/exit-tenant')->assertRedirect(route('admin.dashboard'));
+        $this->get('/admin/price-tracker')
+            ->assertOk()
+            ->assertSee('1. วัตถุดิบ')
+            ->assertSee('2. วัตถุดิบโฮมเมท')
+            ->assertSee('3. ลูกชิ้น')
+            ->assertSee('4. พาชนะและทั่วไป')
+            ->assertDontSee('id="trust-store-menu-grid"', false);
+    }
 }

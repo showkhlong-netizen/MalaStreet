@@ -358,27 +358,40 @@
     <div id="price-sticky-bar" class="w-full py-3">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5">
             @php
-                $materialGroupDefs = [
-                    ['key' => 'ingredients', 'label' => '1. วัตถุดิบ'],
-                    ['key' => 'homemade', 'label' => '2. วัตถุดิบโฮมเมท'],
-                    ['key' => 'meatballs', 'label' => '3. ลูกชิ้น'],
-                    ['key' => 'containers', 'label' => '4. พาชนะและทั่วไป'],
-                ];
-                $materialGroupCounts = [
-                    'ingredients' => 0,
-                    'homemade' => 0,
-                    'meatballs' => 0,
-                    'containers' => 0,
-                ];
-                foreach ($rawMaterials as $rmItem) {
-                    $gKey = $rmItem->resolved_material_group ?? \App\Http\Controllers\ReceiptController::resolveMaterialGroup($rmItem);
-                    if (isset($materialGroupCounts[$gKey])) {
-                        $materialGroupCounts[$gKey]++;
+                $isTrustStoreView = !empty($isTrustStore);
+                $storeProductsList = $storeProducts ?? collect();
+                if ($isTrustStoreView) {
+                    $materialGroupDefs = [
+                        ['key' => 'store_menu', 'label' => '1. เมนูในร้าน', 'icon' => 'menu'],
+                        ['key' => 'all_materials', 'label' => '2. วัตถุดิบรวม', 'icon' => 'materials'],
+                    ];
+                    $materialGroupCounts = [
+                        'store_menu' => $storeProductsList->count(),
+                        'all_materials' => $rawMaterials->count(),
+                    ];
+                } else {
+                    $materialGroupDefs = [
+                        ['key' => 'ingredients', 'label' => '1. วัตถุดิบ'],
+                        ['key' => 'homemade', 'label' => '2. วัตถุดิบโฮมเมท'],
+                        ['key' => 'meatballs', 'label' => '3. ลูกชิ้น'],
+                        ['key' => 'containers', 'label' => '4. พาชนะและทั่วไป'],
+                    ];
+                    $materialGroupCounts = [
+                        'ingredients' => 0,
+                        'homemade' => 0,
+                        'meatballs' => 0,
+                        'containers' => 0,
+                    ];
+                    foreach ($rawMaterials as $rmItem) {
+                        $gKey = $rmItem->resolved_material_group ?? \App\Http\Controllers\ReceiptController::resolveMaterialGroup($rmItem);
+                        if (isset($materialGroupCounts[$gKey])) {
+                            $materialGroupCounts[$gKey]++;
+                        }
                     }
                 }
             @endphp
 
-            <!-- Row 0: Material Group Filter Bar (1.วัตถุดิบ | 2.วัตถุดิบโฮมเมท | 3.ลูกชิ้น | 4.พาชนะและทั่วไป) -->
+            <!-- Row 0: Material Group Filter Bar -->
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="material-group-pills-bar">
                 @foreach($materialGroupDefs as $grp)
                     <button
@@ -386,12 +399,30 @@
                         data-group="{{ $grp['key'] }}"
                         onclick="filterMaterialsByGroup('{{ $grp['key'] }}')"
                         title="กรองตามกลุ่ม: {{ $grp['label'] }} (คลิกอีกครั้งเพื่อแสดงทั้งหมด)"
-                        class="group-pill-btn shrink-0 whitespace-nowrap h-[40px] px-4 rounded-[13px] bg-white hover:bg-rose-50/70 text-[#1F2430] hover:text-[#E50914] border border-slate-200/90 shadow-2xs flex items-center gap-2 transition-all cursor-pointer"
+                        class="group-pill-btn shrink-0 whitespace-nowrap {{ $isTrustStoreView ? 'h-[44px] px-4 rounded-[14px]' : 'h-[40px] px-4 rounded-[13px]' }} bg-white hover:bg-rose-50/70 text-[#1F2430] hover:text-[#E50914] border border-slate-200/90 shadow-2xs flex items-center gap-2.5 transition-all cursor-pointer"
                     >
-                        <span class="text-[13px] font-bold tracking-tight whitespace-nowrap">{{ $grp['label'] }}</span>
+                        @if($isTrustStoreView)
+                            <span data-role="group-icon" class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0 transition-colors shadow-2xs">
+                                @if(($grp['icon'] ?? '') === 'menu')
+                                    {{-- Prominent Monochrome Menu / Storebook Icon --}}
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                                        <path d="M8 7h8M8 11h6" />
+                                    </svg>
+                                @else
+                                    {{-- Prominent Monochrome Unified Raw Materials Stack Icon --}}
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                                        <path d="M2 17l10 5 10-5" />
+                                        <path d="M2 12l10 5 10-5" />
+                                    </svg>
+                                @endif
+                            </span>
+                        @endif
+                        <span class="text-[13.5px] font-bold tracking-tight whitespace-nowrap">{{ $grp['label'] }}</span>
                         <span
                             data-role="group-count"
-                            class="px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600 font-bold text-[11px] shrink-0 transition-colors"
+                            class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[11px] shrink-0 transition-colors"
                         >{{ $materialGroupCounts[$grp['key']] ?? 0 }}</span>
                     </button>
                 @endforeach
@@ -681,7 +712,59 @@
     </div>
 
     <!-- 3. INGREDIENT PRICE MONITORING CARDS GRID (Default: 3 items per row on Desktop, switchable to 4) -->
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 space-y-8">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 space-y-6">
+        @if(!empty($isTrustStore))
+            <div id="trust-store-menu-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 transition-all">
+                @foreach($storeProductsList as $pIndex => $prod)
+                    @php
+                        $pCatSlug = $prod->category?->slug ?: 'all';
+                        $pCatName = $prod->category?->name ?: 'เมนูร้าน';
+                        $pImg = $prod->display_image ?: asset('assets/menu/food-fallback.svg');
+                        $pLinkedCost = $prod->rawMaterial ? (float) $prod->rawMaterial->cost_per_stick : 0.0;
+                    @endphp
+                    <article
+                        id="trust-menu-card-{{ $prod->id }}"
+                        data-prod-id="{{ $prod->id }}"
+                        data-name="{{ mb_strtolower($prod->display_name . ' ' . $pCatName) }}"
+                        data-cats="{{ $pCatSlug }}"
+                        data-price="{{ (float) $prod->price_per_stick }}"
+                        data-order="{{ $pIndex }}"
+                        class="trust-menu-card group bg-white rounded-[20px] p-3.5 sm:p-4 border {{ $prod->is_available ? 'border-slate-200/90 hover:border-slate-900/40' : 'border-slate-200/70 opacity-85' }} shadow-xs hover:shadow-md transition-all flex items-center gap-3.5"
+                    >
+                        <div class="w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-[16px] overflow-hidden shrink-0 bg-slate-100 border border-slate-200/70">
+                            <img src="{{ $pImg }}" alt="{{ $prod->display_name }}" loading="lazy"
+                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                 onerror="this.onerror=null;this.src='{{ asset('assets/menu/food-fallback.svg') }}';">
+                        </div>
+
+                        <div class="min-w-0 flex-1 space-y-1.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <h3 class="font-bold text-[15px] text-[#14171F] leading-snug truncate" title="{{ $prod->display_name }}">{{ $prod->display_name }}</h3>
+                                    <span class="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/70 text-[10px] font-semibold">{{ $pCatName }}</span>
+                                </div>
+                                <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $prod->is_available ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }}">
+                                    {{ $prod->is_available ? 'พร้อมขาย' : 'หมดชั่วคราว' }}
+                                </span>
+                            </div>
+
+                            <div class="flex items-baseline justify-between gap-2 pt-1 border-t border-slate-100">
+                                <div>
+                                    <span class="text-[11px] text-slate-500">ราคาขาย</span>
+                                    <span class="text-base font-extrabold text-slate-900 ml-1">฿{{ number_format((float) $prod->price_per_stick, 2) }}</span>
+                                </div>
+                                <div class="text-right text-[11px] text-slate-500">
+                                    @if($pLinkedCost > 0)
+                                        <span>ทุนวัตถุดิบ ฿{{ number_format($pLinkedCost, 2) }} · </span>
+                                    @endif
+                                    <span class="font-semibold text-slate-700">สต็อก {{ (int) $prod->stock_sticks }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+        @endif
         <div id="materials-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 transition-all">
             @foreach($rawMaterials as $index => $mat)
                 @php
@@ -1431,11 +1514,15 @@
                     name="material_group"
                     class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-700 focus:outline-none focus:border-[#E50914]"
                 >
-                    <option value="">อัตโนมัติ (จัดกลุ่มตามชื่อและหมวดหมู่)</option>
-                    <option value="ingredients">1. วัตถุดิบ</option>
-                    <option value="homemade">2. วัตถุดิบโฮมเมท</option>
-                    <option value="meatballs">3. ลูกชิ้น</option>
-                    <option value="containers">4. พาชนะและทั่วไป</option>
+                    @if(!empty($isTrustStore))
+                        <option value="">2. วัตถุดิบรวม (กลุ่มหลักของร้าน)</option>
+                    @else
+                        <option value="">อัตโนมัติ (จัดกลุ่มตามชื่อและหมวดหมู่)</option>
+                        <option value="ingredients">1. วัตถุดิบ</option>
+                        <option value="homemade">2. วัตถุดิบโฮมเมท</option>
+                        <option value="meatballs">3. ลูกชิ้น</option>
+                        <option value="containers">4. พาชนะและทั่วไป</option>
+                    @endif
                 </select>
             </div>
 
@@ -2942,9 +3029,25 @@
         } catch (e) {}
     }
 
+    const IS_TRUST_STORE = @json(!empty($isTrustStore));
     let currentMatGroup = 'all';
 
     function refreshMaterialGroupCounts() {
+        if (IS_TRUST_STORE) {
+            const counts = {
+                store_menu: document.querySelectorAll('#trust-store-menu-grid .trust-menu-card').length,
+                all_materials: document.querySelectorAll('#materials-grid .mat-card').length,
+            };
+            document.querySelectorAll('#material-group-pills-bar .group-pill-btn').forEach(btn => {
+                const key = btn.getAttribute('data-group');
+                const badge = btn.querySelector('[data-role="group-count"]');
+                if (badge && key && Object.prototype.hasOwnProperty.call(counts, key)) {
+                    badge.textContent = String(counts[key]);
+                }
+            });
+            return;
+        }
+
         const counts = { ingredients: 0, homemade: 0, meatballs: 0, containers: 0 };
         document.querySelectorAll('#materials-grid .mat-card').forEach(card => {
             const g = card.getAttribute('data-group') || 'ingredients';
@@ -2971,19 +3074,28 @@
         document.querySelectorAll('#material-group-pills-bar .group-pill-btn').forEach(btn => {
             const isMatch = btn.getAttribute('data-group') === currentMatGroup;
             const badge = btn.querySelector('[data-role="group-count"]');
+            const iconBox = btn.querySelector('[data-role="group-icon"]');
             if (isMatch) {
                 btn.classList.remove('bg-white', 'hover:bg-rose-50/70', 'text-[#1F2430]', 'hover:text-[#E50914]', 'border-slate-200/90');
                 btn.classList.add('bg-[#E50914]', 'text-white', 'border-[#E50914]', 'shadow-sm');
+                if (iconBox) {
+                    iconBox.classList.remove('bg-slate-900', 'text-white');
+                    iconBox.classList.add('bg-white/20', 'text-white');
+                }
                 if (badge) {
-                    badge.classList.remove('bg-slate-100', 'text-slate-600');
+                    badge.classList.remove('bg-slate-100', 'text-slate-600', 'text-slate-700');
                     badge.classList.add('bg-white/20', 'text-white');
                 }
             } else {
                 btn.classList.remove('bg-[#E50914]', 'text-white', 'border-[#E50914]', 'shadow-sm');
                 btn.classList.add('bg-white', 'hover:bg-rose-50/70', 'text-[#1F2430]', 'hover:text-[#E50914]', 'border-slate-200/90');
+                if (iconBox) {
+                    iconBox.classList.remove('bg-white/20');
+                    iconBox.classList.add('bg-slate-900', 'text-white');
+                }
                 if (badge) {
                     badge.classList.remove('bg-white/20', 'text-white');
-                    badge.classList.add('bg-slate-100', 'text-slate-600');
+                    badge.classList.add('bg-slate-100', 'text-slate-700');
                 }
             }
         });
@@ -3262,11 +3374,38 @@
 
         let visibleCards = [];
 
+        const showMenuGrid = IS_TRUST_STORE && (currentMatGroup === 'all' || currentMatGroup === 'store_menu');
+        const showMaterialsGrid = !IS_TRUST_STORE || (currentMatGroup === 'all' || currentMatGroup === 'all_materials');
+
+        const menuGrid = document.getElementById('trust-store-menu-grid');
+        let visibleMenuCount = 0;
+        if (menuGrid) {
+            menuGrid.classList.toggle('hidden', !showMenuGrid);
+            const menuCards = Array.from(menuGrid.querySelectorAll('.trust-menu-card'));
+            menuCards.forEach(card => {
+                const name = card.getAttribute('data-name') || '';
+                const cats = (card.getAttribute('data-cats') || '').split(',');
+                const matchCat = currentMatCategory === 'all' || cats.includes(currentMatCategory);
+                const matchQuery = !query || name.includes(query);
+                if (showMenuGrid && matchCat && matchQuery) {
+                    card.style.display = 'flex';
+                    card.classList.remove('hidden');
+                    visibleMenuCount++;
+                } else {
+                    card.style.display = 'none';
+                    card.classList.add('hidden');
+                }
+            });
+        }
+
+        grid.classList.toggle('hidden', !showMaterialsGrid);
         cards.forEach(card => {
             const name = card.getAttribute('data-name') || '';
             const cats = (card.getAttribute('data-cats') || '').split(',');
             const group = card.getAttribute('data-group') || 'ingredients';
-            const matchGroup = currentMatGroup === 'all' || group === currentMatGroup;
+            const matchGroup = IS_TRUST_STORE
+                ? showMaterialsGrid
+                : (currentMatGroup === 'all' || group === currentMatGroup);
             const matchCat = currentMatCategory === 'all' || cats.includes(currentMatCategory);
             const matchQuery = !query || name.includes(query);
             
@@ -3302,9 +3441,10 @@
 
         visibleCards.forEach(card => grid.appendChild(card));
 
-        if (countEl) countEl.textContent = String(visibleCards.length);
+        const totalVisible = visibleMenuCount + visibleCards.length;
+        if (countEl) countEl.textContent = String(totalVisible);
         if (emptyState) {
-            emptyState.classList.toggle('hidden', visibleCards.length > 0);
+            emptyState.classList.toggle('hidden', totalVisible > 0);
         }
     }
 
