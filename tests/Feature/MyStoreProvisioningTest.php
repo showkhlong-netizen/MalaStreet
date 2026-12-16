@@ -1974,6 +1974,14 @@ class MyStoreProvisioningTest extends TestCase
             ->assertDontSee('Mala Restaurant')
             ->assertDontSee('พิกัดร้านหม่าล่า:');
 
+        // Typography scaled up 2-3 levels by importance using distinct light, medium/semibold & black weights
+        $res->assertSee('text-xl sm:text-2xl lg:text-[26px] font-black', false)
+            ->assertSee('text-2xl sm:text-[32px] font-black', false)
+            ->assertSee('text-[13.5px] sm:text-sm whitespace-nowrap', false)
+            ->assertSee('font-light', false)
+            ->assertSee('font-medium', false)
+            ->assertSee('font-extrabold', false);
+
         // Verify left-half order: เช็คอินได้เฉพาะในเขตร้าน -> ภาพถ่ายสแกนหน้าบันทึกเวลา -> Right Half ภาพรวมพนักงาน
         $html = $res->getContent();
         $geofencePos = strpos($html, 'เช็คอินได้เฉพาะในเขตร้าน');
