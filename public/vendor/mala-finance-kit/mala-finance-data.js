@@ -794,13 +794,20 @@
     return (_db && Array.isArray(_db.branches)) ? _db.branches : [];
   }
 
-  function openOrderDetailModal(orderId) {
-    const ord = (_db.orders || []).find(o => o.id === orderId);
-    if (!ord) {
-      showToast('ไม่พบรายละเอียดออเดอร์ ' + orderId, 'info');
+  function openOrderDetailModal(orderId, txHint) {
+    const cleanId = String(orderId || '').trim();
+    const ord = (_db.orders || []).find(o => o && (o.id === cleanId || o.queueNumber === cleanId));
+    if (typeof global.__openCafeOrderDetailModal === 'function') {
+      global.__openCafeOrderDetailModal(cleanId, ord || null, txHint || null);
       return;
     }
-    showToast(`${ord.id} — ${ord.customerName || 'ลูกค้า'} (${formatMoney(ord.total)})`, 'info');
+    if (!ord) {
+      showToast('ไม่พบรายละเอียดออร์เดอร์ ' + cleanId, 'info');
+      return;
+    }
+    const statusTxt = ord.orderStatusLabel || ord.status || '';
+    const payTxt = ord.paymentStatusLabel || (ord.paymentStatus === 'paid' ? 'ชำระเงินแล้ว' : 'ยังไม่ชำระ');
+    showToast(`${ord.id} — ${ord.customerName || 'ลูกค้า'} (${formatMoney(ord.total)}) • ${statusTxt} / ${payTxt}`, 'info');
   }
 
   function showPriceChangeDetailModal(orderId) {

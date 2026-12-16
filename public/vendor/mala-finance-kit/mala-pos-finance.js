@@ -293,7 +293,7 @@
     const rawStr = String(raw || 'available').trim() || 'available';
     const filterKey = normalizePosSnStatusKey(rawStr);
     let label = getPosSnStatusLabel(filterKey);
-    if (rawStr === 'booked') label = 'ถูกเช่า';
+    if (rawStr === 'booked') label = 'กำลังให้บริการ';
     else if (rawStr === 'transferring') label = 'กำลังโอนย้าย';
     else if (filterKey === 'available') label = 'ว่าง';
     return { rawStatus: rawStr, statusFilterKey: filterKey, status: label };
@@ -916,11 +916,11 @@
 
           const matchedOrder = orderId ? (ordersById.get(orderId) || null) : null;
 
-          // ไม่นับเงินเข้าของออเดอร์ที่ถูกยกเลิก/ปฏิเสธ (ที่ไม่ได้ยึดมัดจำ) เป็นรายรับ
+          // ซิงค์ทุกสถานะออร์เดอร์ (ยังไม่จ่าย/จ่ายแล้ว/กำลังเตรียม/ส่งมอบ/ยกเลิก/คืนเงิน) โดยคัดกรองเฉพาะส่วนที่ exclude ออกจากการคำนวณยอดรับจริงเท่านั้น
           if (matchedOrder && acc.type === 'income') {
-            if (matchedOrder.excludeFromAccounting && !acc.isUnpaidPending) return;
-            if (['rejected', 'cancelled_timeout', 'cancelled'].includes(matchedOrder.status)) return;
-            if (matchedOrder.status === 'cancelled_admin' && !matchedOrder.depositSeized && !(acc.id || '').startsWith('TX-CANCEL-')) return;
+            if (matchedOrder.excludeFromAccounting && !acc.isUnpaidPending && !acc.isCancelledOrder) return;
+            if (['rejected', 'cancelled_timeout', 'cancelled'].includes(matchedOrder.status) && !acc.isCancelledOrder) return;
+            if (matchedOrder.status === 'cancelled_admin' && !matchedOrder.depositSeized && !(acc.id || '').startsWith('TX-CANCEL-') && !acc.isCancelledOrder) return;
           }
 
           const isDepEntry = Boolean(
@@ -961,6 +961,14 @@
             isInternalTransfer: isDepEntry,
             isAuditLog: !!acc.isAuditLog,
             isUnpaidPending: !!acc.isUnpaidPending,
+            isCancelledOrder: !!acc.isCancelledOrder,
+            orderStatus: acc.orderStatus || matchedOrder?.orderStatus || matchedOrder?.status || '',
+            orderStatusLabel: acc.orderStatusLabel || matchedOrder?.orderStatusLabel || '',
+            paymentStatus: acc.paymentStatus || matchedOrder?.paymentStatus || '',
+            paymentStatusLabel: acc.paymentStatusLabel || matchedOrder?.paymentStatusLabel || '',
+            queueNumber: acc.queueNumber || matchedOrder?.queueNumber || '',
+            trackUrl: acc.trackUrl || matchedOrder?.trackUrl || '',
+            kitchenUrl: acc.kitchenUrl || matchedOrder?.kitchenUrl || '',
             isOnline: !!acc.isOnline,
             excludeFromTotals: !!acc.excludeFromTotals,
             actualPayDate: acc.actualPayDate || null,
@@ -1001,7 +1009,7 @@
               method: o.payMethod || 'transfer',
               readonly: true,
               createdBy: isPos ? (o.createdBy || o.employee || 'เจ้าหน้าที่หน้าร้าน') : 'ลูกค้าทำรายการออนไลน์',
-              employee: isPos ? (o.employee || o.createdBy || 'เจ้าหน้าที่หน้าร้าน') : 'ระบบจองออนไลน์',
+              employee: isPos ? (o.employee || o.createdBy || 'เจ้าหน้าที่หน้าร้าน') : 'ระบบสั่งออนไลน์',
               customer: o.customerName || 'ลูกค้าออนไลน์',
               customerName: o.customerName || 'ลูกค้าออนไลน์',
               docNo: o.id || '',
@@ -1021,13 +1029,13 @@
           if (!state.data[o.branchId]) return;
           let finePerDay = 50;
           let names = (o.items || []).map(it => {
-            const name = it.equipmentName || it.name || 'อุปกรณ์';
+            const name = it.equipmentName || it.name || 'เมนูเครื่องดื่ม';
             if (it.sn && !name.includes(it.sn)) {
               return `${name} (${it.sn})`;
             }
             return name;
           });
-          let equipmentName = names.join(', ') || 'อุปกรณ์';
+          let equipmentName = names.join(', ') || 'เมนูเครื่องดื่ม';
           let status = 'active';
           if (o.status === 'completed' || o.status === 'returned') status = 'returned';
 
@@ -1462,8 +1470,98 @@
     const [isSaving, setIsSaving] = useState(false);
     const [saveSuccess, setSaveSuccess] = useState(false);
     const [selectedDetailTx, setSelectedDetailTx] = useState(null);
+    const [selectedOrderDetail, setSelectedOrderDetail] = useState(null);
+    const [orderDetailSyncing, setOrderDetailSyncing] = useState(false);
     const [duplicateModalGroup, setDuplicateModalGroup] = useState(null);
     const [dismissedDuplicateKeys, setDismissedDuplicateKeys] = useState(() => new Set());
+
+    const resolveSyncedOrderRecord = (orderId, fallbackTx) => {
+      const cleanId = String(orderId || '').trim();
+      const liveOrders = (typeof window.getDB === 'function' ? (window.getDB()?.orders || []) : []) || [];
+      const found = liveOrders.find(o => o && (o.id === cleanId || o.queueNumber === cleanId));
+      if (found) return found;
+      if (fallbackTx) {
+        return {
+          id: cleanId || fallbackTx.docNo || fallbackTx.id,
+          queueNumber: fallbackTx.queueNumber || '',
+          branchName: fallbackTx.branchName || 'TRUST.',
+          customerName: fallbackTx.customerName || fallbackTx.customer || 'ลูกค้า',
+          customerPhone: '',
+          createdAt: fallbackTx.createdAt || '',
+          createdTimeLabel: fallbackTx.createdAt ? new Date(fallbackTx.createdAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : '',
+          orderStatus: fallbackTx.orderStatus || (fallbackTx.isCancelledOrder ? 'cancelled' : (fallbackTx.isUnpaidPending ? 'pending' : 'completed')),
+          orderStatusLabel: fallbackTx.orderStatusLabel || (fallbackTx.isCancelledOrder ? 'ยกเลิก / คืนเงิน' : (fallbackTx.isUnpaidPending ? 'รอชำระเงิน / รอดำเนินการ' : 'ส่งมอบเรียบร้อยแล้ว')),
+          paymentStatus: fallbackTx.paymentStatus || (fallbackTx.isUnpaidPending ? 'unpaid' : 'paid'),
+          paymentStatusLabel: fallbackTx.paymentStatusLabel || (fallbackTx.isUnpaidPending ? 'ยังไม่ชำระ' : 'ชำระเงินแล้ว'),
+          payMethod: fallbackTx.method || 'transfer',
+          total: fallbackTx.amount || 0,
+          subtotal: fallbackTx.amount || 0,
+          discount: 0,
+          couponCode: '',
+          sourceLabel: fallbackTx.sourceLabel || 'สั่งออนไลน์',
+          pickupTime: fallbackTx.note || '',
+          notes: fallbackTx.note || '',
+          trackUrl: fallbackTx.trackUrl || '',
+          kitchenUrl: fallbackTx.kitchenUrl || '',
+          isUnpaidPending: !!fallbackTx.isUnpaidPending,
+          isCancelled: !!fallbackTx.isCancelledOrder,
+          items: [{
+            name: fallbackTx.item || 'รายการออร์เดอร์',
+            qty: fallbackTx.qty || 1,
+            total: fallbackTx.amount || 0,
+            options: ''
+          }]
+        };
+      }
+      return null;
+    };
+
+    const syncOrderDetailById = async (orderId, fallbackTx) => {
+      if (!orderId) return;
+      setOrderDetailSyncing(true);
+      try {
+        if (window.MalaFinanceKit && typeof window.MalaFinanceKit.refreshSyncNow === 'function') {
+          await window.MalaFinanceKit.refreshSyncNow();
+        }
+        const refreshed = resolveSyncedOrderRecord(orderId, fallbackTx);
+        if (refreshed) {
+          setSelectedOrderDetail(refreshed);
+        }
+        setSelectedDetailTx(prev => {
+          if (!prev || prev.orderId !== orderId || !refreshed) return prev;
+          const isPaidNow = refreshed.paymentStatus === 'paid' && !refreshed.isCancelled && !refreshed.isRefunded;
+          return {
+            ...prev,
+            isUnpaidPending: !isPaidNow && !refreshed.isCancelled && !refreshed.isRefunded,
+            isCancelledOrder: Boolean(refreshed.isCancelled || refreshed.isRefunded),
+            excludeFromTotals: !isPaidNow,
+            orderStatus: refreshed.orderStatus || refreshed.status || prev.orderStatus,
+            orderStatusLabel: refreshed.orderStatusLabel || prev.orderStatusLabel,
+            paymentStatus: refreshed.paymentStatus || prev.paymentStatus,
+            paymentStatusLabel: refreshed.paymentStatusLabel || prev.paymentStatusLabel,
+            trackUrl: refreshed.trackUrl || prev.trackUrl,
+            kitchenUrl: refreshed.kitchenUrl || prev.kitchenUrl
+          };
+        });
+      } finally {
+        setOrderDetailSyncing(false);
+      }
+    };
+
+    useEffect(() => {
+      window.__openCafeOrderDetailModal = (orderId, initialOrd, txHint) => {
+        const rec = initialOrd || resolveSyncedOrderRecord(orderId, txHint);
+        if (rec) {
+          setSelectedOrderDetail(rec);
+        }
+        syncOrderDetailById(orderId, txHint);
+      };
+      return () => {
+        if (window.__openCafeOrderDetailModal) {
+          delete window.__openCafeOrderDetailModal;
+        }
+      };
+    }, []);
 
     const branchTxList = branch?.tx || [];
 
@@ -4996,8 +5094,14 @@
           }, /*#__PURE__*/React.createElement("i", { className: "bi bi-arrow-left-right text-amber-600", style: { fontSize: '9px' } }), "ปรับยอดหลังแก้ไข"),
           isUnpaidPending && /*#__PURE__*/React.createElement("span", {
             className: "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-sm"
-          }, /*#__PURE__*/React.createElement("i", { className: "bi bi-hourglass-split text-amber-600", style: { fontSize: '10px' } }), "รอชำระเงิน"),
-          (!isUnpaidPending && (t.isAuditLog || t.excludeFromTotals)) && /*#__PURE__*/React.createElement("span", {
+          }, /*#__PURE__*/React.createElement("i", { className: "bi bi-hourglass-split text-amber-600", style: { fontSize: '10px' } }), "ยังไม่ชำระ" + (t.orderStatusLabel ? ` · ${t.orderStatusLabel}` : '')),
+          t.isCancelledOrder && /*#__PURE__*/React.createElement("span", {
+            className: "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-sm"
+          }, /*#__PURE__*/React.createElement("i", { className: "bi bi-x-circle text-rose-600", style: { fontSize: '10px' } }), t.paymentStatus === 'refunded' ? 'คืนเงินแล้ว' : 'ยกเลิกออร์เดอร์'),
+          (!isUnpaidPending && !t.isCancelledOrder && t.orderStatusLabel) && /*#__PURE__*/React.createElement("span", {
+            className: "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+          }, /*#__PURE__*/React.createElement("i", { className: "bi bi-check-circle-fill text-emerald-600", style: { fontSize: '10px' } }), t.orderStatusLabel),
+          (!isUnpaidPending && !t.isCancelledOrder && (t.isAuditLog || t.excludeFromTotals)) && /*#__PURE__*/React.createElement("span", {
             className: "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold bg-slate-100 text-slate-600 border border-slate-300 shadow-sm"
           }, /*#__PURE__*/React.createElement("i", { className: "bi bi-clock-history text-slate-500", style: { fontSize: '10px' } }), "[บันทึกย้อนหลัง" + (() => {
             const dStr = t.actualPayDate ? (t.actualPayDate.slice(8, 10) + '/' + t.actualPayDate.slice(5, 7) + '/' + (Number(t.actualPayDate.slice(0, 4)) + 543)) : ((t.note || '').match(/วันจริง\s*([0-9\/]+)/) ? (t.note || '').match(/วันจริง\s*([0-9\/]+)/)[1] : '');
@@ -5021,8 +5125,8 @@
         /*#__PURE__*/React.createElement("span", { title: "เงินโอน", style: { color: '#2563eb' } }, `+${(t.splitTransfer || 0).toLocaleString()}`)
         ) : /*#__PURE__*/React.createElement("div", {
           className: "text-[16px] font-extrabold tabular-nums tracking-tight",
-          style: { color: isUnpaidPending ? '#d97706' : ((t.isAuditLog || t.excludeFromTotals) ? '#94a3b8' : (isIn ? '#16a34a' : '#dc2626')) }
-        }, isUnpaidPending ? 'รอชำระ ' : ((t.isAuditLog || t.excludeFromTotals) ? '-' : (isIn ? '+' : '-')), baht(t.amount)),
+          style: { color: isUnpaidPending ? '#d97706' : (t.isCancelledOrder ? '#94a3b8' : ((t.isAuditLog || t.excludeFromTotals) ? '#94a3b8' : (isIn ? '#16a34a' : '#dc2626'))) }
+        }, isUnpaidPending ? 'รอชำระ ' : (t.isCancelledOrder ? '' : ((t.isAuditLog || t.excludeFromTotals) ? '-' : (isIn ? '+' : '-'))), baht(t.amount)),
         (!isIn && t.method === 'split' && (t.splitCash || 0) > 0) && /*#__PURE__*/React.createElement("div", {
           className: "text-[10px] font-bold text-rose-600 mt-0.5"
         }, `ตัดลิ้นชัก -฿${Math.round(t.splitCash || 0).toLocaleString()}`), /*#__PURE__*/React.createElement("div", {
@@ -5033,11 +5137,11 @@
             onClick: e => {
               e.stopPropagation();
               if (typeof window.openOrderDetailModal === 'function') {
-                window.openOrderDetailModal(t.orderId);
+                window.openOrderDetailModal(t.orderId, t);
               }
             },
             className: "shrink-0 p-1.5 ml-1 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer",
-            title: "ดูรายละเอียดออร์เดอร์"
+            title: "เปิดดูออร์เดอร์"
           }, /*#__PURE__*/React.createElement("i", { className: "bi bi-box-arrow-up-right", style: { fontSize: '13px' } })),
           !t.readonly ? /*#__PURE__*/React.createElement("button", {
             type: "button",
@@ -5619,49 +5723,68 @@
         style: { padding: '20px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '14px' }
       },
           /* Hero Amount Banner */
-          /*#__PURE__*/React.createElement("div", {
-        style: {
-          background: selectedDetailTx.dir === 'in' ? 'linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%)' : 'linear-gradient(135deg, #fff1f2 0%, #fef2f2 100%)',
-          borderRadius: '16px',
-          padding: '16px',
-          border: `1.5px solid ${selectedDetailTx.dir === 'in' ? '#bbf7d0' : '#fecdd3'}`,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '4px'
-        }
-      },
-            /*#__PURE__*/React.createElement("div", {
-        style: { fontSize: '12px', fontWeight: '700', color: (selectedDetailTx.isAuditLog || selectedDetailTx.excludeFromTotals) ? '#64748b' : (selectedDetailTx.dir === 'in' ? '#166534' : '#9f1239') }
-      }, (selectedDetailTx.isAuditLog || selectedDetailTx.excludeFromTotals) ? 'ประวัติบันทึกย้อนหลัง (Audit Log - ไม่นำมาคำนวณในยอดวันนี้)' : (selectedDetailTx.dir === 'in' ? 'ยอดเงินรับเข้า' : 'ยอดเงินจ่ายออก')),
-            /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: '26px',
-          fontWeight: '900',
-          fontFamily: 'monospace',
-          letterSpacing: '-0.5px',
-          color: (selectedDetailTx.isAuditLog || selectedDetailTx.excludeFromTotals) ? '#94a3b8' : (selectedDetailTx.dir === 'in' ? '#059669' : '#dc2626')
-        }
-      },
-        (selectedDetailTx.isAuditLog || selectedDetailTx.excludeFromTotals) ? '-' : (selectedDetailTx.dir === 'in' ? '+' : '-'),
-        baht(selectedDetailTx.amount)
-      ),
-        (selectedDetailTx.method === 'split' && (selectedDetailTx.splitCash || selectedDetailTx.splitTransfer)) && /*#__PURE__*/React.createElement("div", {
-          style: {
-            fontSize: '12px',
-            color: '#6b21a8',
-            fontWeight: '700',
-            marginTop: '4px',
-            background: '#faf5ff',
-            padding: '4px 8px',
-            borderRadius: '6px',
-            display: 'inline-block',
-            width: 'fit-content'
-          }
-        }, `แบ่งจ่าย: เงินสด ${(selectedDetailTx.splitCash || 0).toLocaleString()} ฿ + เงินโอน ${(selectedDetailTx.splitTransfer || 0).toLocaleString()} ฿`),
-            /*#__PURE__*/React.createElement("div", {
-          style: { fontSize: '14px', fontWeight: '700', color: '#1e293b', marginTop: '6px' }
-        }, selectedDetailTx.item)
-      ),
+          (() => {
+            const isTxUnpaid = Boolean(selectedDetailTx.isUnpaidPending);
+            const isTxCancelled = Boolean(selectedDetailTx.isCancelledOrder);
+            const isTxMutedAudit = !isTxUnpaid && !isTxCancelled && Boolean(selectedDetailTx.isAuditLog || selectedDetailTx.excludeFromTotals);
+            const heroBg = isTxUnpaid
+              ? 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)'
+              : (isTxCancelled ? 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)' : (selectedDetailTx.dir === 'in' ? 'linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%)' : 'linear-gradient(135deg, #fff1f2 0%, #fef2f2 100%)'));
+            const heroBorder = isTxUnpaid
+              ? '#fde68a'
+              : (isTxCancelled ? '#cbd5e1' : (selectedDetailTx.dir === 'in' ? '#bbf7d0' : '#fecdd3'));
+            const heroTitleColor = isTxUnpaid
+              ? '#b45309'
+              : ((isTxCancelled || isTxMutedAudit) ? '#64748b' : (selectedDetailTx.dir === 'in' ? '#166534' : '#9f1239'));
+            const heroLabelText = isTxUnpaid
+              ? `ออร์เดอร์ยังไม่ชำระเงิน (${selectedDetailTx.orderStatusLabel || 'รอดำเนินการ'} — ยังไม่รวมในยอดรับจริง)`
+              : (isTxCancelled ? `ออร์เดอร์ถูกยกเลิก / คืนเงิน (ไม่นำมาคำนวณในยอดรับจริง)` : (isTxMutedAudit ? 'รายการบันทึกอ้างอิง (ไม่นำมาคำนวณในยอดวันนี้)' : (selectedDetailTx.dir === 'in' ? 'ยอดเงินรับเข้า' : 'ยอดเงินจ่ายออก')));
+            const heroValColor = isTxUnpaid ? '#d97706' : ((isTxCancelled || isTxMutedAudit) ? '#64748b' : (selectedDetailTx.dir === 'in' ? '#059669' : '#dc2626'));
+            const heroPrefix = isTxUnpaid ? 'รอชำระ ' : ((isTxCancelled || isTxMutedAudit) ? '' : (selectedDetailTx.dir === 'in' ? '+' : '-'));
+            return /*#__PURE__*/React.createElement("div", {
+              style: {
+                background: heroBg,
+                borderRadius: '16px',
+                padding: '16px',
+                border: `1.5px solid ${heroBorder}`,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px'
+              }
+            },
+              /*#__PURE__*/React.createElement("div", {
+                style: { fontSize: '12px', fontWeight: '700', color: heroTitleColor }
+              }, heroLabelText),
+              /*#__PURE__*/React.createElement("div", {
+                style: {
+                  fontSize: '26px',
+                  fontWeight: '900',
+                  fontFamily: 'monospace',
+                  letterSpacing: '-0.5px',
+                  color: heroValColor
+                }
+              },
+                heroPrefix,
+                baht(selectedDetailTx.amount)
+              ),
+              (selectedDetailTx.method === 'split' && (selectedDetailTx.splitCash || selectedDetailTx.splitTransfer)) && /*#__PURE__*/React.createElement("div", {
+                style: {
+                  fontSize: '12px',
+                  color: '#6b21a8',
+                  fontWeight: '700',
+                  marginTop: '4px',
+                  background: '#faf5ff',
+                  padding: '4px 8px',
+                  borderRadius: '6px',
+                  display: 'inline-block',
+                  width: 'fit-content'
+                }
+              }, `แบ่งจ่าย: เงินสด ${(selectedDetailTx.splitCash || 0).toLocaleString()} ฿ + เงินโอน ${(selectedDetailTx.splitTransfer || 0).toLocaleString()} ฿`),
+              /*#__PURE__*/React.createElement("div", {
+                style: { fontSize: '14px', fontWeight: '700', color: '#1e293b', marginTop: '6px' }
+              }, selectedDetailTx.item)
+            );
+          })(),
 
         /* Price Adjustment banner if exists */
         selectedDetailTx.priceAdjustment && /*#__PURE__*/React.createElement("div", {
@@ -5681,7 +5804,7 @@
           style: { fontSize: '12.5px', fontWeight: '800', color: '#92400e', display: 'flex', alignItems: 'center', gap: '6px' }
         },
                 /*#__PURE__*/React.createElement("i", { className: "bi bi-arrow-left-right" }),
-          "มีการปรับยอดเงินหลังแก้ไขรายการเช่า"
+          "มีการปรับยอดเงินหลังแก้ไขออร์เดอร์"
         ),
               /*#__PURE__*/React.createElement("div", {
           style: { fontSize: '11px', color: '#b45309', marginTop: '2px' }
@@ -5721,22 +5844,33 @@
             gap: '10px'
           }
         },
-            /*#__PURE__*/React.createElement("div", null,
+            /*#__PURE__*/React.createElement("div", { style: { minWidth: 0, flex: 1 } },
               /*#__PURE__*/React.createElement("div", {
-          style: { fontSize: '12.5px', fontWeight: '800', color: '#1e40af', display: 'flex', alignItems: 'center', gap: '6px' }
+          style: { fontSize: '12.5px', fontWeight: '800', color: '#1e40af', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }
         },
-                /*#__PURE__*/React.createElement("i", { className: "bi bi-box-seam" }),
-          `เชื่อมโยงคิวเช่า: ${selectedDetailTx.orderId}`
+                /*#__PURE__*/React.createElement("i", { className: "bi bi-cup-hot-fill" }),
+          `เชื่อมโยงออร์เดอร์: ${selectedDetailTx.orderId}`,
+          (selectedDetailTx.orderStatusLabel || selectedDetailTx.paymentStatusLabel) && /*#__PURE__*/React.createElement("span", {
+            style: {
+              fontSize: '10px',
+              fontWeight: '800',
+              padding: '2px 7px',
+              borderRadius: '999px',
+              background: selectedDetailTx.isUnpaidPending ? '#fef3c7' : (selectedDetailTx.isCancelledOrder ? '#fee2e2' : '#dcfce7'),
+              color: selectedDetailTx.isUnpaidPending ? '#b45309' : (selectedDetailTx.isCancelledOrder ? '#b91c1c' : '#15803d'),
+              border: `1px solid ${selectedDetailTx.isUnpaidPending ? '#fde68a' : (selectedDetailTx.isCancelledOrder ? '#fecaca' : '#bbf7d0')}`
+            }
+          }, [selectedDetailTx.orderStatusLabel, selectedDetailTx.paymentStatusLabel].filter(Boolean).join(' · '))
         ),
               /*#__PURE__*/React.createElement("div", {
           style: { fontSize: '11px', color: '#3b82f6', marginTop: '2px' }
-        }, "คลิกเพื่อเปิดดูรายละเอียดคิวเช่าและรายการอุปกรณ์")
+        }, "คลิกเพื่อเปิดดูรายละเอียดออร์เดอร์และรายการเมนูร้านกาแฟ")
         ),
             /*#__PURE__*/React.createElement("button", {
           type: "button",
           onClick: () => {
             if (typeof window.openOrderDetailModal === 'function') {
-              window.openOrderDetailModal(selectedDetailTx.orderId);
+              window.openOrderDetailModal(selectedDetailTx.orderId, selectedDetailTx);
             }
           },
           style: {
@@ -5744,18 +5878,19 @@
             color: '#fff',
             border: 'none',
             borderRadius: '8px',
-            padding: '6px 12px',
+            padding: '7px 13px',
             fontSize: '11.5px',
             fontWeight: '700',
             cursor: 'pointer',
             whiteSpace: 'nowrap',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '4px'
+            gap: '5px',
+            flexShrink: 0
           }
         },
               /*#__PURE__*/React.createElement("i", { className: "bi bi-box-arrow-up-right", style: { fontSize: '11px' } }),
-          "เปิดดูคิวเช่า"
+          "เปิดดูออร์เดอร์"
         )
         ),
 
@@ -6005,6 +6140,218 @@
       )
       )
       ),
+
+      /* ── Café Order Detail & Live Sync Modal (Triggered by เปิดดูออร์เดอร์ across ALL statuses) ── */
+      selectedOrderDetail && typeof ReactDOM !== 'undefined' && ReactDOM.createPortal((() => {
+        const ord = selectedOrderDetail;
+        const st = String(ord.orderStatus || ord.status || 'pending').toLowerCase();
+        const paySt = String(ord.paymentStatus || 'unpaid').toLowerCase();
+        const isCancelled = Boolean(ord.isCancelled || ['cancelled', 'rejected', 'cancelled_admin', 'cancelled_timeout'].includes(st));
+        const isPaid = paySt === 'paid' && !isCancelled;
+        const isRefunded = paySt === 'refunded';
+        const stepIdx = isCancelled ? -1 : (st === 'completed' ? 4 : (st === 'ready' ? 3 : ((st === 'cooking' || st === 'confirmed') ? 2 : 1)));
+        const items = Array.isArray(ord.items) ? ord.items : [];
+        const payPillBg = isRefunded ? '#ffe4e6' : (isPaid ? '#dcfce7' : '#f1f5f9');
+        const payPillColor = isRefunded ? '#be123c' : (isPaid ? '#15803d' : '#334155');
+        const payPillBorder = isRefunded ? '#fda4af' : (isPaid ? '#86efac' : '#cbd5e1');
+        const payText = isRefunded ? 'คืนเงินแล้ว' : (isPaid ? 'ชำระเงินแล้ว' : 'ยังไม่ชำระ');
+        const statusText = ord.orderStatusLabel || (st === 'completed' ? 'ส่งมอบเรียบร้อยแล้ว' : (st === 'ready' ? 'พร้อมเสิร์ฟ / พร้อมรับ' : (st === 'cooking' ? 'กำลังชง / เตรียมเมนู' : (st === 'confirmed' ? 'ร้านรับออร์เดอร์แล้ว' : (isCancelled ? 'ยกเลิกออร์เดอร์' : 'รอรับออร์เดอร์ / รอชำระ')))));
+
+        return /*#__PURE__*/React.createElement("div", {
+          id: "cafe-order-detail-modal",
+          className: "modal-overlay-animate",
+          style: {
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15,23,42,0.68)',
+            backdropFilter: 'blur(5px)',
+            WebkitBackdropFilter: 'blur(5px)',
+            zIndex: 100002,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px'
+          },
+          onClick: () => setSelectedOrderDetail(null)
+        },
+        /*#__PURE__*/React.createElement("div", {
+          className: "modal-card-animate",
+          style: {
+            background: '#ffffff',
+            borderRadius: '22px',
+            width: '100%',
+            maxWidth: '480px',
+            maxHeight: '90vh',
+            display: 'flex',
+            flexDirection: 'column',
+            boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3)',
+            overflow: 'hidden',
+            border: '1px solid #e2e8f0'
+          },
+          onClick: e => e.stopPropagation()
+        },
+          /* Header Bar */
+          /*#__PURE__*/React.createElement("div", {
+            style: {
+              padding: '16px 20px',
+              background: isCancelled ? 'linear-gradient(90deg, #450a0a 0%, #7f1d1d 100%)' : 'linear-gradient(90deg, #09090b 0%, #3f3f46 100%)',
+              color: '#ffffff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px'
+            }
+          },
+            /*#__PURE__*/React.createElement("div", { style: { minWidth: 0 } },
+              /*#__PURE__*/React.createElement("div", { style: { fontSize: '15px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
+                /*#__PURE__*/React.createElement("i", { className: "bi bi-cup-hot-fill" }),
+                statusText
+              ),
+              /*#__PURE__*/React.createElement("div", { style: { fontSize: '11.5px', color: '#d4d4d8', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '8px' } },
+                /*#__PURE__*/React.createElement("span", null, `${ord.branchName || 'TRUST.'} • ${ord.createdTimeLabel || '-'}`),
+                ord.queueNumber && /*#__PURE__*/React.createElement("span", {
+                  style: { background: '#ffffff', color: '#09090b', fontWeight: '800', fontSize: '10.5px', padding: '1px 8px', borderRadius: '999px' }
+                }, `คิว ${ord.queueNumber}`)
+              )
+            ),
+            /*#__PURE__*/React.createElement("button", {
+              type: "button",
+              onClick: () => setSelectedOrderDetail(null),
+              style: { width: '32px', height: '32px', borderRadius: '50%', border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.1)', color: '#ffffff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }
+            }, /*#__PURE__*/React.createElement("i", { className: "bi bi-x-lg", style: { fontSize: '12px' } }))
+          ),
+
+          /* Body */
+          /*#__PURE__*/React.createElement("div", {
+            style: { padding: '18px 20px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '14px' }
+          },
+            /* 4-Step Progress Stepper */
+            !isCancelled && /*#__PURE__*/React.createElement("div", {
+              style: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '6px', background: '#f8fafc', padding: '10px', borderRadius: '14px', border: '1px solid #e2e8f0' }
+            }, [
+              { num: 1, label: 'รับออร์เดอร์', icon: 'bi-receipt' },
+              { num: 2, label: 'กำลังชง/ทำ', icon: 'bi-cup-hot' },
+              { num: 3, label: 'พร้อมเสิร์ฟ', icon: 'bi-bell' },
+              { num: 4, label: 'สำเร็จแล้ว', icon: 'bi-check-circle-fill' }
+            ].map(s => {
+              const active = stepIdx >= s.num;
+              return /*#__PURE__*/React.createElement("div", {
+                key: s.num,
+                style: { display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '4px' }
+              },
+                /*#__PURE__*/React.createElement("div", {
+                  style: {
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '9px',
+                    background: active ? '#0f172a' : '#e2e8f0',
+                    color: active ? '#ffffff' : '#64748b',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '12px'
+                  }
+                }, /*#__PURE__*/React.createElement("i", { className: `bi ${s.icon}` })),
+                /*#__PURE__*/React.createElement("span", {
+                  style: { fontSize: '10px', fontWeight: active ? '800' : '500', color: active ? '#0f172a' : '#64748b' }
+                }, s.label)
+              );
+            })),
+
+            /* Order Metadata Summary */
+            /*#__PURE__*/React.createElement("div", {
+              style: { background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }
+            },
+              /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px dashed #e2e8f0', paddingBottom: '7px' } },
+                /*#__PURE__*/React.createElement("span", { style: { fontSize: '12px', color: '#64748b', fontWeight: '600' } }, `Order no. ${ord.id}`),
+                /*#__PURE__*/React.createElement("span", { style: { fontSize: '11px', fontWeight: '700', color: '#0f172a' } }, ord.sourceLabel || 'ออร์เดอร์ร้าน')
+              ),
+              /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px' } },
+                /*#__PURE__*/React.createElement("span", { style: { color: '#64748b' } }, "ลูกค้า:"),
+                /*#__PURE__*/React.createElement("span", { style: { fontWeight: '800', color: '#0f172a' } }, (ord.customerName || 'ลูกค้า') + (ord.customerPhone ? ` (${ord.customerPhone})` : ''))
+              ),
+              /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px' } },
+                /*#__PURE__*/React.createElement("span", { style: { color: '#64748b' } }, "ยอดรวม:"),
+                /*#__PURE__*/React.createElement("span", { style: { fontWeight: '900', fontSize: '17px', color: '#0f172a', fontFamily: 'monospace' } }, `฿${Number(ord.total || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`)
+              ),
+              /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' } },
+                /*#__PURE__*/React.createElement("span", { style: { color: '#64748b' } }, "คูปอง / ส่วนลด:"),
+                /*#__PURE__*/React.createElement("span", { style: { fontWeight: '600', color: '#475569' } }, ord.couponCode ? `${ord.couponCode} (-฿${Number(ord.discount || 0).toLocaleString()})` : 'ไม่ได้ใช้คูปอง')
+              ),
+              /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' } },
+                /*#__PURE__*/React.createElement("span", { style: { color: '#64748b' } }, "วิธีชำระเงิน / สถานะ:"),
+                /*#__PURE__*/React.createElement("span", {
+                  style: {
+                    fontSize: '11.5px',
+                    fontWeight: '800',
+                    padding: '3px 10px',
+                    borderRadius: '8px',
+                    background: payPillBg,
+                    color: payPillColor,
+                    border: `1px solid ${payPillBorder}`
+                  }
+                }, payText)
+              ),
+              ord.pickupTime && /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px' } },
+                /*#__PURE__*/React.createElement("span", { style: { color: '#64748b' } }, "รูปแบบรับ / หมายเหตุ:"),
+                /*#__PURE__*/React.createElement("span", { style: { fontWeight: '600', color: '#334155', textAlign: 'right' } }, ord.pickupTime)
+              )
+            ),
+
+            /* Menu Items List */
+            /*#__PURE__*/React.createElement("div", {
+              style: { background: '#f8fafc', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }
+            },
+              /*#__PURE__*/React.createElement("div", { style: { fontSize: '12px', fontWeight: '800', color: '#0f172a', borderBottom: '1px solid #e2e8f0', paddingBottom: '6px' } }, `รายการเมนูในออร์เดอร์ (${items.length} รายการ)`),
+              items.length > 0 ? items.map((it, idx) => /*#__PURE__*/React.createElement("div", {
+                key: idx,
+                style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', borderBottom: idx < items.length - 1 ? '1px dashed #e2e8f0' : 'none', paddingBottom: idx < items.length - 1 ? '6px' : 0 }
+              },
+                /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'flex-start', gap: '8px', minWidth: 0, flex: 1 } },
+                  /*#__PURE__*/React.createElement("span", {
+                    style: { minWidth: '22px', height: '22px', borderRadius: '6px', background: '#ffffff', border: '1px solid #cbd5e1', fontSize: '11.5px', fontWeight: '800', color: '#0f172a', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }
+                  }, it.qty || 1),
+                  /*#__PURE__*/React.createElement("div", { style: { minWidth: 0 } },
+                    /*#__PURE__*/React.createElement("div", { style: { fontSize: '12.5px', fontWeight: '700', color: '#0f172a' } }, it.name || 'เมนูเครื่องดื่ม'),
+                    it.options && /*#__PURE__*/React.createElement("div", { style: { fontSize: '11px', color: '#64748b', marginTop: '1px' } }, it.options)
+                  )
+                ),
+                /*#__PURE__*/React.createElement("span", { style: { fontSize: '12.5px', fontWeight: '800', color: '#0f172a', fontFamily: 'monospace', whiteSpace: 'nowrap' } }, `฿${Number(it.total || ((it.unitPrice || it.price || 0) * (it.qty || 1))).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`)
+              )) : /*#__PURE__*/React.createElement("div", { style: { fontSize: '12px', color: '#64748b' } }, "ไม่มีรายละเอียดเมนู")
+            )
+          ),
+
+          /* Footer Buttons */
+          /*#__PURE__*/React.createElement("div", {
+            style: { padding: '12px 16px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }
+          },
+            /*#__PURE__*/React.createElement("div", { style: { display: 'flex', flexWrap: 'wrap', gap: '6px' } },
+              /*#__PURE__*/React.createElement("button", {
+                type: "button",
+                onClick: () => syncOrderDetailById(ord.id, ord),
+                disabled: orderDetailSyncing,
+                style: { background: '#ffffff', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: '9px', padding: '6px 10px', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }
+              }, /*#__PURE__*/React.createElement("i", { className: "bi bi-arrow-repeat" }), orderDetailSyncing ? 'กำลังซิงค์...' : 'ซิงค์สถานะล่าสุด'),
+              ord.trackUrl && /*#__PURE__*/React.createElement("button", {
+                type: "button",
+                onClick: () => window.open(ord.trackUrl, '_blank', 'noopener'),
+                style: { background: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '9px', padding: '6px 11px', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }
+              }, /*#__PURE__*/React.createElement("i", { className: "bi bi-box-arrow-up-right" }), "หน้าติดตามออร์เดอร์"),
+              ord.kitchenUrl && /*#__PURE__*/React.createElement("button", {
+                type: "button",
+                onClick: () => window.open(ord.kitchenUrl, '_blank', 'noopener'),
+                style: { background: '#f1f5f9', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: '9px', padding: '6px 10px', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }
+              }, /*#__PURE__*/React.createElement("i", { className: "bi bi-display" }), "จอครัว KDS")
+            ),
+            /*#__PURE__*/React.createElement("button", {
+              type: "button",
+              onClick: () => setSelectedOrderDetail(null),
+              style: { background: '#0f172a', color: '#ffffff', border: 'none', borderRadius: '9px', padding: '7px 14px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }
+            }, "ปิดหน้าต่าง")
+          )
+        )
+        );
+      })(), document.body),
 
       /* ── Duplicate Resolution Modal ── */
       duplicateModalGroup && (() => {
@@ -8710,7 +9057,7 @@
   function instGetTypeInfo(type) {
     switch (type) {
       case 'rental':
-        return { label: 'ผ่อนเช่าอุปกรณ์', icon: 'bi bi-camera-fill', bg: '#f1f5f9', color: '#1e293b', border: '#cbd5e1' };
+        return { label: 'รายการแบ่งชำระ', icon: 'bi bi-cup-hot-fill', bg: '#f1f5f9', color: '#1e293b', border: '#cbd5e1' };
       case 'product':
         return { label: 'ผ่อนซื้อสินค้า', icon: 'bi bi-bag-check-fill', bg: '#f1f5f9', color: '#1e293b', border: '#cbd5e1' };
       case 'repair':

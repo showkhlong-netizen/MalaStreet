@@ -518,7 +518,12 @@ class AdminAccountingKitController extends Controller
     {
         $parts = [];
         if (Schema::hasTable('orders')) {
-            $parts[] = 'o:' . Order::count() . ':' . Order::where('payment_status', 'paid')->count() . ':' . Order::where('status', 'cancelled')->count() . ':' . ((string) (Order::max('updated_at') ?? ''));
+            $parts[] = 'o:' . Order::count()
+                . ':' . Order::where('payment_status', 'paid')->count()
+                . ':' . Order::where('payment_status', 'refunded')->count()
+                . ':' . Order::where('status', 'completed')->count()
+                . ':' . Order::where('status', 'cancelled')->count()
+                . ':' . ((string) (Order::max('updated_at') ?? ''));
         }
         if (Schema::hasTable('expenses')) {
             $parts[] = 'e:' . Expense::count() . ':' . ((string) (Expense::max('updated_at') ?? ''));
@@ -615,20 +620,19 @@ class AdminAccountingKitController extends Controller
         $paidTotal = 0.0;
         $unpaidPendingCount = 0;
 
-        // 1. Live Orders: POS (POS + POS 2), Online Customer (/order), and External Delivery
+        // 1. Live Orders: POS (POS + POS 2), Online Customer (/order), and External Delivery across ALL statuses
         if (Schema::hasTable('orders')) {
             $hasExternalPlatform = Schema::hasColumn('orders', 'external_platform');
-            $orders = Order::with('items')
-                ->where('status', '!=', 'cancelled')
+            $orders = Order::with(['items.product.category'])
                 ->orderByDesc('created_at')
                 ->limit(800)
                 ->get();
 
             foreach ($orders as $order) {
                 $paymentStatus = strtolower(trim((string) ($order->payment_status ?? 'unpaid')));
-                if ($paymentStatus === 'refunded') {
-                    continue;
-                }
+                $orderStatus = strtolower(trim((string) ($order->status ?? 'pending')));
+                $isCancelled = in_array($orderStatus, ['cancelled', 'rejected', 'cancelled_admin', 'cancelled_timeout'], true);
+                $isRefunded = $paymentStatus === 'refunded';
 
                 $orderNo = (string) ($order->order_no ?: ('ORD-' . $order->id));
                 $orderType = strtolower(trim((string) ($order->order_type ?? 'pos')));
@@ -645,11 +649,28 @@ class AdminAccountingKitController extends Controller
                 }
 
                 $totalAmount = round(max(0, (float) ($order->total_amount ?? 0)), 2);
-                $isPaid = $paymentStatus === 'paid';
+                $isPaid = $paymentStatus === 'paid' && !$isCancelled && !$isRefunded;
+                $isUnpaidPending = !$isPaid && !$isCancelled && !$isRefunded;
+                $excludeFromTotals = !$isPaid;
                 $dt = ($isPaid && $order->paid_at ? $order->paid_at : $order->created_at)?->copy()->timezone('Asia/Bangkok')
                     ?? Carbon::now('Asia/Bangkok');
                 $ceDate = $dt->format('Y-m-d');
                 $beDate = ((int) $dt->format('Y') + 543) . '-' . $dt->format('m-d');
+
+                $orderStatusLabel = match ($orderStatus) {
+                    'pending' => $isPaid ? 'รอร้านยืนยันออร์เดอร์' : 'รอชำระเงิน / รอรับออร์เดอร์',
+                    'confirmed' => 'ร้านรับออร์เดอร์แล้ว',
+                    'cooking' => 'กำลังชง / เตรียมเมนู',
+                    'ready' => 'พร้อมเสิร์ฟ / พร้อมรับหน้าร้าน',
+                    'completed' => 'ส่งมอบเรียบร้อยแล้ว',
+                    'cancelled', 'rejected', 'cancelled_admin', 'cancelled_timeout' => 'ยกเลิกออร์เดอร์',
+                    default => $orderStatus,
+                };
+                $paymentStatusLabel = match ($paymentStatus) {
+                    'paid' => 'ชำระเงินแล้ว',
+                    'refunded' => 'คืนเงินแล้ว',
+                    default => 'ยังไม่ชำระ',
+                };
 
                 // Payment channel / split breakdown
                 $paidCashRaw = (float) ($order->paid_cash_amount ?? 0);
@@ -727,7 +748,7 @@ class AdminAccountingKitController extends Controller
 
                 if ($isPaid) {
                     $paidTotal += $totalAmount;
-                } else {
+                } elseif ($isUnpaidPending) {
                     $unpaidPendingCount++;
                 }
 
@@ -740,31 +761,64 @@ class AdminAccountingKitController extends Controller
                 $actionPrefix = $isOnline ? 'สั่งออนไลน์' : ($isDeliveryApp ? $sourceLabel : 'ขายหน้าร้าน');
                 $desc = $itemsSummary !== '' ? "{$actionPrefix} ({$queueTag}) — {$itemsSummary}" : "{$actionPrefix} ({$queueTag})";
                 $custName = trim((string) ($order->customer_name ?? '')) ?: ($isOnline ? 'ลูกค้าออนไลน์' : 'ลูกค้าหน้าร้าน');
+                $trackUrl = route('online.track', ['order_no' => $orderNo, '_sc' => $store->slug]);
+                $kitchenUrl = route('pos.kitchen', ['_sc' => $store->slug, 'order' => $orderNo]);
+                $completedAtTime = $order->completed_at
+                    ? $order->completed_at->copy()->timezone('Asia/Bangkok')->format('H:i') . ' น.'
+                    : ($order->paid_at ? $order->paid_at->copy()->timezone('Asia/Bangkok')->format('H:i') . ' น.' : '');
 
                 $ordersPayload[] = [
                     'id' => $orderNo,
+                    'orderDbId' => $order->id,
+                    'queueNumber' => (string) ($order->queue_number ?? ''),
                     'branchId' => $branchId,
+                    'branchName' => $branchName,
                     'customerId' => $order->customer_phone ?: 'walk-in',
                     'customerName' => $custName,
                     'customerPhone' => (string) ($order->customer_phone ?? ''),
                     'startDate' => $beDate,
                     'endDate' => $beDate,
                     'createdAt' => $dt->toIso8601String(),
-                    'status' => $isPaid ? ($order->status ?: 'completed') : 'pending',
+                    'createdTimeLabel' => $dt->format('H:i') . ' น.',
+                    'completedTimeLabel' => $completedAtTime,
+                    'status' => $orderStatus,
+                    'orderStatus' => $orderStatus,
+                    'orderStatusLabel' => $orderStatusLabel,
+                    'paymentStatus' => $paymentStatus,
+                    'paymentStatusLabel' => $paymentStatusLabel,
                     'payMethod' => $method,
-                    'paymentStatus' => $isPaid ? 'paid' : 'unpaid',
+                    'paymentMethodRaw' => $payMethodRaw,
+                    'pickupTime' => $pickupTime ?: ($isOnline ? 'รับที่ร้าน' : 'ขายหน้าร้าน POS'),
+                    'deliveryAddress' => (string) ($order->delivery_address ?? ''),
+                    'couponCode' => (string) ($order->coupon_code ?? ''),
+                    'subtotal' => round((float) ($order->subtotal ?? $totalAmount), 2),
+                    'discount' => round((float) ($order->discount ?? 0), 2),
                     'total' => $totalAmount,
+                    'splitCash' => $splitCash,
+                    'splitTransfer' => $splitTransfer,
                     'deposit' => 0,
                     'amountPaid' => $isPaid ? $totalAmount : 0,
-                    'balance' => $isPaid ? 0 : $totalAmount,
-                    'source' => $isOnline ? 'online' : 'pos',
+                    'balance' => $isPaid ? 0 : ($isUnpaidPending ? $totalAmount : 0),
+                    'source' => $isOnline ? 'online' : ($isDeliveryApp ? 'delivery' : 'pos'),
+                    'sourceLabel' => $sourceLabel,
                     'createdBy' => $isOnline ? 'ลูกค้าสั่งออนไลน์' : 'แคชเชียร์ POS',
-                    'excludeFromAccounting' => !$isPaid,
+                    'notes' => trim((string) ($order->notes ?? $order->delivery_note ?? '')),
+                    'excludeFromAccounting' => $excludeFromTotals,
+                    'isUnpaidPending' => $isUnpaidPending,
+                    'isCancelled' => $isCancelled,
+                    'isRefunded' => $isRefunded,
+                    'trackUrl' => $trackUrl,
+                    'kitchenUrl' => $kitchenUrl,
                     'items' => $order->items->map(fn ($it) => [
+                        'id' => $it->id,
+                        'productId' => $it->product_id,
                         'equipmentId' => (string) ('prod-' . ($it->product_id ?? $it->id)),
-                        'name' => (string) ($it->product_name ?? 'รายการอาหาร'),
-                        'category' => $category,
+                        'name' => (string) ($it->product_name ?? 'เมนูเครื่องดื่ม'),
+                        'options' => (string) ($it->special_instructions ?? ''),
+                        'category' => (string) ($it->product?->category?->name ?? $category),
                         'qty' => max(1, (int) ($it->quantity_sticks ?? 1)),
+                        'price' => round((float) ($it->unit_price ?? 0), 2),
+                        'unitPrice' => round((float) ($it->unit_price ?? 0), 2),
                         'pricePerDay' => round((float) ($it->unit_price ?? 0), 2),
                         'total' => round((float) ($it->subtotal ?? 0), 2),
                     ])->values()->all(),
@@ -774,6 +828,7 @@ class AdminAccountingKitController extends Controller
                     'id' => $txId,
                     'orderId' => $orderNo,
                     'docNo' => $orderNo,
+                    'queueNumber' => (string) ($order->queue_number ?? ''),
                     'date' => $ceDate,
                     'type' => 'income',
                     'category' => $category,
@@ -795,9 +850,16 @@ class AdminAccountingKitController extends Controller
                     'sourceLabel' => $sourceLabel,
                     'sourceBadgeCls' => $sourceBadgeCls,
                     'sourceIcon' => $sourceIcon,
+                    'orderStatus' => $orderStatus,
+                    'orderStatusLabel' => $orderStatusLabel,
+                    'paymentStatus' => $paymentStatus,
+                    'paymentStatusLabel' => $paymentStatusLabel,
+                    'trackUrl' => $trackUrl,
+                    'kitchenUrl' => $kitchenUrl,
                     'isOnline' => $isOnline,
-                    'isUnpaidPending' => !$isPaid,
-                    'excludeFromTotals' => !$isPaid,
+                    'isUnpaidPending' => $isUnpaidPending,
+                    'isCancelledOrder' => ($isCancelled || $isRefunded),
+                    'excludeFromTotals' => $excludeFromTotals,
                     'readonly' => true,
                 ];
             }

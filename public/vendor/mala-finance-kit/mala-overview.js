@@ -2125,14 +2125,14 @@ function _renderPastelCategoryListHtml(catStats) {
   const top10 = catStats?.top10 || [];
   const bottom5 = catStats?.bottom5 || [];
   if (top10.length === 0) {
-    return `<div class="pastel-empty-row">ไม่มีรายการเช่าในช่วงเวลานี้</div>`;
+    return `<div class="pastel-empty-row">ไม่มีออร์เดอร์ในช่วงเวลานี้</div>`;
   }
   const medals = ['🥇', '🥈', '🥉'];
   const rowsHtml = top10.map((item, idx) => {
     const isGold = idx === 0;
     const badge = idx < 3 ? `<span>${medals[idx]}</span>` : '';
     return `
-      <div class="pastel-rank-row${isGold ? ' is-gold' : ''}" title="${escHtml(item.name)} · ทำรายการเช่าทั้งหมด ${Number(item.count || 0).toLocaleString('th-TH')} ครั้ง">
+      <div class="pastel-rank-row${isGold ? ' is-gold' : ''}" title="${escHtml(item.name)} · สั่งทั้งหมด ${Number(item.count || 0).toLocaleString('th-TH')} แก้ว/รายการ">
         <div class="pastel-rank-model">${badge}<span>${escHtml(item.name)}</span></div>
         <div class="pastel-rank-metrics">
           <span class="pastel-rank-count">${Number(item.count || 0).toLocaleString('th-TH')}</span>
@@ -2145,7 +2145,7 @@ function _renderPastelCategoryListHtml(catStats) {
     rowsHtml.push(`<div class="pastel-sec-divider">รายได้น้อยที่สุด (${bottom5.length} อันดับล่าง)</div>`);
     bottom5.forEach(item => {
       rowsHtml.push(`
-        <div class="pastel-rank-row is-low" title="${escHtml(item.name)} · ทำรายการเช่าทั้งหมด ${Number(item.count || 0).toLocaleString('th-TH')} ครั้ง">
+        <div class="pastel-rank-row is-low" title="${escHtml(item.name)} · สั่งทั้งหมด ${Number(item.count || 0).toLocaleString('th-TH')} แก้ว/รายการ">
           <div class="pastel-rank-model"><span>${escHtml(item.name)}</span></div>
           <div class="pastel-rank-metrics">
             <span class="pastel-rank-count">${Number(item.count || 0).toLocaleString('th-TH')}</span>
@@ -2183,12 +2183,12 @@ function computePastelOverviewStats(db, daysWindow = 30) {
     return ymd >= bounds.startStr && ymd <= bounds.endStr;
   }
 
-  // Valid confirmed/completed orders for equipment utilization & category breakdown
-  const EXCLUDED_ORDER_STATUS = new Set(['pending', 'rejected', 'cancelled_timeout', 'cancelled_admin']);
+  // Valid paid orders for Trust Café product utilization & category breakdown
+  const EXCLUDED_ORDER_STATUS = new Set(['pending', 'rejected', 'cancelled_timeout', 'cancelled_admin', 'cancelled']);
   const ordersWindow = [];
   for (let i = 0; i < orders.length; i++) {
     const o = orders[i];
-    if (!o || EXCLUDED_ORDER_STATUS.has(o.status)) continue;
+    if (!o || EXCLUDED_ORDER_STATUS.has(o.status) || o.excludeFromAccounting || o.paymentStatus === 'unpaid' || o.paymentStatus === 'refunded') continue;
     const dCE = _ovToCEStr(o.startDate || o.createdAt || o.date || o.pickupDate);
     if (!dCE) continue;
     if (bounds.mode !== 'all' && (dCE < bounds.startStr || dCE > bounds.endStr)) continue;
@@ -2214,25 +2214,26 @@ function computePastelOverviewStats(db, daysWindow = 30) {
     const name = (item.equipmentName || item.name || eq.name || '').trim();
     const nameLower = name.toLowerCase();
 
-    if (cat.includes('กล้อง') || cat.includes('camera') ||
-        nameLower.includes('sony a') || nameLower.includes('canon eos') || nameLower.includes('nikon z') ||
-        nameLower.includes('lumix') || nameLower.includes('fx3') || nameLower.includes('fujifilm')) {
-      return { type: 'camera', rawCat: rawCat || 'กล้อง', name, eq };
+    if (cat.includes('กาแฟ') && !cat.includes('นอนกาแฟ') || cat.includes('coffee') ||
+        nameLower.includes('espresso') || nameLower.includes('latte') && !nameLower.includes('matcha') && !nameLower.includes('มัทฉะ') ||
+        nameLower.includes('americano') || nameLower.includes('cappuccino') || nameLower.includes('mocha') ||
+        nameLower.includes('เอสเปรสโซ่') || nameLower.includes('คาปูชิโน่') || nameLower.includes('อเมริกาโน่') || nameLower.includes('มอคค่า') ||
+        (nameLower.includes('ลาเต้') && !nameLower.includes('มัทฉะ') && !nameLower.includes('ชา'))) {
+      return { type: 'camera', rawCat: rawCat || 'เมนูกาแฟ', name, eq };
     }
-    if (cat.includes('เลนส์') || cat.includes('lens') ||
-        nameLower.includes('mm') || nameLower.includes('f/') || nameLower.includes('gm ii') || nameLower.includes('zoom')) {
-      return { type: 'lens', rawCat: rawCat || 'เลนส์', name, eq };
+    if (cat.includes('ชา') || cat.includes('tea') || cat.includes('matcha') ||
+        nameLower.includes('ชา') || nameLower.includes('มัทฉะ') || nameLower.includes('matcha') || nameLower.includes('tea')) {
+      return { type: 'lens', rawCat: rawCat || 'เมนู ชา', name, eq };
     }
-    if (cat.includes('ถ่ายรูป') || cat.includes('photo') || nameLower.includes('หน้าตรง') || nameLower.includes('สตู')) {
-      return { type: 'photo', rawCat: rawCat || 'ถ่ายรูป', name, eq };
+    if (cat.includes('อาหาร') || cat.includes('food') || cat.includes('กะเพรา') || cat.includes('สปาเก็ตตี้') ||
+        nameLower.includes('ข้าว') || nameLower.includes('กะเพรา') || nameLower.includes('สปาเก็ตตี้') || nameLower.includes('steak')) {
+      return { type: 'photo', rawCat: rawCat || 'เมนูอาหาร', name, eq };
     }
-    if (cat.includes('softbox') || cat === 'ไฟ-softbox' || cat === 'ไฟ' ||
-        nameLower.includes('softbox') || nameLower.includes('ซอฟท์บ็อก') || nameLower.includes('cob') ||
-        nameLower.includes('neewer') || nameLower.includes('amaran') || nameLower.includes('aputure') ||
-        nameLower.includes('nanlite') || nameLower.includes('godox sl') || nameLower.includes('ไฟ led')) {
-      return { type: 'softbox', rawCat: rawCat || 'ไฟ-Softbox', name, eq };
+    if (cat.includes('ขนม') || cat.includes('โทสต์') || cat.includes('toast') || cat.includes('bakery') ||
+        nameLower.includes('โทสต์') || nameLower.includes('toast') || nameLower.includes('เค้ก') || nameLower.includes('croissant') || nameLower.includes('ครัวซองต์')) {
+      return { type: 'softbox', rawCat: rawCat || 'เมนู ขนม/โทสต์', name, eq };
     }
-    return { type: 'accessory', rawCat: rawCat || 'อื่นๆ', name, eq };
+    return { type: 'accessory', rawCat: rawCat || 'โซดา & นอนกาแฟ', name, eq };
   }
 
   let itemRentalCount = 0;
@@ -2282,7 +2283,7 @@ function computePastelOverviewStats(db, daysWindow = 30) {
 
       // Per-category bucket for dropdown selection on Summary Card 3
       if (type === 'accessory' || type === 'softbox') {
-        const catBucketKey = type === 'softbox' ? 'ไฟ-Softbox' : rawCat;
+        const catBucketKey = type === 'softbox' ? 'เมนู ขนม/โทสต์' : rawCat;
         if (!catSummaryBuckets[catBucketKey]) {
           catSummaryBuckets[catBucketKey] = {
             name: catBucketKey,
@@ -2366,7 +2367,7 @@ function computePastelOverviewStats(db, daysWindow = 30) {
   const accStats = buildCatRankings(accMap);
   const softboxStats = buildCatRankings(softboxMap);
 
-  // Combined accessory summary (all non-camera, non-lens, non-photo items including ไฟ-Softbox)
+  // Combined other-drinks summary (Soda, Non-Coffee, Cocoa, Bakery/Toast)
   const accAllMergedMap = Object.create(null);
   [accMap, softboxMap].forEach(src => {
     Object.values(src).forEach(x => {
@@ -2377,21 +2378,13 @@ function computePastelOverviewStats(db, daysWindow = 30) {
   });
   const accAllStats = buildCatRankings(accAllMergedMap);
 
-  // Build dropdown category options (all accessory categories in inventory + active orders)
-  const accCatSet = new Set(['ไฟ-Softbox']);
-  allEquipment.forEach(eq => {
-    const rc = String(eq?.category || '').trim();
-    if (!rc) return;
-    const low = rc.toLowerCase();
-    if (low.includes('กล้อง') || low.includes('เลนส์') || low.includes('ถ่ายรูป')) return;
-    accCatSet.add(low === 'ไฟ' || low.includes('softbox') ? 'ไฟ-Softbox' : rc);
-  });
+  const accCatSet = new Set();
   Object.keys(catSummaryBuckets).forEach(k => accCatSet.add(k));
   const accSummaryOptions = Array.from(accCatSet).sort((a, b) => a.localeCompare(b, 'th'));
 
   const accCatSummaries = Object.create(null);
   accCatSummaries['__all_acc__'] = {
-    label: 'อุปกรณ์เสริม (ทั้งหมด)',
+    label: 'โซดา & นอนกาแฟ (ทั้งหมด)',
     count: accAllStats.totalCount,
     revenue: Math.round(accAllStats.totalRev),
     topByCount: accAllStats.topByCount,
@@ -2445,8 +2438,7 @@ function computePastelOverviewStats(db, daysWindow = 30) {
   const isServiceEv = (ev) => {
     const c = (ev.category || '').toLowerCase();
     const d = (ev.desc || '').toLowerCase();
-    if (c.includes('ถ่ายรูป') || d.includes('ถ่ายรูป') || c.includes('สตู') || c.includes('ล้างรูป') || c.includes('อัดรูป') || c.includes('service') || c.includes('บริการ')) return true;
-    if (ev.channel === 'manual' && !String(ev.id || '').includes('ORD-') && !c.includes('เช่า') && !d.includes('ค่าเช่า') && !d.includes('มัดจำ')) return true;
+    if (ev.channel === 'orders' || c.includes('ออนไลน์') || c.includes('เดลิเวอรี่') || d.includes('สั่งออนไลน์')) return true;
     return false;
   };
 
@@ -2605,7 +2597,7 @@ function computePastelOverviewStats(db, daysWindow = 30) {
     photoStats: {
       count: photoCount,
       revenue: Math.round(photoRevenue),
-      topPackage: 'ถ่ายรูปหน้าตรงติดบัตร (1 นิ้ว / 2 นิ้ว)'
+      topPackage: 'เมนูอาหาร & ขนม/โทสต์'
     },
     dayStats: {
       most: dayRanks[0],
@@ -2670,12 +2662,12 @@ function _renderAccSummaryCardFromStats(stats) {
   const elTitle = document.getElementById('acc-summary-hero-title');
   const elDisp = document.getElementById('acc-summary-total-display');
   const elSub = document.getElementById('acc-summary-top-model');
-  if (elTitle) elTitle.textContent = summary.label === 'อุปกรณ์เสริม (ทั้งหมด)' ? 'อุปกรณ์เสริม' : summary.label;
+  if (elTitle) elTitle.textContent = summary.label === 'โซดา & นอนกาแฟ (ทั้งหมด)' ? 'โซดา & นอนกาแฟ' : summary.label;
   if (elDisp) elDisp.textContent = `${Number(summary.count || 0).toLocaleString('th-TH')} รายการ • ฿${Number(summary.revenue || 0).toLocaleString('th-TH')}`;
   if (elSub) {
     elSub.textContent = summary.topByCount
-      ? `ทำรายการเยอะสุด: ${summary.topByCount.name} (${summary.topByCount.count} ครั้ง)`
-      : 'ไม่มีรายการเช่าในช่วงเวลานี้';
+      ? `สั่งบ่อยสุด: ${summary.topByCount.name} (${summary.topByCount.count} แก้ว/ครั้ง)`
+      : 'ไม่มีออร์เดอร์ในช่วงเวลานี้';
   }
   _renderSevenDayListAndSpark(
     document.getElementById('acc-seven-day-list'),
@@ -2730,7 +2722,7 @@ function renderPastel30DayOverview() {
     elSubNet.textContent = (net < 0 ? '-฿' : '฿') + Math.abs(net).toLocaleString('th-TH');
     elSubNet.style.color = net < 0 ? '#e11d48' : '';
   }
-  if (elDonutSub) elDonutSub.textContent = `สัดส่วนหมวดหมู่อุปกรณ์ (${bounds.badgeText.replace('ช่วงข้อมูล: ', '')})`;
+  if (elDonutSub) elDonutSub.textContent = `สัดส่วนหมวดหมู่เมนูร้านกาแฟ (${bounds.badgeText.replace('ช่วงข้อมูล: ', '')})`;
 
   // 2. Update Row 2 Ranking Cards 1, 2, 3, 4 (กล้อง, เลนส์, อุปกรณ์เสริม, ไฟ-Softbox)
   const shortRange = bounds.badgeText.replace('ช่วงข้อมูล: ', '');
@@ -2766,19 +2758,19 @@ function renderPastel30DayOverview() {
   const elCamSumDisp = document.getElementById('cam-summary-total-display');
   const elCamSumTop = document.getElementById('cam-summary-top-model');
   if (elCamSumDisp) elCamSumDisp.textContent = `${Number(camSum.count || 0).toLocaleString('th-TH')} รายการ • ฿${Number(camSum.revenue || 0).toLocaleString('th-TH')}`;
-  if (elCamSumTop) elCamSumTop.textContent = camSum.topByCount ? `ทำรายการเยอะสุด: ${camSum.topByCount.name} (${camSum.topByCount.count} ครั้ง)` : 'ไม่มีรายการเช่าในช่วงเวลานี้';
+  if (elCamSumTop) elCamSumTop.textContent = camSum.topByCount ? `สั่งบ่อยสุด: ${camSum.topByCount.name} (${camSum.topByCount.count} แก้ว/ครั้ง)` : 'ไม่มีออร์เดอร์ในช่วงเวลานี้';
   _renderSevenDayListAndSpark(document.getElementById('cam-seven-day-list'), document.getElementById('sparkline-cam-7days-svg'), camSum.dayStats);
 
   const lensSum = stats.lensSummaryStats;
   const elLensSumDisp = document.getElementById('lens-summary-total-display');
   const elLensSumTop = document.getElementById('lens-summary-top-model');
   if (elLensSumDisp) elLensSumDisp.textContent = `${Number(lensSum.count || 0).toLocaleString('th-TH')} รายการ • ฿${Number(lensSum.revenue || 0).toLocaleString('th-TH')}`;
-  if (elLensSumTop) elLensSumTop.textContent = lensSum.topByCount ? `ทำรายการเยอะสุด: ${lensSum.topByCount.name} (${lensSum.topByCount.count} ครั้ง)` : 'ไม่มีรายการเช่าในช่วงเวลานี้';
+  if (elLensSumTop) elLensSumTop.textContent = lensSum.topByCount ? `สั่งบ่อยสุด: ${lensSum.topByCount.name} (${lensSum.topByCount.count} แก้ว/ครั้ง)` : 'ไม่มีออร์เดอร์ในช่วงเวลานี้';
   _renderSevenDayListAndSpark(document.getElementById('lens-seven-day-list'), document.getElementById('sparkline-lens-7days-svg'), lensSum.dayStats);
 
   const selAcc = document.getElementById('acc-summary-cat-select');
   if (selAcc) {
-    const opts = ['<option value="__all_acc__">3. อุปกรณ์เสริม (ทั้งหมด)</option>'];
+    const opts = ['<option value="__all_acc__">3. โซดา & นอนกาแฟ (ทั้งหมด)</option>'];
     (stats.accSummaryOptions || []).forEach(cName => {
       opts.push(`<option value="${escHtml(cName)}">3. ${escHtml(cName)}</option>`);
     });
@@ -2850,7 +2842,7 @@ function renderChartJsSpline(stats) {
       labels,
       datasets: [
         {
-          label: 'รายการเช่า',
+          label: 'ขายหน้าร้าน POS',
           data: dataRentals,
           borderColor: '#8b5cf6',
           backgroundColor: gradPurple,
@@ -2864,7 +2856,7 @@ function renderChartJsSpline(stats) {
           pointHoverRadius: 6
         },
         {
-          label: 'บริการ/หน้าร้าน',
+          label: 'ออนไลน์ & เดลิเวอรี่',
           data: dataServices,
           borderColor: '#ec4899',
           backgroundColor: gradPink,
@@ -2933,7 +2925,7 @@ function renderChartJsDonut(percentages, hasData = true) {
     ? ['#ec4899', '#8b5cf6', '#0ea5e9', '#f43f5e']
     : ['#e2e8f0'];
   const chartLabels = hasData
-    ? ['กล้อง', 'เลนส์', 'อุปกรณ์เสริม', 'ถ่ายรูป']
+    ? ['กาแฟ', 'ชา & มัทฉะ', 'โซดา & นอนกาแฟ', 'ขนม & อาหาร']
     : ['ไม่มีรายการในช่วงนี้'];
 
   if (_pastelDonutChartInstance) {

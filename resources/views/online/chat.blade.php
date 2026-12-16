@@ -63,6 +63,35 @@
             border-right: 8px solid #ffffff;
             border-bottom: 6px solid transparent;
         }
+        /* Loyalty Gift Box Icon Wiggle Animation (Exact match to /order) */
+        @keyframes gift-wiggle {
+            0%, 100% {
+                transform: rotate(0deg) scale(1);
+            }
+            15% {
+                transform: rotate(-14deg) scale(1.12);
+            }
+            30% {
+                transform: rotate(12deg) scale(1.12);
+            }
+            45% {
+                transform: rotate(-8deg) scale(1.08);
+            }
+            60% {
+                transform: rotate(6deg) scale(1.05);
+            }
+            75% {
+                transform: rotate(0deg) scale(1);
+            }
+        }
+        .animate-gift-wiggle {
+            animation: gift-wiggle 1.8s ease-in-out infinite;
+            transform-origin: center bottom;
+            display: inline-block;
+        }
+        .group:hover .animate-gift-wiggle {
+            animation-duration: 1.0s;
+        }
     </style>
 </head>
 <body class="min-h-screen {{ request()->has('hub') ? 'bg-[#F6F7F9]' : 'bg-[#111317]' }} flex justify-center items-start selection:bg-[#E60018] selection:text-white">
@@ -128,11 +157,14 @@
                         </svg>
                     </button>
 
-                    <!-- Loyalty Stamp Quick Link -->
+                    <!-- Loyalty Stamp Quick Link (Exact Gift SVG + Wiggle Animation from Online Storefront) -->
                     <a href="{{ route('online.rewards', $storeParams) }}"
-                       class="w-8 h-8 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-700 flex items-center justify-center transition-all shrink-0 active:scale-95 border border-amber-200"
+                       id="btn-chat-loyalty-gift"
+                       class="w-8 h-8 rounded-full bg-white hover:bg-slate-50 border border-slate-200/80 shadow-xs flex items-center justify-center transition-all shrink-0 active:scale-95 group"
                        title="ดูแต้มสะสม">
-                        <span class="text-xs">🎁</span>
+                        <svg class="w-4 h-4 {{ !empty($ctx['is_cloned']) ? 'text-[#0F172A]' : 'text-[#D90012]' }} shrink-0 animate-gift-wiggle" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M20 7h-2.087A3.989 3.989 0 0 0 18 6a4 4 0 0 0-7.071-2.543A3.99 3.99 0 0 0 4.087 7H2a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h1v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8h1a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zm-6-3a2 2 0 1 1 2 2h-2zm-6 2a2 2 0 1 1 2-2v2zm-5 4h8v2H3zm10 0h8v2h-8zm-8 4h6v7H5zm8 7v-7h6v7z"/>
+                        </svg>
                     </a>
                 </div>
             </div>

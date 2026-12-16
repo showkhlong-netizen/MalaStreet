@@ -111,7 +111,7 @@
               <p class="ov-sub-text" id="ov-sub-text">Overview of Latest 30 Days (ข้อมูลสรุปรายเดือนล่าสุด)</p>
               <div class="ov-hero-metrics">
                 <div class="ov-big-val" id="ov-hero-rev">฿0</div>
-                <div class="ov-count-val"><span id="ov-hero-sales">0</span> <span class="ov-count-lbl">รายการเช่าและบริการ</span></div>
+                <div class="ov-count-val"><span id="ov-hero-sales">0</span> <span class="ov-count-lbl">ออร์เดอร์หน้าร้านและออนไลน์</span></div>
               </div>
               <button type="button" class="ov-pill-btn" id="ov-pill-btn" onclick="scrollToTopRankings()">
                 <i class="bi bi-stars"></i> สรุปย้อนหลัง 30 วัน
@@ -126,8 +126,8 @@
                 <span class="ov-time-pill" onclick="setOverviewRange(365, this)">YEARLY</span>
               </div>
               <div class="ov-legend-bar">
-                <span><span class="ov-legend-dot" style="background:#8b5cf6"></span> รายการเช่า</span>
-                <span><span class="ov-legend-dot" style="background:#ec4899"></span> บริการ/หน้าร้าน</span>
+                <span><span class="ov-legend-dot" style="background:#8b5cf6"></span> ขายหน้าร้าน POS</span>
+                <span><span class="ov-legend-dot" style="background:#ec4899"></span> ออนไลน์ & เดลิเวอรี่</span>
               </div>
             </div>
           </div>
@@ -142,21 +142,21 @@
             <div class="ov-substat-box">
               <div class="ov-substat-icon" style="background:#fdf2f8;color:#db2777"><i class="bi bi-wallet2"></i></div>
               <div>
-                <div class="ov-substat-lbl">ยอดค่าเช่ารวม</div>
+                <div class="ov-substat-lbl">ยอดขายหน้าร้าน POS</div>
                 <div class="ov-substat-val" id="ov-sub-rental">฿0</div>
               </div>
             </div>
             <div class="ov-substat-box">
               <div class="ov-substat-icon" style="background:#ede9fe;color:#7c3aed"><i class="bi bi-shop"></i></div>
               <div>
-                <div class="ov-substat-lbl">บริการ & หน้าร้าน</div>
+                <div class="ov-substat-lbl">ออนไลน์ & เดลิเวอรี่</div>
                 <div class="ov-substat-val" id="ov-sub-service">฿0</div>
               </div>
             </div>
             <div class="ov-substat-box">
               <div class="ov-substat-icon" style="background:#e0f2fe;color:#0284c7"><i class="bi bi-receipt"></i></div>
               <div>
-                <div class="ov-substat-lbl">เฉลี่ยต่อรายการ</div>
+                <div class="ov-substat-lbl">เฉลี่ยต่อออร์เดอร์</div>
                 <div class="ov-substat-val" id="ov-sub-avg">฿0</div>
               </div>
             </div>
@@ -174,8 +174,8 @@
         <div class="ov-card">
           <div class="ov-card-header">
             <div class="ov-title-block">
-              <h3 class="ov-title-h3">Traffic • สัดส่วนหมวดหมู่</h3>
-              <p class="ov-sub-text" id="ov-donut-sub">สัดส่วนยอดการเช่าและบริการตามช่วงข้อมูล</p>
+              <h3 class="ov-title-h3">Traffic • สัดส่วนหมวดหมู่เมนู</h3>
+              <p class="ov-sub-text" id="ov-donut-sub">สัดส่วนยอดขายร้านกาแฟและอาหารตามช่วงข้อมูล</p>
             </div>
           </div>
 
@@ -189,36 +189,36 @@
           <div class="ov-donut-legend-row">
             <div class="ov-donut-legend-item">
               <div class="ov-donut-pct" id="donut-pct-camera" style="color:#ec4899">0%</div>
-              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#ec4899"></span> กล้อง</div>
+              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#ec4899"></span> กาแฟ</div>
             </div>
             <div class="ov-donut-legend-item">
               <div class="ov-donut-pct" id="donut-pct-lens" style="color:#8b5cf6">0%</div>
-              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#8b5cf6"></span> เลนส์</div>
+              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#8b5cf6"></span> ชา & มัทฉะ</div>
             </div>
             <div class="ov-donut-legend-item">
               <div class="ov-donut-pct" id="donut-pct-acc" style="color:#0ea5e9">0%</div>
-              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#0ea5e9"></span> อุปกรณ์</div>
+              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#0ea5e9"></span> โซดา & อื่นๆ</div>
             </div>
             <div class="ov-donut-legend-item">
               <div class="ov-donut-pct" id="donut-pct-photo" style="color:#f43f5e">0%</div>
-              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#f43f5e"></span> ถ่ายรูป</div>
+              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#f43f5e"></span> ขนม & อาหาร</div>
             </div>
           </div>
         </div>
 
       </div>
 
-      <!-- Row 2: 4 Pastel Gradient Cards (กล้อง, เลนส์, อุปกรณ์เสริม, ถ่ายรูปหน้าตรง & 7 วัน) -->
+      <!-- Row 2: 4 Pastel Gradient Cards (เมนูกาแฟ, เมนูชา & มัทฉะ, เมนูโซดา & นอนกาแฟ, ขนม/โทสต์ & อาหาร) -->
       <div class="pastel-cards-grid" id="pastel-rankings-section">
 
-        <!-- Card 1: สีชมพูพาสเทล — กล้องยอดนิยม -->
+        <!-- Card 1: สีชมพูพาสเทล — เมนูกาแฟยอดนิยม -->
         <div class="pastel-card pastel-pink">
           <div class="pastel-card-top">
             <div>
-              <h4 class="pastel-card-title">1. กล้อง (Cameras)</h4>
+              <h4 class="pastel-card-title">1. เมนูกาแฟ (Coffee)</h4>
               <div class="pastel-card-sub" id="cam-card-sub">สูงสุด 10 อันดับ & ต่ำสุด 5 อันดับ</div>
             </div>
-            <div class="pastel-card-icon"><i class="bi bi-camera"></i></div>
+            <div class="pastel-card-icon"><i class="bi bi-cup-hot"></i></div>
           </div>
 
           <div class="pastel-ranking-wrap" id="cam-ranking-list">
@@ -226,7 +226,7 @@
           </div>
 
           <div class="pastel-card-bottom">
-            <div class="pastel-bottom-metric">รวมเช่ากล้อง: <span id="cam-total-val">฿0</span></div>
+            <div class="pastel-bottom-metric">รวมยอดกาแฟ: <span id="cam-total-val">฿0</span></div>
             <div class="pastel-spark-container">
               <svg viewBox="0 0 80 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
                 <rect x="4" y="10" width="8" height="18" rx="2" fill="rgba(255,255,255,0.4)"/>
@@ -239,14 +239,14 @@
           </div>
         </div>
 
-        <!-- Card 2: สีม่วงพาสเทล — เลนส์ยอดนิยม -->
+        <!-- Card 2: สีม่วงพาสเทล — เมนูชา & มัทฉะยอดนิยม -->
         <div class="pastel-card pastel-purple">
           <div class="pastel-card-top">
             <div>
-              <h4 class="pastel-card-title">2. เลนส์ (Lenses)</h4>
+              <h4 class="pastel-card-title">2. เมนูชา & มัทฉะ (Tea)</h4>
               <div class="pastel-card-sub" id="lens-card-sub">สูงสุด 10 อันดับ & ต่ำสุด 5 อันดับ</div>
             </div>
-            <div class="pastel-card-icon"><i class="bi bi-camera-reels"></i></div>
+            <div class="pastel-card-icon"><i class="bi bi-cup-straw"></i></div>
           </div>
 
           <div class="pastel-ranking-wrap" id="lens-ranking-list">
@@ -254,7 +254,7 @@
           </div>
 
           <div class="pastel-card-bottom">
-            <div class="pastel-bottom-metric">รวมเช่าเลนส์: <span id="lens-total-val">฿0</span></div>
+            <div class="pastel-bottom-metric">รวมยอดเมนูชา: <span id="lens-total-val">฿0</span></div>
             <div class="pastel-spark-container">
               <svg viewBox="0 0 80 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
                 <path d="M0 22 C 20 22, 25 6, 45 12 C 60 16, 68 2, 80 4 L 80 28 L 0 28 Z" fill="rgba(255,255,255,0.2)"/>
@@ -264,14 +264,14 @@
           </div>
         </div>
 
-        <!-- Card 3: สีฟ้าพาสเทล — อุปกรณ์เสริมยอดนิยม -->
+        <!-- Card 3: สีฟ้าพาสเทล — เมนูโซดา & นอนกาแฟ -->
         <div class="pastel-card pastel-blue">
           <div class="pastel-card-top">
             <div>
-              <h4 class="pastel-card-title">3. อุปกรณ์เสริม (Accessories)</h4>
+              <h4 class="pastel-card-title">3. โซดา & นอนกาแฟ</h4>
               <div class="pastel-card-sub" id="acc-card-sub">สูงสุด 10 อันดับ & ต่ำสุด 5 อันดับ</div>
             </div>
-            <div class="pastel-card-icon"><i class="bi bi-sliders"></i></div>
+            <div class="pastel-card-icon"><i class="bi bi-droplet-half"></i></div>
           </div>
 
           <div class="pastel-ranking-wrap" id="acc-ranking-list">
@@ -279,7 +279,7 @@
           </div>
 
           <div class="pastel-card-bottom">
-            <div class="pastel-bottom-metric">รวมอุปกรณ์เสริม: <span id="acc-total-val">฿0</span></div>
+            <div class="pastel-bottom-metric">รวมยอดเครื่องดื่มอื่น: <span id="acc-total-val">฿0</span></div>
             <div class="pastel-spark-container">
               <svg viewBox="0 0 80 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
                 <path d="M4 22 L 22 14 L 42 20 L 62 8 L 76 12" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -292,14 +292,14 @@
           </div>
         </div>
 
-        <!-- Card 4: สีส้มพาสเทล — ไฟ-Softbox (สไตล์เดียวกับภาพที่ 2) -->
+        <!-- Card 4: สีส้มพาสเทล — เมนูขนม / โทสต์ & อาหาร -->
         <div class="pastel-card pastel-amber">
           <div class="pastel-card-top">
             <div>
-              <h4 class="pastel-card-title">4. ไฟ-Softbox</h4>
+              <h4 class="pastel-card-title">4. ขนม/โทสต์ & อาหาร</h4>
               <div class="pastel-card-sub" id="softbox-card-sub">สูงสุด 10 อันดับ & ต่ำสุด 5 อันดับ</div>
             </div>
-            <div class="pastel-card-icon"><i class="bi bi-brightness-high-fill"></i></div>
+            <div class="pastel-card-icon"><i class="bi bi-cake2"></i></div>
           </div>
 
           <div class="pastel-ranking-wrap" id="softbox-ranking-list">
@@ -307,7 +307,7 @@
           </div>
 
           <div class="pastel-card-bottom">
-            <div class="pastel-bottom-metric">รวมเช่าไฟ-Softbox: <span id="softbox-total-val">฿0</span></div>
+            <div class="pastel-bottom-metric">รวมขนม & อาหาร: <span id="softbox-total-val">฿0</span></div>
             <div class="pastel-spark-container">
               <svg viewBox="0 0 80 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
                 <rect x="4" y="12" width="8" height="16" rx="2" fill="rgba(255,255,255,0.4)"/>
@@ -322,22 +322,22 @@
 
       </div>
 
-      <!-- Row 3: 4 Pastel Summary Cards (สรุป 7 วันสำหรับ กล้อง, เลนส์, อุปกรณ์เสริม[Dropdown], ถ่ายรูปหน้าตรง) -->
+      <!-- Row 3: 4 Pastel Summary Cards (สรุป 7 วันสำหรับ เมนูกาแฟ, เมนูชา, โซดา/นอนกาแฟ, ขนม & อาหาร) -->
       <div class="pastel-cards-grid" id="pastel-summary-section">
 
-        <!-- Summary Card 1: กล้อง & สถิติ 7 วัน -->
+        <!-- Summary Card 1: เมนูกาแฟ & สถิติ 7 วัน -->
         <div class="pastel-card pastel-pink">
           <div class="pastel-card-top">
             <div>
-              <h4 class="pastel-card-title">1. กล้อง & สถิติ 7 วัน</h4>
-              <div class="pastel-card-sub" id="cam-summary-sub">ยอดทำรายการสูงสุด & สถิติครบทั้ง 7 วัน</div>
+              <h4 class="pastel-card-title">1. เมนูกาแฟ & สถิติ 7 วัน</h4>
+              <div class="pastel-card-sub" id="cam-summary-sub">ยอดสั่งสูงสุด & สถิติครบทั้ง 7 วัน</div>
             </div>
-            <div class="pastel-card-icon"><i class="bi bi-camera"></i></div>
+            <div class="pastel-card-icon"><i class="bi bi-cup-hot"></i></div>
           </div>
 
           <div class="photo-hero-highlight">
             <div class="photo-hero-val">
-              <span>หมวดกล้อง</span>
+              <span>หมวดเมนูกาแฟ</span>
               <span id="cam-summary-total-display">0 รายการ • ฿0</span>
             </div>
             <div class="photo-hero-sub" id="cam-summary-top-model">กำลังประมวลผลรายการยอดนิยม...</div>
@@ -355,19 +355,19 @@
           </div>
         </div>
 
-        <!-- Summary Card 2: เลนส์ & สถิติ 7 วัน -->
+        <!-- Summary Card 2: เมนูชา & สถิติ 7 วัน -->
         <div class="pastel-card pastel-purple">
           <div class="pastel-card-top">
             <div>
-              <h4 class="pastel-card-title">2. เลนส์ & สถิติ 7 วัน</h4>
-              <div class="pastel-card-sub" id="lens-summary-sub">ยอดทำรายการสูงสุด & สถิติครบทั้ง 7 วัน</div>
+              <h4 class="pastel-card-title">2. เมนูชา & สถิติ 7 วัน</h4>
+              <div class="pastel-card-sub" id="lens-summary-sub">ยอดสั่งสูงสุด & สถิติครบทั้ง 7 วัน</div>
             </div>
-            <div class="pastel-card-icon"><i class="bi bi-camera-reels"></i></div>
+            <div class="pastel-card-icon"><i class="bi bi-cup-straw"></i></div>
           </div>
 
           <div class="photo-hero-highlight">
             <div class="photo-hero-val">
-              <span>หมวดเลนส์</span>
+              <span>หมวดเมนูชา</span>
               <span id="lens-summary-total-display">0 รายการ • ฿0</span>
             </div>
             <div class="photo-hero-sub" id="lens-summary-top-model">กำลังประมวลผลรายการยอดนิยม...</div>
@@ -385,21 +385,21 @@
           </div>
         </div>
 
-        <!-- Summary Card 3: อุปกรณ์เสริม (Dropdown เลือกหมวดได้) & สถิติ 7 วัน -->
+        <!-- Summary Card 3: โซดา & เครื่องดื่มอื่น & สถิติ 7 วัน -->
         <div class="pastel-card pastel-blue">
           <div class="pastel-card-top">
             <div style="min-width:0">
-              <select id="acc-summary-cat-select" class="pastel-title-select" onchange="onAccSummaryCatChange(this.value)" title="เลือกหมวดหรือประเภทอุปกรณ์เสริม">
-                <option value="__all_acc__">3. อุปกรณ์เสริม (ทั้งหมด)</option>
+              <select id="acc-summary-cat-select" class="pastel-title-select" onchange="onAccSummaryCatChange(this.value)" title="เลือกหมวดเมนูเครื่องดื่ม">
+                <option value="__all_acc__">3. โซดา & นอนกาแฟ (ทั้งหมด)</option>
               </select>
-              <div class="pastel-card-sub" id="acc-summary-sub">ยอดทำรายการสูงสุด & สถิติครบทั้ง 7 วัน</div>
+              <div class="pastel-card-sub" id="acc-summary-sub">ยอดสั่งสูงสุด & สถิติครบทั้ง 7 วัน</div>
             </div>
-            <div class="pastel-card-icon"><i class="bi bi-sliders"></i></div>
+            <div class="pastel-card-icon"><i class="bi bi-droplet-half"></i></div>
           </div>
 
           <div class="photo-hero-highlight">
             <div class="photo-hero-val">
-              <span id="acc-summary-hero-title">อุปกรณ์เสริม</span>
+              <span id="acc-summary-hero-title">โซดา & นอนกาแฟ</span>
               <span id="acc-summary-total-display">0 รายการ • ฿0</span>
             </div>
             <div class="photo-hero-sub" id="acc-summary-top-model">กำลังประมวลผลรายการยอดนิยม...</div>
@@ -417,23 +417,23 @@
           </div>
         </div>
 
-        <!-- Summary Card 4: สีแดงพาสเทล — ถ่ายรูปหน้าตรง & สถิติ 7 วัน (ย้ายลงมาอยู่ในแถวนี้) -->
+        <!-- Summary Card 4: ขนม/โทสต์ & เมนูอาหาร & สถิติ 7 วัน -->
         <div class="pastel-card pastel-red">
           <div class="pastel-card-top">
             <div>
-              <h4 class="pastel-card-title">4. ถ่ายรูปหน้าตรง & สถิติ 7 วัน</h4>
-              <div class="pastel-card-sub" id="card4-sub">ยอดทำรายการสูงสุด & สถิติครบทั้ง 7 วัน</div>
+              <h4 class="pastel-card-title">4. ขนม/โทสต์ & อาหาร (7 วัน)</h4>
+              <div class="pastel-card-sub" id="card4-sub">ยอดสั่งสูงสุด & สถิติครบทั้ง 7 วัน</div>
             </div>
-            <div class="pastel-card-icon"><i class="bi bi-person-bounding-box"></i></div>
+            <div class="pastel-card-icon"><i class="bi bi-cake2"></i></div>
           </div>
 
-          <!-- Section 1: ถ่ายรูปหน้าตรง -->
+          <!-- Section 1: ขนม/โทสต์ & อาหาร -->
           <div class="photo-hero-highlight">
             <div class="photo-hero-val">
-              <span>ถ่ายรูปหน้าตรง</span>
+              <span>ขนม โทสต์ & อาหาร</span>
               <span id="photo-total-display">0 รายการ • ฿0</span>
             </div>
-            <div class="photo-hero-sub" id="photo-sub-pkg">ทำรายการเยอะที่สุดในหมวดบริการสตูดิโอ</div>
+            <div class="photo-hero-sub" id="photo-sub-pkg">ทำรายการยอดนิยมในหมวดเบเกอรี่และอาหาร</div>
           </div>
 
           <!-- Section 2: All 7 days of the week -->
@@ -473,7 +473,7 @@
           <span class="rev-toolbar-label"><i class="bi bi-funnel"></i> แหล่งข้อมูล:</span>
           <button type="button" class="rev-chip-btn active" data-src="all" onclick="setRevSourceFilter('all')">ทั้งหมด</button>
           <button type="button" class="rev-chip-btn" data-src="pos" onclick="setRevSourceFilter('pos')"><i class="bi bi-shop"></i> หน้าร้าน POS</button>
-          <button type="button" class="rev-chip-btn" data-src="orders" onclick="setRevSourceFilter('orders')"><i class="bi bi-calendar2-check"></i> จองออนไลน์</button>
+          <button type="button" class="rev-chip-btn" data-src="orders" onclick="setRevSourceFilter('orders')"><i class="bi bi-phone"></i> สั่งออนไลน์ & เดลิเวอรี่</button>
           <button type="button" class="rev-chip-btn" data-src="manual" onclick="setRevSourceFilter('manual')"><i class="bi bi-receipt"></i> บัญชี / รายจ่าย</button>
         </div>
         <div class="rev-toolbar-group">
@@ -720,12 +720,12 @@
   </div>
 
   <!-- Shared Store & Standalone Data Engine -->
-  <script src="./mala-finance-data.js?v=20261217_2"></script>
+  <script src="./mala-finance-data.js?v=20261217_3"></script>
   <!-- Overview Module -->
-  <script src="./mala-overview.js?v=20261217_2"></script>
+  <script src="./mala-overview.js?v=20261217_3"></script>
   <!-- Accounting Upper Dashboard Module -->
-  <script src="./mala-accounting.js?v=20261217_2"></script>
+  <script src="./mala-accounting.js?v=20261217_3"></script>
   <!-- POS Transactions + DailySummary + 4-Tab Hub -->
-  <script src="./mala-pos-finance.js?v=20261217_2"></script>
+  <script src="./mala-pos-finance.js?v=20261217_3"></script>
 </body>
 </html>

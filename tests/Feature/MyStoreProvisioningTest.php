@@ -2409,5 +2409,145 @@ class MyStoreProvisioningTest extends TestCase
         $dashboardHtml = $this->actingAs($users['root'])->get('/admin?_sc=' . $trust->slug)->assertOk()->getContent();
         $this->assertStringContainsString('id="app-navbar-store-logo"', $dashboardHtml);
         $this->assertStringContainsString('object-contain p-0.5', $dashboardHtml);
+
+        // 4. Customer Chat header loyalty button matches /order gift SVG + wiggle animation
+        $trustChatHtml = $this->get('/order/chat?_sc=' . $trust->slug)->assertOk()->getContent();
+        $this->assertStringContainsString('id="btn-chat-loyalty-gift"', $trustChatHtml);
+        $this->assertStringContainsString('@keyframes gift-wiggle', $trustChatHtml);
+        $this->assertStringContainsString('animate-gift-wiggle', $trustChatHtml);
+        $this->assertStringContainsString('M20 7h-2.087A3.989', $trustChatHtml);
+        $this->assertStringContainsString('w-4 h-4 text-[#0F172A] shrink-0 animate-gift-wiggle', $trustChatHtml);
+
+        $primaryChatHtml = $this->get('/order/chat')->assertOk()->getContent();
+        $this->assertStringContainsString('id="btn-chat-loyalty-gift"', $primaryChatHtml);
+        $this->assertStringContainsString('w-4 h-4 text-[#D90012] shrink-0 animate-gift-wiggle', $primaryChatHtml);
+    }
+
+    public function test_trust_accounting_kit_syncs_all_order_statuses_with_cafe_order_modal_and_no_rental_copy(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'TRUST.',
+            'short_name' => 'TRUST.',
+            'slug' => 'trust-all-statuses',
+            'store_admin_email' => 'owner@trustallstatuses.com',
+            'store_admin_password' => 'TrustPass123!',
+            'business_type' => 'คาเฟ่ & บิสโทร',
+        ])->assertCreated();
+
+        $trust = MyStore::where('slug', 'trust-all-statuses')->firstOrFail();
+
+        // Seed orders covering every status: unpaid completed, cooking unpaid, paid completed, cancelled, and refunded
+        TenantDatabaseManager::runOnStore($trust, function () {
+            $product = Product::with('category')->firstOrFail();
+
+            $makeOrder = function (string $no, string $queue, string $status, string $payStatus, string $opt = 'เย็น (Iced) · หวานปกติ (100%)') use ($product) {
+                $ord = \App\Models\Order::create([
+                    'order_no' => $no,
+                    'queue_number' => $queue,
+                    'order_type' => 'online',
+                    'customer_name' => 'nana',
+                    'customer_phone' => '0819998888',
+                    'pickup_time' => 'รับที่ร้าน',
+                    'status' => $status,
+                    'payment_method' => 'promptpay',
+                    'payment_status' => $payStatus,
+                    'subtotal' => 210,
+                    'total_amount' => 210,
+                ]);
+                \App\Models\OrderItem::create([
+                    'order_id' => $ord->id,
+                    'product_id' => $product->id,
+                    'product_name' => 'เอสเปรสโซ่เย็น (Iced Espresso TRUST)',
+                    'quantity_sticks' => 1,
+                    'unit_price' => 65,
+                    'subtotal' => 210,
+                    'special_instructions' => $opt,
+                ]);
+                return $ord;
+            };
+
+            $makeOrder('MS-ONL-UNPAID-DONE', 'G01', 'completed', 'unpaid');
+            $makeOrder('MS-ONL-COOKING-UNPAID', 'G02', 'cooking', 'unpaid');
+            $makeOrder('MS-ONL-PAID-DONE', 'G03', 'completed', 'paid');
+            $makeOrder('MS-ONL-CANCELLED', 'G04', 'cancelled', 'unpaid');
+            $makeOrder('MS-ONL-REFUNDED', 'G05', 'completed', 'refunded');
+        });
+
+        $syncRes = $this->actingAs($users['root'])
+            ->getJson('/admin/accounting/sync?_sc=' . $trust->slug)
+            ->assertOk();
+
+        $ordersById = collect($syncRes->json('syncData.orders'))->keyBy('id');
+        $txById = collect($syncRes->json('syncData.accounting'))->keyBy('id');
+
+        // 1. Every order across ALL statuses is present in orders & accounting with rich metadata
+        $this->assertNotNull($ordersById['MS-ONL-UNPAID-DONE'] ?? null);
+        $this->assertSame('completed', $ordersById['MS-ONL-UNPAID-DONE']['orderStatus']);
+        $this->assertSame('ส่งมอบเรียบร้อยแล้ว', $ordersById['MS-ONL-UNPAID-DONE']['orderStatusLabel']);
+        $this->assertSame('unpaid', $ordersById['MS-ONL-UNPAID-DONE']['paymentStatus']);
+        $this->assertSame('ยังไม่ชำระ', $ordersById['MS-ONL-UNPAID-DONE']['paymentStatusLabel']);
+        $this->assertSame('G01', $ordersById['MS-ONL-UNPAID-DONE']['queueNumber']);
+        $this->assertSame('เย็น (Iced) · หวานปกติ (100%)', $ordersById['MS-ONL-UNPAID-DONE']['items'][0]['options']);
+        $this->assertStringContainsString('/order/track/MS-ONL-UNPAID-DONE', $ordersById['MS-ONL-UNPAID-DONE']['trackUrl']);
+        $this->assertTrue($txById['TX-ONL-MS-ONL-UNPAID-DONE']['isUnpaidPending']);
+        $this->assertTrue($txById['TX-ONL-MS-ONL-UNPAID-DONE']['excludeFromTotals']);
+
+        $this->assertNotNull($ordersById['MS-ONL-COOKING-UNPAID'] ?? null);
+        $this->assertSame('กำลังชง / เตรียมเมนู', $ordersById['MS-ONL-COOKING-UNPAID']['orderStatusLabel']);
+
+        $this->assertNotNull($ordersById['MS-ONL-PAID-DONE'] ?? null);
+        $this->assertSame('ชำระเงินแล้ว', $ordersById['MS-ONL-PAID-DONE']['paymentStatusLabel']);
+        $this->assertFalse($txById['TX-ONL-MS-ONL-PAID-DONE']['isUnpaidPending']);
+        $this->assertFalse($txById['TX-ONL-MS-ONL-PAID-DONE']['excludeFromTotals']);
+
+        $this->assertNotNull($ordersById['MS-ONL-CANCELLED'] ?? null);
+        $this->assertTrue($ordersById['MS-ONL-CANCELLED']['isCancelled']);
+        $this->assertTrue($txById['TX-ONL-MS-ONL-CANCELLED']['isCancelledOrder']);
+        $this->assertTrue($txById['TX-ONL-MS-ONL-CANCELLED']['excludeFromTotals']);
+
+        $this->assertNotNull($ordersById['MS-ONL-REFUNDED'] ?? null);
+        $this->assertTrue($ordersById['MS-ONL-REFUNDED']['isRefunded']);
+        $this->assertSame('คืนเงินแล้ว', $ordersById['MS-ONL-REFUNDED']['paymentStatusLabel']);
+        $this->assertTrue($txById['TX-ONL-MS-ONL-REFUNDED']['isCancelledOrder']);
+        $this->assertTrue($txById['TX-ONL-MS-ONL-REFUNDED']['excludeFromTotals']);
+
+        // 2. Paying the unpaid order flips syncVersion immediately and clears isUnpaidPending / excludeFromTotals
+        $vBefore = (string) $syncRes->json('version');
+        TenantDatabaseManager::runOnStore($trust, function () {
+            \App\Models\Order::where('order_no', 'MS-ONL-UNPAID-DONE')->update([
+                'payment_status' => 'paid',
+                'paid_at' => now(),
+            ]);
+        });
+        $resAfter = $this->actingAs($users['root'])
+            ->getJson('/admin/accounting/sync?_sc=' . $trust->slug . '&version=' . urlencode($vBefore))
+            ->assertOk()
+            ->assertJsonPath('unchanged', false);
+        $updatedTx = collect($resAfter->json('syncData.accounting'))->firstWhere('id', 'TX-ONL-MS-ONL-UNPAID-DONE');
+        $this->assertFalse($updatedTx['isUnpaidPending']);
+        $this->assertFalse($updatedTx['excludeFromTotals']);
+
+        // 3. Kit static assets use café order wording, เปิดดูออร์เดอร์ button, and live Order Detail modal with zero rental copy
+        $posJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-pos-finance.js'));
+        $dataJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-finance-data.js'));
+        $indexHtml = file_get_contents(public_path('vendor/mala-finance-kit/index.html'));
+        $ovJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-overview.js'));
+
+        $this->assertStringContainsString('เชื่อมโยงออร์เดอร์:', $posJs);
+        $this->assertStringContainsString('เปิดดูออร์เดอร์', $posJs);
+        $this->assertStringContainsString('cafe-order-detail-modal', $posJs);
+        $this->assertStringContainsString('__openCafeOrderDetailModal', $posJs);
+        $this->assertStringNotContainsString('เชื่อมโยงคิวเช่า', $posJs);
+        $this->assertStringNotContainsString('เปิดดูคิวเช่า', $posJs);
+        $this->assertStringNotContainsString('ผ่อนเช่าอุปกรณ์', $posJs);
+        $this->assertStringNotContainsString('รายการเช่า', $indexHtml);
+        $this->assertStringContainsString('เมนูกาแฟ', $indexHtml);
+        $this->assertStringContainsString('__openCafeOrderDetailModal', $dataJs);
+        $this->assertStringNotContainsString('ไม่มีรายการเช่าในช่วงเวลานี้', $ovJs);
     }
 }
