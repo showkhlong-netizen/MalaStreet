@@ -275,69 +275,96 @@ function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
 // category at all (old data) or a category string that doesn't match anything known.
 const DASH_GROUPS = [
   {
-    id: 'daily', title: 'บริการประจำวัน', icon: 'bi-calendar2-week-fill', cls: 'svc',
+    id: 'daily', title: 'ยอดขายและรายรับร้านกาแฟ', icon: 'bi-cup-hot-fill', cls: 'svc',
     cats: [
-      { cat: 'บริการ - เช่าอุปกรณ์',        label: 'เช่าอุปกรณ์',   icon: 'bi-camera-fill',            color: '#10b981', dir: 'in' },
-      { cat: 'จองคิว',                       label: 'จองคิว',        icon: 'bi-calendar-check-fill',    color: '#0ea5e9', dir: 'in' },
-      { cat: 'บริการ - ถ่ายรูป',             label: 'ถ่ายรูป',       icon: 'bi-camera2',                color: '#f59e0b', dir: 'in' },
-      { cat: 'บริการ - ปริ้นรูป',            label: 'ปริ้นรูป',      icon: 'bi-printer-fill',           color: '#8b5cf6', dir: 'in' },
-      { cat: 'รับซ่อม',                       label: 'รับซ่อม',       icon: 'bi-wrench-adjustable',      color: '#ef4444', dir: 'in' },
-      { cat: 'ส่งซ่อม-ส่วนต่าง 30%',         label: 'ส่งซ่อม',       icon: 'bi-box-seam-fill',          color: '#f97316', dir: 'in' },
-      { cat: 'ซื้อ/ขาย - อุปกรณ์ทั่วไป',     label: 'ขาย-อุปกรณ์',   icon: 'bi-bag-fill',               color: '#14b8a6', dir: 'in' },
-      { cat: 'ไลฟ์สด ส่วนต่าง-30-40%',       label: 'ไลฟ์สด',        icon: 'bi-broadcast',              color: '#64748b', dir: 'in' },
-      { cat: 'บินโดรน ส่วนต่าง 30-50%',      label: 'บินโดรน',       icon: 'bi-send-fill',              color: '#0d9488', dir: 'in' },
-      { cat: 'โฟโต้บูท ส่วนต่าง-30-40%',     label: 'โฟโต้บูท',      icon: 'bi-person-bounding-box',    color: '#db2777', dir: 'in' },
-      { cat: 'รายรับ-ทั่วไป',                label: 'รายรับอื่นๆ',   icon: 'bi-three-dots',             color: '#94a3b8', dir: 'in' }
+      { cat: 'ยอดขายหน้าร้าน (POS)',                     label: 'ขายหน้าร้าน (POS)',   icon: 'bi-shop',                color: '#10b981', dir: 'in' },
+      { cat: 'ยอดขายออนไลน์ (รับหน้าร้าน)',              label: 'ออนไลน์รับหน้าร้าน', icon: 'bi-bag-check-fill',      color: '#0ea5e9', dir: 'in' },
+      { cat: 'ยอดขายเดลิเวอรี่ (Grab / Shopee / LINE MAN)', label: 'เดลิเวอรี่ / ไรเดอร์', icon: 'bi-bicycle',          color: '#16a34a', dir: 'in' },
+      { cat: 'ขายเครื่องดื่ม & เบเกอรี่',               label: 'เครื่องดื่ม & เบเกอรี่', icon: 'bi-cup-straw',         color: '#f59e0b', dir: 'in' },
+      { cat: 'ขายเมล็ดกาแฟ / สินค้าหน้าร้าน',            label: 'เมล็ดกาแฟ / สินค้า',  icon: 'bi-box-seam-fill',       color: '#14b8a6', dir: 'in' },
+      { cat: 'รับจัดเบรก / เหมาเครื่องดื่ม',             label: 'รับจัดเบรก',          icon: 'bi-calendar-check-fill', color: '#8b5cf6', dir: 'in' },
+      { cat: 'เพิ่มทุน',                                  label: 'เพิ่มทุน',             icon: 'bi-piggy-bank-fill',     color: '#0284c7', dir: 'in' },
+      { cat: 'ดอกเบี้ยรับ / อื่นๆ',                      label: 'ดอกเบี้ย / อื่นๆ',   icon: 'bi-percent',             color: '#64748b', dir: 'in' },
+      { cat: 'รายรับ-ทั่วไป',                             label: 'รายรับ-ทั่วไป',      icon: 'bi-three-dots',          color: '#94a3b8', dir: 'in' }
     ]
   },
   {
-    id: 'payroll', title: 'ค่าจ้างและสวัสดิการทีมงาน', icon: 'bi-people-fill', cls: 'team',
+    id: 'materials', title: 'วัตถุดิบ & พาชนะ / บรรจุภัณฑ์', icon: 'bi-basket2-fill', cls: 'team',
     cats: [
-      { cat: 'ค่าจ้าง - พนง.',               label: 'ค่าจ้าง-พนง.',  icon: 'bi-person-fill',            color: '#3b82f6', dir: 'out' },
-      { cat: 'เงินเดือน',                    label: 'เงินเดือน',     icon: 'bi-cash-stack',             color: '#16a34a', dir: 'out' },
-      { cat: 'OT',                            label: 'OT',             icon: 'bi-clock-history',          color: '#2563eb', dir: 'out' },
-      { cat: 'โบนัส',                        label: 'โบนัส',         icon: 'bi-gift-fill',              color: '#ea580c', dir: 'out' },
-      { cat: 'KPI',                           label: 'KPI',            icon: 'bi-graph-up-arrow',         color: '#7c3aed', dir: 'out' },
-      { cat: 'ค่าคอมมิชชั่น',                label: 'ค่าคอม',        icon: 'bi-percent',                color: '#16a34a', dir: 'out' },
-      { cat: 'เบี้ยเลี้ยง',                  label: 'เบี้ยเลี้ยง',   icon: 'bi-wallet2',                color: '#0891b2', dir: 'out' },
-      { cat: 'ค่าจ้าง - ทีมงาน',             label: 'ค่าจ้าง-ทีม',   icon: 'bi-people',                 color: '#f97316', dir: 'out' },
-      { cat: 'ค่าสวัสดิการ - ทั้งหมด',       label: 'สวัสดิการ',     icon: 'bi-heart-fill',             color: '#8b5cf6', dir: 'out' },
-      { cat: 'ค่าปรับ - ทั้งหมด',            label: 'ค่าปรับ',       icon: 'bi-exclamation-circle-fill', color: '#0ea5e9', dir: 'in' }
+      { cat: 'ซื้อวัตถุดิบ (รวม)',                        label: 'ซื้อวัตถุดิบ (รวม)', icon: 'bi-basket-fill',        color: '#ea580c', dir: 'out' },
+      { cat: 'เมล็ดกาแฟคั่ว',                            label: 'เมล็ดกาแฟคั่ว',       icon: 'bi-cup-hot',            color: '#92400e', dir: 'out' },
+      { cat: 'นมสด / นมข้น / วิปครีม',                   label: 'นมสด / นมข้น',        icon: 'bi-droplet-half',       color: '#0284c7', dir: 'out' },
+      { cat: 'ผงชา / มัทฉะ / โกโก้',                      label: 'ผงชา / มัทฉะ',        icon: 'bi-cup',                color: '#16a34a', dir: 'out' },
+      { cat: 'ไซรัป / น้ำเชื่อม / น้ำผึ้ง',               label: 'ไซรัป / น้ำเชื่อม',   icon: 'bi-moisture',           color: '#f59e0b', dir: 'out' },
+      { cat: 'วัตถุดิบเบเกอรี่ / โทสต์',                 label: 'วัตถุดิบเบเกอรี่',    icon: 'bi-cake2',              color: '#db2777', dir: 'out' },
+      { cat: 'น้ำแข็ง / น้ำดื่ม',                         label: 'น้ำแข็ง / น้ำดื่ม',   icon: 'bi-snow',               color: '#0ea5e9', dir: 'out' },
+      { cat: 'วัตถุดิบอาหารสด',                          label: 'วัตถุดิบอาหารสด',     icon: 'bi-egg-fried',          color: '#dc2626', dir: 'out' },
+      { cat: 'ซื้อพาชนะ / บรรจุภัณฑ์ (รวม)',              label: 'ซื้อพาชนะ (รวม)',     icon: 'bi-box2-fill',          color: '#7c3aed', dir: 'out' },
+      { cat: 'แก้วกาแฟ (ร้อน / เย็น)',                   label: 'แก้วกาแฟ',             icon: 'bi-cup-straw',          color: '#6366f1', dir: 'out' },
+      { cat: 'ฝาแก้ว / ปลอกสวมแก้ว',                     label: 'ฝาแก้ว / ปลอกสวม',    icon: 'bi-disc',               color: '#8b5cf6', dir: 'out' },
+      { cat: 'หลอดดูด / ช้อนคน',                          label: 'หลอดดูด / ช้อนคน',    icon: 'bi-slash-lg',           color: '#64748b', dir: 'out' },
+      { cat: 'ถุงหิ้ว / ถุงกระดาษ / กล่องขนม',           label: 'ถุงหิ้ว / กล่องขนม',  icon: 'bi-bag-fill',           color: '#f97316', dir: 'out' },
+      { cat: 'กระดาษทิชชู่ / แพ็คเกจจิ้ง',               label: 'ทิชชู่ / แพ็คเกจ',    icon: 'bi-layers-fill',        color: '#94a3b8', dir: 'out' }
     ]
   },
   {
-    id: 'overhead', title: 'ค่าใช้จ่ายประจำ', icon: 'bi-building-fill', cls: 'fixed',
+    id: 'overhead', title: 'ค่าจ้าง & ฟิกคอสประจำร้าน', icon: 'bi-building-fill', cls: 'fixed',
     cats: [
-      { cat: 'ค่าเช่าสถานที่',               label: 'ค่าเช่า',       icon: 'bi-house-door-fill',        color: '#f97316', dir: 'out' },
-      { cat: 'ค่าน้ำ',                        label: 'ค่าน้ำ',        icon: 'bi-droplet-fill',           color: '#0ea5e9', dir: 'out' },
-      { cat: 'ค่าไฟ',                         label: 'ค่าไฟ',         icon: 'bi-lightning-charge-fill',  color: '#eab308', dir: 'out' },
-      { cat: 'ค่าน้ำ-ไฟ',                    label: 'ค่าน้ำ-ไฟ (รวม)', icon: 'bi-lightning-fill',       color: '#eab308', dir: 'out' },
-      { cat: 'ค่า wifi',                      label: 'ค่า wifi',      icon: 'bi-wifi',                   color: '#3b82f6', dir: 'out' },
-      { cat: 'ค่าอินเทอร์เน็ต',              label: 'อินเทอร์เน็ต',  icon: 'bi-hdd-network-fill',       color: '#3b82f6', dir: 'out' },
-      { cat: 'ค่าโทรศัพท์',                  label: 'โทรศัพท์',      icon: 'bi-telephone-fill',         color: '#64748b', dir: 'out' },
-      { cat: 'ค่าวัสดุสำนักงาน',             label: 'วัสดุสำนักงาน', icon: 'bi-pencil-fill',            color: '#a855f7', dir: 'out' },
-      { cat: 'ค่าซ่อมบำรุง - เฉพาะร้าน',    label: 'ซ่อมบำรุง',     icon: 'bi-tools',                  color: '#ef4444', dir: 'out' },
-      { cat: 'รายจ่าย-ทั่วไป - ทั้งหมด',     label: 'รายจ่ายทั่วไป', icon: 'bi-dash-circle-fill',       color: '#94a3b8', dir: 'out' }
+      { cat: 'ค่าเช่าสถานที่',                           label: 'ค่าเช่าสถานที่',      icon: 'bi-house-door-fill',    color: '#f97316', dir: 'out' },
+      { cat: 'ค่าไฟ',                                    label: 'ค่าไฟ',               icon: 'bi-lightning-charge-fill', color: '#eab308', dir: 'out' },
+      { cat: 'ค่าน้ำ',                                   label: 'ค่าน้ำ',              icon: 'bi-droplet-fill',       color: '#0ea5e9', dir: 'out' },
+      { cat: 'ค่าน้ำ-ไฟ (รวม)',                          label: 'ค่าน้ำ-ไฟ (รวม)',     icon: 'bi-lightning-fill',     color: '#eab308', dir: 'out' },
+      { cat: 'ค่าแก๊ส / เชื้อเพลิง',                     label: 'ค่าแก๊ส / เชื้อเพลิง', icon: 'bi-fire',              color: '#dc2626', dir: 'out' },
+      { cat: 'ค่าอินเทอร์เน็ต / Wi-Fi',                   label: 'อินเทอร์เน็ต / Wi-Fi', icon: 'bi-wifi',              color: '#3b82f6', dir: 'out' },
+      { cat: 'ค่าโทรศัพท์',                              label: 'โทรศัพท์',            icon: 'bi-telephone-fill',     color: '#64748b', dir: 'out' },
+      { cat: 'เงินเดือนพนักงาน',                          label: 'เงินเดือนพนักงาน',    icon: 'bi-cash-stack',         color: '#16a34a', dir: 'out' },
+      { cat: 'ค่าจ้างพาร์ทไทม์ / รายวัน',                label: 'ค่าจ้างพาร์ทไทม์',    icon: 'bi-person-badge-fill',  color: '#3b82f6', dir: 'out' },
+      { cat: 'OT',                                       label: 'OT',                  icon: 'bi-clock-history',      color: '#2563eb', dir: 'out' },
+      { cat: 'โบนัส / ค่าคอมมิชชั่น',                    label: 'โบนัส / ค่าคอม',      icon: 'bi-gift-fill',          color: '#ea580c', dir: 'out' },
+      { cat: 'ค่าสวัสดิการพนักงาน',                      label: 'สวัสดิการพนักงาน',    icon: 'bi-heart-fill',         color: '#8b5cf6', dir: 'out' },
+      { cat: 'ค่าซ่อมบำรุงเครื่องชง / อุปกรณ์ร้าน',     label: 'ซ่อมบำรุงเครื่องชง',  icon: 'bi-tools',              color: '#ef4444', dir: 'out' },
+      { cat: 'ค่าวัสดุสิ้นเปลือง / ทำความสะอาด',         label: 'วัสดุสิ้นเปลือง',     icon: 'bi-stars',              color: '#a855f7', dir: 'out' },
+      { cat: 'ค่าคอมมิชชั่นแอพเดลิเวอรี่ (GP)',         label: 'ค่า GP เดลิเวอรี่',   icon: 'bi-percent',            color: '#db2777', dir: 'out' },
+      { cat: 'ค่าการตลาด / โปรโมท / ยิงแอด',             label: 'การตลาด / โปรโมท',    icon: 'bi-megaphone-fill',     color: '#f59e0b', dir: 'out' },
+      { cat: 'ค่าวัสดุสำนักงาน',                         label: 'วัสดุสำนักงาน',       icon: 'bi-pencil-fill',        color: '#64748b', dir: 'out' },
+      { cat: 'ภาษี / ค่าธรรมเนียม',                      label: 'ภาษี / ค่าธรรมเนียม', icon: 'bi-receipt',            color: '#475569', dir: 'out' },
+      { cat: 'รายจ่าย-ทั่วไป',                           label: 'รายจ่าย-ทั่วไป',      icon: 'bi-dash-circle-fill',   color: '#94a3b8', dir: 'out' },
+      { cat: 'รายจ่าย-ทั่วไป - ทั้งหมด',                 label: 'รายจ่ายทั่วไปอื่นๆ',  icon: 'bi-dash-circle-fill',   color: '#94a3b8', dir: 'out' }
     ]
   }
 ];
+function getDashGroups() {
+  const groups = DASH_GROUPS.map(g => ({ ...g, cats: [...g.cats] }));
+  const seen = new Set(groups.flatMap(g => g.cats.map(c => c.cat)));
+  const dynCats = (global.MalaFinanceKit && typeof global.MalaFinanceKit.getCategories === 'function')
+    ? global.MalaFinanceKit.getCategories()
+    : [];
+  dynCats.forEach(c => {
+    if (!c || !c.name || seen.has(c.name)) return;
+    seen.add(c.name);
+    if (c.dir === 'in') {
+      groups[0].cats.push({ cat: c.name, label: c.name, icon: 'bi-plus-circle-fill', color: '#10b981', dir: 'in' });
+    } else if (c.group === 'ingredients' || c.group === 'packaging') {
+      groups[1].cats.push({ cat: c.name, label: c.name, icon: c.group === 'packaging' ? 'bi-box-seam-fill' : 'bi-basket2-fill', color: c.group === 'packaging' ? '#7c3aed' : '#ea580c', dir: 'out' });
+    } else {
+      groups[2].cats.push({ cat: c.name, label: c.name, icon: 'bi-receipt-cutoff', color: '#475569', dir: 'out' });
+    }
+  });
+  return groups;
+}
 // Flat lookup used by the modal's category <select> and by resolveEntryCategory().
 const DASH_CAT_FLAT = DASH_GROUPS.flatMap(g => g.cats.map(c => ({ ...c, group: g.title })));
 
-// Order-derived rows (readonly:true, built in render() below) never carry e.category at
-// all; a manual entry might have none either if it predates this category system, or one
-// that no longer matches anything (an old free-typed value) — both fall through to a
-// direction-based catch-all instead of silently vanishing from every category total.
 function resolveEntryCategory(e) {
   if (e.category) {
-    // daily-operations.html's late-fee entries use 'ค่าปรับ' (no suffix); POS's own
-    // (TX-POS-FINE-/cancelled-deposit-seizure) use 'ค่าปรับ - ทั้งหมด' — same concept, two
-    // names, normalize here so both land in the same tile instead of splitting the total.
-    if (e.category === 'ค่าปรับ') return 'ค่าปรับ - ทั้งหมด';
     if (DASH_CAT_FLAT.some(c => c.cat === e.category)) return e.category;
+    const dynCats = (global.MalaFinanceKit && typeof global.MalaFinanceKit.getCategories === 'function')
+      ? global.MalaFinanceKit.getCategories()
+      : [];
+    if (dynCats.some(c => c && c.name === e.category)) return e.category;
   }
-  if (e.readonly) return e.type === 'deposit' ? 'ค่าปรับ - ทั้งหมด' : 'บริการ - เช่าอุปกรณ์';
-  return e.type === 'expense' ? 'รายจ่าย-ทั่วไป - ทั้งหมด' : 'รายรับ-ทั่วไป';
+  if (e.readonly) return e.type === 'deposit' ? 'รายจ่าย-ทั่วไป' : 'ยอดขายหน้าร้าน (POS)';
+  return e.type === 'expense' ? 'รายจ่าย-ทั่วไป' : 'รายรับ-ทั่วไป';
 }
 
 function getDeletedCashDepositTimestamps() {
@@ -408,7 +435,7 @@ function renderDashboard(allEntries) {
     }
   });
 
-  grid.innerHTML = DASH_GROUPS.map(g => {
+  grid.innerHTML = getDashGroups().map(g => {
     const cats = g.cats.map(c => {
       const rows = expandedList.filter(e => resolveEntryCategory(e) === c.cat);
       const isSummary = c.cat === 'ค่าจ้าง - พนง.' && rows.some(r => r.isSummaryOnly);
@@ -481,9 +508,10 @@ function render(db) {
     ? window.ckGetVisibleBranches(db.branches || [])
     : (db.branches || []);
   const allowedBranchIds = new Set(branches.map(b => b.id));
+  const defaultBranchId = branches[0]?.id || 'trust';
   const branchInView = (bid) => selectedBranch === 'all'
-    ? (allowedBranchIds.size === 0 || allowedBranchIds.has(bid || 'yala'))
-    : bid === selectedBranch;
+    ? (allowedBranchIds.size === 0 || allowedBranchIds.has(bid || defaultBranchId))
+    : (bid || defaultBranchId) === selectedBranch;
   const orders = db.orders || [];
   const entries = db.accounting || [];
 
@@ -498,11 +526,11 @@ function render(db) {
       return {
         id: r._docId || r.id || ('pos_' + (r.receiptNo || r.orderId || Math.random())),
         type: isFine ? 'deposit' : 'income',
-        branchId: r.branchId || 'yala',
+        branchId: r.branchId || defaultBranchId,
         amount: Number(r.total || 0),
         desc: `ใบเสร็จ POS (${rcptNo}) — ${r.customerName || 'ลูกค้าหน้าร้าน'}`,
         date: normalizeDateStr(r.createdAt || r.rentDate || ''),
-        category: isFine ? 'ค่าปรับ - ทั้งหมด' : 'บริการ - เช่าอุปกรณ์',
+        category: isFine ? 'รายจ่าย-ทั่วไป' : 'ยอดขายหน้าร้าน (POS)',
         source: 'pos',
         orderId: r.orderId || '',
         readonly: true
@@ -514,24 +542,24 @@ function render(db) {
     .filter(o => orderRevenue(o) > 0)
     .filter(o => branchInView(o.branchId))
     .map(o => {
-      const isPos = o.id && o.id.startsWith('ORD-POS-');
+      const isPos = o.id && (o.id.startsWith('ORD-POS-') || o.id.startsWith('ORD-TRUST-'));
       const isCancelled = o.status === 'cancelled_admin';
       let desc = '';
       if (isCancelled) {
-        desc = `ยึดมัดจำ — ${o.customerName || 'ลูกค้า'} (${o.id})`;
+        desc = `ยกเลิกบิล — ${o.customerName || 'ลูกค้า'} (${o.id})`;
       } else if (isPos) {
-        desc = `ขาย/เช่าหน้าร้าน (POS) — ${o.customerName || 'ลูกค้าหน้าร้าน'} (${o.id})`;
+        desc = `ยอดขายหน้าร้าน (POS) — ${o.customerName || 'ลูกค้าหน้าร้าน'} (${o.id})`;
       } else {
-        desc = `การจองคิว — ${o.customerName || 'ลูกค้า'} (${o.id})`;
+        desc = `ออร์เดอร์ออนไลน์ — ${o.customerName || 'ลูกค้า'} (${o.id})`;
       }
       return {
         id: 'ord_' + o.id,
         type: isCancelled ? 'deposit' : 'income',
-        branchId: o.branchId || 'yala',
+        branchId: o.branchId || defaultBranchId,
         amount: orderRevenue(o),
         desc: desc,
         date: normalizeDateStr(o.createdAt || o.startDate || o.createdDate || ''),
-        category: isCancelled ? 'ค่าปรับ - ทั้งหมด' : 'จองคิว',
+        category: isCancelled ? 'รายจ่าย-ทั่วไป' : (isPos ? 'ยอดขายหน้าร้าน (POS)' : 'ยอดขายออนไลน์ (รับหน้าร้าน)'),
         source: 'orders',
         orderId: o.id,
         readonly: true
@@ -709,14 +737,14 @@ function render(db) {
   document.getElementById('sum-expense').textContent = '฿' + totalExpense.toLocaleString('th-TH');
   document.getElementById('sum-balance').textContent = '฿' + balance.toLocaleString('th-TH');
   document.getElementById('sum-balance').style.color = balance >= 0 ? '#16a34a' : '#e94560';
-  document.getElementById('sum-income-sub').textContent = `จาก POS ${posCount} รายการ · จากการจอง ${bookingCount} รายการ`;
+  document.getElementById('sum-income-sub').textContent = `จาก POS ${posCount} รายการ · ออนไลน์ ${bookingCount} รายการ`;
   document.getElementById('sum-expense-sub').textContent = `${operatingRows.filter(e => e.type === 'expense').length} รายการรายจ่าย`;
   document.getElementById('sum-balance-sub').textContent = 'รายได้ − รายจ่าย';
   if (document.getElementById('tx-count')) document.getElementById('tx-count').textContent = (typeof all !== 'undefined' ? all.length : 0) + ' รายการ';
 
   const srcBadge = document.getElementById('acc-source-text');
   if (srcBadge) {
-    srcBadge.textContent = `POS: ${posCount} | จองคิว: ${bookingCount} | บันทึก: ${manualCount}`;
+    srcBadge.textContent = `POS: ${posCount} | ออนไลน์: ${bookingCount} | บันทึก: ${manualCount}`;
   }
   } // end render()
 

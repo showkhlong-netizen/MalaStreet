@@ -1,10 +1,19 @@
 @extends('layouts.app', ['title' => 'จัดการบัญชี - ' . ($activeStoreBranding['name'] ?? 'TRUST.')])
 
 @section('content')
+@php
+    $kitAssetVersion = max(
+        (int) @filemtime(public_path('vendor/mala-finance-kit/mala-finance.css')),
+        (int) @filemtime(public_path('vendor/mala-finance-kit/mala-finance-data.js')),
+        (int) @filemtime(public_path('vendor/mala-finance-kit/mala-pos-finance.js')),
+        (int) @filemtime(public_path('vendor/mala-finance-kit/mala-accounting.js')),
+        (int) @filemtime(public_path('vendor/mala-finance-kit/mala-overview.js'))
+    ) ?: '3';
+@endphp
 <div class="w-full bg-[#f4f6fb]">
     <iframe
         id="mala-finance-kit-frame"
-        src="{{ asset('vendor/mala-finance-kit/index.html') }}?v={{ @filemtime(public_path('vendor/mala-finance-kit/mala-finance.css')) ?: '2' }}"
+        src="{{ asset('vendor/mala-finance-kit/index.html') }}?v={{ $kitAssetVersion }}"
         title="จัดการบัญชี"
         class="w-full border-0 block bg-[#f4f6fb]"
         style="height: calc(100vh - 68px); min-height: 760px;"
@@ -12,9 +21,24 @@
 </div>
 
 <script>
+    window.__MALA_TRUST_KIT_BOOT__ = @json($accountingBoot ?? [], JSON_UNESCAPED_UNICODE);
+
     (function () {
         const frame = document.getElementById('mala-finance-kit-frame');
         if (!frame) return;
+
+        function pushTrustBoot() {
+            const payload = window.__MALA_TRUST_KIT_BOOT__;
+            if (!payload || typeof payload !== 'object') return;
+            try {
+                const win = frame.contentWindow;
+                if (!win) return;
+                if (win.MalaFinanceKit && typeof win.MalaFinanceKit.setTrustBoot === 'function') {
+                    win.MalaFinanceKit.setTrustBoot(payload);
+                }
+                win.postMessage({ type: 'MALA_TRUST_KIT_BOOT', payload }, '*');
+            } catch (e) {}
+        }
 
         function syncFrameHeight() {
             try {
@@ -32,6 +56,7 @@
         }
 
         frame.addEventListener('load', function () {
+            pushTrustBoot();
             syncFrameHeight();
             try {
                 const doc = frame.contentDocument || frame.contentWindow?.document;

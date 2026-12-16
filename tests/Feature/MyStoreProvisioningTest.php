@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\CustomerReward;
 use App\Models\CustomerReview;
+use App\Models\Expense;
 use App\Models\MyStore;
 use App\Models\MyStoreEmployee;
 use App\Models\Order;
@@ -2000,5 +2001,140 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertNotFalse($photosPos);
         $this->assertNotFalse($overviewPos);
         $this->assertTrue($geofencePos < $photosPos && $photosPos < $overviewPos);
+    }
+
+    public function test_trust_accounting_kit_is_single_store_pulls_cafe_categories_and_persists_add_delete(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'TRUST.',
+            'short_name' => 'TRUST.',
+            'slug' => 'trust-acct-cats',
+            'store_admin_email' => 'owner@trustcats.com',
+            'store_admin_password' => 'TrustPass123!',
+            'business_type' => 'คาเฟ่ & บิสโทร',
+        ])->assertCreated();
+
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'Other Ramen Store',
+            'short_name' => 'RAMEN2',
+            'slug' => 'other-ramen-cats',
+            'store_admin_email' => 'owner@ramencats.com',
+            'store_admin_password' => 'RamenPass123!',
+            'business_type' => 'ราเมง',
+        ])->assertCreated();
+
+        $trust = MyStore::where('slug', 'trust-acct-cats')->firstOrFail();
+        $other = MyStore::where('slug', 'other-ramen-cats')->firstOrFail();
+
+        // Non-Trust cloned store cannot save accounting categories
+        $this->postJson('/admin/accounting/categories?_sc=' . $other->slug, [
+            'action' => 'add',
+            'name' => 'ของปลอม',
+            'dir' => 'out',
+        ])->assertStatus(403);
+
+        // Seed Trust RawMaterials (ingredients + containers) & Expense fixed cost inside Trust tenant DB
+        TenantDatabaseManager::runOnStore($trust, function () {
+            RawMaterial::create([
+                'name' => 'เมล็ดกาแฟเอธิโอเปียคั่วกลาง',
+                'material_group' => 'ingredients',
+                'latest_cost_price' => 590,
+            ]);
+            RawMaterial::create([
+                'name' => 'แก้วไบโอ 16 ออนซ์',
+                'material_group' => 'containers',
+                'latest_cost_price' => 180,
+            ]);
+            Expense::create([
+                'title' => 'ค่าเช่าเครื่องชง Espresso',
+                'type' => 'fixed_cost',
+                'category' => 'rent',
+                'amount' => 4500,
+                'expense_date' => now()->toDateString(),
+            ]);
+        });
+
+        // 1. Load /admin/accounting in Trust context -> verifies single store + pulled Trust categories
+        $res = $this->get('/admin/accounting?_sc=' . $trust->slug);
+        $res->assertOk()
+            ->assertSee('__MALA_TRUST_KIT_BOOT__', false)
+            ->assertDontSee('สาขายะลา')
+            ->assertDontSee('สาขาปัตตานี');
+
+        $html = $res->getContent();
+        preg_match('/window\.__MALA_TRUST_KIT_BOOT__\s*=\s*(\{.*?\});/s', $html, $matches);
+        $this->assertNotEmpty($matches[1] ?? '');
+        $boot = json_decode($matches[1], true);
+        $this->assertIsArray($boot);
+        $this->assertTrue($boot['singleStore'] ?? false);
+        $this->assertCount(1, $boot['branches'] ?? []);
+        $this->assertSame('TRUST.', $boot['branches'][0]['name'] ?? '');
+
+        $catsByName = collect($boot['categories'] ?? [])->keyBy('name');
+        $this->assertSame('ingredients', $catsByName['เมล็ดกาแฟเอธิโอเปียคั่วกลาง']['group'] ?? null);
+        $this->assertSame('stock', $catsByName['เมล็ดกาแฟเอธิโอเปียคั่วกลาง']['source'] ?? null);
+        $this->assertSame('packaging', $catsByName['แก้วไบโอ 16 ออนซ์']['group'] ?? null);
+        $this->assertSame('stock', $catsByName['แก้วไบโอ 16 ออนซ์']['source'] ?? null);
+        $this->assertSame('fixed_cost', $catsByName['ค่าเช่าเครื่องชง Espresso']['group'] ?? null);
+        $this->assertSame('in', $catsByName['ยอดขายหน้าร้าน (POS)']['dir'] ?? null);
+
+        // 2. Add new custom category via endpoint (BOTTOM "สร้างเพื่อเพิ่มรายการ" popup)
+        $addRes = $this->postJson('/admin/accounting/categories?_sc=' . $trust->slug, [
+            'action' => 'add',
+            'name' => 'ไซรัปเฮเซลนัทพรีเมียม',
+            'dir' => 'out',
+            'group' => 'ingredients',
+        ]);
+        $addRes->assertOk()->assertJsonPath('success', true);
+        $addedNames = collect($addRes->json('categories'))->pluck('name')->all();
+        $this->assertContains('ไซรัปเฮเซลนัทพรีเมียม', $addedNames);
+
+        // Reload page -> custom item persists
+        $reloadAddRes = $this->get('/admin/accounting?_sc=' . $trust->slug);
+        $reloadAddRes->assertOk()->assertSee('ไซรัปเฮเซลนัทพรีเมียม', false);
+
+        // 3. Delete custom category & a default option via endpoint (3-dots popup)
+        $delCustom = $this->postJson('/admin/accounting/categories?_sc=' . $trust->slug, [
+            'action' => 'delete',
+            'name' => 'ไซรัปเฮเซลนัทพรีเมียม',
+        ]);
+        $delCustom->assertOk()->assertJsonPath('success', true);
+        $this->assertNotContains('ไซรัปเฮเซลนัทพรีเมียม', collect($delCustom->json('categories'))->pluck('name')->all());
+
+        $delDefault = $this->postJson('/admin/accounting/categories?_sc=' . $trust->slug, [
+            'action' => 'delete',
+            'name' => 'OT',
+        ]);
+        $delDefault->assertOk()->assertJsonPath('success', true);
+        $this->assertNotContains('OT', collect($delDefault->json('categories'))->pluck('name')->all());
+
+        // Reload page -> deletions persist in active categories
+        $reloadDelRes = $this->get('/admin/accounting?_sc=' . $trust->slug);
+        $reloadDelRes->assertOk();
+        preg_match('/window\.__MALA_TRUST_KIT_BOOT__\s*=\s*(\{.*?\});/s', $reloadDelRes->getContent(), $reloadMatches);
+        $reloadedBoot = json_decode($reloadMatches[1] ?? '{}', true);
+        $reloadedNames = collect($reloadedBoot['categories'] ?? [])->pluck('name')->all();
+        $this->assertNotContains('ไซรัปเฮเซลนัทพรีเมียม', $reloadedNames);
+        $this->assertNotContains('OT', $reloadedNames);
+
+        // 4. Verify kit assets removed 2-branch split & camera defaults while adding interactive UI
+        $posJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-pos-finance.js'));
+        $dataJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-finance-data.js'));
+        $acctJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-accounting.js'));
+        $this->assertStringNotContainsString('แยก 2 สาขา', $posJs);
+        $this->assertStringNotContainsString('สาขายะลา', $posJs);
+        $this->assertStringNotContainsString('สาขาปัตตานี', $posJs);
+        $this->assertStringNotContainsString('บริการ - เช่าอุปกรณ์', $posJs);
+        $this->assertStringContainsString('สร้างเพื่อเพิ่มรายการ', $posJs);
+        $this->assertStringContainsString('bi-three-dots-vertical', $posJs);
+        $this->assertStringContainsString('data-cat-confirm-delete', $posJs);
+        $this->assertStringContainsString('setTrustBoot', $dataJs);
+        $this->assertStringContainsString('ยอดขายและรายรับร้านกาแฟ', $acctJs);
     }
 }

@@ -328,9 +328,9 @@
       return raw ? JSON.parse(raw) : null;
     } catch (e) { return null; }
   };
-  const posSavedDraftsKey = branchId => 'pos_saved_drafts_v1_' + (branchId || 'yala');
-  const posSavedDraftsUpdatedKey = branchId => 'pos_saved_drafts_v1_ts_' + (branchId || 'yala');
-  const posSavedDraftsVpsKey = branchId => 'pos_saved_drafts_' + (branchId || 'yala');
+  const posSavedDraftsKey = branchId => 'pos_saved_drafts_v1_' + (branchId || 'trust');
+  const posSavedDraftsUpdatedKey = branchId => 'pos_saved_drafts_v1_ts_' + (branchId || 'trust');
+  const posSavedDraftsVpsKey = branchId => 'pos_saved_drafts_' + (branchId || 'trust');
   const loadPosSavedDrafts = branchId => {
     try {
       const raw = localStorage.getItem(posSavedDraftsKey(branchId));
@@ -432,98 +432,65 @@
     const yearBE = y + 543;
     return `${dayName} ${d} ${monthName} ${yearBE}`;
   };
-  const CATEGORIES = [{
-    name: "จองคิว",
-    dir: "in"
-  }, {
-    name: "บริการ - เช่าอุปกรณ์",
-    dir: "in"
-  }, {
-    name: "บริการ - ถ่ายรูป",
-    dir: "in"
-  }, {
-    name: "บริการ - ปริ้นรูป",
-    dir: "in"
-  }, {
-    name: "ซื้อ/ขาย - อุปกรณ์ทั่วไป",
-    dir: "in"
-  }, {
-    name: "ส่งซ่อม-ส่วนต่าง 30%",
-    dir: "in"
-  }, {
-    name: "บินโดรน ส่วนต่าง 30-50%",
-    dir: "in"
-  }, {
-    name: "โฟโต้บูท ส่วนต่าง-30-40%",
-    dir: "in"
-  }, {
-    name: "ไลฟ์สด ส่วนต่าง-30-40%",
-    dir: "in"
-  }, {
-    name: "ซื้อ/ขาย : อุปกรณ์ - เพิ่มหุ้น",
-    dir: "out"
-  }, {
-    name: "ค่าเช่าสถานที่",
-    dir: "out"
-  }, {
-    name: "รายจ่าย-ทั่วไป - ทั้งหมด",
-    dir: "out"
-  }, {
-    name: "ค่าซ่อมบำรุง - เฉพาะร้าน",
-    dir: "out"
-  }, {
-    name: "ค่าปรับ - ทั้งหมด",
-    dir: "in"
-  }, {
-    name: "ค่าโปรโมท - ADD",
-    dir: "out"
-  }, {
-    name: "ค่าสวัสดิการ - ทั้งหมด",
-    dir: "out"
-  }, {
-    name: "ค่าจ้าง - พนง.",
-    dir: "out"
-  }, {
-    name: "ค่าจ้าง - ทีมงาน",
-    dir: "out"
-  }, {
-    name: "ค่าน้ำ-ไฟ",
-    dir: "out"
-  }, {
-    name: "ค่า wifi",
-    dir: "out"
-  },
-  // Added for the "สรุปรายวัน" grouped-dashboard redesign — finer sub-categories the
-  // owner asked for that didn't exist before (existing categories above are untouched,
-  // still selectable, so old entries keep displaying exactly as before).
-  { name: "ค่างวดผ่อนชำระ", dir: "out" },
-  { name: "เงินเดือน", dir: "out" },
-  { name: "OT", dir: "out" },
-  { name: "โบนัส", dir: "out" },
-  { name: "KPI", dir: "out" },
-  { name: "ค่าคอมมิชชั่น", dir: "out" },
-  { name: "เบี้ยเลี้ยง", dir: "out" },
-  { name: "ค่าน้ำ", dir: "out" },
-  { name: "ค่าไฟ", dir: "out" },
-  { name: "ค่าอินเทอร์เน็ต", dir: "out" },
-  { name: "ค่าโทรศัพท์", dir: "out" },
-  { name: "ค่าวัสดุสำนักงาน", dir: "out" },
-  { name: "Facebook Ads", dir: "out" },
-  { name: "Google Ads", dir: "out" },
-  { name: "TikTok Ads", dir: "out" },
-  { name: "ป้ายโฆษณา", dir: "out" },
-  { name: "สื่อสิ่งพิมพ์", dir: "out" },
-  // การเงิน — cash-flow direction is a best-guess assumption (money in/out of the shop's
-  // own account), adjustable later if the owner means something different by any of these:
-  { name: "เพิ่มทุน", dir: "in" },
-  { name: "ถอนทุน", dir: "out" },
-  { name: "ดอกเบี้ย", dir: "in" },
-  { name: "ภาษี", dir: "out" },
-  { name: "เงินกู้", dir: "in" },
-  // บริการประจำวัน — distinct from the existing "ส่งซ่อม-ส่วนต่าง 30%" (send-out-for-repair
-  // markup revenue); this is repair-intake revenue.
-  { name: "รับซ่อม", dir: "in" }];
-  const catDir = name => CATEGORIES.find(x => x.name === name)?.dir || "out";
+  const CATEGORIES = [
+    { name: "ยอดขายหน้าร้าน (POS)", dir: "in", group: "income", groupLabel: "รายรับร้านกาแฟ" },
+    { name: "ยอดขายออนไลน์ (รับหน้าร้าน)", dir: "in", group: "income", groupLabel: "รายรับร้านกาแฟ" },
+    { name: "ยอดขายเดลิเวอรี่ (Grab / Shopee / LINE MAN)", dir: "in", group: "income", groupLabel: "รายรับร้านกาแฟ" },
+    { name: "ขายเครื่องดื่ม & เบเกอรี่", dir: "in", group: "income", groupLabel: "รายรับร้านกาแฟ" },
+    { name: "ขายเมล็ดกาแฟ / สินค้าหน้าร้าน", dir: "in", group: "income", groupLabel: "รายรับร้านกาแฟ" },
+    { name: "รับจัดเบรก / เหมาเครื่องดื่ม", dir: "in", group: "income", groupLabel: "รายรับร้านกาแฟ" },
+    { name: "รายรับ-ทั่วไป", dir: "in", group: "income", groupLabel: "รายรับร้านกาแฟ" },
+    { name: "เพิ่มทุน", dir: "in", group: "income", groupLabel: "รายรับร้านกาแฟ" },
+    { name: "ดอกเบี้ยรับ / อื่นๆ", dir: "in", group: "income", groupLabel: "รายรับร้านกาแฟ" },
+    { name: "ซื้อวัตถุดิบ (รวม)", dir: "out", group: "ingredients", groupLabel: "วัตถุดิบ" },
+    { name: "เมล็ดกาแฟคั่ว", dir: "out", group: "ingredients", groupLabel: "วัตถุดิบ" },
+    { name: "นมสด / นมข้น / วิปครีม", dir: "out", group: "ingredients", groupLabel: "วัตถุดิบ" },
+    { name: "ผงชา / มัทฉะ / โกโก้", dir: "out", group: "ingredients", groupLabel: "วัตถุดิบ" },
+    { name: "ไซรัป / น้ำเชื่อม / น้ำผึ้ง", dir: "out", group: "ingredients", groupLabel: "วัตถุดิบ" },
+    { name: "วัตถุดิบเบเกอรี่ / โทสต์", dir: "out", group: "ingredients", groupLabel: "วัตถุดิบ" },
+    { name: "น้ำแข็ง / น้ำดื่ม", dir: "out", group: "ingredients", groupLabel: "วัตถุดิบ" },
+    { name: "วัตถุดิบอาหารสด", dir: "out", group: "ingredients", groupLabel: "วัตถุดิบ" },
+    { name: "ซื้อพาชนะ / บรรจุภัณฑ์ (รวม)", dir: "out", group: "packaging", groupLabel: "พาชนะ / บรรจุภัณฑ์" },
+    { name: "แก้วกาแฟ (ร้อน / เย็น)", dir: "out", group: "packaging", groupLabel: "พาชนะ / บรรจุภัณฑ์" },
+    { name: "ฝาแก้ว / ปลอกสวมแก้ว", dir: "out", group: "packaging", groupLabel: "พาชนะ / บรรจุภัณฑ์" },
+    { name: "หลอดดูด / ช้อนคน", dir: "out", group: "packaging", groupLabel: "พาชนะ / บรรจุภัณฑ์" },
+    { name: "ถุงหิ้ว / ถุงกระดาษ / กล่องขนม", dir: "out", group: "packaging", groupLabel: "พาชนะ / บรรจุภัณฑ์" },
+    { name: "กระดาษทิชชู่ / แพ็คเกจจิ้ง", dir: "out", group: "packaging", groupLabel: "พาชนะ / บรรจุภัณฑ์" },
+    { name: "ค่าเช่าสถานที่", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "ค่าไฟ", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "ค่าน้ำ", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "ค่าน้ำ-ไฟ (รวม)", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "ค่าแก๊ส / เชื้อเพลิง", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "ค่าอินเทอร์เน็ต / Wi-Fi", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "ค่าโทรศัพท์", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "เงินเดือนพนักงาน", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "ค่าจ้างพาร์ทไทม์ / รายวัน", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "OT", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "โบนัส / ค่าคอมมิชชั่น", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "ค่าสวัสดิการพนักงาน", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "ค่าซ่อมบำรุงเครื่องชง / อุปกรณ์ร้าน", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "ค่าวัสดุสิ้นเปลือง / ทำความสะอาด", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "ค่าคอมมิชชั่นแอพเดลิเวอรี่ (GP)", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "ค่าการตลาด / โปรโมท / ยิงแอด", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "ค่าวัสดุสำนักงาน", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "ภาษี / ค่าธรรมเนียม", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" },
+    { name: "รายจ่าย-ทั่วไป", dir: "out", group: "fixed_cost", groupLabel: "ฟิกคอสทั่วไป" }
+  ];
+  const getActiveCategories = () => {
+    if (typeof window !== 'undefined' && window.MalaFinanceKit && typeof window.MalaFinanceKit.getCategories === 'function') {
+      const list = window.MalaFinanceKit.getCategories();
+      if (Array.isArray(list) && list.length > 0) return list;
+    }
+    return CATEGORIES;
+  };
+  const catDir = name => {
+    if (typeof window !== 'undefined' && window.MalaFinanceKit && typeof window.MalaFinanceKit.getCategoryDir === 'function') {
+      return window.MalaFinanceKit.getCategoryDir(name);
+    }
+    const target = String(name || '').trim();
+    const list = getActiveCategories();
+    return (list.find(x => x.name === target) || list.find(x => x.name.toLowerCase() === target.toLowerCase()))?.dir || "out";
+  };
 
   /* ---------- small UI atoms ---------- */
   function Badge({
@@ -646,7 +613,8 @@
     };
     const [activeId, _setActiveId] = useState(() => {
       const allowed = _getAllowedBranches();
-      const saved = localStorage.getItem('pos-active-branch') || sessionStorage.getItem('pos-active-branch') || "yala";
+      const firstBranchId = (typeof window !== 'undefined' && window.getDB && window.getDB()?.branches?.[0]?.id) || "trust";
+      const saved = localStorage.getItem('pos-active-branch') || sessionStorage.getItem('pos-active-branch') || firstBranchId;
       if (allowed && !allowed.includes(saved)) return allowed[0];
       return saved;
     });
@@ -697,13 +665,8 @@
       rawDB.branches.forEach(b => {
         state.data[b.id] = {
           settings: rawDB.siteSettings?.posSettings?.[b.id] || {
-            finePerDay: 50,
-            shares: {
-              "บินโดรน ส่วนต่าง 30-50%": 50,
-              "โฟโต้บูท ส่วนต่าง-30-40%": 60,
-              "ไลฟ์สด ส่วนต่าง-30-40%": 60,
-              "ส่งซ่อม-ส่วนต่าง 30%": 70
-            }
+            finePerDay: 0,
+            shares: {}
           },
           inventory: [],
           customers: [],
@@ -950,7 +913,7 @@
             sourceBadgeCls: isDepEntry ? 'bg-sky-50 text-sky-700 border-sky-200' : sourceBadgeCls,
             sourceIcon: isDepEntry ? 'bi-arrow-left-right' : sourceIcon,
             date: ensureCE(acc.date || new Date(acc.timestamp).toISOString().slice(0, 10)),
-            category: acc.category || (acc.type === 'income' ? 'บริการ - เช่าอุปกรณ์' : 'รายจ่าย-ทั่วไป - ทั้งหมด'),
+            category: acc.category || (acc.type === 'income' ? 'ยอดขายหน้าร้าน (POS)' : 'รายจ่าย-ทั่วไป'),
             item: acc.item || acc.desc || acc.description || (acc.extra_data && (acc.extra_data.description || acc.extra_data.desc)) || rawDesc,
             qty: 1,
             amount: Number(acc.amount !== undefined && acc.amount !== null ? acc.amount : ((acc.extra_data && acc.extra_data.amount) || 0)),
@@ -990,7 +953,7 @@
           if (rev > 0) {
             const isPos = (o.id || '').startsWith('ORD-POS-') || o.source === 'pos' || o.source === 'store';
             const sourceType = isPos ? 'pos_order' : 'online_order';
-            const sourceLabel = isPos ? 'เช่าหน้าร้าน' : 'จองออนไลน์';
+            const sourceLabel = isPos ? 'หน้าร้าน POS' : 'ออนไลน์';
             const sourceBadgeCls = isPos ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-violet-50 text-violet-700 border-violet-200';
             const sourceIcon = isPos ? 'bi-shop' : 'bi-globe2';
 
@@ -1002,8 +965,8 @@
               sourceBadgeCls: sourceBadgeCls,
               sourceIcon: sourceIcon,
               date: ensureCE(o.createdAt || o.startDate || ''),
-              category: o.status === 'cancelled_admin' ? 'ค่าปรับ - ทั้งหมด' : 'บริการ - เช่าอุปกรณ์',
-              item: o.status === 'cancelled_admin' ? `ยึดมัดจำ — ${o.customerName} (${o.id})` : `ค่าเช่า — ${o.customerName} (${o.id})`,
+              category: o.status === 'cancelled_admin' ? 'รายจ่าย-ทั่วไป' : (isPos ? 'ยอดขายหน้าร้าน (POS)' : 'ยอดขายออนไลน์ (รับหน้าร้าน)'),
+              item: o.status === 'cancelled_admin' ? `ยกเลิกบิล — ${o.customerName} (${o.id})` : `ยอดขาย — ${o.customerName} (${o.id})`,
               qty: 1,
               amount: rev,
               dir: 'in',
@@ -1367,7 +1330,54 @@
     activeId,
     setActiveId
   }) {
-    const [category, setCategory] = useState(CATEGORIES[1].name);
+    const [catCatalog, setCatCatalog] = useState(() => getActiveCategories());
+    useEffect(() => {
+      const syncCats = () => setCatCatalog(getActiveCategories());
+      syncCats();
+      let unsub = null;
+      if (window.MalaFinanceKit && typeof window.MalaFinanceKit.onCategoriesChange === 'function') {
+        unsub = window.MalaFinanceKit.onCategoriesChange(list => {
+          if (Array.isArray(list)) setCatCatalog(list);
+        });
+      }
+      window.addEventListener('accounting-categories-updated', syncCats);
+      return () => {
+        if (typeof unsub === 'function') unsub();
+        window.removeEventListener('accounting-categories-updated', syncCats);
+      };
+    }, []);
+
+    const [catDropdownOpen, setCatDropdownOpen] = useState(false);
+    const [catSearchQuery, setCatSearchQuery] = useState("");
+    const [createCatModalOpen, setCreateCatModalOpen] = useState(false);
+    const [newCatName, setNewCatName] = useState("");
+    const [newCatDir, setNewCatDir] = useState("out");
+    const [newCatGroup, setNewCatGroup] = useState("ingredients");
+    const [deleteTargetCat, setDeleteTargetCat] = useState(null);
+    const catPickerRef = useRef(null);
+
+    useEffect(() => {
+      if (!catDropdownOpen) return;
+      const handleOutside = e => {
+        if (catPickerRef.current && !catPickerRef.current.contains(e.target)) {
+          setCatDropdownOpen(false);
+        }
+      };
+      const handleEsc = e => {
+        if (e.key === 'Escape') setCatDropdownOpen(false);
+      };
+      document.addEventListener('mousedown', handleOutside);
+      document.addEventListener('keydown', handleEsc);
+      return () => {
+        document.removeEventListener('mousedown', handleOutside);
+        document.removeEventListener('keydown', handleEsc);
+      };
+    }, [catDropdownOpen]);
+
+    const [category, setCategory] = useState(() => {
+      const list = getActiveCategories();
+      return (list.find(x => x.dir === 'in') || list[0] || { name: 'ยอดขายหน้าร้าน (POS)' }).name;
+    });
     const [item, setItem] = useState("");
     const [amount, setAmount] = useState("");
     const [splitCash, setSplitCash] = useState("");
@@ -1377,7 +1387,7 @@
     const [date, setDate] = useState(todayISO());
     const [customer, setCustomer] = useState("");
     const [docNo, setDocNo] = useState("");
-    const [branchName, setBranchName] = useState(branch?.name || "สาขายะลา");
+    const [branchName, setBranchName] = useState(() => branch?.name || (branches && branches[0]?.name) || "TRUST.");
     const [employee, setEmployee] = useState((typeof getCurrentUser === 'function' && getCurrentUser()?.name) || "แอดมินร้าน");
     const [note, setNote] = useState("");
     const [listDateFilter, _setListDateFilter] = useState(() => {
@@ -1429,18 +1439,77 @@
 
     const branchTxList = branch?.tx || [];
 
+    const resolveCatDir = name => {
+      const target = String(name || '').trim();
+      const found = catCatalog.find(x => x.name === target) || catCatalog.find(x => x.name.toLowerCase() === target.toLowerCase());
+      return found ? found.dir : catDir(target);
+    };
+
     const handleSetDir = (newDir) => {
       setDir(newDir);
-      const currentCatDir = catDir(category);
+      const currentCatDir = resolveCatDir(category);
       if (currentCatDir !== newDir) {
-        const matchingCat = CATEGORIES.find(x => x.dir === newDir);
+        const matchingCat = catCatalog.find(x => x.dir === newDir) || CATEGORIES.find(x => x.dir === newDir);
         if (matchingCat) setCategory(matchingCat.name);
       }
     };
 
     const handleSelectCategory = (catName) => {
       setCategory(catName);
-      setDir(catDir(catName));
+      setDir(resolveCatDir(catName));
+    };
+
+    const handleSaveNewCategory = () => {
+      const cleanName = newCatName.trim();
+      if (!cleanName) {
+        if (typeof alert === 'function') {
+          alert('กรุณาระบุชื่อรายการ', 'โปรดกรอกชื่อหมวดหมู่หรือรายการที่ต้องการสร้าง');
+        }
+        return;
+      }
+      let added = null;
+      if (window.MalaFinanceKit && typeof window.MalaFinanceKit.addCategory === 'function') {
+        added = window.MalaFinanceKit.addCategory({
+          name: cleanName,
+          dir: newCatDir,
+          group: newCatDir === 'in' ? 'income' : newCatGroup
+        });
+      }
+      const nextName = added?.name || cleanName;
+      setCreateCatModalOpen(false);
+      setNewCatName("");
+      setCatDropdownOpen(false);
+      setCategory(nextName);
+      setDir(newCatDir);
+      if (typeof window.showToast === 'function') {
+        window.showToast(`เพิ่มรายการ "${nextName}" เรียบร้อยแล้ว`, 'success');
+      }
+    };
+
+    const handleConfirmDeleteCategory = () => {
+      if (!deleteTargetCat || !deleteTargetCat.name) {
+        setDeleteTargetCat(null);
+        return;
+      }
+      const deletedName = deleteTargetCat.name;
+      if (window.MalaFinanceKit && typeof window.MalaFinanceKit.deleteCategory === 'function') {
+        window.MalaFinanceKit.deleteCategory(deletedName);
+      }
+      const remaining = getActiveCategories().filter(c => c.name.toLowerCase() !== deletedName.toLowerCase());
+      if (category && category.toLowerCase() === deletedName.toLowerCase()) {
+        const fallback = remaining.find(c => c.dir === dir) || remaining[0];
+        if (fallback) {
+          setCategory(fallback.name);
+          setDir(fallback.dir);
+        }
+      }
+      if (filterCat === deletedName) {
+        setFilterCat('all');
+      }
+      setDeleteTargetCat(null);
+      if (typeof window.showToast === 'function') {
+        window.showToast(`ลบรายการ "${deletedName}" ออกจากตัวเลือกแล้ว`, 'info');
+      }
     };
 
     const customerSuggestions = useMemo(() => {
@@ -1743,9 +1812,11 @@
       }
     }, []);
 
-    const curBranchId = activeId || branch?.id || 'yala';
+    const isSingleStore = !branches || branches.length <= 1;
+    const singleStoreName = (branches && branches[0]?.name) || branch?.name || 'TRUST.';
+    const curBranchId = activeId || branch?.id || (branches && branches[0]?.id) || 'trust';
     const branchObj = (branches || []).find(b => b.id === curBranchId);
-    const curBranchLabel = branchObj ? `สาขา${branchObj.name.replace(/^สาขา/, '')}` : (branch?.name ? (branch.name.startsWith('สาขา') ? branch.name : `สาขา${branch.name}`) : (curBranchId === 'pattani' ? 'สาขาปัตตานี' : 'สาขายะลา'));
+    const curBranchLabel = branchObj?.name || branch?.name || singleStoreName;
 
     useEffect(() => {
       setBranchName(curBranchLabel);
@@ -2272,8 +2343,8 @@
       }
     };
     useEffect(() => {
-      setDir(catDir(category));
-    }, [category]);
+      setDir(resolveCatDir(category));
+    }, [category, catCatalog]);
     const add = () => {
       let numAmount = Math.round(Number(amount) * 100) / 100;
       let sc = 0;
@@ -2462,7 +2533,24 @@
       return activeBranchTxList.filter(t => {
         if (listDateFilter && t.date !== listDateFilter) return false;
         if (filterDir !== 'all' && t.dir !== filterDir) return false;
-        if (filterCat !== 'all' && !(t.category || t.item || '').toLowerCase().includes(filterCat.toLowerCase())) return false;
+        if (filterCat !== 'all') {
+          const catTarget = (t.category || '').toLowerCase();
+          const itemTarget = (t.item || '').toLowerCase();
+          const combined = `${catTarget} ${itemTarget}`;
+          if (filterCat.startsWith('__group:')) {
+            const grp = filterCat.slice(8);
+            const matchedMeta = catCatalog.find(c => c.name.toLowerCase() === catTarget);
+            if (!matchedMeta || matchedMeta.group !== grp) {
+              if (grp === 'ingredients' && !/วัตถุดิบ|เมล็ดกาแฟ|นม|ผงชา|ไซรัป|เบเกอรี่|น้ำแข็ง/.test(combined)) return false;
+              else if (grp === 'packaging' && !/พาชนะ|บรรจุภัณฑ์|แก้ว|ฝา|หลอด|ถุง|กล่อง|ทิชชู่/.test(combined)) return false;
+              else if (grp === 'fixed_cost' && !/เช่า|ไฟ|น้ำ|อินเทอร์เน็ต|wi-fi|เงินเดือน|ot|โบนัส|ค่าจ้าง|ซ่อม|ตลาด|ภาษี|ค่าใช้จ่าย|รายจ่าย/.test(combined)) return false;
+              else if (grp === 'income' && t.dir !== 'in') return false;
+              else if (!['ingredients', 'packaging', 'fixed_cost', 'income'].includes(grp)) return false;
+            }
+          } else if (!combined.includes(filterCat.toLowerCase())) {
+            return false;
+          }
+        }
         if (filterMethod !== 'all') {
           if (filterMethod === 'split') {
             if (t.method !== 'split') return false;
@@ -2831,59 +2919,320 @@
     }), "หมวดหมู่"), /*#__PURE__*/React.createElement("span", {
       className: "text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-300"
     }, "ประเภทรายการ")), /*#__PURE__*/React.createElement("div", {
+      ref: catPickerRef,
       style: {
-        position: 'relative'
+        position: 'relative',
+        zIndex: catDropdownOpen ? 60 : 2
       }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: 'absolute',
-        left: '10px',
-        top: '50%',
-        transform: 'translateY(-50%)',
-        width: '36px',
-        height: '36px',
-        borderRadius: '10px',
-        background: '#f1f5f9',
-        border: '1px solid #cbd5e1',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontWeight: '900',
-        fontSize: '18px',
-        color: '#0f172a',
-        boxShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
-        pointerEvents: 'none',
-        zIndex: 1
-      }
-    }, /*#__PURE__*/React.createElement("i", {
-      className: "bi bi-tag-fill",
-      style: {
-        fontSize: '16px'
-      }
-    })), /*#__PURE__*/React.createElement("select", {
-      value: category,
-      onChange: e => handleSelectCategory(e.target.value),
-      className: "w-full outline-none transition-all focus:bg-white focus:border-slate-900 hover:border-slate-400 cursor-pointer",
+    }, /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      id: "category-picker-trigger",
+      onClick: () => setCatDropdownOpen(prev => {
+        if (!prev) setCatSearchQuery("");
+        return !prev;
+      }),
+      className: "w-full outline-none transition-all hover:border-slate-400 cursor-pointer",
       style: {
         width: '100%',
         height: '56px',
         boxSizing: 'border-box',
-        border: '2px solid #e2e8f0',
-        background: '#f8fafc',
+        border: catDropdownOpen ? '2px solid #0f172a' : '2px solid #e2e8f0',
+        background: catDropdownOpen ? '#ffffff' : '#f8fafc',
         borderRadius: '14px',
         padding: '0 38px 0 54px',
         fontSize: '15px',
         fontWeight: '700',
         color: '#0f172a',
-        letterSpacing: '0.2px'
+        letterSpacing: '0.2px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        textAlign: 'left',
+        position: 'relative',
+        boxShadow: catDropdownOpen ? '0 0 0 3px rgba(15, 23, 42, 0.08)' : 'none'
       }
     },
-      /*#__PURE__*/React.createElement("optgroup", { label: "── รายรับ (Income) ──" },
-      CATEGORIES.filter(x => x.dir === 'in').map(x => /*#__PURE__*/React.createElement("option", { key: x.name, value: x.name }, x.name))
+      /*#__PURE__*/React.createElement("div", {
+        style: {
+          position: 'absolute',
+          left: '10px',
+          top: '50%',
+          transform: 'translateY(-50%)',
+          width: '36px',
+          height: '36px',
+          borderRadius: '10px',
+          background: '#f1f5f9',
+          border: '1px solid #cbd5e1',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontWeight: '900',
+          fontSize: '18px',
+          color: '#0f172a',
+          boxShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
+          pointerEvents: 'none'
+        }
+      }, /*#__PURE__*/React.createElement("i", {
+        className: "bi bi-tag-fill",
+        style: { fontSize: '16px' }
+      })),
+      /*#__PURE__*/React.createElement("span", {
+        style: {
+          flex: 1,
+          minWidth: 0,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap'
+        }
+      }, category || "เลือกรายการหมวดหมู่"),
+      /*#__PURE__*/React.createElement("i", {
+        className: "bi bi-chevron-down",
+        style: {
+          position: 'absolute',
+          right: '14px',
+          top: '50%',
+          transform: `translateY(-50%) rotate(${catDropdownOpen ? '180deg' : '0deg'})`,
+          transition: 'transform 0.16s ease',
+          color: '#475569',
+          fontSize: '14px',
+          pointerEvents: 'none'
+        }
+      })
     ),
-      /*#__PURE__*/React.createElement("optgroup", { label: "── รายจ่าย (Expense) ──" },
-      CATEGORIES.filter(x => x.dir === 'out').map(x => /*#__PURE__*/React.createElement("option", { key: x.name, value: x.name }, x.name))
-    )
+    catDropdownOpen && /*#__PURE__*/React.createElement("div", {
+      "data-cat-dropdown-menu": "1",
+      style: {
+        position: 'absolute',
+        top: 'calc(100% + 6px)',
+        left: 0,
+        right: 0,
+        zIndex: 999,
+        background: '#ffffff',
+        border: '1.5px solid #cbd5e1',
+        borderRadius: '14px',
+        boxShadow: '0 20px 44px rgba(15, 23, 42, 0.18)',
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column'
+      }
+    },
+      /* Search Input */
+      /*#__PURE__*/React.createElement("div", {
+        style: {
+          padding: '8px 10px',
+          borderBottom: '1px solid #f1f5f9',
+          background: '#f8fafc',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px'
+        }
+      },
+        /*#__PURE__*/React.createElement("i", { className: "bi bi-search", style: { color: '#94a3b8', fontSize: '12.5px' } }),
+        /*#__PURE__*/React.createElement("input", {
+          type: "text",
+          value: catSearchQuery,
+          onChange: e => setCatSearchQuery(e.target.value),
+          placeholder: "ค้นหารายการ (วัตถุดิบ, พาชนะ, ฟิกคอส, รายรับ...)",
+          style: {
+            flex: 1,
+            border: 'none',
+            background: 'transparent',
+            outline: 'none',
+            fontSize: '12.5px',
+            fontWeight: '600',
+            color: '#0f172a'
+          }
+        }),
+        catSearchQuery && /*#__PURE__*/React.createElement("button", {
+          type: "button",
+          onClick: () => setCatSearchQuery(""),
+          style: { border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer', fontSize: '13px', padding: '0 4px' }
+        }, /*#__PURE__*/React.createElement("i", { className: "bi bi-x-circle-fill" }))
+      ),
+      /* Grouped Category Options */
+      /*#__PURE__*/React.createElement("div", {
+        style: {
+          maxHeight: '295px',
+          overflowY: 'auto',
+          padding: '6px 0'
+        }
+      }, (() => {
+        const q = catSearchQuery.trim().toLowerCase();
+        const filteredCats = q
+          ? catCatalog.filter(x => x.name.toLowerCase().includes(q) || (x.groupLabel || '').toLowerCase().includes(q))
+          : catCatalog;
+
+        const sections = dir === 'out'
+          ? [
+              { id: 'ingredients', label: '── รายจ่าย : วัตถุดิบ (Ingredients) ──', items: filteredCats.filter(x => x.dir === 'out' && x.group === 'ingredients') },
+              { id: 'packaging', label: '── รายจ่าย : พาชนะ / บรรจุภัณฑ์ (Packaging) ──', items: filteredCats.filter(x => x.dir === 'out' && x.group === 'packaging') },
+              { id: 'fixed_cost', label: '── รายจ่าย : ฟิกคอสทั่วไป & ค่าใช้จ่ายร้าน ──', items: filteredCats.filter(x => x.dir === 'out' && x.group !== 'ingredients' && x.group !== 'packaging') },
+              { id: 'income', label: '── รายรับ (Income) ──', items: filteredCats.filter(x => x.dir === 'in') }
+            ]
+          : [
+              { id: 'income', label: '── รายรับ (Income) ──', items: filteredCats.filter(x => x.dir === 'in') },
+              { id: 'ingredients', label: '── รายจ่าย : วัตถุดิบ (Ingredients) ──', items: filteredCats.filter(x => x.dir === 'out' && x.group === 'ingredients') },
+              { id: 'packaging', label: '── รายจ่าย : พาชนะ / บรรจุภัณฑ์ (Packaging) ──', items: filteredCats.filter(x => x.dir === 'out' && x.group === 'packaging') },
+              { id: 'fixed_cost', label: '── รายจ่าย : ฟิกคอสทั่วไป & ค่าใช้จ่ายร้าน ──', items: filteredCats.filter(x => x.dir === 'out' && x.group !== 'ingredients' && x.group !== 'packaging') }
+            ];
+
+        const nonEmpty = sections.filter(s => s.items.length > 0);
+        if (nonEmpty.length === 0) {
+          return /*#__PURE__*/React.createElement("div", {
+            style: { padding: '20px 14px', textAlign: 'center', fontSize: '12.5px', color: '#94a3b8', fontWeight: '600' }
+          }, "ไม่พบรายการหมวดหมู่ที่ค้นหา — กดปุ่มสร้างด้านล่างเพื่อเพิ่มใหม่");
+        }
+
+        return nonEmpty.map(sec => /*#__PURE__*/React.createElement("div", { key: sec.id, style: { marginBottom: '4px' } },
+          /*#__PURE__*/React.createElement("div", {
+            style: {
+              padding: '6px 14px 4px',
+              fontSize: '11px',
+              fontWeight: '800',
+              color: '#475569',
+              background: '#f8fafc',
+              borderTop: '1px solid #f1f5f9',
+              borderBottom: '1px solid #f1f5f9',
+              letterSpacing: '0.2px'
+            }
+          }, sec.label),
+          sec.items.map(x => {
+            const isSelected = category === x.name;
+            return /*#__PURE__*/React.createElement("div", {
+              key: x.name,
+              style: {
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '6px',
+                padding: '6px 8px 6px 14px',
+                background: isSelected ? '#eff6ff' : 'transparent',
+                borderBottom: '1px solid #f8fafc',
+                transition: 'background 0.12s ease'
+              },
+              onMouseEnter: e => { if (!isSelected) e.currentTarget.style.background = '#f8fafc'; },
+              onMouseLeave: e => { e.currentTarget.style.background = isSelected ? '#eff6ff' : 'transparent'; }
+            },
+              /* Select Row Action */
+              /*#__PURE__*/React.createElement("button", {
+                type: "button",
+                onClick: () => {
+                  handleSelectCategory(x.name);
+                  setCatDropdownOpen(false);
+                },
+                style: {
+                  flex: 1,
+                  minWidth: 0,
+                  border: 'none',
+                  background: 'transparent',
+                  padding: '2px 0',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '8px',
+                  textAlign: 'left'
+                }
+              },
+                /*#__PURE__*/React.createElement("span", {
+                  style: {
+                    fontSize: '13.5px',
+                    fontWeight: isSelected ? '800' : '600',
+                    color: isSelected ? '#1d4ed8' : '#0f172a',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap'
+                  }
+                }, x.name),
+                /*#__PURE__*/React.createElement("span", {
+                  style: { display: 'inline-flex', alignItems: 'center', gap: '4px', flexShrink: 0 }
+                },
+                  x.source === 'stock' && /*#__PURE__*/React.createElement("span", {
+                    style: { fontSize: '9.5px', fontWeight: '700', padding: '1px 6px', borderRadius: '999px', background: '#f1f5f9', color: '#475569', border: '1px solid #e2e8f0' }
+                  }, "สต็อก"),
+                  x.source === 'custom' && /*#__PURE__*/React.createElement("span", {
+                    style: { fontSize: '9.5px', fontWeight: '700', padding: '1px 6px', borderRadius: '999px', background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }
+                  }, "เพิ่มเอง"),
+                  isSelected && /*#__PURE__*/React.createElement("i", { className: "bi bi-check-lg", style: { color: '#2563eb', fontSize: '14px', fontWeight: '900' } })
+                )
+              ),
+              /* Trailing 3 Vertical Dots Menu Button */
+              /*#__PURE__*/React.createElement("button", {
+                type: "button",
+                "data-cat-dots": x.name,
+                title: `จัดการ / ลบ "${x.name}"`,
+                onClick: e => {
+                  e.stopPropagation();
+                  setDeleteTargetCat(x);
+                },
+                style: {
+                  width: '28px',
+                  height: '28px',
+                  borderRadius: '8px',
+                  border: '1px solid transparent',
+                  background: 'transparent',
+                  color: '#64748b',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                  transition: 'all 0.14s ease'
+                },
+                onMouseEnter: e => {
+                  e.currentTarget.style.background = '#fee2e2';
+                  e.currentTarget.style.color = '#dc2626';
+                  e.currentTarget.style.borderColor = '#fecaca';
+                },
+                onMouseLeave: e => {
+                  e.currentTarget.style.background = 'transparent';
+                  e.currentTarget.style.color = '#64748b';
+                  e.currentTarget.style.borderColor = 'transparent';
+                }
+              }, /*#__PURE__*/React.createElement("i", { className: "bi bi-three-dots-vertical", style: { fontSize: '13.5px' } }))
+            );
+          })
+        ));
+      })()),
+      /* Pinned Bottom Create Button */
+      /*#__PURE__*/React.createElement("div", {
+        style: {
+          borderTop: '1.5px solid #e2e8f0',
+          padding: '8px 10px',
+          background: '#f8fafc',
+          position: 'sticky',
+          bottom: 0
+        }
+      }, /*#__PURE__*/React.createElement("button", {
+        type: "button",
+        "data-cat-create-trigger": "1",
+        onClick: () => {
+          setCatDropdownOpen(false);
+          setNewCatName("");
+          setNewCatDir(dir === 'in' ? 'in' : 'out');
+          setNewCatGroup(dir === 'in' ? 'income' : 'ingredients');
+          setCreateCatModalOpen(true);
+        },
+        style: {
+          width: '100%',
+          padding: '9px 12px',
+          borderRadius: '10px',
+          background: '#0f172a',
+          color: '#ffffff',
+          border: 'none',
+          fontSize: '13px',
+          fontWeight: '800',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '7px',
+          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.16)'
+        }
+      },
+        /*#__PURE__*/React.createElement("i", { className: "bi bi-plus-circle-fill", style: { fontSize: '14px' } }),
+        "สร้างเพื่อเพิ่มรายการ"
+      ))
     ))), /*#__PURE__*/React.createElement("div", {
       className: "group"
     }, /*#__PURE__*/React.createElement("label", {
@@ -3303,35 +3652,35 @@
       )
       ),
 
-      /* สาขา (กดสลับสาขาได้เลย แค่กด ไม่ต้องมีไอคอนสวิช เอาแบบเดิม) */
+      /* ร้าน / สาขา */
       /*#__PURE__*/React.createElement("div", null,
-        /*#__PURE__*/React.createElement(Label, null, "สาขา"),
+        /*#__PURE__*/React.createElement(Label, null, isSingleStore ? "ร้านค้า" : "สาขา"),
         /*#__PURE__*/React.createElement("div", {
-        onClick: () => {
+        onClick: isSingleStore ? undefined : () => {
           const branchList = (branches && branches.length > 0)
-            ? branches.map(b => b.name.startsWith('สาขา') ? b.name : `สาขา${b.name}`)
-            : ['สาขายะลา', 'สาขาปัตตานี'];
+            ? branches.map(b => b.name)
+            : [singleStoreName];
           let curIdx = branchList.findIndex(b => b === branchName || (branchName && b.includes(branchName)) || (branchName && branchName.includes(b)));
           if (curIdx === -1) curIdx = 0;
           const nextBranch = branchList[(curIdx + 1) % branchList.length] || branchList[0];
           setBranchName(nextBranch);
         },
-        title: "คลิกเพื่อสลับสาขา",
-        role: "button",
-        tabIndex: 0,
-        className: "transition-all hover:border-blue-400 active:scale-[0.99] select-none",
+        title: isSingleStore ? singleStoreName : "คลิกเพื่อสลับสาขา",
+        role: isSingleStore ? undefined : "button",
+        tabIndex: isSingleStore ? undefined : 0,
+        className: isSingleStore ? "select-none" : "transition-all hover:border-blue-400 active:scale-[0.99] select-none",
         style: {
           position: 'relative',
-          cursor: 'pointer',
+          cursor: isSingleStore ? 'default' : 'pointer',
           width: '100%',
           height: '46px',
           border: `1.5px solid ${c.line}`,
           borderRadius: '12px',
-          padding: '0 34px 0 38px',
+          padding: isSingleStore ? '0 14px 0 38px' : '0 34px 0 38px',
           fontSize: '13.5px',
           fontWeight: '700',
           color: c.ink,
-          background: '#fff',
+          background: isSingleStore ? '#f8fafc' : '#fff',
           display: 'flex',
           alignItems: 'center',
           boxSizing: 'border-box'
@@ -3349,7 +3698,7 @@
           pointerEvents: 'none'
         }
       }),
-          /* ชื่อสาขา */
+          /* ชื่อสาขา / ร้าน */
           /*#__PURE__*/React.createElement("span", {
         style: {
           whiteSpace: 'nowrap',
@@ -3357,8 +3706,7 @@
           textOverflow: 'ellipsis'
         }
       }, branchName),
-          /* ไอคอนลูกศรลงเดิมด้านขวา (ไม่มีไอคอนสวิช) */
-          /*#__PURE__*/React.createElement("i", {
+          !isSingleStore && /*#__PURE__*/React.createElement("i", {
         className: "bi bi-chevron-down",
         style: {
           position: 'absolute',
@@ -4086,14 +4434,12 @@
         )
         ),
 
-          /* Deposits History Split Left/Right by 2 Branches (สาขายะลา | สาขาปัตตานี) */
+          /* Deposits History — Unified Single Store (or multi-branch only when branches.length > 1) */
           (() => {
             const scopedDeposits = showAllDepositHistory
               ? activeDepositsList
               : activeDepositsList.filter(d => d.date === targetDateStr);
             const sortedScoped = [...scopedDeposits].sort((a, b) => (b.recordedAt || b.date || '').localeCompare(a.recordedAt || a.date || ''));
-            const yalaList = sortedScoped.filter(d => d.branchId === 'yala' || (d.branchName && d.branchName.includes('ยะลา')) || (!d.branchId && !d.branchName?.includes('ปัตตานี')));
-            const pattaniList = sortedScoped.filter(d => d.branchId === 'pattani' || (d.branchName && d.branchName.includes('ปัตตานี')));
 
             const renderBranchDepositCol = (title, list) => {
               const totalAmt = list.reduce((s, d) => s + (Number(d.amount) || 0), 0);
@@ -4109,7 +4455,7 @@
                   minWidth: 0
                 }
               },
-                /* Column Branch Header */
+                /* Column Store Header */
                 /*#__PURE__*/React.createElement("div", {
                   style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '5px', borderBottom: '1px solid #e2e8f0', gap: '6px' }
                 },
@@ -4181,9 +4527,13 @@
               },
                 /*#__PURE__*/React.createElement("span", { style: { fontSize: '11px', fontWeight: '700', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '4px' } },
                   /*#__PURE__*/React.createElement("i", { className: "bi bi-clock-history" }),
-                  showAllDepositHistory
-                    ? `ประวัติการขึ้นเงินสดทั้งหมด แยก 2 สาขา (${activeDepositsList.length} รายการ)`
-                    : `ประวัติการขึ้นเงินสด (${formatCashDate(targetDateStr)} — แยก 2 สาขา)`
+                  isSingleStore
+                    ? (showAllDepositHistory
+                        ? `ประวัติการขึ้นเงินสดทั้งหมด (${activeDepositsList.length} รายการ)`
+                        : `ประวัติการขึ้นเงินสด (${formatCashDate(targetDateStr)})`)
+                    : (showAllDepositHistory
+                        ? `ประวัติการขึ้นเงินสดทั้งหมด (${activeDepositsList.length} รายการ)`
+                        : `ประวัติการขึ้นเงินสด (${formatCashDate(targetDateStr)})`)
                 ),
                 activeDepositsList.length > 0 && /*#__PURE__*/React.createElement("button", {
                   type: "button",
@@ -4191,13 +4541,13 @@
                   style: { border: 'none', background: 'transparent', color: '#0f172a', fontSize: '10.5px', fontWeight: '700', cursor: 'pointer', textDecoration: 'underline' }
                 }, showAllDepositHistory ? "ซ่อนประวัติทั้งหมด" : `ดูประวัติขึ้นเงินทั้งหมด (${activeDepositsList.length} รายการ)`)
               ),
-              /* Side-by-Side 2-Branch Grid (Left: ยะลา | Right: ปัตตานี) */
-              /*#__PURE__*/React.createElement("div", {
-                style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '8px' }
-              },
-                renderBranchDepositCol('สาขายะลา (ซ้าย)', yalaList),
-                renderBranchDepositCol('สาขาปัตตานี (ขวา)', pattaniList)
-              )
+              isSingleStore
+                ? renderBranchDepositCol(singleStoreName, sortedScoped)
+                : /*#__PURE__*/React.createElement("div", {
+                    style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '8px' }
+                  },
+                    (branches || []).map(b => renderBranchDepositCol(b.name, sortedScoped.filter(d => !d.branchId || d.branchId === b.id)))
+                  )
             );
           })()
         )
@@ -4218,17 +4568,24 @@
         className: "text-lg font-bold",
         style: { color: c.ink, margin: 0 }
       }, "รายการล่าสุด"),
-        branches && branches.length > 0 && setActiveId && /*#__PURE__*/React.createElement("div", {
-          style: { display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px 6px 10px', borderRadius: '10px', background: '#f8fafc', border: '1.5px solid #cbd5e1' }
-        },
-        /*#__PURE__*/React.createElement("i", { className: "bi bi-building-fill", style: { color: '#0f172a', fontSize: '14px' } }),
-        /*#__PURE__*/React.createElement("select", {
-          value: activeId,
-          onChange: e => setActiveId(e.target.value),
-          title: "เปลี่ยนสาขา",
-          style: { border: 'none', background: 'transparent', outline: 'none', cursor: 'pointer', fontSize: '13.5px', fontWeight: '800', color: '#0f172a' }
-        }, branches.map(b => /*#__PURE__*/React.createElement("option", { key: b.id, value: b.id }, b.name)))
-        )
+        (!isSingleStore && branches && branches.length > 1 && setActiveId)
+          ? /*#__PURE__*/React.createElement("div", {
+              style: { display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px 6px 10px', borderRadius: '10px', background: '#f8fafc', border: '1.5px solid #cbd5e1' }
+            },
+              /*#__PURE__*/React.createElement("i", { className: "bi bi-building-fill", style: { color: '#0f172a', fontSize: '14px' } }),
+              /*#__PURE__*/React.createElement("select", {
+                value: activeId,
+                onChange: e => setActiveId(e.target.value),
+                title: "เปลี่ยนสาขา",
+                style: { border: 'none', background: 'transparent', outline: 'none', cursor: 'pointer', fontSize: '13.5px', fontWeight: '800', color: '#0f172a' }
+              }, branches.map(b => /*#__PURE__*/React.createElement("option", { key: b.id, value: b.id }, b.name)))
+            )
+          : /*#__PURE__*/React.createElement("div", {
+              style: { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '5px 12px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '12.5px', fontWeight: '800', color: '#0f172a' }
+            },
+              /*#__PURE__*/React.createElement("i", { className: "bi bi-shop", style: { color: '#0f172a', fontSize: '13px' } }),
+              singleStoreName
+            )
       ), /*#__PURE__*/React.createElement("div", {
         className: "space-y-3 mb-4"
       }, /*#__PURE__*/React.createElement("div", {
@@ -4457,17 +4814,15 @@
         style: { flex: '1 1 130px', padding: '8px 10px', borderRadius: '10px', border: `1px solid ${c.line}`, fontSize: '12.5px', fontWeight: '600', background: '#fff', color: c.ink, outline: 'none', cursor: 'pointer' }
       },
         /*#__PURE__*/React.createElement("option", { value: "all" }, "ทุกหมวดหมู่"),
-        /*#__PURE__*/React.createElement("option", { value: "เงินเดือน" }, "เงินเดือนพนักงาน"),
-        /*#__PURE__*/React.createElement("option", { value: "KPI" }, "KPI พนักงาน"),
-        /*#__PURE__*/React.createElement("option", { value: "OT" }, "OT พนักงาน"),
-        /*#__PURE__*/React.createElement("option", { value: "กล้อง" }, "กล้อง (Camera)"),
-        /*#__PURE__*/React.createElement("option", { value: "เลนส์" }, "เลนส์ (Lens)"),
-        /*#__PURE__*/React.createElement("option", { value: "โดรน" }, "โดรน (Drone)"),
-        /*#__PURE__*/React.createElement("option", { value: "ไฟ" }, "ไฟ / อุปกรณ์แสง"),
-        /*#__PURE__*/React.createElement("option", { value: "อุปกรณ์" }, "อุปกรณ์เสริม"),
-        /*#__PURE__*/React.createElement("option", { value: "ขายสินค้า" }, "ขายสินค้า"),
-        /*#__PURE__*/React.createElement("option", { value: "บริการ" }, "ค่าบริการ / ซ่อม"),
-        /*#__PURE__*/React.createElement("option", { value: "ค่าใช้จ่าย" }, "ค่าใช้จ่ายดำเนินงาน")
+        /*#__PURE__*/React.createElement("optgroup", { label: "── กรองตามกลุ่มหลัก ──" },
+          /*#__PURE__*/React.createElement("option", { value: "__group:ingredients" }, "วัตถุดิบทั้งหมด"),
+          /*#__PURE__*/React.createElement("option", { value: "__group:packaging" }, "พาชนะ / บรรจุภัณฑ์ทั้งหมด"),
+          /*#__PURE__*/React.createElement("option", { value: "__group:fixed_cost" }, "ฟิกคอส & ค่าใช้จ่ายทั้งหมด"),
+          /*#__PURE__*/React.createElement("option", { value: "__group:income" }, "รายรับทั้งหมด")
+        ),
+        /*#__PURE__*/React.createElement("optgroup", { label: "── รายการเฉพาะ ──" },
+          catCatalog.map(x => /*#__PURE__*/React.createElement("option", { key: x.name, value: x.name }, x.name))
+        )
       ),
       /* ช่องทางการชำระเงิน */
       /*#__PURE__*/React.createElement("select", {
@@ -4693,7 +5048,7 @@
           background: '#fff',
           borderRadius: '20px',
           width: '100%',
-          maxWidth: historyBranchFilter === 'all' ? '1080px' : '680px',
+          maxWidth: (isSingleStore || historyBranchFilter !== 'all') ? '680px' : '1080px',
           maxHeight: '88vh',
           display: 'flex',
           flexDirection: 'column',
@@ -4719,7 +5074,7 @@
       }, /*#__PURE__*/React.createElement("i", { className: "bi bi-clock-history" })),
             /*#__PURE__*/React.createElement("div", null,
               /*#__PURE__*/React.createElement("div", { style: { fontSize: '16px', fontWeight: '800', color: '#0f172a' } }, "ประวัติบันทึกยอดเงินสดจริง"),
-              /*#__PURE__*/React.createElement("div", { style: { fontSize: '12px', color: '#64748b' } }, "ข้อมูลยอดเงินสดนับจริงก่อนปิดร้านย้อนหลัง (แบ่งซ้าย-ขวา 2 สาขา)")
+              /*#__PURE__*/React.createElement("div", { style: { fontSize: '12px', color: '#64748b' } }, isSingleStore ? `ข้อมูลยอดเงินสดนับจริงก่อนปิดร้านย้อนหลัง (${singleStoreName})` : "ข้อมูลยอดเงินสดนับจริงก่อนปิดร้านย้อนหลัง")
       )
       ),
           /*#__PURE__*/React.createElement("button", {
@@ -4733,20 +5088,13 @@
         /*#__PURE__*/React.createElement("div", {
         style: { padding: '12px 22px', borderBottom: '1px solid #f1f5f9', display: 'flex', gap: '10px', flexWrap: 'wrap', background: '#fff', alignItems: 'center' }
       },
-          /*#__PURE__*/React.createElement("select", {
+          (!isSingleStore && branches && branches.length > 1) && /*#__PURE__*/React.createElement("select", {
         value: historyBranchFilter,
         onChange: e => setHistoryBranchFilter(e.target.value),
         style: { padding: '6px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px', fontWeight: '600', outline: 'none' }
       },
-            /*#__PURE__*/React.createElement("option", { value: "all" }, "🏢 ทุกสาขา (ซ้าย ยะลา | ขวา ปัตตานี)"),
-        branches && branches.length > 0 ? (
-          branches.map(b => /*#__PURE__*/React.createElement("option", { key: b.id, value: b.id }, b.name.startsWith('สาขา') ? b.name : `สาขา${b.name}`))
-        ) : (
-          [
-                /*#__PURE__*/React.createElement("option", { key: "yala", value: "yala" }, "สาขายะลา"),
-                /*#__PURE__*/React.createElement("option", { key: "pattani", value: "pattani" }, "สาขาปัตตานี")
-          ]
-        )
+            /*#__PURE__*/React.createElement("option", { value: "all" }, "ทุกร้าน / ทุกสาขา"),
+            branches.map(b => /*#__PURE__*/React.createElement("option", { key: b.id, value: b.id }, b.name))
       ),
           /*#__PURE__*/React.createElement("input", {
         type: "month",
@@ -4768,8 +5116,8 @@
         (() => {
           const filtered = (dailyCashList || []).filter(r => {
             if (!r || r.deleted || r.type === 'deleted' || deletedCashIdSet.has(String(r.id || ''))) return false;
-            if (historyBranchFilter !== 'all') {
-              if (r.branchId !== historyBranchFilter && !r.branchName?.includes(historyBranchFilter === 'yala' ? 'ยะลา' : 'ปัตตานี')) return false;
+            if (!isSingleStore && historyBranchFilter !== 'all') {
+              if (r.branchId !== historyBranchFilter) return false;
             }
             if (historyMonthFilter && !r.date?.startsWith(historyMonthFilter)) return false;
             return true;
@@ -4790,15 +5138,15 @@
                 background: '#fff'
               }
             },
-              /* Left: Date, Branch, Note, Recorded info */
+              /* Left: Date, Store, Note, Recorded info */
               /*#__PURE__*/React.createElement("div", { style: { flex: 1, minWidth: 0 } },
                 /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' } },
                   /*#__PURE__*/React.createElement("span", { style: { fontSize: '13.5px', fontWeight: '800', color: '#0f172a' } },
                     formatCashDate(r.date)
                   ),
                   /*#__PURE__*/React.createElement("span", {
-                    style: { fontSize: '10.5px', fontWeight: '600', padding: '1px 7px', borderRadius: '999px', background: (r.branchId === 'yala' || r.branchName?.includes('ยะลา')) ? '#fff7ed' : '#eff6ff', color: (r.branchId === 'yala' || r.branchName?.includes('ยะลา')) ? '#c2410c' : '#2563eb', border: (r.branchId === 'yala' || r.branchName?.includes('ยะลา')) ? '1px solid #fed7aa' : '1px solid #bfdbfe' }
-                  }, r.branchName || 'สาขา')
+                    style: { fontSize: '10.5px', fontWeight: '700', padding: '1px 8px', borderRadius: '999px', background: '#f1f5f9', color: '#0f172a', border: '1px solid #cbd5e1' }
+                  }, isSingleStore ? singleStoreName : (r.branchName || singleStoreName))
                 ),
                 /*#__PURE__*/React.createElement("div", { style: { fontSize: '11px', color: '#64748b', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
                   /*#__PURE__*/React.createElement("span", null, `ยอดเมื่อวาน: ${baht(r.openingCash || 0)}`),
@@ -4878,48 +5226,6 @@
             );
           }
 
-          if (historyBranchFilter === 'all') {
-            const yalaCashRows = filtered.filter(r => r.branchId === 'yala' || (r.branchName && r.branchName.includes('ยะลา')) || (!r.branchId && !r.branchName?.includes('ปัตตานี')));
-            const pattaniCashRows = filtered.filter(r => r.branchId === 'pattani' || (r.branchName && r.branchName.includes('ปัตตานี')));
-
-            const renderCashHistoryCol = (colTitle, accentColor, badgeBg, borderColor, rows) => (
-              /*#__PURE__*/React.createElement("div", {
-                style: {
-                  background: '#f8fafc',
-                  borderRadius: '14px',
-                  border: `1.5px solid ${borderColor}`,
-                  padding: '12px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px',
-                  minWidth: 0
-                }
-              },
-                /*#__PURE__*/React.createElement("div", {
-                  style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: `1px solid ${borderColor}` }
-                },
-                  /*#__PURE__*/React.createElement("span", { style: { fontSize: '13.5px', fontWeight: '800', color: accentColor, display: 'inline-flex', alignItems: 'center', gap: '6px' } },
-                    /*#__PURE__*/React.createElement("i", { className: "bi bi-shop" }),
-                    colTitle
-                  ),
-                  /*#__PURE__*/React.createElement("span", {
-                    style: { fontSize: '11px', fontWeight: '700', background: badgeBg, color: accentColor, padding: '2px 9px', borderRadius: '999px' }
-                  }, `${rows.length} รายการ`)
-                ),
-                rows.length > 0
-                  ? /*#__PURE__*/React.createElement("div", { style: { display: 'flex', flexDirection: 'column', gap: '8px' } }, rows.map(renderCashRecordCard))
-                  : /*#__PURE__*/React.createElement("div", { style: { textAlign: 'center', padding: '24px 12px', color: '#94a3b8', fontSize: '12px', fontStyle: 'italic' } }, "ยังไม่มีประวัติสาขานี้")
-              )
-            );
-
-            return /*#__PURE__*/React.createElement("div", {
-              style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '14px', alignItems: 'start' }
-            },
-              renderCashHistoryCol('สาขายะลา (ซ้าย)', '#c2410c', '#ffedd5', '#fed7aa', yalaCashRows),
-              renderCashHistoryCol('สาขาปัตตานี (ขวา)', '#1d4ed8', '#dbeafe', '#bfdbfe', pattaniCashRows)
-            );
-          }
-
           return /*#__PURE__*/React.createElement("div", { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
             filtered.map(renderCashRecordCard)
           );
@@ -4937,6 +5243,226 @@
       }, "ปิดหน้าต่าง")
       )
       )
+      ), document.body),
+
+      /* ── Create New Category Modal (สร้างเพื่อเพิ่มรายการ) ── */
+      createCatModalOpen && typeof ReactDOM !== 'undefined' && ReactDOM.createPortal(/*#__PURE__*/React.createElement("div", {
+        "data-cat-create-modal": "1",
+        style: {
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(15, 23, 42, 0.65)',
+          backdropFilter: 'blur(4px)',
+          WebkitBackdropFilter: 'blur(4px)',
+          zIndex: 100000,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '16px'
+        },
+        onClick: () => setCreateCatModalOpen(false)
+      },
+        /*#__PURE__*/React.createElement("div", {
+          style: {
+            background: '#ffffff',
+            borderRadius: '20px',
+            width: '100%',
+            maxWidth: '440px',
+            boxShadow: '0 24px 50px rgba(15, 23, 42, 0.28)',
+            border: '1px solid #e2e8f0',
+            overflow: 'hidden'
+          },
+          onClick: e => e.stopPropagation()
+        },
+          /*#__PURE__*/React.createElement("div", {
+            style: {
+              padding: '16px 20px',
+              background: '#f8fafc',
+              borderBottom: '1px solid #e2e8f0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between'
+            }
+          },
+            /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
+              /*#__PURE__*/React.createElement("div", {
+                style: { width: '36px', height: '36px', borderRadius: '10px', background: '#0f172a', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px' }
+              }, /*#__PURE__*/React.createElement("i", { className: "bi bi-plus-lg" })),
+              /*#__PURE__*/React.createElement("div", null,
+                /*#__PURE__*/React.createElement("div", { style: { fontSize: '15px', fontWeight: '800', color: '#0f172a' } }, "สร้างเพื่อเพิ่มรายการใหม่"),
+                /*#__PURE__*/React.createElement("div", { style: { fontSize: '11.5px', color: '#64748b' } }, "เพิ่มตัวเลือกหมวดหมู่สำหรับบันทึกรายการในร้าน")
+              )
+            ),
+            /*#__PURE__*/React.createElement("button", {
+              type: "button",
+              onClick: () => setCreateCatModalOpen(false),
+              style: { background: 'none', border: 'none', color: '#94a3b8', fontSize: '18px', cursor: 'pointer', padding: '4px' }
+            }, /*#__PURE__*/React.createElement("i", { className: "bi bi-x-lg" }))
+          ),
+          /*#__PURE__*/React.createElement("div", { style: { padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '14px' } },
+            /* Name Input */
+            /*#__PURE__*/React.createElement("div", null,
+              /*#__PURE__*/React.createElement("label", { style: { display: 'block', fontSize: '12.5px', fontWeight: '700', color: '#334155', marginBottom: '6px' } }, "ชื่อรายการหมวดหมู่"),
+              /*#__PURE__*/React.createElement("input", {
+                type: "text",
+                autoFocus: true,
+                value: newCatName,
+                onChange: e => setNewCatName(e.target.value),
+                onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); handleSaveNewCategory(); } },
+                placeholder: "เช่น เมล็ดกาแฟเอธิโอเปีย, แก้ว 22 ออนซ์, ค่าเช่าเครื่องชง...",
+                style: {
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  height: '44px',
+                  border: '1.5px solid #cbd5e1',
+                  borderRadius: '11px',
+                  padding: '0 14px',
+                  fontSize: '14px',
+                  fontWeight: '700',
+                  color: '#0f172a',
+                  outline: 'none'
+                }
+              })
+            ),
+            /* Direction Toggle */
+            /*#__PURE__*/React.createElement("div", null,
+              /*#__PURE__*/React.createElement("label", { style: { display: 'block', fontSize: '12.5px', fontWeight: '700', color: '#334155', marginBottom: '6px' } }, "ประเภท"),
+              /*#__PURE__*/React.createElement("div", { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' } },
+                /*#__PURE__*/React.createElement("button", {
+                  type: "button",
+                  onClick: () => { setNewCatDir('out'); if (newCatGroup === 'income') setNewCatGroup('ingredients'); },
+                  style: {
+                    padding: '9px 12px',
+                    borderRadius: '10px',
+                    border: `1.5px solid ${newCatDir === 'out' ? '#dc2626' : '#cbd5e1'}`,
+                    background: newCatDir === 'out' ? '#dc2626' : '#ffffff',
+                    color: newCatDir === 'out' ? '#ffffff' : '#0f172a',
+                    fontSize: '13px',
+                    fontWeight: '800',
+                    cursor: 'pointer'
+                  }
+                }, "รายจ่าย (-)"),
+                /*#__PURE__*/React.createElement("button", {
+                  type: "button",
+                  onClick: () => { setNewCatDir('in'); setNewCatGroup('income'); },
+                  style: {
+                    padding: '9px 12px',
+                    borderRadius: '10px',
+                    border: `1.5px solid ${newCatDir === 'in' ? '#16a34a' : '#cbd5e1'}`,
+                    background: newCatDir === 'in' ? '#16a34a' : '#ffffff',
+                    color: newCatDir === 'in' ? '#ffffff' : '#0f172a',
+                    fontSize: '13px',
+                    fontWeight: '800',
+                    cursor: 'pointer'
+                  }
+                }, "รายรับ (+)")
+              )
+            ),
+            /* Sub Group Selector */
+            newCatDir === 'out' && /*#__PURE__*/React.createElement("div", null,
+              /*#__PURE__*/React.createElement("label", { style: { display: 'block', fontSize: '12.5px', fontWeight: '700', color: '#334155', marginBottom: '6px' } }, "จัดหมวดกลุ่มย่อย"),
+              /*#__PURE__*/React.createElement("div", { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' } },
+                [
+                  { id: 'ingredients', label: 'วัตถุดิบ' },
+                  { id: 'packaging', label: 'พาชนะ / บรรจุภัณฑ์' },
+                  { id: 'fixed_cost', label: 'ฟิกคอสทั่วไป' }
+                ].map(grp => /*#__PURE__*/React.createElement("button", {
+                  key: grp.id,
+                  type: "button",
+                  onClick: () => setNewCatGroup(grp.id),
+                  style: {
+                    padding: '8px 6px',
+                    borderRadius: '9px',
+                    border: `1.5px solid ${newCatGroup === grp.id ? '#0f172a' : '#e2e8f0'}`,
+                    background: newCatGroup === grp.id ? '#0f172a' : '#f8fafc',
+                    color: newCatGroup === grp.id ? '#ffffff' : '#475569',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    cursor: 'pointer'
+                  }
+                }, grp.label))
+              )
+            )
+          ),
+          /*#__PURE__*/React.createElement("div", {
+            style: { padding: '12px 20px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '8px' }
+          },
+            /*#__PURE__*/React.createElement("button", {
+              type: "button",
+              onClick: () => setCreateCatModalOpen(false),
+              style: { padding: '8px 16px', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#475569', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }
+            }, "ยกเลิก"),
+            /*#__PURE__*/React.createElement("button", {
+              type: "button",
+              "data-cat-confirm-create": "1",
+              onClick: handleSaveNewCategory,
+              style: { padding: '8px 18px', borderRadius: '10px', border: 'none', background: '#0f172a', color: '#ffffff', fontSize: '13px', fontWeight: '800', cursor: 'pointer' }
+            }, "บันทึกเพิ่มรายการ")
+          )
+        )
+      ), document.body),
+
+      /* ── Delete Category Confirmation Popup Modal (from ⋮ button) ── */
+      deleteTargetCat && typeof ReactDOM !== 'undefined' && ReactDOM.createPortal(/*#__PURE__*/React.createElement("div", {
+        "data-cat-delete-modal": "1",
+        style: {
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(15, 23, 42, 0.65)',
+          backdropFilter: 'blur(4px)',
+          WebkitBackdropFilter: 'blur(4px)',
+          zIndex: 100001,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '16px'
+        },
+        onClick: () => setDeleteTargetCat(null)
+      },
+        /*#__PURE__*/React.createElement("div", {
+          style: {
+            background: '#ffffff',
+            borderRadius: '20px',
+            width: '100%',
+            maxWidth: '400px',
+            boxShadow: '0 24px 50px rgba(15, 23, 42, 0.28)',
+            border: '1px solid #e2e8f0',
+            overflow: 'hidden'
+          },
+          onClick: e => e.stopPropagation()
+        },
+          /*#__PURE__*/React.createElement("div", {
+            style: { padding: '20px 20px 14px', textAlign: 'center' }
+          },
+            /*#__PURE__*/React.createElement("div", {
+              style: { width: '48px', height: '48px', borderRadius: '14px', background: '#fee2e2', color: '#dc2626', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', marginBottom: '12px' }
+            }, /*#__PURE__*/React.createElement("i", { className: "bi bi-trash3-fill" })),
+            /*#__PURE__*/React.createElement("div", { style: { fontSize: '16px', fontWeight: '800', color: '#0f172a', marginBottom: '6px' } }, "ลบรายการออกจากตัวเลือก"),
+            /*#__PURE__*/React.createElement("div", {
+              style: { display: 'inline-block', padding: '5px 12px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #cbd5e1', fontSize: '13.5px', fontWeight: '800', color: '#0f172a', marginBottom: '10px' }
+            }, deleteTargetCat.name),
+            /*#__PURE__*/React.createElement("div", { style: { fontSize: '12.5px', color: '#64748b', lineHeight: '1.5' } },
+              "คุณต้องการลบรายการนี้ (",
+              deleteTargetCat.dir === 'in' ? 'รายรับ' : 'รายจ่าย',
+              ") ออกจากรายการตัวเลือกหมวดหมู่ใช่หรือไม่?"
+            )
+          ),
+          /*#__PURE__*/React.createElement("div", {
+            style: { padding: '12px 20px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', gap: '8px', justifyContent: 'center' }
+          },
+            /*#__PURE__*/React.createElement("button", {
+              type: "button",
+              onClick: () => setDeleteTargetCat(null),
+              style: { flex: 1, padding: '9px 14px', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#475569', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }
+            }, "ยกเลิก"),
+            /*#__PURE__*/React.createElement("button", {
+              type: "button",
+              "data-cat-confirm-delete": "1",
+              onClick: handleConfirmDeleteCategory,
+              style: { flex: 1, padding: '9px 14px', borderRadius: '10px', border: 'none', background: '#dc2626', color: '#ffffff', fontSize: '13px', fontWeight: '800', cursor: 'pointer' }
+            }, "ลบรายการนี้")
+          )
+        )
       ), document.body),
 
       /* ── Transaction Detail Modal ── */
@@ -6585,69 +7111,84 @@
     // before. "ค่าเช่าสถานที่" moves here from the old revenue grid — it's tagged
     // dir:'out' in CATEGORIES (the shop's own rent expense), it was just mis-grouped
     // into the revenue side before; no new "ค่าเช่า" category was needed.
-    const GROUPS = [{
-      id: 'daily', label: 'บริการประจำวัน', icon: 'bi-calendar-check', color: '#16a34a',
-      cats: [
-        { cat: 'จองคิว', label: 'จองคิว', icon: 'bi-calendar-check' },
-        { cat: 'บริการ - เช่าอุปกรณ์', label: 'เช่าอุปกรณ์', icon: 'bi-camera' },
-        { cat: 'บริการ - ถ่ายรูป', label: 'ถ่ายรูป', icon: 'bi-camera2' },
-        { cat: 'บริการ - ปริ้นรูป', label: 'ปริ้นรูป', icon: 'bi-printer' },
-        { cat: 'รับซ่อม', label: 'รับซ่อม', icon: 'bi-wrench-adjustable' },
-        { cat: 'ส่งซ่อม-ส่วนต่าง 30%', label: 'ส่งซ่อม', icon: 'bi-box-seam' },
-        { cat: 'ซื้อ/ขาย - อุปกรณ์ทั่วไป', label: 'ขาย-อุปกรณ์', icon: 'bi-bag' },
-        { cat: 'ไลฟ์สด ส่วนต่าง-30-40%', label: 'ไลฟ์สด', icon: 'bi-broadcast' },
-        { cat: 'บินโดรน ส่วนต่าง 30-50%', label: 'บินโดรน', icon: 'bi-send' },
-        { cat: 'โฟโต้บูท ส่วนต่าง-30-40%', label: 'โฟโต้บูท', icon: 'bi-person-bounding-box' }
-      ]
-    }, {
-      id: 'payroll', label: 'ค่าจ้างและสวัสดิการทีมงาน', icon: 'bi-people-fill', color: '#7c3aed',
-      cats: [
-        { cat: 'เงินเดือน', label: 'เงินเดือน', icon: 'bi-cash-stack' },
-        { cat: 'OT', label: 'OT', icon: 'bi-clock-history' },
-        { cat: 'โบนัส', label: 'โบนัส', icon: 'bi-gift' },
-        { cat: 'KPI', label: 'KPI', icon: 'bi-graph-up-arrow' },
-        { cat: 'ค่าคอมมิชชั่น', label: 'ค่าคอม', icon: 'bi-percent' },
-        { cat: 'เบี้ยเลี้ยง', label: 'เบี้ยเลี้ยง', icon: 'bi-wallet2' },
-        { cat: 'ค่าจ้าง - พนง.', label: 'ค่าจ้าง-พนง.', icon: 'bi-person' },
-        { cat: 'ค่าจ้าง - ทีมงาน', label: 'ค่าจ้าง-ทีม', icon: 'bi-people' },
-        { cat: 'ค่าสวัสดิการ - ทั้งหมด', label: 'สวัสดิการ', icon: 'bi-heart' },
-        { cat: 'ค่าปรับ - ทั้งหมด', label: 'ค่าปรับ', icon: 'bi-exclamation-circle' }
-      ]
-    }, {
-      id: 'overhead', label: 'ค่าใช้จ่ายประจำ', icon: 'bi-building', color: '#2563eb',
-      cats: [
-        { cat: 'ค่าเช่าสถานที่', label: 'ค่าเช่า', icon: 'bi-house-door' },
-        { cat: 'ค่าน้ำ', label: 'ค่าน้ำ', icon: 'bi-droplet' },
-        { cat: 'ค่าไฟ', label: 'ค่าไฟ', icon: 'bi-lightning-charge' },
-        { cat: 'ค่าน้ำ-ไฟ', label: 'ค่าน้ำ-ไฟ (รวม)', icon: 'bi-lightning' },
-        { cat: 'ค่า wifi', label: 'ค่า wifi', icon: 'bi-wifi' },
-        { cat: 'ค่าอินเทอร์เน็ต', label: 'อินเทอร์เน็ต', icon: 'bi-hdd-network' },
-        { cat: 'ค่าโทรศัพท์', label: 'โทรศัพท์', icon: 'bi-telephone' },
-        { cat: 'ค่าวัสดุสำนักงาน', label: 'วัสดุสำนักงาน', icon: 'bi-pencil' },
-        { cat: 'ค่าซ่อมบำรุง - เฉพาะร้าน', label: 'ซ่อมบำรุง', icon: 'bi-tools' },
-        { cat: 'รายจ่าย-ทั่วไป - ทั้งหมด', label: 'รายจ่าย-ทั่วไป', icon: 'bi-dash-circle' }
-      ]
-    }, {
-      id: 'marketing', label: 'การตลาด', icon: 'bi-megaphone', color: '#ea580c',
-      cats: [
-        { cat: 'ค่าโปรโมท - ADD', label: 'โปรโมชั่น', icon: 'bi-megaphone' },
-        { cat: 'Facebook Ads', label: 'Facebook Ads', icon: 'bi-facebook' },
-        { cat: 'Google Ads', label: 'Google Ads', icon: 'bi-google' },
-        { cat: 'TikTok Ads', label: 'TikTok Ads', icon: 'bi-music-note-beamed' },
-        { cat: 'ป้ายโฆษณา', label: 'ป้ายโฆษณา', icon: 'bi-signpost-2' },
-        { cat: 'สื่อสิ่งพิมพ์', label: 'สื่อสิ่งพิมพ์', icon: 'bi-newspaper' }
-      ]
-    }, {
-      id: 'finance', label: 'การเงิน', icon: 'bi-cash-coin', color: '#db2777',
-      cats: [
-        { cat: 'ซื้อ/ขาย : อุปกรณ์ - เพิ่มหุ้น', label: 'เพิ่มหุ้น', icon: 'bi-graph-up' },
-        { cat: 'เพิ่มทุน', label: 'เพิ่มทุน', icon: 'bi-piggy-bank' },
-        { cat: 'ถอนทุน', label: 'ถอนทุน', icon: 'bi-piggy-bank-fill' },
-        { cat: 'ดอกเบี้ย', label: 'ดอกเบี้ย', icon: 'bi-percent' },
-        { cat: 'ภาษี', label: 'ภาษี', icon: 'bi-receipt' },
-        { cat: 'เงินกู้', label: 'เงินกู้', icon: 'bi-bank' }
-      ]
-    }];
+    const GROUPS = useMemo(() => {
+      const activeCats = getActiveCategories();
+      const baseGroups = [{
+        id: 'daily', label: 'ยอดขายและรายรับร้านกาแฟ', icon: 'bi-cup-hot', color: '#16a34a',
+        cats: [
+          { cat: 'ยอดขายหน้าร้าน (POS)', label: 'ขายหน้าร้าน (POS)', icon: 'bi-shop' },
+          { cat: 'ยอดขายออนไลน์ (รับหน้าร้าน)', label: 'ออนไลน์รับหน้าร้าน', icon: 'bi-bag-check' },
+          { cat: 'ยอดขายเดลิเวอรี่ (Grab / Shopee / LINE MAN)', label: 'เดลิเวอรี่ / ไรเดอร์', icon: 'bi-bicycle' },
+          { cat: 'ขายเครื่องดื่ม & เบเกอรี่', label: 'เครื่องดื่ม & เบเกอรี่', icon: 'bi-cup-straw' },
+          { cat: 'ขายเมล็ดกาแฟ / สินค้าหน้าร้าน', label: 'เมล็ดกาแฟ / สินค้า', icon: 'bi-box-seam' },
+          { cat: 'รับจัดเบรก / เหมาเครื่องดื่ม', label: 'รับจัดเบรก', icon: 'bi-calendar-check' },
+          { cat: 'รายรับ-ทั่วไป', label: 'รายรับ-ทั่วไป', icon: 'bi-three-dots' }
+        ]
+      }, {
+        id: 'materials', label: 'วัตถุดิบ & พาชนะ / บรรจุภัณฑ์', icon: 'bi-basket2', color: '#ea580c',
+        cats: [
+          { cat: 'ซื้อวัตถุดิบ (รวม)', label: 'ซื้อวัตถุดิบ (รวม)', icon: 'bi-basket' },
+          { cat: 'ซื้อพาชนะ / บรรจุภัณฑ์ (รวม)', label: 'ซื้อพาชนะ / บรรจุภัณฑ์', icon: 'bi-box2' }
+        ]
+      }, {
+        id: 'payroll', label: 'ค่าจ้างและสวัสดิการทีมงาน', icon: 'bi-people-fill', color: '#7c3aed',
+        cats: [
+          { cat: 'เงินเดือนพนักงาน', label: 'เงินเดือนพนักงาน', icon: 'bi-cash-stack' },
+          { cat: 'เงินเดือน', label: 'เงินเดือน', icon: 'bi-cash-stack' },
+          { cat: 'ค่าจ้างพาร์ทไทม์ / รายวัน', label: 'ค่าจ้างรายวัน / พาร์ทไทม์', icon: 'bi-person-badge' },
+          { cat: 'OT', label: 'OT', icon: 'bi-clock-history' },
+          { cat: 'โบนัส / ค่าคอมมิชชั่น', label: 'โบนัส / ค่าคอม', icon: 'bi-gift' },
+          { cat: 'KPI', label: 'KPI', icon: 'bi-graph-up-arrow' },
+          { cat: 'ค่าคอมมิชชั่น', label: 'ค่าคอม', icon: 'bi-percent' },
+          { cat: 'เบี้ยเลี้ยง', label: 'เบี้ยเลี้ยง', icon: 'bi-wallet2' },
+          { cat: 'ค่าสวัสดิการพนักงาน', label: 'สวัสดิการ', icon: 'bi-heart' }
+        ]
+      }, {
+        id: 'overhead', label: 'ฟิกคอสและค่าใช้จ่ายประจำ', icon: 'bi-building', color: '#2563eb',
+        cats: [
+          { cat: 'ค่าเช่าสถานที่', label: 'ค่าเช่า', icon: 'bi-house-door' },
+          { cat: 'ค่าน้ำ', label: 'ค่าน้ำ', icon: 'bi-droplet' },
+          { cat: 'ค่าไฟ', label: 'ค่าไฟ', icon: 'bi-lightning-charge' },
+          { cat: 'ค่าน้ำ-ไฟ (รวม)', label: 'ค่าน้ำ-ไฟ (รวม)', icon: 'bi-lightning' },
+          { cat: 'ค่าแก๊ส / เชื้อเพลิง', label: 'ค่าแก๊ส / เชื้อเพลิง', icon: 'bi-fire' },
+          { cat: 'ค่าอินเทอร์เน็ต / Wi-Fi', label: 'อินเทอร์เน็ต / Wi-Fi', icon: 'bi-wifi' },
+          { cat: 'ค่าโทรศัพท์', label: 'โทรศัพท์', icon: 'bi-telephone' },
+          { cat: 'ค่าซ่อมบำรุงเครื่องชง / อุปกรณ์ร้าน', label: 'ซ่อมบำรุงเครื่องชง', icon: 'bi-tools' },
+          { cat: 'ค่าวัสดุสิ้นเปลือง / ทำความสะอาด', label: 'วัสดุสิ้นเปลือง', icon: 'bi-stars' },
+          { cat: 'ค่าวัสดุสำนักงาน', label: 'วัสดุสำนักงาน', icon: 'bi-pencil' },
+          { cat: 'รายจ่าย-ทั่วไป', label: 'รายจ่าย-ทั่วไป', icon: 'bi-dash-circle' },
+          { cat: 'รายจ่าย-ทั่วไป - ทั้งหมด', label: 'รายจ่ายทั่วไปอื่นๆ', icon: 'bi-dash-circle' }
+        ]
+      }, {
+        id: 'marketing', label: 'การตลาด & การเงิน', icon: 'bi-cash-coin', color: '#db2777',
+        cats: [
+          { cat: 'ค่าคอมมิชชั่นแอพเดลิเวอรี่ (GP)', label: 'ค่า GP เดลิเวอรี่', icon: 'bi-percent' },
+          { cat: 'ค่าการตลาด / โปรโมท / ยิงแอด', label: 'การตลาด / โปรโมท', icon: 'bi-megaphone' },
+          { cat: 'เพิ่มทุน', label: 'เพิ่มทุน', icon: 'bi-piggy-bank' },
+          { cat: 'ถอนทุน', label: 'ถอนทุน', icon: 'bi-piggy-bank-fill' },
+          { cat: 'ดอกเบี้ยรับ / อื่นๆ', label: 'ดอกเบี้ย / อื่นๆ', icon: 'bi-percent' },
+          { cat: 'ภาษี / ค่าธรรมเนียม', label: 'ภาษี / ค่าธรรมเนียม', icon: 'bi-receipt' },
+          { cat: 'เงินกู้', label: 'เงินกู้', icon: 'bi-bank' }
+        ]
+      }];
+
+      const existingCatSet = new Set(baseGroups.flatMap(g => g.cats.map(cc => cc.cat)));
+      activeCats.forEach(c => {
+        if (!c || !c.name || existingCatSet.has(c.name)) return;
+        existingCatSet.add(c.name);
+        if (c.dir === 'in') {
+          baseGroups[0].cats.push({ cat: c.name, label: c.name, icon: 'bi-plus-circle' });
+        } else if (c.group === 'ingredients') {
+          baseGroups[1].cats.push({ cat: c.name, label: c.name, icon: 'bi-basket2' });
+        } else if (c.group === 'packaging') {
+          baseGroups[1].cats.push({ cat: c.name, label: c.name, icon: 'bi-box-seam' });
+        } else {
+          baseGroups[3].cats.push({ cat: c.name, label: c.name, icon: 'bi-receipt-cutoff' });
+        }
+      });
+
+      return baseGroups;
+    }, [rangeTx]);
 
     // Collapsible state per group — default all expanded.
     const [expandedGroups, setExpandedGroups] = useState(() => new Set(GROUPS.map(g => g.id)));
@@ -6798,23 +7339,24 @@
       style: { fontSize: '19px', fontWeight: '800', color: c.ink, margin: 0, letterSpacing: '-0.2px' }
     }, "รายงานรายได้"), /*#__PURE__*/React.createElement("div", {
       style: { display: 'flex', alignItems: 'stretch', gap: '10px', flexWrap: 'wrap' }
-    }, (branches && branches.length > 0 && setActiveId) && (() => {
-      const activeBranchName = reportViewId === 'all' ? 'ทั้งหมดทุกสาขา' : (branches.find(b => b.id === reportViewId) || {}).name || '—';
+    }, (branches && branches.length > 0) && (() => {
+      const isSingleReportStore = branches.length <= 1;
+      const activeBranchName = (!isSingleReportStore && reportViewId === 'all') ? 'ทั้งหมดทุกสาขา' : ((branches.find(b => b.id === reportViewId) || branches[0] || {}).name || 'TRUST.');
       return React.createElement("div", {
-        onClick: cycleBranchView,
-        onMouseEnter: liftOnEnter,
-        onMouseLeave: liftOnLeave,
-        title: "คลิกเพื่อสลับสาขา",
-        style: { cursor: 'pointer', border: '1px solid rgba(15,23,42,0.06)', boxShadow: HEADER_CARD_SHADOW, transition: 'box-shadow .18s ease, transform .18s ease', borderRadius: '14px', padding: '9px 16px', background: '#fff', display: 'flex', alignItems: 'center', gap: '12px', userSelect: 'none', minWidth: '172px' }
+        onClick: isSingleReportStore ? undefined : cycleBranchView,
+        onMouseEnter: isSingleReportStore ? undefined : liftOnEnter,
+        onMouseLeave: isSingleReportStore ? undefined : liftOnLeave,
+        title: isSingleReportStore ? activeBranchName : "คลิกเพื่อสลับสาขา",
+        style: { cursor: isSingleReportStore ? 'default' : 'pointer', border: '1px solid rgba(15,23,42,0.06)', boxShadow: HEADER_CARD_SHADOW, transition: 'box-shadow .18s ease, transform .18s ease', borderRadius: '14px', padding: '9px 16px', background: '#fff', display: 'flex', alignItems: 'center', gap: '12px', userSelect: 'none', minWidth: '172px' }
       },
         React.createElement("div", { style: { width: '38px', height: '38px', borderRadius: '11px', background: reportViewId === 'all' ? 'linear-gradient(135deg,#ecfdf5,#d1fae5)' : 'linear-gradient(135deg,#eef2ff,#e0e7ff)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } },
-          React.createElement("i", { className: reportViewId === 'all' ? 'bi bi-collection-fill' : 'bi bi-building-fill', style: { color: reportViewId === 'all' ? '#059669' : '#4F46E5', fontSize: '16px' } })
+          React.createElement("i", { className: (!isSingleReportStore && reportViewId === 'all') ? 'bi bi-collection-fill' : 'bi bi-shop', style: { color: (!isSingleReportStore && reportViewId === 'all') ? '#059669' : '#0f172a', fontSize: '16px' } })
         ),
         React.createElement("div", { style: { flex: 1, minWidth: 0 } },
-          React.createElement("div", { style: { fontSize: '10.5px', color: c.muted, fontWeight: 700, marginBottom: '2px', textTransform: 'uppercase', letterSpacing: '0.3px' } }, "สาขา"),
+          React.createElement("div", { style: { fontSize: '10.5px', color: c.muted, fontWeight: 700, marginBottom: '2px', textTransform: 'uppercase', letterSpacing: '0.3px' } }, isSingleReportStore ? "ร้านค้า" : "สาขา"),
           React.createElement("div", { style: { fontSize: '14px', fontWeight: 700, color: c.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, activeBranchName)
         ),
-        React.createElement("i", { className: 'bi bi-arrow-repeat', style: { color: c.muted, fontSize: '14px', flexShrink: 0 } })
+        (!isSingleReportStore && setActiveId) && React.createElement("i", { className: 'bi bi-arrow-repeat', style: { color: c.muted, fontSize: '14px', flexShrink: 0 } })
       );
     })(), (() => {
       const openReportDatePicker = () => {
@@ -7450,8 +7992,8 @@
         style: { background: '#f8fafc', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '14px 16px', marginBottom: '20px' }
       },
               /*#__PURE__*/React.createElement("div", { style: { fontSize: '12px', fontWeight: '800', color: '#334155', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' } },
-                /*#__PURE__*/React.createElement("i", { className: 'bi bi-buildings', style: { color: '#4f46e5' } }),
-        "สรุปแยกรายสาขา"
+                /*#__PURE__*/React.createElement("i", { className: 'bi bi-shop', style: { color: '#0f172a' } }),
+        branchStats.length <= 1 ? "สรุปประจำร้าน" : "สรุปแยกรายสาขา"
       ),
               /*#__PURE__*/React.createElement("div", { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
         branchStats.map(b => /*#__PURE__*/React.createElement("div", {
@@ -8179,14 +8721,14 @@
     if (Array.isArray(branches) && branches.length > 0) {
       const found = branches.find(b => String(b.id || '').toLowerCase().trim() === bId);
       if (found && found.name) {
-        return found.name.startsWith('สาขา') ? found.name : 'สาขา' + found.name;
+        return found.name;
+      }
+      if (branches.length === 1 && branches[0]?.name) {
+        return branches[0].name;
       }
     }
-    if (bId === 'yala') return 'สาขายะลา';
-    if (bId === 'pattani') return 'สาขาปัตตานี';
-    if (bId === 'hatyai') return 'สาขาหาดใหญ่';
     if (fallbackName) return fallbackName;
-    return bId ? ('สาขา' + branchId) : 'สาขายะลา';
+    return 'TRUST.';
   }
 
   function instNormalizeContract(raw, branches, idx = 0) {
@@ -8207,7 +8749,7 @@
     })) : [];
     c.totalTerms = Number(c.totalTerms) || c.terms.length || 1;
     c.monthlyAmount = Number(c.monthlyAmount) || (c.terms[0]?.amount || Math.floor(c.financedAmount / Math.max(1, c.totalTerms)));
-    c.branchId = c.branchId || 'yala';
+    c.branchId = c.branchId || (branches && branches[0]?.id) || 'trust';
     c.branchName = instGetBranchName(c.branchId, branches, c.branchName);
     c.contractType = c.contractType || 'rental';
     const completed = instIsContractCompleted(c);
@@ -8449,7 +8991,7 @@
         border: "1px solid #e2e8f0",
         whiteSpace: "nowrap"
       }
-    }, branch?.name || (state.branches.find(b => b.id === state.activeId)?.name) || "สาขายะลา")), /*#__PURE__*/React.createElement("p", {
+    }, branch?.name || (state.branches.find(b => b.id === state.activeId)?.name) || "TRUST.")), /*#__PURE__*/React.createElement("p", {
       style: {
         margin: 0,
         fontSize: "12px",

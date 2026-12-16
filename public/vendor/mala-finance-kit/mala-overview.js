@@ -250,7 +250,7 @@
     });
 
     return {
-      branches: [{ id: 'main', name: 'สาขาหลัก' }],
+      branches: [{ id: 'trust', name: 'TRUST.' }],
       equipment,
       orders,
       accounting,
@@ -357,7 +357,7 @@ function filteredEquipment(db) {
     : (e => Boolean(e && !e.isBundle && e.category !== 'เซ็ทอุปกรณ์'));
   const getSnBr = typeof window.ckGetSnBranch === 'function'
     ? window.ckGetSnBranch
-    : ((e, sn) => (sn && (sn.currentBranchId || sn.branchId)) || (e && e.branchId) || 'yala');
+    : ((e, sn) => (sn && (sn.currentBranchId || sn.branchId)) || (e && e.branchId) || ((db && db.branches && db.branches[0]?.id) || 'trust'));
 
   return (db.equipment || []).reduce((acc, e) => {
     if (!isPhysical(e)) return acc;
@@ -3014,7 +3014,7 @@ function renderChartJsDonut(percentages, hasData = true) {
   function setData(nextDb) {
     if (!nextDb || typeof nextDb !== 'object') return;
     _kitDb = {
-      branches: Array.isArray(nextDb.branches) ? nextDb.branches : (_kitDb.branches || [{ id: 'main', name: 'สาขาหลัก' }]),
+      branches: Array.isArray(nextDb.branches) ? nextDb.branches : (_kitDb.branches || [{ id: 'trust', name: 'TRUST.' }]),
       equipment: Array.isArray(nextDb.equipment) ? nextDb.equipment : [],
       orders: Array.isArray(nextDb.orders) ? nextDb.orders : [],
       accounting: Array.isArray(nextDb.accounting) ? nextDb.accounting : [],

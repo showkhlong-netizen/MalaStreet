@@ -120,6 +120,7 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
 
     // 3.7 ระบบจัดการบัญชี (Standalone 4-Tab Kit เฉพาะร้าน Trust)
     Route::get('/accounting', [AdminAccountingKitController::class, 'index'])->name('accounting.index');
+    Route::post('/accounting/categories', [AdminAccountingKitController::class, 'saveCategories'])->name('accounting.categories.save');
 });
 
 // Top-level alias for Kitchen Chat & Omnichannel Chat Hub + External Webhooks
@@ -250,6 +251,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnforceDailyEmployee
 
     // 3.7 ระบบจัดการบัญชี (Standalone 4-Tab Kit เฉพาะร้าน Trust)
     Route::get('/accounting', [AdminAccountingKitController::class, 'index'])->name('accounting.index');
+    Route::post('/accounting/categories', [AdminAccountingKitController::class, 'saveCategories'])->name('accounting.categories.save');
 });
 
 // Shortcut alias for employees & access - ต้องเข้าสู่ระบบ (Requires Auth)

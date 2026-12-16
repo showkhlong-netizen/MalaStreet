@@ -9,8 +9,68 @@
   const STORAGE_KEYS = {
     db: 'mala_finance_kit_db_v1',
     settings: 'mala_finance_kit_vps_settings_v1',
-    closures: 'mala_finance_kit_closures_v1'
+    closures: 'mala_finance_kit_closures_v1',
+    categories: 'mala_trust_accounting_categories_v1'
   };
+
+  const DEFAULT_CAFE_CATEGORIES = [
+    { name: 'ยอดขายหน้าร้าน (POS)', dir: 'in', group: 'income', groupLabel: 'รายรับร้านกาแฟ', source: 'default' },
+    { name: 'ยอดขายออนไลน์ (รับหน้าร้าน)', dir: 'in', group: 'income', groupLabel: 'รายรับร้านกาแฟ', source: 'default' },
+    { name: 'ยอดขายเดลิเวอรี่ (Grab / Shopee / LINE MAN)', dir: 'in', group: 'income', groupLabel: 'รายรับร้านกาแฟ', source: 'default' },
+    { name: 'ขายเครื่องดื่ม & เบเกอรี่', dir: 'in', group: 'income', groupLabel: 'รายรับร้านกาแฟ', source: 'default' },
+    { name: 'ขายเมล็ดกาแฟ / สินค้าหน้าร้าน', dir: 'in', group: 'income', groupLabel: 'รายรับร้านกาแฟ', source: 'default' },
+    { name: 'รับจัดเบรก / เหมาเครื่องดื่ม', dir: 'in', group: 'income', groupLabel: 'รายรับร้านกาแฟ', source: 'default' },
+    { name: 'รายรับ-ทั่วไป', dir: 'in', group: 'income', groupLabel: 'รายรับร้านกาแฟ', source: 'default' },
+    { name: 'เพิ่มทุน', dir: 'in', group: 'income', groupLabel: 'รายรับร้านกาแฟ', source: 'default' },
+    { name: 'ดอกเบี้ยรับ / อื่นๆ', dir: 'in', group: 'income', groupLabel: 'รายรับร้านกาแฟ', source: 'default' },
+    { name: 'ซื้อวัตถุดิบ (รวม)', dir: 'out', group: 'ingredients', groupLabel: 'วัตถุดิบ', source: 'default' },
+    { name: 'เมล็ดกาแฟคั่ว', dir: 'out', group: 'ingredients', groupLabel: 'วัตถุดิบ', source: 'default' },
+    { name: 'นมสด / นมข้น / วิปครีม', dir: 'out', group: 'ingredients', groupLabel: 'วัตถุดิบ', source: 'default' },
+    { name: 'ผงชา / มัทฉะ / โกโก้', dir: 'out', group: 'ingredients', groupLabel: 'วัตถุดิบ', source: 'default' },
+    { name: 'ไซรัป / น้ำเชื่อม / น้ำผึ้ง', dir: 'out', group: 'ingredients', groupLabel: 'วัตถุดิบ', source: 'default' },
+    { name: 'วัตถุดิบเบเกอรี่ / โทสต์', dir: 'out', group: 'ingredients', groupLabel: 'วัตถุดิบ', source: 'default' },
+    { name: 'น้ำแข็ง / น้ำดื่ม', dir: 'out', group: 'ingredients', groupLabel: 'วัตถุดิบ', source: 'default' },
+    { name: 'วัตถุดิบอาหารสด', dir: 'out', group: 'ingredients', groupLabel: 'วัตถุดิบ', source: 'default' },
+    { name: 'ซื้อพาชนะ / บรรจุภัณฑ์ (รวม)', dir: 'out', group: 'packaging', groupLabel: 'พาชนะ / บรรจุภัณฑ์', source: 'default' },
+    { name: 'แก้วกาแฟ (ร้อน / เย็น)', dir: 'out', group: 'packaging', groupLabel: 'พาชนะ / บรรจุภัณฑ์', source: 'default' },
+    { name: 'ฝาแก้ว / ปลอกสวมแก้ว', dir: 'out', group: 'packaging', groupLabel: 'พาชนะ / บรรจุภัณฑ์', source: 'default' },
+    { name: 'หลอดดูด / ช้อนคน', dir: 'out', group: 'packaging', groupLabel: 'พาชนะ / บรรจุภัณฑ์', source: 'default' },
+    { name: 'ถุงหิ้ว / ถุงกระดาษ / กล่องขนม', dir: 'out', group: 'packaging', groupLabel: 'พาชนะ / บรรจุภัณฑ์', source: 'default' },
+    { name: 'กระดาษทิชชู่ / แพ็คเกจจิ้ง', dir: 'out', group: 'packaging', groupLabel: 'พาชนะ / บรรจุภัณฑ์', source: 'default' },
+    { name: 'ค่าเช่าสถานที่', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'ค่าไฟ', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'ค่าน้ำ', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'ค่าน้ำ-ไฟ (รวม)', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'ค่าแก๊ส / เชื้อเพลิง', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'ค่าอินเทอร์เน็ต / Wi-Fi', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'ค่าโทรศัพท์', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'เงินเดือนพนักงาน', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'ค่าจ้างพาร์ทไทม์ / รายวัน', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'OT', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'โบนัส / ค่าคอมมิชชั่น', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'ค่าสวัสดิการพนักงาน', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'ค่าซ่อมบำรุงเครื่องชง / อุปกรณ์ร้าน', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'ค่าวัสดุสิ้นเปลือง / ทำความสะอาด', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'ค่าคอมมิชชั่นแอพเดลิเวอรี่ (GP)', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'ค่าการตลาด / โปรโมท / ยิงแอด', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'ค่าวัสดุสำนักงาน', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'ภาษี / ค่าธรรมเนียม', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' },
+    { name: 'รายจ่าย-ทั่วไป', dir: 'out', group: 'fixed_cost', groupLabel: 'ฟิกคอสทั่วไป', source: 'default' }
+  ];
+
+  function _resolveInitialTrustBoot() {
+    try {
+      if (global.__MALA_TRUST_KIT_BOOT__ && typeof global.__MALA_TRUST_KIT_BOOT__ === 'object') {
+        return global.__MALA_TRUST_KIT_BOOT__;
+      }
+      if (global.parent && global.parent !== global && global.parent.__MALA_TRUST_KIT_BOOT__) {
+        return global.parent.__MALA_TRUST_KIT_BOOT__;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  let _trustBoot = _resolveInitialTrustBoot();
 
   const THAI_MONTHS = [
     'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -166,7 +226,19 @@
     }, 2800);
   }
 
-  function createDefaultDemoData(refDate) {
+  function _resolveSingleBranch(boot) {
+    if (boot && Array.isArray(boot.branches) && boot.branches.length > 0 && boot.branches[0]) {
+      const b = boot.branches[0];
+      return {
+        id: String(b.id || 'trust'),
+        name: String(b.name || b.shortName || 'TRUST.'),
+        shortName: String(b.shortName || b.name || 'TRUST.')
+      };
+    }
+    return { id: 'trust', name: 'TRUST.', shortName: 'TRUST.' };
+  }
+
+  function createDefaultDemoData(refDate, boot) {
     const now = refDate ? new Date(refDate) : new Date();
     const ceY = now.getFullYear();
     const ceM = now.getMonth() + 1;
@@ -177,26 +249,15 @@
     const yestD = new Date(ceY, ceM - 1, todayDom - 1);
     const yestCE = `${yestD.getFullYear()}-${pad2(yestD.getMonth() + 1)}-${pad2(yestD.getDate())}`;
 
-    const branches = [
-      { id: 'yala', name: 'สาขายะลา', shortName: 'สาขายะลา' },
-      { id: 'pattani', name: 'สาขาปัตตานี', shortName: 'สาขาปัตตานี' }
-    ];
+    const mainBranch = _resolveSingleBranch(boot || _trustBoot);
+    const branches = [mainBranch];
+    const bId = mainBranch.id;
 
     const equipment = [
-      { id: 'eq-cam-1', name: 'Canon 800D', category: 'กล้อง', pricePerDay: 400, branchId: 'yala', serialNumbers: [{ sn: 'C800-01', status: 'available' }] },
-      { id: 'eq-cam-2', name: 'Dji Osmo 360', category: 'กล้อง', pricePerDay: 550, branchId: 'yala', serialNumbers: [{ sn: 'OSMO-01', status: 'available' }] },
-      { id: 'eq-cam-3', name: 'Sony ZV-1', category: 'กล้อง', pricePerDay: 450, branchId: 'yala', serialNumbers: [{ sn: 'ZV1-01', status: 'available' }] },
-      { id: 'eq-cam-4', name: 'Canon 750D', category: 'กล้อง', pricePerDay: 350, branchId: 'pattani', serialNumbers: [{ sn: 'C750-01', status: 'available' }] },
-      { id: 'eq-cam-5', name: 'Sony A7R Mark 4', category: 'กล้อง', pricePerDay: 900, branchId: 'yala', serialNumbers: [{ sn: 'A7R4-01', status: 'available' }] },
-      { id: 'eq-cam-6', name: 'Canon 80D', category: 'กล้อง', pricePerDay: 450, branchId: 'pattani', serialNumbers: [{ sn: 'C80D-01', status: 'available' }] },
-      { id: 'eq-cam-7', name: 'Canon 6D Mark II', category: 'กล้อง', pricePerDay: 650, branchId: 'yala', serialNumbers: [{ sn: 'C6D2-01', status: 'available' }] },
-      { id: 'eq-lens-1', name: 'Sony 24-70 f2.8 GM', category: 'เลนส์', pricePerDay: 750, branchId: 'yala', serialNumbers: [{ sn: 'S2470-01', status: 'available' }] },
-      { id: 'eq-lens-2', name: 'Sony 24-70 f2.8 Art (Sigma)', category: 'เลนส์', pricePerDay: 625, branchId: 'yala', serialNumbers: [{ sn: 'SIG2470-01', status: 'available' }] },
-      { id: 'eq-lens-3', name: 'Canon 50 f1.8', category: 'เลนส์', pricePerDay: 300, branchId: 'pattani', serialNumbers: [{ sn: 'C50-01', status: 'available' }] },
-      { id: 'eq-lens-4', name: 'Sony 70-200 f2.8 GM', category: 'เลนส์', pricePerDay: 850, branchId: 'yala', serialNumbers: [{ sn: 'S70200-01', status: 'available' }] },
-      { id: 'eq-acc-1', name: 'DJI Ronin RS3 - PRO', category: 'อุปกรณ์เสริม', pricePerDay: 1000, branchId: 'yala', serialNumbers: [{ sn: 'RS3-01', status: 'available' }] },
-      { id: 'eq-acc-2', name: 'Battery (C) LP-E6 (ใหญ่)*เทียบ', category: 'อุปกรณ์เสริม', pricePerDay: 120, branchId: 'yala', serialNumbers: [{ sn: 'LPE6-01', status: 'available' }] },
-      { id: 'eq-light-1', name: 'COB', category: 'ไฟ-Softbox', pricePerDay: 350, branchId: 'yala', serialNumbers: [{ sn: 'COB-01', status: 'available' }] }
+      { id: 'eq-cafe-1', name: 'Iced Americano / Espresso', category: 'เมนูกาแฟ', pricePerDay: 65, branchId: bId, serialNumbers: [{ sn: 'CF-01', status: 'available' }] },
+      { id: 'eq-cafe-2', name: 'Iced Latte / Matcha', category: 'เมนูกาแฟ', pricePerDay: 75, branchId: bId, serialNumbers: [{ sn: 'CF-02', status: 'available' }] },
+      { id: 'eq-cafe-3', name: 'Yuzu Soda / Signature', category: 'เมนู Soda', pricePerDay: 80, branchId: bId, serialNumbers: [{ sn: 'NC-01', status: 'available' }] },
+      { id: 'eq-cafe-4', name: 'Honey Toast / Bakery', category: 'เมนู ขนม/โทสต์', pricePerDay: 145, branchId: bId, serialNumbers: [{ sn: 'BK-01', status: 'available' }] }
     ];
 
     const orders = [];
@@ -210,49 +271,46 @@
       const dCE = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
       const dBE = `${d.getFullYear() + 543}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
       const idx = spanDays - offset;
-      const eqCam = equipment[idx % 7];
-      const eqLens = equipment[7 + (idx % 4)];
-      const branchId = idx % 3 === 0 ? 'pattani' : 'yala';
-      const ordId = `ORD-DEMO-${pad2(idx + 1)}-${seq++}`;
-      const camFee = eqCam.pricePerDay * 2;
-      const lensFee = eqLens.pricePerDay;
-      const total = camFee + lensFee;
+      const eqMenu = equipment[idx % equipment.length];
+      const ordId = `ORD-TRUST-${pad2(idx + 1)}-${seq++}`;
+      const posAmt = 1850 + (idx % 5) * 320;
+      const onlineAmt = 680 + (idx % 4) * 180;
 
       orders.push({
         id: ordId,
-        branchId,
+        branchId: bId,
         customerId: 'walk-in',
-        customerName: ['คุณมูฮัมหมัด', 'คุณฟาติมะฮ์', 'คุณอับดุลรอฮีม', 'คุณซัลมา', 'คุณนัทพงศ์'][idx % 5],
+        customerName: ['ลูกค้าหน้าร้าน', 'คุณนัทพงศ์', 'คุณอลิสา', 'คุณธนกร', 'คุณฟาติมะฮ์'][idx % 5],
         customerPhone: '081-234-567' + (idx % 9),
         startDate: dBE,
         endDate: dBE,
         createdAt: `${dCE}T10:15:00`,
         status: 'completed',
-        payMethod: idx % 4 === 0 ? 'cash' : 'transfer',
-        total,
-        deposit: 500,
-        amountPaid: total - 500,
+        payMethod: idx % 3 === 0 ? 'cash' : 'transfer',
+        total: posAmt,
+        deposit: 0,
+        amountPaid: posAmt,
         balance: 0,
         paymentStatus: 'paid',
         source: idx % 2 === 0 ? 'pos' : 'online',
-        createdBy: idx % 2 === 0 ? 'แอดมินร้าน' : 'ระบบจองออนไลน์',
+        createdBy: 'แอดมินร้าน',
         items: [
-          { equipmentId: eqCam.id, name: eqCam.name, category: eqCam.category, sn: eqCam.serialNumbers[0].sn, pricePerDay: eqCam.pricePerDay, qty: 1, total: camFee },
-          { equipmentId: eqLens.id, name: eqLens.name, category: eqLens.category, sn: eqLens.serialNumbers[0].sn, pricePerDay: eqLens.pricePerDay, qty: 1, total: lensFee }
+          { equipmentId: eqMenu.id, name: eqMenu.name, category: eqMenu.category, pricePerDay: eqMenu.pricePerDay, qty: 1, total: posAmt }
         ]
       });
 
       accounting.push({
-        id: `TX-POS-${ordId}`,
+        id: `TX-TRUST-POS-${ordId}`,
         orderId: ordId,
         docNo: ordId,
         date: dCE,
         type: 'income',
-        category: 'บริการ - เช่าอุปกรณ์',
-        description: `เช่าหน้าร้าน — ${eqCam.name}`,
-        amount: total,
-        method: idx % 4 === 0 ? 'cash' : 'transfer',
-        branchId,
+        category: 'ยอดขายหน้าร้าน (POS)',
+        description: `ขายหน้าร้าน — ${eqMenu.name}`,
+        amount: posAmt,
+        method: idx % 3 === 0 ? 'cash' : 'transfer',
+        branchId: bId,
+        branchName: mainBranch.name,
         createdBy: 'แอดมินร้าน',
         employee: 'แอดมินร้าน',
         timestamp: new Date(`${dCE}T10:20:00`).getTime()
@@ -260,14 +318,15 @@
 
       if (idx % 2 === 0) {
         accounting.push({
-          id: `ACC-PHOTO-${idx}`,
+          id: `ACC-TRUST-DLV-${idx}`,
           date: dCE,
           type: 'income',
-          category: 'ถ่ายรูป - ทั้งหมด',
-          description: 'บริการถ่ายรูปหน้าสตูดิโอ',
-          amount: 1200 + (idx % 4) * 350,
+          category: 'ยอดขายเดลิเวอรี่ (Grab / Shopee / LINE MAN)',
+          description: 'สรุปยอดเดลิเวอรี่ประจำวัน',
+          amount: onlineAmt,
           method: 'transfer',
-          branchId: 'yala',
+          branchId: bId,
+          branchName: mainBranch.name,
           createdBy: 'แอดมินร้าน',
           employee: 'แอดมินร้าน',
           timestamp: new Date(`${dCE}T14:00:00`).getTime()
@@ -275,15 +334,22 @@
       }
 
       if (idx % 3 === 1) {
+        const expSamples = [
+          { cat: 'เมล็ดกาแฟคั่ว', desc: 'สั่งเมล็ดกาแฟคั่วกลาง-เข้ม', amt: 1250 },
+          { cat: 'ซื้อพาชนะ / บรรจุภัณฑ์ (รวม)', desc: 'เติมสต็อกแก้ว 16oz และฝาโดม', amt: 690 },
+          { cat: 'ค่าน้ำ-ไฟ (รวม)', desc: 'ค่าสาธารณูปโภคหน้าร้าน', amt: 840 }
+        ];
+        const es = expSamples[idx % expSamples.length];
         accounting.push({
-          id: `ACC-EXP-${idx}`,
+          id: `ACC-TRUST-EXP-${idx}`,
           date: dCE,
           type: 'expense',
-          category: 'รายจ่ายทั่วไป',
-          description: ['ซื้ออุปกรณ์ทำความสะอาดเลนส์', 'ค่าวัสดุสิ้นเปลืองหน้าร้าน', 'ค่าน้ำ-ไฟฟ้าสาขา'][idx % 3],
-          amount: 450 + (idx % 3) * 280,
+          category: es.cat,
+          description: es.desc,
+          amount: es.amt,
           method: 'transfer',
-          branchId,
+          branchId: bId,
+          branchName: mainBranch.name,
           createdBy: 'แอดมินร้าน',
           employee: 'แอดมินร้าน',
           timestamp: new Date(`${dCE}T16:30:00`).getTime()
@@ -291,45 +357,47 @@
       }
     }
 
-    // Seed TODAY's rich transactions (matching Screenshot 1 KPI & Cash Drawer vibe)
     const todaySamples = [
-      { id: 'TX-TODAY-1', ord: 'ORD-POS-T01', desc: 'ค่าเช่าหน้าร้าน — Canon 800D + 50mm', cat: 'บริการ - เช่าอุปกรณ์', amt: 750, method: 'transfer', cust: 'คุณอามีร', hour: '09:30' },
-      { id: 'TX-TODAY-2', ord: 'ORD-POS-T02', desc: 'บริการถ่ายรูปติดบัตร & พิมพ์ภาพ', cat: 'บริการ - ถ่ายรูป', amt: 518, method: 'transfer', cust: 'คุณนูรฮายาตี', hour: '11:10' },
-      { id: 'TX-TODAY-3', ord: 'ORD-POS-T03', desc: 'เช่าอุปกรณ์หน้าร้าน (เงินสด)', cat: 'บริการ - เช่าอุปกรณ์', amt: 500, method: 'cash', cust: 'คุณซาฟีอีย์', hour: '13:05' },
-      { id: 'TX-TODAY-4', ord: 'ORD-POS-T04', desc: 'ค่าเช่าไฟ COB หน้าร้าน', cat: 'บริการ - เช่าอุปกรณ์', amt: 150, method: 'cash', cust: 'คุณรุสดี', hour: '15:20' }
+      { id: 'TX-TRUST-T01', ord: 'ORD-TRUST-T01', dir: 'income', desc: 'ยอดขายช่วงเช้า — Iced Espresso & Latte', cat: 'ยอดขายหน้าร้าน (POS)', amt: 980, method: 'transfer', cust: 'ลูกค้าหน้าร้าน', hour: '09:30' },
+      { id: 'TX-TRUST-T02', ord: 'ORD-TRUST-T02', dir: 'income', desc: 'ออร์เดอร์รับหน้าร้าน — Matcha & Toast', cat: 'ยอดขายออนไลน์ (รับหน้าร้าน)', amt: 640, method: 'transfer', cust: 'คุณอลิสา', hour: '11:10' },
+      { id: 'TX-TRUST-T03', ord: 'ORD-TRUST-T03', dir: 'income', desc: 'ขายหน้าร้าน (เงินสด)', cat: 'ยอดขายหน้าร้าน (POS)', amt: 750, method: 'cash', cust: 'ลูกค้าหน้าร้าน', hour: '13:05' },
+      { id: 'TX-TRUST-T04', ord: 'ORD-TRUST-T04', dir: 'expense', desc: 'ซื้อนมสดและน้ำแข็งหน้าร้าน', cat: 'ซื้อวัตถุดิบ (รวม)', amt: 320, method: 'cash', cust: '', hour: '14:20' }
     ];
     todaySamples.forEach((s, i) => {
-      orders.push({
-        id: s.ord,
-        branchId: 'yala',
-        customerId: 'walk-in',
-        customerName: s.cust,
-        customerPhone: '089-111-220' + i,
-        startDate: todayBEStr,
-        endDate: todayBEStr,
-        createdAt: `${todayCE}T${s.hour}:00`,
-        status: 'picked_up',
-        payMethod: s.method,
-        total: s.amt,
-        deposit: 0,
-        amountPaid: s.amt,
-        balance: 0,
-        paymentStatus: 'paid',
-        source: 'pos',
-        createdBy: 'แอดมินร้าน',
-        items: [{ equipmentId: 'eq-cam-1', name: 'Canon 800D', category: 'กล้อง', sn: 'C800-01', pricePerDay: 400, qty: 1, total: s.amt }]
-      });
+      if (s.dir === 'income') {
+        orders.push({
+          id: s.ord,
+          branchId: bId,
+          customerId: 'walk-in',
+          customerName: s.cust || 'ลูกค้าหน้าร้าน',
+          customerPhone: '089-111-220' + i,
+          startDate: todayBEStr,
+          endDate: todayBEStr,
+          createdAt: `${todayCE}T${s.hour}:00`,
+          status: 'picked_up',
+          payMethod: s.method,
+          total: s.amt,
+          deposit: 0,
+          amountPaid: s.amt,
+          balance: 0,
+          paymentStatus: 'paid',
+          source: 'pos',
+          createdBy: 'แอดมินร้าน',
+          items: [{ equipmentId: 'eq-cafe-1', name: 'Iced Americano / Espresso', category: 'เมนูกาแฟ', pricePerDay: 65, qty: 1, total: s.amt }]
+        });
+      }
       accounting.push({
         id: s.id,
-        orderId: s.ord,
+        orderId: s.dir === 'income' ? s.ord : undefined,
         docNo: s.ord,
         date: todayCE,
-        type: 'income',
+        type: s.dir,
         category: s.cat,
         description: s.desc,
         amount: s.amt,
         method: s.method,
-        branchId: 'yala',
+        branchId: bId,
+        branchName: mainBranch.name,
         customer: s.cust,
         customerName: s.cust,
         createdBy: 'แอดมินร้าน',
@@ -339,31 +407,88 @@
       });
     });
 
-    // Seed an opening cash record for yesterday so "เงินสดเมื่อวาน" & "เงินสดรวม" work cleanly out of the box
+    const posSettings = {};
+    posSettings[bId] = { finePerDay: 0, shares: {} };
+
     return {
       branches,
       equipment,
       orders,
       accounting,
       photoBookings,
-      users: [{ id: 'admin-1', name: 'แอดมินร้าน', role: 'admin', branchId: 'yala' }],
-      siteSettings: {
-        posSettings: {
-          yala: {
-            finePerDay: 50,
-            shares: {
-              'บินโดรน ส่วนต่าง 30-50%': 50,
-              'โฟโต้บูท ส่วนต่าง-30-40%': 60,
-              'ไลฟ์สด ส่วนต่าง-30-40%': 60,
-              'ส่งซ่อม-ส่วนต่าง 30%': 70
-            }
-          },
-          pattani: { finePerDay: 50, shares: {} }
-        }
-      },
+      users: [{ id: 'admin-1', name: 'แอดมินร้าน', role: 'admin', branchId: bId }],
+      siteSettings: { posSettings },
+      _trustSingleStoreV1: true,
       _demoSeededYesterday: yestCE,
       _demoSeededToday: todayCE
     };
+  }
+
+  function _normalizeSingleStoreDB(dbObj, boot) {
+    if (!dbObj || typeof dbObj !== 'object') return dbObj;
+    const singleBranch = _resolveSingleBranch(boot || _trustBoot);
+    const oldBranches = Array.isArray(dbObj.branches) ? dbObj.branches : [];
+    const hasLegacyBranches = oldBranches.some(b => b && (b.id === 'yala' || b.id === 'pattani'));
+    const hasLegacyEquipment = Array.isArray(dbObj.equipment) && dbObj.equipment.some(e => e && String(e.id || '').startsWith('eq-cam-'));
+
+    if (!hasLegacyBranches && !hasLegacyEquipment && dbObj._trustSingleStoreV1) {
+      dbObj.branches = [singleBranch];
+      return dbObj;
+    }
+
+    if (hasLegacyBranches || hasLegacyEquipment || !dbObj._trustSingleStoreV1) {
+      const legacyIds = new Set(['TX-TODAY-1', 'TX-TODAY-2', 'TX-TODAY-3', 'TX-TODAY-4']);
+      const isLegacyMockAcc = a => a && (
+        legacyIds.has(a.id) ||
+        String(a.id || '').startsWith('TX-POS-ORD-DEMO-') ||
+        String(a.id || '').startsWith('ACC-PHOTO-') ||
+        String(a.id || '').startsWith('ACC-EXP-')
+      );
+      const isLegacyMockOrd = o => o && (
+        String(o.id || '').startsWith('ORD-DEMO-') ||
+        String(o.id || '').startsWith('ORD-POS-T0')
+      );
+
+      const userAccounting = (Array.isArray(dbObj.accounting) ? dbObj.accounting : [])
+        .filter(a => a && !isLegacyMockAcc(a))
+        .map(a => ({ ...a, branchId: singleBranch.id, branchName: singleBranch.name }));
+      const userOrders = (Array.isArray(dbObj.orders) ? dbObj.orders : [])
+        .filter(o => o && !isLegacyMockOrd(o))
+        .map(o => ({ ...o, branchId: singleBranch.id }));
+
+      const freshCafe = createDefaultDemoData(null, boot || _trustBoot);
+      dbObj.branches = [singleBranch];
+      dbObj.equipment = freshCafe.equipment;
+      dbObj.photoBookings = [];
+      dbObj.orders = [...userOrders, ...freshCafe.orders];
+      dbObj.accounting = [...userAccounting, ...freshCafe.accounting];
+      dbObj.users = [{ id: 'admin-1', name: 'แอดมินร้าน', role: 'admin', branchId: singleBranch.id }];
+      dbObj.siteSettings = freshCafe.siteSettings;
+      dbObj._trustSingleStoreV1 = true;
+
+      try {
+        ['pos_daily_cash', 'pos_daily_cash_records', 'pos_daily_cash_backup', 'pos_cash_deposits', 'pos_cash_deposits_backup'].forEach(k => {
+          const rawList = localStorage.getItem(k);
+          if (!rawList) return;
+          const arr = JSON.parse(rawList);
+          if (!Array.isArray(arr)) return;
+          const migrated = arr.map(r => r ? ({
+            ...r,
+            branchId: singleBranch.id,
+            branch: singleBranch.name,
+            branchName: singleBranch.name
+          }) : r);
+          localStorage.setItem(k, JSON.stringify(migrated));
+        });
+        localStorage.setItem('pos-active-branch', singleBranch.id);
+        sessionStorage.setItem('pos-active-branch', singleBranch.id);
+        localStorage.setItem('admin_accounting_branch', singleBranch.id);
+      } catch (_) {}
+    } else {
+      dbObj.branches = [singleBranch];
+      dbObj._trustSingleStoreV1 = true;
+    }
+    return dbObj;
   }
 
   function loadInitialDB() {
@@ -372,24 +497,28 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.branches) && parsed.branches.length > 0) {
-          return parsed;
+          const normalized = _normalizeSingleStoreDB(parsed, _trustBoot);
+          try { localStorage.setItem(STORAGE_KEYS.db, JSON.stringify(normalized)); } catch (_) {}
+          return normalized;
         }
       }
     } catch (_) {}
-    const demo = createDefaultDemoData();
+    const demo = createDefaultDemoData(null, _trustBoot);
+    const singleBranch = demo.branches[0];
     try {
       localStorage.setItem(STORAGE_KEYS.db, JSON.stringify(demo));
       if (!localStorage.getItem('pos_daily_cash')) {
         const yestRecord = [{
-          id: 'dc_yala_' + demo._demoSeededYesterday,
-          branch: 'สาขายะลา',
-          branchId: 'yala',
+          id: 'dc_' + singleBranch.id + '_' + demo._demoSeededYesterday,
+          branch: singleBranch.name,
+          branchName: singleBranch.name,
+          branchId: singleBranch.id,
           date: demo._demoSeededYesterday,
-          countedAmount: 200,
-          systemExpected: 200,
+          countedAmount: 500,
+          systemExpected: 500,
           carryOverFromPrev: 0,
-          todayNetCash: 200,
-          note: 'ยอดยกมายกยอดร้าน',
+          todayNetCash: 500,
+          note: 'เงินทอนเปิดลิ้นชักยกยอดร้าน',
           savedBy: 'แอดมินร้าน',
           updatedAt: Date.now() - 86400000
         }];
@@ -398,6 +527,8 @@
       if (!localStorage.getItem('pos_cash_deposits')) {
         localStorage.setItem('pos_cash_deposits', '[]');
       }
+      localStorage.setItem('pos-active-branch', singleBranch.id);
+      sessionStorage.setItem('pos-active-branch', singleBranch.id);
     } catch (_) {}
     return demo;
   }
@@ -532,7 +663,8 @@
   }
 
   function getCurrentUser() {
-    return global.currentUser || { id: 'admin-1', name: 'แอดมินร้าน', role: 'admin', branchId: (_db.branches[0] && _db.branches[0].id) || 'yala' };
+    const firstBranchId = (_db.branches && _db.branches[0] && _db.branches[0].id) || 'trust';
+    return global.currentUser || { id: 'admin-1', name: 'แอดมินร้าน', role: 'admin', branchId: firstBranchId };
   }
 
   function ckGetVisibleBranches() {
@@ -592,6 +724,153 @@
   global.CASH_LIMIT = 20000;
   global.currentUser = getCurrentUser();
 
+  const _catListeners = new Set();
+
+  function _readCategoryLocalOverrides() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.categories);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            custom: Array.isArray(parsed.custom) ? parsed.custom : [],
+            hidden: Array.isArray(parsed.hidden) ? parsed.hidden : []
+          };
+        }
+      }
+    } catch (_) {}
+    return { custom: [], hidden: [] };
+  }
+
+  function _writeCategoryLocalOverrides(overrides) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.categories, JSON.stringify({
+        custom: Array.isArray(overrides?.custom) ? overrides.custom : [],
+        hidden: Array.isArray(overrides?.hidden) ? overrides.hidden : []
+      }));
+    } catch (_) {}
+  }
+
+  function _resolveGroupLabel(group, dir) {
+    switch (group) {
+      case 'income': return 'รายรับร้านกาแฟ';
+      case 'ingredients': return 'วัตถุดิบ';
+      case 'packaging': return 'พาชนะ / บรรจุภัณฑ์';
+      case 'fixed_cost': return 'ฟิกคอสทั่วไป';
+      default: return dir === 'in' ? 'รายรับร้านกาแฟ' : 'รายจ่ายอื่นๆ';
+    }
+  }
+
+  function _buildActiveCategories() {
+    const bootCats = (_trustBoot && Array.isArray(_trustBoot.categories) && _trustBoot.categories.length > 0)
+      ? _trustBoot.categories
+      : null;
+
+    if (bootCats && (!_trustBoot._dirtyLocalOverrides)) {
+      return bootCats.map(c => ({
+        name: String(c.name || '').trim(),
+        dir: c.dir === 'in' ? 'in' : 'out',
+        group: String(c.group || (c.dir === 'in' ? 'income' : 'fixed_cost')),
+        groupLabel: String(c.groupLabel || _resolveGroupLabel(c.group, c.dir)),
+        source: String(c.source || 'default')
+      })).filter(c => c.name);
+    }
+
+    const base = bootCats || DEFAULT_CAFE_CATEGORIES;
+    const overrides = _readCategoryLocalOverrides();
+    const hiddenSet = new Set((overrides.hidden || []).map(h => String(h || '').trim().toLowerCase()));
+    const result = [];
+    const seen = new Set();
+
+    base.forEach(c => {
+      const clean = String(c?.name || '').trim();
+      if (!clean) return;
+      const norm = clean.toLowerCase();
+      if (hiddenSet.has(norm) || seen.has(norm)) return;
+      seen.add(norm);
+      result.push({
+        name: clean,
+        dir: c.dir === 'in' ? 'in' : 'out',
+        group: String(c.group || (c.dir === 'in' ? 'income' : 'fixed_cost')),
+        groupLabel: String(c.groupLabel || _resolveGroupLabel(c.group, c.dir)),
+        source: String(c.source || 'default')
+      });
+    });
+
+    (overrides.custom || []).forEach(c => {
+      const clean = String(c?.name || '').trim();
+      if (!clean) return;
+      const norm = clean.toLowerCase();
+      if (hiddenSet.has(norm) || seen.has(norm)) return;
+      seen.add(norm);
+      const dir = c.dir === 'in' ? 'in' : 'out';
+      const grp = String(c.group || (dir === 'in' ? 'income' : 'fixed_cost'));
+      result.push({
+        name: clean,
+        dir,
+        group: grp,
+        groupLabel: String(c.groupLabel || _resolveGroupLabel(grp, dir)),
+        source: 'custom'
+      });
+    });
+
+    return result;
+  }
+
+  let _categories = _buildActiveCategories();
+
+  function _notifyCategoriesChanged() {
+    const snapshot = _categories.map(c => ({ ...c }));
+    try {
+      global.dispatchEvent(new CustomEvent('accounting-categories-updated', { detail: { categories: snapshot } }));
+    } catch (_) {}
+    _catListeners.forEach(cb => {
+      try { cb(snapshot); } catch (_) {}
+    });
+  }
+
+  function _syncCategoriesToServer(payload) {
+    if (!_trustBoot || !_trustBoot.saveCategoriesUrl || typeof fetch !== 'function') return;
+    try {
+      const csrf = _trustBoot.csrfToken
+        || (global.parent && global.parent.document?.querySelector('meta[name="csrf-token"]')?.getAttribute('content'))
+        || '';
+      fetch(_trustBoot.saveCategoriesUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {})
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload)
+      })
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          if (data && data.success && Array.isArray(data.categories)) {
+            _trustBoot.categories = data.categories;
+            _trustBoot.customCategories = data.custom || [];
+            _trustBoot.hiddenCategories = data.hidden || [];
+            _trustBoot._dirtyLocalOverrides = false;
+            _writeCategoryLocalOverrides({
+              custom: _trustBoot.customCategories,
+              hidden: _trustBoot.hiddenCategories
+            });
+            _categories = _buildActiveCategories();
+            _notifyCategoriesChanged();
+          }
+        })
+        .catch(() => {});
+    } catch (_) {}
+  }
+
+  if (_trustBoot && (Array.isArray(_trustBoot.customCategories) || Array.isArray(_trustBoot.hiddenCategories))) {
+    _writeCategoryLocalOverrides({
+      custom: _trustBoot.customCategories || [],
+      hidden: _trustBoot.hiddenCategories || []
+    });
+  }
+
   global.MalaFinanceKit = {
     getData: function () {
       return _db;
@@ -605,9 +884,97 @@
         accounting: Array.isArray(nextData.accounting) ? nextData.accounting : [],
         photoBookings: Array.isArray(nextData.photoBookings) ? nextData.photoBookings : [],
         users: Array.isArray(nextData.users) ? nextData.users : (_db.users || []),
-        siteSettings: nextData.siteSettings || _db.siteSettings || {}
+        siteSettings: nextData.siteSettings || _db.siteSettings || {},
+        _trustSingleStoreV1: true
       };
       saveDB();
+    },
+    getCategories: function () {
+      return _categories.map(c => ({ ...c }));
+    },
+    getCategoryDir: function (name) {
+      const target = String(name || '').trim();
+      const exact = _categories.find(x => x.name === target);
+      if (exact) return exact.dir;
+      const lower = target.toLowerCase();
+      const ci = _categories.find(x => x.name.toLowerCase() === lower);
+      if (ci) return ci.dir;
+      return 'out';
+    },
+    addCategory: function (input) {
+      const name = String(input?.name || '').trim();
+      if (!name) return null;
+      const dir = input?.dir === 'in' ? 'in' : 'out';
+      const group = String(input?.group || (dir === 'in' ? 'income' : 'fixed_cost'));
+      const newEntry = {
+        name,
+        dir,
+        group,
+        groupLabel: _resolveGroupLabel(group, dir),
+        source: 'custom'
+      };
+      const norm = name.toLowerCase();
+      if (_trustBoot) {
+        _trustBoot._dirtyLocalOverrides = true;
+      }
+      const overrides = _readCategoryLocalOverrides();
+      overrides.hidden = (overrides.hidden || []).filter(h => String(h || '').trim().toLowerCase() !== norm);
+      overrides.custom = (overrides.custom || []).filter(c => String(c?.name || '').trim().toLowerCase() !== norm);
+      overrides.custom.push(newEntry);
+      _writeCategoryLocalOverrides(overrides);
+
+      _categories = _categories.filter(c => c.name.toLowerCase() !== norm);
+      _categories.push(newEntry);
+      if (_trustBoot && Array.isArray(_trustBoot.categories)) {
+        _trustBoot.categories = _categories.map(c => ({ ...c }));
+      }
+      _notifyCategoriesChanged();
+      _syncCategoriesToServer({ action: 'add', name, dir, group });
+      return newEntry;
+    },
+    deleteCategory: function (name) {
+      const clean = String(name || '').trim();
+      if (!clean) return false;
+      const norm = clean.toLowerCase();
+      if (_trustBoot) {
+        _trustBoot._dirtyLocalOverrides = true;
+      }
+      const overrides = _readCategoryLocalOverrides();
+      overrides.custom = (overrides.custom || []).filter(c => String(c?.name || '').trim().toLowerCase() !== norm);
+      if (!(overrides.hidden || []).some(h => String(h || '').trim().toLowerCase() === norm)) {
+        overrides.hidden = [...(overrides.hidden || []), clean];
+      }
+      _writeCategoryLocalOverrides(overrides);
+
+      _categories = _categories.filter(c => c.name.toLowerCase() !== norm);
+      if (_trustBoot && Array.isArray(_trustBoot.categories)) {
+        _trustBoot.categories = _categories.map(c => ({ ...c }));
+      }
+      _notifyCategoriesChanged();
+      _syncCategoriesToServer({ action: 'delete', name: clean });
+      return true;
+    },
+    onCategoriesChange: function (cb) {
+      if (typeof cb === 'function') _catListeners.add(cb);
+      return function () { _catListeners.delete(cb); };
+    },
+    setTrustBoot: function (boot) {
+      if (!boot || typeof boot !== 'object') return;
+      _trustBoot = { ...boot, _dirtyLocalOverrides: false };
+      if (Array.isArray(boot.customCategories) || Array.isArray(boot.hiddenCategories)) {
+        _writeCategoryLocalOverrides({
+          custom: boot.customCategories || [],
+          hidden: boot.hiddenCategories || []
+        });
+      }
+      _categories = _buildActiveCategories();
+      _db = _normalizeSingleStoreDB(_db, _trustBoot);
+      try { localStorage.setItem(STORAGE_KEYS.db, JSON.stringify(_db)); } catch (_) {}
+      _notifyCategoriesChanged();
+      _emitChange('trust-boot');
+    },
+    getBootInfo: function () {
+      return _trustBoot ? { ..._trustBoot } : { singleStore: true, storeName: (_db.branches && _db.branches[0]?.name) || 'TRUST.' };
     },
     resetDemoData: function () {
       try {
@@ -656,4 +1023,14 @@
       return global.MalaFinanceKit;
     }
   };
+
+  if (typeof global.addEventListener === 'function') {
+    global.addEventListener('message', function (ev) {
+      try {
+        if (ev && ev.data && ev.data.type === 'MALA_TRUST_KIT_BOOT' && ev.data.payload) {
+          global.MalaFinanceKit.setTrustBoot(ev.data.payload);
+        }
+      } catch (_) {}
+    });
+  }
 })(typeof window !== 'undefined' ? window : globalThis);
