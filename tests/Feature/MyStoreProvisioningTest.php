@@ -2323,4 +2323,45 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertStringNotContainsString('บิลเช่าอุปกรณ์', $posJs);
         $this->assertStringContainsString("tabsEl.style.display = 'none';", $acctJs);
     }
+
+    public function test_trust_pos_and_pos2_hero_banner_uses_dark_gray_gradient_black_switch_and_unclipped_menu(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'TRUST.',
+            'short_name' => 'TRUST.',
+            'slug' => 'trust-hero-ui',
+            'store_admin_email' => 'owner@trustheroui.com',
+            'store_admin_password' => 'TrustPass123!',
+            'business_type' => 'คาเฟ่ & บิสโทร',
+        ])->assertCreated();
+
+        $trust = MyStore::where('slug', 'trust-hero-ui')->firstOrFail();
+
+        // 1. Primary Mala Store preserves maroon #3D0307 banner while fixing overflow clipping
+        foreach (['/pos', '/pos/2'] as $primaryRoute) {
+            $primaryHtml = $this->actingAs($users['root'])->get($primaryRoute)->assertOk()->getContent();
+            $this->assertStringContainsString('id="pos-hero-banner-section"', $primaryHtml);
+            $this->assertStringContainsString('class="relative z-40 rounded-[22px] shadow-md border border-[#5A080C] bg-[#3D0307] p-3 sm:p-4"', $primaryHtml);
+            $this->assertStringContainsString('document.body.appendChild(menu)', $primaryHtml);
+            $this->assertStringContainsString('positionPosMasterSettingsMenu()', $primaryHtml);
+        }
+
+        // 2. Trust POS & POS 2 render black-to-gray gradient banner, black switch card, green/red switch states, and unclipped menu
+        foreach (['/pos?_sc=' . $trust->slug, '/pos/2?_sc=' . $trust->slug] as $trustRoute) {
+            $trustHtml = $this->actingAs($users['root'])->get($trustRoute)->assertOk()->getContent();
+            $this->assertStringContainsString('id="pos-hero-banner-section"', $trustHtml);
+            $this->assertStringContainsString('class="relative z-40 rounded-[22px] shadow-md border border-neutral-800 p-3 sm:p-4"', $trustHtml);
+            $this->assertStringContainsString('linear-gradient(90deg, #09090b 0%, #52525b 100%)', $trustHtml);
+            $this->assertStringContainsString('bg-[#090a0f]/95 border-white/15 shadow-black/40', $trustHtml);
+            $this->assertStringContainsString('bg-[#22c55e]', $trustHtml);
+            $this->assertStringContainsString('bg-[#ef4444]', $trustHtml);
+            $this->assertStringContainsString('document.body.appendChild(menu)', $trustHtml);
+            $this->assertStringContainsString('positionPosMasterSettingsMenu()', $trustHtml);
+        }
+    }
 }

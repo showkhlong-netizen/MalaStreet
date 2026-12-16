@@ -106,45 +106,49 @@
         <!-- ========================================================================= -->
         <div class="lg:col-span-8 xl:col-span-8 space-y-3.5 min-w-0">
 
-            <!-- 1. RESTAURANT HERO & PRICE TRACKER BANNER (ทั้งแถบสีแดงคือขนาดภาพปก + การ์ดลอยอยู่ข้างบน) -->
-            <section id="pos-hero-banner-section" class="relative rounded-[22px] overflow-hidden shadow-md border border-[#5A080C] bg-[#3D0307] p-3 sm:p-4">
-                <!-- Full-Width Cover Image spanning the ENTIRE red section (1:7 แนวนอน) -->
-                <img id="pos-hero-banner-img"
-                     src="{{ $posHeroImg }}"
-                     alt="ภาพปกหน้าร้าน หม่าล่าสตรีท"
-                     class="absolute inset-0 w-full h-full object-cover select-none pointer-events-none transition-all duration-150 {{ $posHeroImg ? '' : 'hidden' }}"
-                     style="object-position: {{ $posHeroPosX }}% {{ $posHeroPosY }}%; transform: scale({{ $posHeroScale }});">
+            <!-- 1. RESTAURANT HERO & PRICE TRACKER BANNER -->
+            <section id="pos-hero-banner-section"
+                     class="relative z-40 rounded-[22px] shadow-md border {{ $isTrustPosMode ? 'border-neutral-800' : 'border-[#5A080C] bg-[#3D0307]' }} p-3 sm:p-4"
+                     @if($isTrustPosMode) style="background: linear-gradient(90deg, #09090b 0%, #52525b 100%);" @endif>
+                <!-- Full-Width Cover Image Layer (isolated overflow-hidden so dropdowns above are never clipped) -->
+                <div class="absolute inset-0 rounded-[22px] overflow-hidden pointer-events-none">
+                    <img id="pos-hero-banner-img"
+                         src="{{ $posHeroImg }}"
+                         alt="ภาพปกหน้าร้าน {{ $activeStoreBranding['name'] ?? 'หม่าล่าสตรีท' }}"
+                         class="w-full h-full object-cover select-none pointer-events-none transition-all duration-150 {{ $posHeroImg ? '' : 'hidden' }}"
+                         style="object-position: {{ $posHeroPosX }}% {{ $posHeroPosY }}%; transform: scale({{ $posHeroScale }});">
+                </div>
 
                 <!-- Floating Controls & Price Tracker Row Over the Full-Width Cover Image -->
-                <div class="relative z-10 flex flex-col lg:flex-row items-stretch lg:items-start justify-between gap-3 sm:gap-3.5">
-                    <!-- Left Floating Online Switch (70% Compact, Same Structure) + 3-Bar Menu Button (ปุ่มสามขีด) -->
+                <div class="relative z-20 flex flex-col lg:flex-row items-stretch lg:items-start justify-between gap-3 sm:gap-3.5">
+                    <!-- Left Floating Online Switch + 3-Bar Menu Button (ปุ่มสามขีด) -->
                     <div class="flex-1 flex flex-wrap sm:flex-nowrap items-start justify-between gap-2 pointer-events-auto min-w-0">
                         <!-- FLOATING COMPACT SWITCH: เปิดบริการออนไลน์ -->
                         <div id="pos-online-switch-card"
-                             class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[14px] border shadow-lg backdrop-blur-xs transition-all duration-200 max-w-full {{ $isOnlineLive ? 'bg-emerald-50/95 border-emerald-400 shadow-emerald-950/20' : 'bg-white/95 border-white/90 shadow-black/25' }}">
+                             class="inline-flex items-center gap-3 px-3.5 py-2.5 rounded-[16px] border shadow-xl transition-all duration-200 max-w-full {{ $isTrustPosMode ? 'bg-[#090a0f]/95 border-white/15 shadow-black/40' : ($isOnlineLive ? 'bg-emerald-50/95 border-emerald-400 shadow-emerald-950/20' : 'bg-white/95 border-white/90 shadow-black/25') }}">
                             <button type="button"
                                     id="pos-online-switch-btn"
                                     role="switch"
                                     aria-checked="{{ $isOnlineLive ? 'true' : 'false' }}"
                                     onclick="togglePosOnlineServiceSwitch()"
-                                    class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-emerald-500 {{ $isOnlineLive ? 'bg-emerald-500' : 'bg-slate-300' }}"
+                                    class="relative inline-flex h-7 w-[50px] shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent p-0.5 transition-all duration-200 ease-in-out focus:outline-none {{ $isTrustPosMode ? ($isOnlineLive ? 'bg-[#22c55e] shadow-[0_0_12px_rgba(34,197,94,0.65)] focus:ring-2 focus:ring-green-400' : 'bg-[#ef4444] shadow-[0_0_12px_rgba(239,68,68,0.55)] focus:ring-2 focus:ring-red-400') : ($isOnlineLive ? 'bg-emerald-500 focus:ring-2 focus:ring-emerald-500' : 'bg-slate-300 focus:ring-2 focus:ring-slate-400') }}"
                                     title="สลับเปิด/ปิดบริการรับออเดอร์ออนไลน์">
                                 <span id="pos-online-switch-knob"
-                                      class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out flex items-center justify-center {{ $isOnlineLive ? 'translate-x-5' : 'translate-x-0' }}">
-                                    <span id="pos-online-switch-dot" class="w-1.5 h-1.5 rounded-full {{ $isOnlineLive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400' }}"></span>
+                                      class="pointer-events-none inline-flex h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out items-center justify-center {{ $isOnlineLive ? 'translate-x-[22px]' : 'translate-x-0' }}">
+                                    <span id="pos-online-switch-dot" class="w-1.5 h-1.5 rounded-full {{ $isTrustPosMode ? ($isOnlineLive ? 'bg-[#16a34a] animate-pulse' : 'bg-[#dc2626]') : ($isOnlineLive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400') }}"></span>
                                 </span>
                             </button>
 
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="text-[11px] sm:text-[11.5px] font-black tracking-tight text-slate-900 whitespace-nowrap">เปิดบริการออนไลน์</span>
+                            <div class="min-w-0 flex flex-col gap-0.5">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span id="pos-online-title" class="text-[13.5px] sm:text-[14.5px] font-bold tracking-tight leading-snug whitespace-nowrap {{ $isTrustPosMode ? 'text-white' : 'text-slate-900' }}">เปิดบริการออนไลน์</span>
                                     <span id="pos-online-status-badge"
-                                          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold whitespace-nowrap {{ $isOnlineLive ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700' }}">
-                                        <span id="pos-online-badge-dot" class="w-1.5 h-1.5 rounded-full {{ $isOnlineLive ? 'bg-white animate-pulse' : 'bg-slate-500' }}"></span>
+                                          class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold whitespace-nowrap border {{ $isTrustPosMode ? 'bg-zinc-900 border-zinc-700 text-neutral-100' : ($isOnlineLive ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-slate-200 border-slate-200 text-slate-700') }}">
+                                        <span id="pos-online-badge-dot" class="w-1.5 h-1.5 rounded-full {{ $isTrustPosMode ? ($isOnlineLive ? 'bg-[#22c55e] animate-pulse' : 'bg-[#ef4444]') : ($isOnlineLive ? 'bg-white animate-pulse' : 'bg-slate-500') }}"></span>
                                         <span id="pos-online-badge-text">{{ $isOnlineLive ? 'กำลังเปิดรับออเดอร์ (LIVE)' : 'ปิดชั่วคราว (พรีวิว)' }}</span>
                                     </span>
                                 </div>
-                                <p id="pos-online-status-sub" class="text-[8.5px] sm:text-[9px] font-medium leading-tight truncate {{ $isOnlineLive ? 'text-emerald-700' : 'text-slate-500' }}">
+                                <p id="pos-online-status-sub" class="text-[11px] sm:text-[11.5px] font-normal leading-snug truncate {{ $isTrustPosMode ? 'text-neutral-300' : ($isOnlineLive ? 'text-emerald-700' : 'text-slate-500') }}">
                                     {{ $isOnlineLive ? 'ลูกค้าสามารถกดสั่งอาหารออนไลน์ได้ทันที' : 'ลูกค้าเข้าดูเมนูได้ แต่ยังไม่เปิดรับออเดอร์จริง' }}
                                 </p>
                             </div>
@@ -154,7 +158,7 @@
                             <button type="button"
                                     id="btn-pos-master-settings"
                                     onclick="togglePosMasterSettingsMenu(event)"
-                                    class="w-9 h-9 rounded-full bg-white/95 hover:bg-white active:scale-95 text-slate-800 shadow-md backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer border border-white/80"
+                                    class="w-9 h-9 rounded-full {{ $isTrustPosMode ? 'bg-white hover:bg-neutral-100 text-neutral-900 border-white/90' : 'bg-white/95 hover:bg-white text-slate-800 border-white/80' }} active:scale-95 shadow-md flex items-center justify-center transition-all cursor-pointer border"
                                     title="ตั้งค่าหน้าร้าน (แอดมิน)"
                                     aria-label="ตั้งค่าหน้าร้าน">
                                 <!-- 3-Bar Hamburger Icon (ปุ่มสามขีด) -->
@@ -167,10 +171,10 @@
 
                             <!-- Dropdown Menu: ตั้งค่าหน้าร้าน (แอดมิน) -->
                             <div id="pos-master-settings-menu"
-                                 class="hidden fixed w-72 bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 p-2 z-[9999] text-slate-800 select-none">
+                                 class="hidden fixed w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 z-[99999] text-slate-800 select-none">
                                 <div class="px-3 py-2 border-b border-slate-100 flex items-center justify-between">
                                     <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                                        <span class="w-2 h-2 rounded-full bg-[#E50914] animate-pulse"></span>
+                                        <span class="w-2 h-2 rounded-full {{ $isTrustPosMode ? 'bg-neutral-900' : 'bg-[#E50914] animate-pulse' }}"></span>
                                         <span>ตั้งค่าหน้าร้าน (แอดมิน)</span>
                                     </span>
                                     <span class="text-[10px] text-slate-400 font-mono">ADMIN</span>
@@ -180,16 +184,16 @@
                                     <!-- Option 1: แก้ไขภาพปกหน้าร้าน (1:7 แนวนอน) -->
                                     <button type="button"
                                             onclick="closePosMasterSettingsMenu(); openPosHeroBannerModal();"
-                                            class="w-full px-3 py-2.5 rounded-xl hover:bg-rose-50/80 active:bg-rose-100/80 flex items-center gap-3 text-left transition cursor-pointer group">
-                                        <div class="w-8 h-8 rounded-xl bg-rose-50 border border-rose-200/80 text-[#D90012] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                                            <svg class="w-4 h-4 text-[#D90012]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                            class="w-full px-3 py-2.5 rounded-xl {{ $isTrustPosMode ? 'hover:bg-neutral-100 active:bg-neutral-200' : 'hover:bg-rose-50/80 active:bg-rose-100/80' }} flex items-center gap-3 text-left transition cursor-pointer group">
+                                        <div class="w-8 h-8 rounded-xl {{ $isTrustPosMode ? 'bg-neutral-100 border-neutral-300 text-neutral-900' : 'bg-rose-50 border-rose-200/80 text-[#D90012]' }} border flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                            <svg class="w-4 h-4 {{ $isTrustPosMode ? 'text-neutral-900' : 'text-[#D90012]' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                                 <rect x="3" y="3" width="18" height="18" rx="3" />
                                                 <circle cx="8.5" cy="8.5" r="1.8" fill="currentColor" stroke="none" />
                                                 <path d="M21 15l-5-5L5 21" />
                                             </svg>
                                         </div>
                                         <div class="flex-1 min-w-0">
-                                            <div class="text-xs font-bold text-slate-800 group-hover:text-[#E50914]">แก้ไขภาพปกหน้าร้าน</div>
+                                            <div class="text-xs font-bold text-slate-900 {{ $isTrustPosMode ? '' : 'group-hover:text-[#E50914]' }}">แก้ไขภาพปกหน้าร้าน</div>
                                             <div class="text-[10.5px] text-slate-500 truncate">ปรับตำแหน่ง ซูม และจัดการภาพปก (1:7)</div>
                                         </div>
                                         <span class="text-slate-400 text-xs">›</span>
@@ -4001,35 +4005,50 @@
         const btn = document.getElementById('pos-online-switch-btn');
         const knob = document.getElementById('pos-online-switch-knob');
         const dot = document.getElementById('pos-online-switch-dot');
+        const title = document.getElementById('pos-online-title');
         const badge = document.getElementById('pos-online-status-badge');
         const badgeDot = document.getElementById('pos-online-badge-dot');
         const badgeText = document.getElementById('pos-online-badge-text');
         const sub = document.getElementById('pos-online-status-sub');
+        const isTrustTheme = Boolean(typeof IS_TRUST_POS !== 'undefined' && IS_TRUST_POS);
 
         if (card) {
-            card.className = `inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[14px] border shadow-lg backdrop-blur-xs transition-all duration-200 max-w-full ${isPosOnlineLive ? 'bg-emerald-50/95 border-emerald-400 shadow-emerald-950/20' : 'bg-white/95 border-white/90 shadow-black/25'}`;
+            card.className = isTrustTheme
+                ? 'inline-flex items-center gap-3 px-3.5 py-2.5 rounded-[16px] border shadow-xl transition-all duration-200 max-w-full bg-[#090a0f]/95 border-white/15 shadow-black/40'
+                : `inline-flex items-center gap-3 px-3.5 py-2.5 rounded-[16px] border shadow-xl transition-all duration-200 max-w-full ${isPosOnlineLive ? 'bg-emerald-50/95 border-emerald-400 shadow-emerald-950/20' : 'bg-white/95 border-white/90 shadow-black/25'}`;
         }
         if (btn) {
             btn.setAttribute('aria-checked', isPosOnlineLive ? 'true' : 'false');
-            btn.className = `relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-emerald-500 ${isPosOnlineLive ? 'bg-emerald-500' : 'bg-slate-300'}`;
+            btn.className = isTrustTheme
+                ? `relative inline-flex h-7 w-[50px] shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent p-0.5 transition-all duration-200 ease-in-out focus:outline-none ${isPosOnlineLive ? 'bg-[#22c55e] shadow-[0_0_12px_rgba(34,197,94,0.65)] focus:ring-2 focus:ring-green-400' : 'bg-[#ef4444] shadow-[0_0_12px_rgba(239,68,68,0.55)] focus:ring-2 focus:ring-red-400'}`
+                : `relative inline-flex h-7 w-[50px] shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent p-0.5 transition-all duration-200 ease-in-out focus:outline-none ${isPosOnlineLive ? 'bg-emerald-500 focus:ring-2 focus:ring-emerald-500' : 'bg-slate-300 focus:ring-2 focus:ring-slate-400'}`;
         }
         if (knob) {
-            knob.className = `pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out flex items-center justify-center ${isPosOnlineLive ? 'translate-x-5' : 'translate-x-0'}`;
+            knob.className = `pointer-events-none inline-flex h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out items-center justify-center ${isPosOnlineLive ? 'translate-x-[22px]' : 'translate-x-0'}`;
         }
         if (dot) {
-            dot.className = `w-1.5 h-1.5 rounded-full ${isPosOnlineLive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`;
+            dot.className = isTrustTheme
+                ? `w-1.5 h-1.5 rounded-full ${isPosOnlineLive ? 'bg-[#16a34a] animate-pulse' : 'bg-[#dc2626]'}`
+                : `w-1.5 h-1.5 rounded-full ${isPosOnlineLive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`;
+        }
+        if (title) {
+            title.className = `text-[13.5px] sm:text-[14.5px] font-bold tracking-tight leading-snug whitespace-nowrap ${isTrustTheme ? 'text-white' : 'text-slate-900'}`;
         }
         if (badge) {
-            badge.className = `inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold whitespace-nowrap ${isPosOnlineLive ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}`;
+            badge.className = isTrustTheme
+                ? 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold whitespace-nowrap border bg-zinc-900 border-zinc-700 text-neutral-100'
+                : `inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold whitespace-nowrap border ${isPosOnlineLive ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-slate-200 border-slate-200 text-slate-700'}`;
         }
         if (badgeDot) {
-            badgeDot.className = `w-1.5 h-1.5 rounded-full ${isPosOnlineLive ? 'bg-white animate-pulse' : 'bg-slate-500'}`;
+            badgeDot.className = isTrustTheme
+                ? `w-1.5 h-1.5 rounded-full ${isPosOnlineLive ? 'bg-[#22c55e] animate-pulse' : 'bg-[#ef4444]'}`
+                : `w-1.5 h-1.5 rounded-full ${isPosOnlineLive ? 'bg-white animate-pulse' : 'bg-slate-500'}`;
         }
         if (badgeText) {
             badgeText.textContent = isPosOnlineLive ? 'กำลังเปิดรับออเดอร์ (LIVE)' : 'ปิดชั่วคราว (พรีวิว)';
         }
         if (sub) {
-            sub.className = `text-[8.5px] sm:text-[9px] font-medium leading-tight truncate ${isPosOnlineLive ? 'text-emerald-700' : 'text-slate-500'}`;
+            sub.className = `text-[11px] sm:text-[11.5px] font-normal leading-snug truncate ${isTrustTheme ? 'text-neutral-300' : (isPosOnlineLive ? 'text-emerald-700' : 'text-slate-500')}`;
             sub.textContent = isPosOnlineLive ? 'ลูกค้าสามารถกดสั่งอาหารออนไลน์ได้ทันที' : 'ลูกค้าเข้าดูเมนูได้ แต่ยังไม่เปิดรับออเดอร์จริง';
         }
     }
@@ -4045,6 +4064,17 @@
         history: @json($posHeroBannerHistory ?? [])
     };
 
+    function positionPosMasterSettingsMenu() {
+        const menu = document.getElementById('pos-master-settings-menu');
+        const btn = document.getElementById('btn-pos-master-settings');
+        if (!menu || !btn || menu.classList.contains('hidden')) return;
+        const rect = btn.getBoundingClientRect();
+        menu.style.position = 'fixed';
+        menu.style.zIndex = '99999';
+        menu.style.top = (rect.bottom + 8) + 'px';
+        menu.style.right = Math.max(12, window.innerWidth - rect.right) + 'px';
+    }
+
     function togglePosMasterSettingsMenu(event) {
         if (event) event.stopPropagation();
         const menu = document.getElementById('pos-master-settings-menu');
@@ -4052,14 +4082,18 @@
         if (!menu || !btn) return;
         const isHidden = menu.classList.contains('hidden');
         if (isHidden) {
-            const rect = btn.getBoundingClientRect();
-            menu.style.top = (rect.bottom + 8) + 'px';
-            menu.style.right = Math.max(12, window.innerWidth - rect.right) + 'px';
+            if (menu.parentElement !== document.body) {
+                document.body.appendChild(menu);
+            }
             menu.classList.remove('hidden');
+            positionPosMasterSettingsMenu();
         } else {
             menu.classList.add('hidden');
         }
     }
+
+    window.addEventListener('scroll', positionPosMasterSettingsMenu, { passive: true });
+    window.addEventListener('resize', positionPosMasterSettingsMenu, { passive: true });
 
     function closePosMasterSettingsMenu() {
         const menu = document.getElementById('pos-master-settings-menu');
@@ -4381,12 +4415,12 @@
 <!-- POS HERO BANNER SETTINGS MODAL (1:7 แนวนอน) -->
 <div id="pos-hero-banner-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-3 overflow-y-auto" onclick="if(event.target === this) closePosHeroBannerModal()">
     <div class="bg-white rounded-[26px] max-w-[540px] w-full shadow-2xl border border-slate-100 overflow-hidden flex flex-col my-auto max-h-[92vh]">
-        <div class="p-4 bg-gradient-to-r from-[#4A0408] via-[#8B0912] to-[#4A0408] text-white flex items-center justify-between shrink-0">
+        <div class="p-4 {{ $isTrustPosMode ? '' : 'bg-gradient-to-r from-[#4A0408] via-[#8B0912] to-[#4A0408]' }} text-white flex items-center justify-between shrink-0" @if($isTrustPosMode) style="background: linear-gradient(90deg, #09090b 0%, #52525b 100%);" @endif>
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-base">🖼️</div>
                 <div>
                     <h3 class="text-sm font-bold leading-tight">แก้ไขภาพปกหน้าร้าน (POS)</h3>
-                    <p class="text-[11px] text-rose-200/90 font-normal">ปรับตำแหน่ง ซูม และจัดการภาพปกขนาด 1:7 แนวนอน</p>
+                    <p class="text-[11px] {{ $isTrustPosMode ? 'text-neutral-300' : 'text-rose-200/90' }} font-normal">ปรับตำแหน่ง ซูม และจัดการภาพปกขนาด 1:7 แนวนอน</p>
                 </div>
             </div>
             <button type="button" onclick="closePosHeroBannerModal()" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white cursor-pointer transition">✕</button>
@@ -4396,20 +4430,20 @@
             <div>
                 <div class="flex items-center justify-between mb-1.5">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <span class="w-1.5 h-3.5 rounded-full bg-[#E50914]"></span>
+                        <span class="w-1.5 h-3.5 rounded-full {{ $isTrustPosMode ? 'bg-neutral-900' : 'bg-[#E50914]' }}"></span>
                         <span>ตัวอย่างขนาดปก (1:7 แนวนอน)</span>
                     </span>
                     <span class="text-[10.5px] text-slate-500 font-medium">7 : 1 Wide Banner</span>
                 </div>
 
-                <div class="relative w-full rounded-2xl overflow-hidden border-2 border-slate-300/80 shadow-md bg-gradient-to-br from-[#4A0408] via-[#6B0910] to-[#2B0204] select-none" style="aspect-ratio: 7 / 1;">
+                <div class="relative w-full rounded-2xl overflow-hidden border-2 border-slate-300/80 shadow-md {{ $isTrustPosMode ? '' : 'bg-gradient-to-br from-[#4A0408] via-[#6B0910] to-[#2B0204]' }} select-none" style="aspect-ratio: 7 / 1;{{ $isTrustPosMode ? ' background: linear-gradient(90deg, #09090b 0%, #52525b 100%);' : '' }}">
                     <img id="pos-modal-hero-preview-img"
                          src="{{ $posHeroImg }}"
                          alt="พรีวิวภาพปก 1:7"
                          class="w-full h-full object-cover transition-all duration-75 pointer-events-none {{ $posHeroImg ? '' : 'hidden' }}"
                          style="object-position: {{ $posHeroPosX }}% {{ $posHeroPosY }}%; transform: scale({{ $posHeroScale }});">
-                    <div id="pos-modal-hero-empty" class="absolute inset-0 flex items-center justify-center text-rose-200/80 text-xs font-bold pointer-events-none {{ $posHeroImg ? 'hidden' : '' }}">
-                        ยังไม่มีภาพปก (ใช้พื้นหลังสีแดงเข้มเรียบ)
+                    <div id="pos-modal-hero-empty" class="absolute inset-0 flex items-center justify-center {{ $isTrustPosMode ? 'text-neutral-300/90' : 'text-rose-200/80' }} text-xs font-bold pointer-events-none {{ $posHeroImg ? 'hidden' : '' }}">
+                        {{ $isTrustPosMode ? 'ยังไม่มีภาพปก (ใช้พื้นหลังไล่สีดำ-เทา)' : 'ยังไม่มีภาพปก (ใช้พื้นหลังสีแดงเข้มเรียบ)' }}
                     </div>
                 </div>
             </div>
