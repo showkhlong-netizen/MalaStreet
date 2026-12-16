@@ -228,42 +228,42 @@
             : (request()->filled('page') ? 'ledger' : 'tracker');
     @endphp
     <!-- 1. PRICE MONITORING INFORMATION HEADER PANEL (Full Centered Card + Single Row 5 Equal Buttons) -->
-    <section id="pt-header-section" class="w-full pt-4 pb-2">
+    <section id="pt-header-section" class="w-full pt-2 pb-1">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="relative w-full bg-white rounded-[22px] px-5 py-4 sm:px-7 sm:py-5 shadow-sm border border-slate-200/90 space-y-4">
+            <div class="relative w-full bg-white rounded-[16px] px-3.5 py-2.5 sm:px-4 sm:py-2.5 shadow-sm border border-slate-200/90 space-y-2">
                 <!-- Three-Lines (☰) Quick Trigger in Edit Mode -->
                 <button
                     type="button"
                     onclick="openHeroEditModal(event)"
                     title="แก้ไขข้อความส่วนหัว"
-                    class="edit-mode-trigger absolute top-3.5 right-3.5 w-8 h-8 rounded-xl bg-rose-50 hover:bg-[#E50914] text-[#E50914] hover:text-white border border-rose-200 items-center justify-center shadow-xs cursor-pointer transition-colors z-10"
+                    class="edit-mode-trigger absolute top-2 right-2 w-7 h-7 rounded-lg bg-rose-50 hover:bg-[#E50914] text-[#E50914] hover:text-white border border-rose-200 items-center justify-center shadow-xs cursor-pointer transition-colors z-10"
                 >
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
                         <line x1="4" y1="6" x2="20" y2="6"></line>
                         <line x1="4" y1="12" x2="20" y2="12"></line>
                         <line x1="4" y1="18" x2="20" y2="18"></line>
                     </svg>
                 </button>
 
-                <!-- Top Row: Icon + Heading -->
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pr-8 sm:pr-10">
+                <!-- Top Row: Icon + Heading (Compact 3 levels smaller) -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pr-8">
                     <div
                         onclick="switchPriceTrackerWorkspaceTab('tracker', false)"
-                        class="flex items-start sm:items-center gap-3.5 cursor-pointer group min-w-0"
+                        class="flex items-start sm:items-center gap-2.5 cursor-pointer group min-w-0"
                         title="จัดการต้นทุนและสต๊อก (ตรวจจับราคาขึ้น-ลง)"
                     >
                         <!-- Soft Amber/Cream Rising Chart Icon -->
-                        <div class="w-12 h-12 rounded-2xl bg-[#FFF3D6] border border-[#FDE2A7] flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-[1.03] transition-transform">
-                            <svg class="w-6 h-6 text-[#E50914]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <div class="w-8 h-8 rounded-xl bg-[#FFF3D6] border border-[#FDE2A7] flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-[1.03] transition-transform">
+                            <svg class="w-4 h-4 text-[#E50914]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
                                 <polyline points="16 7 22 7 22 13"></polyline>
                             </svg>
                         </div>
                         <div class="min-w-0 flex-1">
-                            <h1 id="hero-info-title" class="text-[18px] sm:text-[20px] font-bold text-[#14171F] group-hover:text-[#E50914] transition-colors leading-snug tracking-tight">
+                            <h1 id="hero-info-title" class="text-[14px] sm:text-[15.5px] font-bold text-[#14171F] group-hover:text-[#E50914] transition-colors leading-tight tracking-tight">
                                 {{ $heroTitle }}
                             </h1>
-                            <p id="hero-info-subtitle" class="text-[12.5px] text-[#687082] font-normal mt-0.5 leading-relaxed">
+                            <p id="hero-info-subtitle" class="text-[10.5px] text-[#687082] font-normal mt-0 leading-snug">
                                 {{ $heroSubtitle }}
                             </p>
                         </div>
@@ -271,13 +271,13 @@
                 </div>
 
                 @php
-                    $ptBaseBtnCls = 'pt-ws-tab-btn w-full min-h-[48px] py-2.5 sm:py-3 px-2.5 xl:px-4 rounded-[16px] border-2 text-[12px] xl:text-[13.5px] font-extrabold flex items-center justify-center gap-1.5 xl:gap-2 transition-all active:scale-[0.99] cursor-pointer select-none whitespace-nowrap';
+                    $ptBaseBtnCls = 'pt-ws-tab-btn w-full min-h-[36px] py-1 sm:py-1.5 px-2.5 xl:px-3 rounded-[12px] border text-[13.5px] xl:text-[15px] font-extrabold flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] cursor-pointer select-none whitespace-nowrap';
                     $ptActiveTabCls = $ptBaseBtnCls . ' bg-[#E50914] hover:bg-[#C8102E] text-white border-[#E50914] shadow-md shadow-[#E50914]/25';
                     $ptInactiveTabCls = $ptBaseBtnCls . ' bg-slate-100 hover:bg-rose-50 text-[#2E3440] hover:text-[#E50914] border-slate-200/80 shadow-xs';
                 @endphp
 
-                <!-- Bottom Row: All 5 Buttons in One Single Row with Uniform Size Matching 'เพิ่มรายการ' -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 xl:gap-3 w-full">
+                <!-- Bottom Row: All 5 Buttons in One Single Row (Button height compact 2 levels, Text 1 level larger) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-1.5 xl:gap-2 w-full">
                     <!-- 1. จัดการต้นทุนและสต๊อก (ซ้ายสุด) -->
                     <button
                         type="button"
@@ -285,7 +285,7 @@
                         onclick="switchPriceTrackerWorkspaceTab('tracker', false)"
                         class="{{ $initialWorkspaceTab === 'tracker' ? $ptActiveTabCls : $ptInactiveTabCls }}"
                     >
-                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
                             <polyline points="16 7 22 7 22 13"></polyline>
                         </svg>
@@ -299,7 +299,7 @@
                         onclick="switchPriceTrackerWorkspaceTab('receipts', false)"
                         class="{{ $initialWorkspaceTab === 'receipts' ? $ptActiveTabCls : $ptInactiveTabCls }}"
                     >
-                        <svg class="w-4 h-4 shrink-0 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                        <svg class="w-3.5 h-3.5 shrink-0 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
@@ -313,7 +313,7 @@
                         onclick="switchPriceTrackerWorkspaceTab('inventory', false)"
                         class="{{ $initialWorkspaceTab === 'inventory' ? $ptActiveTabCls : $ptInactiveTabCls }}"
                     >
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                         </svg>
                         <span>สต็อกไม้คงเหลือ</span>
@@ -326,11 +326,11 @@
                         onclick="switchPriceTrackerWorkspaceTab('ledger', false)"
                         class="{{ $initialWorkspaceTab === 'ledger' ? $ptActiveTabCls : $ptInactiveTabCls }}"
                     >
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
                         <span>ตารางประวัติทั้งหมด</span>
-                        <span id="pt-ledger-count-badge" class="px-1.5 xl:px-2 py-0.5 rounded-full bg-white text-[#E50914] font-bold text-[11px] xl:text-[11.5px] shadow-2xs shrink-0">{{ $priceHistories->total() }}</span>
+                        <span id="pt-ledger-count-badge" class="px-1.5 xl:px-2 py-0.5 rounded-full bg-white text-[#E50914] font-bold text-[11px] xl:text-[12px] shadow-2xs shrink-0">{{ $priceHistories->total() }}</span>
                     </button>
 
                     <!-- 5. เพิ่มรายการ -->
@@ -338,11 +338,11 @@
                         type="button"
                         id="pt-btn-create-material"
                         onclick="openCreateMaterialModal()"
-                        class="w-full min-h-[48px] py-2.5 sm:py-3 px-2.5 xl:px-4 rounded-[16px] bg-gradient-to-r from-slate-100 via-[#FFFBEB] to-[#FFEDD5] border-2 border-white text-amber-950 text-[12px] xl:text-[13.5px] font-extrabold flex items-center justify-center gap-1.5 xl:gap-2 shadow-xs transition-all animate-soft-glow cursor-pointer active:scale-[0.99] select-none hover:brightness-105 whitespace-nowrap"
+                        class="w-full min-h-[36px] py-1 sm:py-1.5 px-2.5 xl:px-3 rounded-[12px] bg-gradient-to-r from-slate-100 via-[#FFFBEB] to-[#FFEDD5] border border-white text-amber-950 text-[13.5px] xl:text-[15px] font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition-all animate-soft-glow cursor-pointer active:scale-[0.99] select-none hover:brightness-105 whitespace-nowrap"
                         title="เพิ่มรายการวัตถุดิบและข้อมูลสต็อกใหม่"
                     >
-                        <span class="w-6 h-6 rounded-lg bg-white border border-slate-100 shadow-xs flex items-center justify-center shrink-0">
-                            <svg class="w-4 h-4 text-[#D90012]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                        <span class="w-5 h-5 rounded-md bg-white border border-slate-100 shadow-xs flex items-center justify-center shrink-0">
+                            <svg class="w-3.5 h-3.5 text-[#D90012]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M12 5v14M5 12h14"/>
                             </svg>
                         </span>
@@ -5815,7 +5815,7 @@
     }
 
     function updateWorkspaceTabButtonStyles(tabKey) {
-        const baseCls = 'pt-ws-tab-btn w-full min-h-[48px] py-2.5 sm:py-3 px-2.5 xl:px-4 rounded-[16px] border-2 text-[12px] xl:text-[13.5px] font-extrabold flex items-center justify-center gap-1.5 xl:gap-2 transition-all active:scale-[0.99] cursor-pointer select-none whitespace-nowrap';
+        const baseCls = @json($ptBaseBtnCls);
         const activeRedCls = `${baseCls} bg-[#E50914] hover:bg-[#C8102E] text-white border-[#E50914] shadow-md shadow-[#E50914]/25`;
         const inactiveSlateCls = `${baseCls} bg-slate-100 hover:bg-rose-50 text-[#2E3440] hover:text-[#E50914] border-slate-200/80 shadow-xs`;
 
