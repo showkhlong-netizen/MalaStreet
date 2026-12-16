@@ -1931,5 +1931,10 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertNotFalse($usersPos);
         $this->assertNotFalse($accessPos);
         $this->assertTrue($usersPos < $acctPos && $acctPos < $accessPos);
+
+        // Compact 2-level scaling & 5% side margins applied cleanly in CSS
+        $kitCss = file_get_contents(public_path('vendor/mala-finance-kit/mala-finance.css'));
+        $this->assertStringContainsString('zoom: 0.85;', $kitCss);
+        $this->assertStringContainsString('padding: 14px 5% 32px !important;', $kitCss);
     }
 }

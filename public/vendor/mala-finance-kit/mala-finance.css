@@ -3254,3 +3254,33 @@ button, input, select {
         padding-right: 20px !important;
       }
     }
+
+    /* ============================================================================
+       2-Level Compact Scale + Exact 5% Left/Right Margins (Lock Structure)
+       ============================================================================ */
+    html {
+      background: #f4f6fb;
+    }
+    body {
+      zoom: 0.85;
+      background: #f4f6fb;
+      overflow-x: hidden;
+    }
+    .mala-finance-shell {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 auto !important;
+      padding: 14px 5% 32px !important;
+      box-sizing: border-box !important;
+    }
+    @media (max-width: 640px) {
+      .mala-finance-shell {
+        padding: 10px 5% 24px !important;
+      }
+    }
+    @media (min-width: 1024px) {
+      .qc-modal-backdrop {
+        padding-left: 20px !important;
+        padding-right: 20px !important;
+      }
+    }

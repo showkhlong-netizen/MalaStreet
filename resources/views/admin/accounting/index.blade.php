@@ -4,7 +4,7 @@
 <div class="w-full bg-[#f4f6fb]">
     <iframe
         id="mala-finance-kit-frame"
-        src="{{ asset('vendor/mala-finance-kit/index.html') }}"
+        src="{{ asset('vendor/mala-finance-kit/index.html') }}?v={{ @filemtime(public_path('vendor/mala-finance-kit/mala-finance.css')) ?: '2' }}"
         title="จัดการบัญชี"
         class="w-full border-0 block bg-[#f4f6fb]"
         style="height: calc(100vh - 68px); min-height: 760px;"
@@ -20,9 +20,9 @@
             try {
                 const doc = frame.contentDocument || frame.contentWindow?.document;
                 if (!doc) return;
+                const bodyRectH = doc.body ? Math.ceil(doc.body.getBoundingClientRect().height) : 0;
                 const h = Math.max(
-                    doc.documentElement?.scrollHeight || 0,
-                    doc.body?.scrollHeight || 0,
+                    bodyRectH + 12,
                     window.innerHeight - 68
                 );
                 if (h > 0) {
