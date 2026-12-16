@@ -1436,7 +1436,17 @@
 <div id="trust-pos-item-option-modal"
      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
      onclick="if(event.target === this) closeTrustItemOptionsModal()">
-    <div class="bg-white rounded-[24px] max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+    <style>
+        #trust-pos-option-groups-body .trust-opt-grid-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+        #trust-pos-option-groups-body .trust-opt-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #trust-pos-option-groups-body .trust-opt-grid-3,
+        #trust-pos-option-groups-body .trust-opt-grid-3-multi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        #trust-pos-option-groups-body .trust-opt-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        @media (min-width: 480px) {
+            #trust-pos-option-groups-body .trust-opt-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+    </style>
+    <div class="bg-white rounded-[24px] max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
         <!-- Modal Header with Photo & Price -->
         <div class="p-4 sm:p-5 bg-slate-900 text-white flex items-center gap-3.5">
             <img id="trust-pos-modal-img"
@@ -1956,6 +1966,37 @@
         }
     }
 
+    function escapeTrustOptHtml(text) {
+        return String(text || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function formatTrustChoiceLabelHtml(rawLabel) {
+        const clean = String(rawLabel || '').trim();
+        const parenMatch = clean.match(/^(.*?)\s*(\([^)]+\))$/);
+        if (parenMatch) {
+            const mainText = parenMatch[1].trim();
+            const subText = parenMatch[2].trim();
+            if (mainText) {
+                return `<span class="inline-block whitespace-nowrap">${escapeTrustOptHtml(mainText)}</span> <span class="inline-block whitespace-nowrap">${escapeTrustOptHtml(subText)}</span>`;
+            }
+        }
+        return escapeTrustOptHtml(clean);
+    }
+
+    function resolveTrustChoiceGridClass(choiceCount) {
+        if (choiceCount <= 1) return 'trust-opt-grid-1 grid-cols-1';
+        if (choiceCount === 2) return 'trust-opt-grid-2 grid-cols-2';
+        if (choiceCount === 3) return 'trust-opt-grid-3 grid-cols-3';
+        if (choiceCount === 4) return 'trust-opt-grid-4 grid-cols-2 sm:grid-cols-4';
+        // 5+ options wrap automatically in crisp 3-per-row tracks (5 => 3 + 2, 6 => 3 + 3, ...)
+        return 'trust-opt-grid-3-multi grid-cols-3';
+    }
+
     function renderTrustItemOptionGroups() {
         const container = document.getElementById('trust-pos-option-groups-body');
         if (!container || !trustPosActiveModalState) return;
@@ -1970,7 +2011,8 @@
             const isMulti = group.type === 'multi';
             const selectedSet = new Set(selections[gIdx] || []);
             const choices = group.choices || [];
-            const colsCls = choices.length >= 4 ? 'grid-cols-2 sm:grid-cols-4' : (choices.length === 3 ? 'grid-cols-3' : 'grid-cols-2');
+            const colsCls = resolveTrustChoiceGridClass(choices.length);
+            const useStackedCard = choices.length >= 3;
 
             const choicesHtml = choices.map((ch, cIdx) => {
                 const isSelected = selectedSet.has(cIdx);
@@ -1985,17 +2027,34 @@
                         ? `<svg class="w-2.5 h-2.5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><polyline points="20 6 9 17 4 12"/></svg>`
                         : `<div class="w-2 h-2 rounded-full bg-blue-600"></div>`)
                     : '';
+                const labelHtml = formatTrustChoiceLabelHtml(ch.label);
+
+                if (useStackedCard) {
+                    return `
+                        <button type="button"
+                                onclick="selectTrustModalOption(${gIdx}, ${cIdx})"
+                                class="px-2 py-2.5 min-h-[78px] rounded-2xl border-2 text-center transition-all duration-100 active:translate-y-[2px] active:scale-[0.97] flex flex-col items-center justify-center gap-1.5 cursor-pointer select-none ${btnCls}">
+                            <div class="flex items-center justify-center gap-1.5 shrink-0">
+                                <div class="w-4 h-4 ${isMulti ? 'rounded-md' : 'rounded-full'} border-2 ${radioCls} flex items-center justify-center shrink-0 p-0.5">${radioDot}</div>
+                                <div class="w-6 h-6 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center shrink-0">
+                                    ${getTrustChoiceIconSvg(group.key, ch.label)}
+                                </div>
+                            </div>
+                            <div class="w-full min-w-0 font-bold text-[11px] leading-snug break-normal ${isSelected ? 'text-[#D90012]' : 'text-slate-900'}">${labelHtml}</div>
+                        </button>
+                    `;
+                }
 
                 return `
                     <button type="button"
                             onclick="selectTrustModalOption(${gIdx}, ${cIdx})"
-                            class="p-2.5 rounded-2xl border-2 text-left transition-all duration-100 active:translate-y-[2px] active:scale-[0.97] flex items-center gap-2 cursor-pointer select-none ${btnCls}">
+                            class="px-3 py-2.5 rounded-2xl border-2 text-left transition-all duration-100 active:translate-y-[2px] active:scale-[0.97] flex items-center gap-2.5 cursor-pointer select-none ${btnCls}">
                         <div class="w-4 h-4 ${isMulti ? 'rounded-md' : 'rounded-full'} border-2 ${radioCls} flex items-center justify-center shrink-0 p-0.5">${radioDot}</div>
                         <div class="w-7 h-7 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center shrink-0">
                             ${getTrustChoiceIconSvg(group.key, ch.label)}
                         </div>
                         <div class="min-w-0 flex-1">
-                            <div class="font-bold text-[11.5px] leading-tight ${isSelected ? 'text-[#D90012]' : 'text-slate-900'} break-words">${ch.label}</div>
+                            <div class="font-bold text-[12px] leading-snug ${isSelected ? 'text-[#D90012]' : 'text-slate-900'} break-normal">${labelHtml}</div>
                         </div>
                     </button>
                 `;
@@ -2005,9 +2064,9 @@
                 <div class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-2xs space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-xs font-bold text-slate-900">
-                            ${group.label} ${group.required ? '<span class="text-[#D90012]">*</span>' : ''}
+                            ${escapeTrustOptHtml(group.label)} ${group.required ? '<span class="text-[#D90012]">*</span>' : ''}
                         </span>
-                        <span class="text-[10.5px] text-slate-400 font-normal">${group.subtitle || (isMulti ? 'เลือกได้หลายรายการ' : 'เลือกอย่างใดอย่างหนึ่ง')}</span>
+                        <span class="text-[10.5px] text-slate-400 font-normal">${escapeTrustOptHtml(group.subtitle || (isMulti ? 'เลือกได้หลายรายการ' : 'เลือกอย่างใดอย่างหนึ่ง'))}</span>
                     </div>
                     <div class="grid ${colsCls} gap-2">
                         ${choicesHtml}
