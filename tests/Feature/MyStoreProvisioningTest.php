@@ -1168,7 +1168,11 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('id="trust-store-menu-grid"', false)
             ->assertSee('class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 grid-cols-3-mode gap-4 transition-all"', false)
             ->assertSee('#trust-store-menu-grid.grid-cols-5-mode', false)
-            ->assertSee('.trust-menu-header', false);
+            ->assertSee('.trust-menu-header', false)
+            ->assertDontSee('เปิดขายบน POS')
+            ->assertSee('id="trust-menu-edit-avail-dot"', false)
+            ->assertSee('onchange="syncTrustMenuAvailableSwitchUi()" class="sr-only peer"', false)
+            ->assertSee('<span>พร้อมขาย</span>', false);
 
         $this->get('/admin/receipts?embed=1')
             ->assertOk()

@@ -2945,9 +2945,15 @@
                             </select>
                         </div>
 
-                        <label class="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer select-none">
-                            <span class="text-xs font-semibold text-slate-700">เปิดขายบน POS</span>
-                            <input type="checkbox" id="trust-menu-edit-available" checked class="w-4 h-4 accent-emerald-600 rounded">
+                        <label for="trust-menu-edit-available" class="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-slate-300 cursor-pointer select-none transition">
+                            <span class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                                <span id="trust-menu-edit-avail-dot" class="w-2 h-2 rounded-full bg-emerald-500 transition-colors"></span>
+                                <span>พร้อมขาย</span>
+                            </span>
+                            <span class="relative inline-flex items-center shrink-0">
+                                <input type="checkbox" id="trust-menu-edit-available" checked onchange="syncTrustMenuAvailableSwitchUi()" class="sr-only peer">
+                                <span class="w-[40px] h-[22px] bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-emerald-500 transition-colors duration-200 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-[18px] after:w-[18px] after:shadow-xs after:transition-transform after:duration-200 peer-checked:after:translate-x-[18px]"></span>
+                            </span>
                         </label>
                     </div>
 
@@ -6103,6 +6109,7 @@
             }
         }
         document.getElementById('trust-menu-edit-available').checked = true;
+        syncTrustMenuAvailableSwitchUi();
         document.getElementById('trust-menu-edit-description').value = '';
         document.getElementById('trust-menu-edit-img-url').value = '';
         document.getElementById('trust-menu-edit-img-preview').src = '{{ asset('assets/menu/food-fallback.svg') }}';
@@ -6160,6 +6167,7 @@
         document.getElementById('trust-menu-edit-stock').value = String(data.stock_sticks ?? 0);
         document.getElementById('trust-menu-edit-category').value = String(data.category_id || '');
         document.getElementById('trust-menu-edit-available').checked = Boolean(data.is_available);
+        syncTrustMenuAvailableSwitchUi();
         document.getElementById('trust-menu-edit-description').value = data.description || '';
         document.getElementById('trust-menu-edit-img-url').value = data.image_url || '';
         document.getElementById('trust-menu-edit-img-preview').src = data.display_image || '{{ asset('assets/menu/food-fallback.svg') }}';
@@ -6176,6 +6184,15 @@
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
+    }
+
+    function syncTrustMenuAvailableSwitchUi() {
+        const chk = document.getElementById('trust-menu-edit-available');
+        const dot = document.getElementById('trust-menu-edit-avail-dot');
+        if (!chk || !dot) return;
+        dot.className = chk.checked
+            ? 'w-2 h-2 rounded-full bg-emerald-500 transition-colors'
+            : 'w-2 h-2 rounded-full bg-slate-400 transition-colors';
     }
 
     function closeTrustMenuEditModal() {
