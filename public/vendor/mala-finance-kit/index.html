@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>รายรับ-จ่าย — Mala Finance Kit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="./mala-finance.css">
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="mala-finance-shell">
+    <!-- แถบหัวข้อ รายรับ-จ่าย + แท็บแคปซูล 4 แท็บ + แท็บ บันทึกรายการ & สรุปรายวัน -->
+    <div id="pos-root"></div>
+
+    <!-- แท็บ 3: ภาพรวม (OverviewKit) -->
+    <div id="mala-overview-host" style="display:none;">
+  <main class="ok-page-container">
+    <div class="ov-date-bar" id="ov-date-bar">
+      <div class="ov-date-left">
+        <div class="ov-mode-pills">
+          <button type="button" class="ov-mode-btn active" id="ov-btn-mode-month" onclick="setOvDateMode('month')">รายเดือน</button>
+          <button type="button" class="ov-mode-btn" id="ov-btn-mode-year" onclick="setOvDateMode('year')">รายปี</button>
+          <button type="button" class="ov-mode-btn" id="ov-btn-mode-all" onclick="setOvDateMode('all')">ทั้งหมด</button>
+          <button type="button" class="ov-mode-btn" id="ov-btn-mode-day" onclick="setOvDateMode('day')">รายวัน/ช่วงวัน</button>
+        </div>
+        <div class="ov-stepper-wrap" id="ov-stepper-wrap">
+          <button type="button" class="ov-step-btn" id="ov-btn-step-prev" onclick="stepOvDate(-1)" title="ก่อนหน้า">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <button type="button" class="ov-date-display" id="ov-date-display" onclick="toggleOvDateDropdown(event)" title="เลือกช่วงเวลา">
+            <i class="bi bi-calendar3" style="color:#e94560"></i>
+            <span id="ov-date-text">พฤศจิกายน 2569</span>
+            <i class="bi bi-chevron-down" id="ov-date-chevron" style="font-size:0.75rem;color:#94a3b8"></i>
+          </button>
+          <button type="button" class="ov-step-btn" id="ov-btn-step-next" onclick="stepOvDate(1)" title="ถัดไป">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+
+          <!-- Dropdown Picker: Month/Year Grid OR Day/Range Calendar -->
+          <div class="ov-picker-dropdown" id="ov-picker-dropdown" onclick="event.stopPropagation()">
+            <div id="ov-month-picker-view">
+              <div class="ov-picker-header">
+                <div style="font-weight:700;font-size:0.85rem;color:#64748b">เลือกปี พ.ศ.</div>
+                <div class="ov-year-stepper">
+                  <button type="button" class="ov-step-btn" style="width:28px;height:28px" onclick="stepOvDropdownYear(-1, event)">
+                    <i class="bi bi-chevron-left"></i>
+                  </button>
+                  <span class="ov-year-val" id="ov-dropdown-year-text">2569</span>
+                  <button type="button" class="ov-step-btn" style="width:28px;height:28px" onclick="stepOvDropdownYear(1, event)">
+                    <i class="bi bi-chevron-right"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="ov-month-grid" id="ov-month-grid"></div>
+            </div>
+
+            <div id="ov-day-picker-view" style="display:none">
+              <div class="ov-cal-subtabs">
+                <button type="button" class="ov-cal-subtab active" id="ov-cal-tab-single" onclick="setOvCalSubMode('single', event)">รายวัน</button>
+                <button type="button" class="ov-cal-subtab" id="ov-cal-tab-range" onclick="setOvCalSubMode('range', event)">เลือกช่วงวันที่</button>
+              </div>
+              <div class="ov-cal-nav">
+                <span id="ov-cal-month-label">November 2026 (พฤศจิกายน 2569)</span>
+                <div class="ov-cal-nav-btns">
+                  <button type="button" class="ov-cal-nav-btn" onclick="stepOvCalMonth(-1, event)"><i class="bi bi-chevron-left"></i></button>
+                  <button type="button" class="ov-cal-nav-btn" onclick="stepOvCalMonth(1, event)"><i class="bi bi-chevron-right"></i></button>
+                </div>
+              </div>
+              <div class="ov-cal-weekdays">
+                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+              </div>
+              <div class="ov-cal-days" id="ov-cal-days-grid"></div>
+              <div class="ov-cal-footer">
+                <button type="button" class="ov-cal-link-btn" onclick="clearOvCalSelection(event)">Clear</button>
+                <button type="button" class="ov-cal-link-btn" onclick="selectOvCalToday(event)">Today</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="ov-quick-btn" id="ov-btn-quick-now" onclick="jumpOvToCurrent()" title="กลับไปปัจจุบัน">
+          <i class="bi bi-arrow-counterclockwise"></i> ปัจจุบัน
+        </button>
+        <button type="button" class="ov-reset-btn" id="ov-btn-reset" onclick="resetOvAllFilters()" title="ล้างตัวกรองทั้งหมดและกลับสู่เดือนปัจจุบันตามจริง">
+          reset
+        </button>
+      </div>
+      <div class="ov-date-right">
+        <div class="ov-period-badge" id="ov-period-badge">
+          <i class="bi bi-check-circle-fill"></i>
+          <span id="ov-badge-text">ช่วงข้อมูล: พ.ย. 2569</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="overview-hero-wrapper" id="overview-hero-section">
+
+      <!-- Row 1: Dual Spline Line Chart (67%) + Donut Chart (33%) -->
+      <div class="ov-top-grid">
+
+        <!-- Left: Main Overview Card -->
+        <div class="ov-card">
+          <div class="ov-card-header">
+            <div class="ov-title-block">
+              <h3 class="ov-title-h3" id="ov-title-h3">Dashboard • สถิติย้อนหลัง 30 วัน</h3>
+              <p class="ov-sub-text" id="ov-sub-text">Overview of Latest 30 Days (ข้อมูลสรุปรายเดือนล่าสุด)</p>
+              <div class="ov-hero-metrics">
+                <div class="ov-big-val" id="ov-hero-rev">฿0</div>
+                <div class="ov-count-val"><span id="ov-hero-sales">0</span> <span class="ov-count-lbl">รายการเช่าและบริการ</span></div>
+              </div>
+              <button type="button" class="ov-pill-btn" id="ov-pill-btn" onclick="scrollToTopRankings()">
+                <i class="bi bi-stars"></i> สรุปย้อนหลัง 30 วัน
+              </button>
+            </div>
+
+            <div class="ov-filter-wrap">
+              <div class="ov-time-pills">
+                <span class="ov-time-pill" onclick="setOverviewRange(1, this)">DAILY</span>
+                <span class="ov-time-pill" onclick="setOverviewRange(7, this)">WEEKLY</span>
+                <span class="ov-time-pill active" onclick="setOverviewRange(30, this)">MONTHLY</span>
+                <span class="ov-time-pill" onclick="setOverviewRange(365, this)">YEARLY</span>
+              </div>
+              <div class="ov-legend-bar">
+                <span><span class="ov-legend-dot" style="background:#8b5cf6"></span> รายการเช่า</span>
+                <span><span class="ov-legend-dot" style="background:#ec4899"></span> บริการ/หน้าร้าน</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Canvas for Smooth Dual Bezier Curve -->
+          <div style="position:relative;width:100%;height:220px;margin:8px 0">
+            <canvas id="overviewPastelLineChart"></canvas>
+          </div>
+
+          <!-- 4 Sub-stat pills inside card -->
+          <div class="ov-substats-row">
+            <div class="ov-substat-box">
+              <div class="ov-substat-icon" style="background:#fdf2f8;color:#db2777"><i class="bi bi-wallet2"></i></div>
+              <div>
+                <div class="ov-substat-lbl">ยอดค่าเช่ารวม</div>
+                <div class="ov-substat-val" id="ov-sub-rental">฿0</div>
+              </div>
+            </div>
+            <div class="ov-substat-box">
+              <div class="ov-substat-icon" style="background:#ede9fe;color:#7c3aed"><i class="bi bi-shop"></i></div>
+              <div>
+                <div class="ov-substat-lbl">บริการ & หน้าร้าน</div>
+                <div class="ov-substat-val" id="ov-sub-service">฿0</div>
+              </div>
+            </div>
+            <div class="ov-substat-box">
+              <div class="ov-substat-icon" style="background:#e0f2fe;color:#0284c7"><i class="bi bi-receipt"></i></div>
+              <div>
+                <div class="ov-substat-lbl">เฉลี่ยต่อรายการ</div>
+                <div class="ov-substat-val" id="ov-sub-avg">฿0</div>
+              </div>
+            </div>
+            <div class="ov-substat-box">
+              <div class="ov-substat-icon" style="background:#fef3c7;color:#d97706"><i class="bi bi-graph-up-arrow"></i></div>
+              <div>
+                <div class="ov-substat-lbl" id="ov-sub-net-lbl">กำไรสุทธิ (รับ-จ่าย)</div>
+                <div class="ov-substat-val" id="ov-sub-net">฿0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Category Share / Traffic Donut -->
+        <div class="ov-card">
+          <div class="ov-card-header">
+            <div class="ov-title-block">
+              <h3 class="ov-title-h3">Traffic • สัดส่วนหมวดหมู่</h3>
+              <p class="ov-sub-text" id="ov-donut-sub">สัดส่วนยอดการเช่าและบริการตามช่วงข้อมูล</p>
+            </div>
+          </div>
+
+          <div class="ov-donut-body">
+            <div class="ov-donut-chart-container">
+              <canvas id="overviewPastelDonutChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Percentage badges below donut -->
+          <div class="ov-donut-legend-row">
+            <div class="ov-donut-legend-item">
+              <div class="ov-donut-pct" id="donut-pct-camera" style="color:#ec4899">0%</div>
+              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#ec4899"></span> กล้อง</div>
+            </div>
+            <div class="ov-donut-legend-item">
+              <div class="ov-donut-pct" id="donut-pct-lens" style="color:#8b5cf6">0%</div>
+              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#8b5cf6"></span> เลนส์</div>
+            </div>
+            <div class="ov-donut-legend-item">
+              <div class="ov-donut-pct" id="donut-pct-acc" style="color:#0ea5e9">0%</div>
+              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#0ea5e9"></span> อุปกรณ์</div>
+            </div>
+            <div class="ov-donut-legend-item">
+              <div class="ov-donut-pct" id="donut-pct-photo" style="color:#f43f5e">0%</div>
+              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#f43f5e"></span> ถ่ายรูป</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Row 2: 4 Pastel Gradient Cards (กล้อง, เลนส์, อุปกรณ์เสริม, ถ่ายรูปหน้าตรง & 7 วัน) -->
+      <div class="pastel-cards-grid" id="pastel-rankings-section">
+
+        <!-- Card 1: สีชมพูพาสเทล — กล้องยอดนิยม -->
+        <div class="pastel-card pastel-pink">
+          <div class="pastel-card-top">
+            <div>
+              <h4 class="pastel-card-title">1. กล้อง (Cameras)</h4>
+              <div class="pastel-card-sub" id="cam-card-sub">สูงสุด 10 อันดับ & ต่ำสุด 5 อันดับ</div>
+            </div>
+            <div class="pastel-card-icon"><i class="bi bi-camera"></i></div>
+          </div>
+
+          <div class="pastel-ranking-wrap" id="cam-ranking-list">
+            <div class="pastel-empty-row">กำลังประมวลผลข้อมูลจริง...</div>
+          </div>
+
+          <div class="pastel-card-bottom">
+            <div class="pastel-bottom-metric">รวมเช่ากล้อง: <span id="cam-total-val">฿0</span></div>
+            <div class="pastel-spark-container">
+              <svg viewBox="0 0 80 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+                <rect x="4" y="10" width="8" height="18" rx="2" fill="rgba(255,255,255,0.4)"/>
+                <rect x="18" y="14" width="8" height="14" rx="2" fill="rgba(255,255,255,0.4)"/>
+                <rect x="32" y="6" width="8" height="22" rx="2" fill="rgba(255,255,255,0.6)"/>
+                <rect x="46" y="2" width="8" height="26" rx="2" fill="#ffffff"/>
+                <rect x="60" y="8" width="8" height="20" rx="2" fill="rgba(255,255,255,0.7)"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: สีม่วงพาสเทล — เลนส์ยอดนิยม -->
+        <div class="pastel-card pastel-purple">
+          <div class="pastel-card-top">
+            <div>
+              <h4 class="pastel-card-title">2. เลนส์ (Lenses)</h4>
+              <div class="pastel-card-sub" id="lens-card-sub">สูงสุด 10 อันดับ & ต่ำสุด 5 อันดับ</div>
+            </div>
+            <div class="pastel-card-icon"><i class="bi bi-camera-reels"></i></div>
+          </div>
+
+          <div class="pastel-ranking-wrap" id="lens-ranking-list">
+            <div class="pastel-empty-row">กำลังประมวลผลข้อมูลจริง...</div>
+          </div>
+
+          <div class="pastel-card-bottom">
+            <div class="pastel-bottom-metric">รวมเช่าเลนส์: <span id="lens-total-val">฿0</span></div>
+            <div class="pastel-spark-container">
+              <svg viewBox="0 0 80 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+                <path d="M0 22 C 20 22, 25 6, 45 12 C 60 16, 68 2, 80 4 L 80 28 L 0 28 Z" fill="rgba(255,255,255,0.2)"/>
+                <path d="M0 22 C 20 22, 25 6, 45 12 C 60 16, 68 2, 80 4" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: สีฟ้าพาสเทล — อุปกรณ์เสริมยอดนิยม -->
+        <div class="pastel-card pastel-blue">
+          <div class="pastel-card-top">
+            <div>
+              <h4 class="pastel-card-title">3. อุปกรณ์เสริม (Accessories)</h4>
+              <div class="pastel-card-sub" id="acc-card-sub">สูงสุด 10 อันดับ & ต่ำสุด 5 อันดับ</div>
+            </div>
+            <div class="pastel-card-icon"><i class="bi bi-sliders"></i></div>
+          </div>
+
+          <div class="pastel-ranking-wrap" id="acc-ranking-list">
+            <div class="pastel-empty-row">กำลังประมวลผลข้อมูลจริง...</div>
+          </div>
+
+          <div class="pastel-card-bottom">
+            <div class="pastel-bottom-metric">รวมอุปกรณ์เสริม: <span id="acc-total-val">฿0</span></div>
+            <div class="pastel-spark-container">
+              <svg viewBox="0 0 80 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+                <path d="M4 22 L 22 14 L 42 20 L 62 8 L 76 12" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="22" cy="14" r="2.5" fill="#ffffff"/>
+                <circle cx="42" cy="20" r="2.5" fill="#ffffff"/>
+                <circle cx="62" cy="8" r="3" fill="#ffffff"/>
+                <circle cx="76" cy="12" r="2.5" fill="#ffffff"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4: สีส้มพาสเทล — ไฟ-Softbox (สไตล์เดียวกับภาพที่ 2) -->
+        <div class="pastel-card pastel-amber">
+          <div class="pastel-card-top">
+            <div>
+              <h4 class="pastel-card-title">4. ไฟ-Softbox</h4>
+              <div class="pastel-card-sub" id="softbox-card-sub">สูงสุด 10 อันดับ & ต่ำสุด 5 อันดับ</div>
+            </div>
+            <div class="pastel-card-icon"><i class="bi bi-brightness-high-fill"></i></div>
+          </div>
+
+          <div class="pastel-ranking-wrap" id="softbox-ranking-list">
+            <div class="pastel-empty-row">กำลังประมวลผลข้อมูลจริง...</div>
+          </div>
+
+          <div class="pastel-card-bottom">
+            <div class="pastel-bottom-metric">รวมเช่าไฟ-Softbox: <span id="softbox-total-val">฿0</span></div>
+            <div class="pastel-spark-container">
+              <svg viewBox="0 0 80 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+                <rect x="4" y="12" width="8" height="16" rx="2" fill="rgba(255,255,255,0.4)"/>
+                <rect x="18" y="8" width="8" height="20" rx="2" fill="rgba(255,255,255,0.55)"/>
+                <rect x="32" y="14" width="8" height="14" rx="2" fill="rgba(255,255,255,0.45)"/>
+                <rect x="46" y="4" width="8" height="24" rx="2" fill="#ffffff"/>
+                <rect x="60" y="9" width="8" height="19" rx="2" fill="rgba(255,255,255,0.75)"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Row 3: 4 Pastel Summary Cards (สรุป 7 วันสำหรับ กล้อง, เลนส์, อุปกรณ์เสริม[Dropdown], ถ่ายรูปหน้าตรง) -->
+      <div class="pastel-cards-grid" id="pastel-summary-section">
+
+        <!-- Summary Card 1: กล้อง & สถิติ 7 วัน -->
+        <div class="pastel-card pastel-pink">
+          <div class="pastel-card-top">
+            <div>
+              <h4 class="pastel-card-title">1. กล้อง & สถิติ 7 วัน</h4>
+              <div class="pastel-card-sub" id="cam-summary-sub">ยอดทำรายการสูงสุด & สถิติครบทั้ง 7 วัน</div>
+            </div>
+            <div class="pastel-card-icon"><i class="bi bi-camera"></i></div>
+          </div>
+
+          <div class="photo-hero-highlight">
+            <div class="photo-hero-val">
+              <span>หมวดกล้อง</span>
+              <span id="cam-summary-total-display">0 รายการ • ฿0</span>
+            </div>
+            <div class="photo-hero-sub" id="cam-summary-top-model">กำลังประมวลผลรายการยอดนิยม...</div>
+          </div>
+
+          <div class="seven-day-list" id="cam-seven-day-list">
+            <div class="seven-day-item"><span>กำลังโหลดสถิติ 7 วัน...</span><span>0 รายการ</span></div>
+          </div>
+
+          <div class="pastel-card-bottom">
+            <div class="pastel-bottom-metric">วนลูป 7 วันประจำสัปดาห์</div>
+            <div class="pastel-spark-container">
+              <svg viewBox="0 0 77 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%" id="sparkline-cam-7days-svg"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Card 2: เลนส์ & สถิติ 7 วัน -->
+        <div class="pastel-card pastel-purple">
+          <div class="pastel-card-top">
+            <div>
+              <h4 class="pastel-card-title">2. เลนส์ & สถิติ 7 วัน</h4>
+              <div class="pastel-card-sub" id="lens-summary-sub">ยอดทำรายการสูงสุด & สถิติครบทั้ง 7 วัน</div>
+            </div>
+            <div class="pastel-card-icon"><i class="bi bi-camera-reels"></i></div>
+          </div>
+
+          <div class="photo-hero-highlight">
+            <div class="photo-hero-val">
+              <span>หมวดเลนส์</span>
+              <span id="lens-summary-total-display">0 รายการ • ฿0</span>
+            </div>
+            <div class="photo-hero-sub" id="lens-summary-top-model">กำลังประมวลผลรายการยอดนิยม...</div>
+          </div>
+
+          <div class="seven-day-list" id="lens-seven-day-list">
+            <div class="seven-day-item"><span>กำลังโหลดสถิติ 7 วัน...</span><span>0 รายการ</span></div>
+          </div>
+
+          <div class="pastel-card-bottom">
+            <div class="pastel-bottom-metric">วนลูป 7 วันประจำสัปดาห์</div>
+            <div class="pastel-spark-container">
+              <svg viewBox="0 0 77 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%" id="sparkline-lens-7days-svg"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Card 3: อุปกรณ์เสริม (Dropdown เลือกหมวดได้) & สถิติ 7 วัน -->
+        <div class="pastel-card pastel-blue">
+          <div class="pastel-card-top">
+            <div style="min-width:0">
+              <select id="acc-summary-cat-select" class="pastel-title-select" onchange="onAccSummaryCatChange(this.value)" title="เลือกหมวดหรือประเภทอุปกรณ์เสริม">
+                <option value="__all_acc__">3. อุปกรณ์เสริม (ทั้งหมด)</option>
+              </select>
+              <div class="pastel-card-sub" id="acc-summary-sub">ยอดทำรายการสูงสุด & สถิติครบทั้ง 7 วัน</div>
+            </div>
+            <div class="pastel-card-icon"><i class="bi bi-sliders"></i></div>
+          </div>
+
+          <div class="photo-hero-highlight">
+            <div class="photo-hero-val">
+              <span id="acc-summary-hero-title">อุปกรณ์เสริม</span>
+              <span id="acc-summary-total-display">0 รายการ • ฿0</span>
+            </div>
+            <div class="photo-hero-sub" id="acc-summary-top-model">กำลังประมวลผลรายการยอดนิยม...</div>
+          </div>
+
+          <div class="seven-day-list" id="acc-seven-day-list">
+            <div class="seven-day-item"><span>กำลังโหลดสถิติ 7 วัน...</span><span>0 รายการ</span></div>
+          </div>
+
+          <div class="pastel-card-bottom">
+            <div class="pastel-bottom-metric">วนลูป 7 วันประจำสัปดาห์</div>
+            <div class="pastel-spark-container">
+              <svg viewBox="0 0 77 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%" id="sparkline-acc-7days-svg"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Card 4: สีแดงพาสเทล — ถ่ายรูปหน้าตรง & สถิติ 7 วัน (ย้ายลงมาอยู่ในแถวนี้) -->
+        <div class="pastel-card pastel-red">
+          <div class="pastel-card-top">
+            <div>
+              <h4 class="pastel-card-title">4. ถ่ายรูปหน้าตรง & สถิติ 7 วัน</h4>
+              <div class="pastel-card-sub" id="card4-sub">ยอดทำรายการสูงสุด & สถิติครบทั้ง 7 วัน</div>
+            </div>
+            <div class="pastel-card-icon"><i class="bi bi-person-bounding-box"></i></div>
+          </div>
+
+          <!-- Section 1: ถ่ายรูปหน้าตรง -->
+          <div class="photo-hero-highlight">
+            <div class="photo-hero-val">
+              <span>ถ่ายรูปหน้าตรง</span>
+              <span id="photo-total-display">0 รายการ • ฿0</span>
+            </div>
+            <div class="photo-hero-sub" id="photo-sub-pkg">ทำรายการเยอะที่สุดในหมวดบริการสตูดิโอ</div>
+          </div>
+
+          <!-- Section 2: All 7 days of the week -->
+          <div class="seven-day-list" id="seven-day-list">
+            <div class="seven-day-item"><span>กำลังโหลดสถิติ 7 วัน...</span><span>0 รายการ</span></div>
+          </div>
+
+          <div class="pastel-card-bottom">
+            <div class="pastel-bottom-metric">วนลูป 7 วันประจำสัปดาห์</div>
+            <div class="pastel-spark-container">
+              <!-- 7-bar mini chart for Mon-Sun -->
+              <svg viewBox="0 0 77 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%" id="sparkline-7days-svg">
+                <rect x="2"  y="12" width="7" height="12" rx="1.5" fill="rgba(255,255,255,0.4)"/>
+                <rect x="13" y="10" width="7" height="14" rx="1.5" fill="rgba(255,255,255,0.4)"/>
+                <rect x="24" y="16" width="7" height="8"  rx="1.5" fill="rgba(255,255,255,0.3)"/>
+                <rect x="35" y="11" width="7" height="13" rx="1.5" fill="rgba(255,255,255,0.4)"/>
+                <rect x="46" y="8"  width="7" height="16" rx="1.5" fill="rgba(255,255,255,0.6)"/>
+                <rect x="57" y="2"  width="7" height="22" rx="1.5" fill="#ffffff"/>
+                <rect x="68" y="5"  width="7" height="19" rx="1.5" fill="rgba(255,255,255,0.85)"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         Revenue & Expense Analytics Suite (Image 2 Bar + Image 3 Spline)
+         ═══════════════════════════════════════════════════════════ -->
+    <section class="rev-analytics-section" id="rev-analytics-section">
+
+      <!-- Evaluation Controls Bar -->
+      <div class="rev-analytics-toolbar">
+        <div class="rev-toolbar-group" id="rev-source-filters">
+          <span class="rev-toolbar-label"><i class="bi bi-funnel"></i> แหล่งข้อมูล:</span>
+          <button type="button" class="rev-chip-btn active" data-src="all" onclick="setRevSourceFilter('all')">ทั้งหมด</button>
+          <button type="button" class="rev-chip-btn" data-src="pos" onclick="setRevSourceFilter('pos')"><i class="bi bi-shop"></i> หน้าร้าน POS</button>
+          <button type="button" class="rev-chip-btn" data-src="orders" onclick="setRevSourceFilter('orders')"><i class="bi bi-calendar2-check"></i> จองออนไลน์</button>
+          <button type="button" class="rev-chip-btn" data-src="manual" onclick="setRevSourceFilter('manual')"><i class="bi bi-receipt"></i> บัญชี / รายจ่าย</button>
+        </div>
+        <div class="rev-toolbar-group">
+          <span class="rev-scope-badge" id="rev-scope-badge"><i class="bi bi-clock"></i> กำลังคำนวณ...</span>
+          <button type="button" class="rev-chip-btn" onclick="resetRevAnalyticsFilters()" title="รีเซ็ตตัวกรองกราฟ"><i class="bi bi-arrow-counterclockwise"></i> รีเซ็ต</button>
+          <button type="button" class="rev-chip-btn" onclick="exportAnalyticsCSV()" title="ดาวน์โหลดข้อมูลช่วงนี้เป็นไฟล์ CSV"><i class="bi bi-download"></i> CSV</button>
+          <button type="button" class="rev-chip-btn" onclick="goAccounting()" title="เปิดหน้าบัญชีแบบละเอียด"><i class="bi bi-journal-text"></i> ดูหน้าบัญชี</button>
+        </div>
+      </div>
+
+      <div class="rev-analytics-grid">
+
+        <!-- Left Card: Image 2 Style (Expense ↓ / Income ↑ + Rounded Bars + Floating Tooltip + 4-Icon Action Bar) -->
+        <div class="rev-bar-card" id="rev-bar-card">
+          <div>
+            <div class="rev-bar-kpi-row">
+              <div class="rev-kpi-item">
+                <div class="rev-kpi-ico expense"><i class="bi bi-arrow-down"></i></div>
+                <div class="rev-kpi-meta">
+                  <div class="rev-kpi-lbl" id="rev-bar-exp-lbl">รายจ่ายรวม</div>
+                  <div class="rev-kpi-val" id="rev-bar-exp-val">฿0</div>
+                  <div class="rev-kpi-delta" id="rev-bar-exp-delta">—</div>
+                </div>
+              </div>
+              <div class="rev-kpi-item">
+                <div class="rev-kpi-ico income"><i class="bi bi-arrow-up"></i></div>
+                <div class="rev-kpi-meta">
+                  <div class="rev-kpi-lbl" id="rev-bar-inc-lbl">รายรับรวม</div>
+                  <div class="rev-kpi-val" id="rev-bar-inc-val">฿0</div>
+                  <div class="rev-kpi-delta" id="rev-bar-inc-delta">—</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rev-bar-stage" id="rev-bar-stage">
+              <!-- Floating Tooltip Card (Image 2 signature) -->
+              <div class="rev-bar-float-tip" id="rev-bar-float-tip">
+                <div class="rev-float-head">
+                  <span id="rev-tip-slot">—</span>
+                  <span id="rev-tip-count">0 รายการ</span>
+                </div>
+                <div class="rev-float-row">
+                  <span class="rev-float-name"><span class="rev-float-dot dot-purple"></span>รายรับ</span>
+                  <span class="rev-float-num" id="rev-tip-inc">฿0</span>
+                </div>
+                <div class="rev-float-row">
+                  <span class="rev-float-name"><span class="rev-float-dot dot-amber"></span>รายจ่าย</span>
+                  <span class="rev-float-num" id="rev-tip-exp">฿0</span>
+                </div>
+                <div class="rev-float-row">
+                  <span class="rev-float-name"><span class="rev-float-dot dot-coral"></span>สุทธิ</span>
+                  <span class="rev-float-num" id="rev-tip-net">฿0</span>
+                </div>
+              </div>
+
+              <div class="rev-bar-canvas-row">
+                <div class="rev-bar-yaxis" id="rev-bar-yaxis">
+                  <span>฿0</span><span>฿0</span><span>฿0</span><span>฿0</span>
+                </div>
+                <div class="rev-bar-plot">
+                  <div class="rev-bar-avg-line" id="rev-bar-avg-line" style="display:none">
+                    <span class="rev-bar-avg-tag" id="rev-bar-avg-tag">เฉลี่ย ฿0</span>
+                  </div>
+                  <div class="rev-bars-track" id="rev-bars-track"></div>
+                  <div class="rev-bar-xlabels" id="rev-bar-xlabels"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Optional Expandable Category Summary Drawer (Action Icon 2) -->
+            <div class="rev-cat-drawer" id="rev-cat-drawer"></div>
+          </div>
+
+          <!-- Bottom 4-Icon Interactive Toolbar (Image 2 exact 4 buttons) -->
+          <div class="rev-bar-actions">
+            <button type="button" class="rev-bar-act-btn active" id="rev-act-metric" onclick="cycleBarMetricMode()" title="สลับโหมดกราฟแท่ง: รายรับ / รายจ่าย / กำไรสุทธิ">
+              <i class="bi bi-grid"></i>
+              <span id="rev-act-metric-lbl">ดูรายรับ</span>
+            </button>
+            <button type="button" class="rev-bar-act-btn" id="rev-act-cats" onclick="toggleBarCategoryDrawer()" title="แสดงสัดส่วนหมวดหมู่รายรับ-รายจ่าย">
+              <i class="bi bi-credit-card"></i>
+              <span>หมวดหมู่</span>
+            </button>
+            <button type="button" class="rev-bar-act-btn" id="rev-act-avg" onclick="toggleBarAverageLine()" title="แสดง/ซ่อนเส้นค่าเฉลี่ยและเทียบช่วงก่อนหน้า">
+              <i class="bi bi-gear"></i>
+              <span>ค่าเฉลี่ย</span>
+            </button>
+            <button type="button" class="rev-bar-act-btn" id="rev-act-export" onclick="goAccounting()" title="จัดการ/บันทึกบัญชีเพิ่มเติม">
+              <i class="bi bi-pencil-square"></i>
+              <span>ลงบัญชี</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Card: Image 3 Style (Title + Search + Range Pills + 3-Spline Area + Peak Badges + 3-Col Summary) -->
+        <div class="rev-spline-card" id="rev-spline-card">
+          <div>
+            <div class="rev-spline-header">
+              <div>
+                <h3 class="rev-spline-title" id="rev-spline-title">สรุปวิเคราะห์รายรับ - รายจ่าย</h3>
+                <div class="rev-spline-sub" id="rev-spline-sub">รายชั่วโมงตั้งแต่เปิดร้านยันปิดร้าน</div>
+              </div>
+              <div class="rev-spline-controls">
+                <div class="rev-search-pill" id="rev-search-pill">
+                  <input type="text" id="rev-search-input" placeholder="Search... ชื่อ/หมวดหมู่/บิล" oninput="onRevSearchInput(this.value)" />
+                  <button type="button" class="rev-search-clear" onclick="clearRevSearch()" title="ล้างคำค้นหา"><i class="bi bi-x-circle-fill"></i></button>
+                  <i class="bi bi-search" style="color:#64748b;font-size:0.86rem"></i>
+                </div>
+                <div class="rev-period-pills" id="rev-period-pills">
+                  <button type="button" class="rev-period-btn active" data-period="today" onclick="setRevAnalyticsPeriod('today')">วันนี้</button>
+                  <button type="button" class="rev-period-btn" data-period="3" onclick="setRevAnalyticsPeriod('3')">3 วัน</button>
+                  <button type="button" class="rev-period-btn" data-period="7" onclick="setRevAnalyticsPeriod('7')">7 วัน</button>
+                  <button type="button" class="rev-period-btn" data-period="10" onclick="setRevAnalyticsPeriod('10')">10 วัน</button>
+                  <button type="button" class="rev-period-btn" data-period="20" onclick="setRevAnalyticsPeriod('20')">20 วัน</button>
+                  <button type="button" class="rev-period-btn" data-period="30" onclick="setRevAnalyticsPeriod('30')">30 วัน</button>
+                  <button type="button" class="rev-period-btn" data-period="31" onclick="setRevAnalyticsPeriod('31')">31 วัน</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="rev-spline-canvas-wrap">
+              <canvas id="rev-spline-canvas"></canvas>
+              <div id="rev-spline-callouts"></div>
+            </div>
+          </div>
+
+          <!-- Bottom 3-Column Summary Footer (matching Image 3 layout, clickable series toggle) -->
+          <div class="rev-spline-footer">
+            <div class="rev-legend-item" id="rev-leg-net" onclick="toggleSplineSeries(1)" title="คลิกเพื่อแสดง/ซ่อนเส้นกำไรสุทธิ">
+              <div class="rev-legend-top"><span class="rev-legend-sq dot-indigo"></span> กำไรสุทธิรวม</div>
+              <div class="rev-legend-val" id="rev-ft-net">฿0</div>
+              <div class="rev-legend-avg" id="rev-ft-net-avg">เฉลี่ย ฿0/วัน</div>
+            </div>
+            <div class="rev-legend-item" id="rev-leg-exp" onclick="toggleSplineSeries(2)" title="คลิกเพื่อแสดง/ซ่อนเส้นรายจ่าย">
+              <div class="rev-legend-top"><span class="rev-legend-sq dot-pink"></span> รายจ่ายรวม</div>
+              <div class="rev-legend-val" id="rev-ft-exp">฿0</div>
+              <div class="rev-legend-avg" id="rev-ft-exp-avg">เฉลี่ย ฿0/วัน</div>
+            </div>
+            <div class="rev-legend-item" id="rev-leg-inc" onclick="toggleSplineSeries(0)" title="คลิกเพื่อแสดง/ซ่อนเส้นรายรับ">
+              <div class="rev-legend-top"><span class="rev-legend-sq dot-cyan"></span> รายรับรวม</div>
+              <div class="rev-legend-val" id="rev-ft-inc">฿0</div>
+              <div class="rev-legend-avg" id="rev-ft-inc-avg">เฉลี่ย ฿0/วัน</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+    </div>
+
+    <!-- แท็บ 4: บัญชี (Screenshot 3 Upper Dashboard Only) -->
+    <div id="mala-accounting-host" style="display:none;">
+      <!-- Branch Tabs -->
+      <div class="acc-tabs" id="branch-tabs"></div>
+
+      <!-- Single-line Date Filter Bar (แถบยาว 1 แถว สลับเดือน/ปี/ทั้งหมด) -->
+      <div class="acc-date-bar" id="acc-date-bar">
+        <div class="acc-date-left">
+          <!-- Mode Selector Pills -->
+          <div class="acc-mode-pills">
+            <button type="button" class="acc-mode-btn active" id="btn-mode-month" onclick="setDateMode('month')">รายเดือน</button>
+            <button type="button" class="acc-mode-btn" id="btn-mode-year" onclick="setDateMode('year')">รายปี</button>
+            <button type="button" class="acc-mode-btn" id="btn-mode-all" onclick="setDateMode('all')">ทั้งหมด</button>
+          </div>
+
+          <!-- Stepper & Date Display -->
+          <div class="acc-stepper-wrap" id="acc-stepper-wrap">
+            <button type="button" class="acc-step-btn" id="btn-step-prev" onclick="stepDate(-1)" title="ก่อนหน้า">
+              <i class="bi bi-chevron-left"></i>
+            </button>
+            <button type="button" class="acc-date-display" id="acc-date-display" onclick="toggleDateDropdown(event)" title="เลือกเดือน/ปี">
+              <i class="bi bi-calendar3" style="color:#e94560"></i>
+              <span id="acc-date-text">กันยายน 2569</span>
+              <i class="bi bi-chevron-down" id="acc-date-chevron" style="font-size:0.75rem;color:#94a3b8"></i>
+            </button>
+            <button type="button" class="acc-step-btn" id="btn-step-next" onclick="stepDate(1)" title="ถัดไป">
+              <i class="bi bi-chevron-right"></i>
+            </button>
+
+            <!-- Quick Month/Year Dropdown Picker -->
+            <div class="acc-picker-dropdown" id="acc-picker-dropdown" onclick="event.stopPropagation()">
+              <div class="acc-picker-header">
+                <div style="font-weight:700;font-size:0.85rem;color:#64748b">เลือกปี พ.ศ.</div>
+                <div class="acc-year-stepper">
+                  <button type="button" class="acc-step-btn" style="width:28px;height:28px" onclick="stepDropdownYear(-1, event)">
+                    <i class="bi bi-chevron-left"></i>
+                  </button>
+                  <span class="acc-year-val" id="acc-dropdown-year-text">2569</span>
+                  <button type="button" class="acc-step-btn" style="width:28px;height:28px" onclick="stepDropdownYear(1, event)">
+                    <i class="bi bi-chevron-right"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="acc-month-grid" id="acc-month-grid">
+                <!-- 12 months rendered by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Return to Current Month/Year -->
+          <button type="button" class="acc-quick-btn" id="btn-quick-now" onclick="jumpToCurrent()" title="กลับไปปัจจุบัน">
+            <i class="bi bi-arrow-counterclockwise"></i> ปัจจุบัน
+          </button>
+        </div>
+
+        <div class="acc-date-right">
+          <div class="acc-period-badge" id="acc-period-badge">
+            <i class="bi bi-check-circle-fill"></i>
+            <span id="acc-badge-text">ช่วงข้อมูล: ก.ย. 2569</span>
+          </div>
+          <div class="acc-source-badge" id="acc-source-badge" style="display:inline-flex;align-items:center;gap:6px;background:#e0e7ff;color:#4338ca;padding:4px 10px;border-radius:8px;font-weight:700;font-size:0.8rem" title="แหล่งที่มาของข้อมูลทั้งหมดในหน้านี้">
+            <i class="bi bi-database-fill"></i>
+            <span id="acc-source-text">ดึงข้อมูลสด...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Historical / Closed Period Banner -->
+      <div id="acc-historical-banner" style="display:none;margin-bottom:16px"></div>
+      <!-- Grand Summary Cards for Selected Period -->
+      <div class="summary-grid" id="summary-grid">
+        <div class="sum-card">
+          <div class="sum-label" id="sum-income-label">💰 รายได้รวม</div>
+          <div class="sum-value sum-income" id="sum-income">฿0</div>
+          <div style="font-size:0.75rem;color:#94a3b8;margin-top:4px" id="sum-income-sub">0 รายการ</div>
+        </div>
+        <div class="sum-card">
+          <div class="sum-label" id="sum-expense-label">📤 รายจ่ายรวม</div>
+          <div class="sum-value sum-expense" id="sum-expense">฿0</div>
+          <div style="font-size:0.75rem;color:#94a3b8;margin-top:4px" id="sum-expense-sub">0 รายการ</div>
+        </div>
+        <div class="sum-card">
+          <div class="sum-label" id="sum-balance-label">📊 คงเหลือสุทธิ</div>
+          <div class="sum-value sum-balance" id="sum-balance">฿0</div>
+          <div style="font-size:0.75rem;color:#94a3b8;margin-top:4px" id="sum-balance-sub">รายได้ − รายจ่าย</div>
+        </div>
+      </div>
+
+      <!-- New 3-Column Dashboard Grid -->
+      <div class="acc-dashboard-grid" id="acc-dashboard-grid"></div>
+    </div>
+  </div>
+
+  <!-- Shared Store & Standalone Data Engine -->
+  <script src="./mala-finance-data.js"></script>
+  <!-- Overview Module -->
+  <script src="./mala-overview.js"></script>
+  <!-- Accounting Upper Dashboard Module -->
+  <script src="./mala-accounting.js"></script>
+  <!-- POS Transactions + DailySummary + 4-Tab Hub -->
+  <script src="./mala-pos-finance.js"></script>
+</body>
+</html>

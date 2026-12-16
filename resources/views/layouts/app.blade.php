@@ -191,6 +191,8 @@
                         || in_array('employees.overview_monthly.view', $navPerms, true)
                         || in_array('employees.manage_all.view', $navPerms, true)) && $tabOn('employees');
                     $canNavUsers = (!$hasNavRestriction || in_array('customers.members.view', $navPerms, true) || in_array('access.users.view', $navPerms, true)) && $tabOn('customer_hub');
+                    $isTrustActiveStore = $isClonedActiveStore && (new \App\Services\MyStoreTenantHydrator())->isTrustStoreModel($activeMyStore);
+                    $canNavAccounting = $isTrustActiveStore && (!$hasNavRestriction || in_array('finance.daily.view', $navPerms, true) || in_array('dashboard.overview.view', $navPerms, true) || in_array('access.permissions.view', $navPerms, true));
                     $canNavAccess = (!$hasNavRestriction || in_array('access.users.view', $navPerms, true) || in_array('access.permissions.view', $navPerms, true)) && $tabOn('access');
                 @endphp
                 <nav class="hidden lg:flex items-center space-x-1.5 xl:space-x-2.5">
@@ -303,6 +305,17 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                         </svg>
                         <span class="text-[10.5px] font-medium mt-1 leading-none tracking-tight whitespace-nowrap">ผู้ใช้งาน</span>
+                    </a>
+                    @endif
+
+                    @if($canNavAccounting)
+                    <!-- 9.6 จัดการบัญชี (Standalone 4-Tab Kit เฉพาะร้าน Trust) -->
+                    <a id="nav-tab-accounting" href="{{ route('admin.accounting.index') }}"
+                       class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('admin.accounting.*') ? 'bg-slate-900 text-emerald-400 border border-emerald-500/40 shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}">
+                        <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('admin.accounting.*') ? 'text-emerald-400' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                        <span class="text-[10.5px] font-medium mt-1 leading-none tracking-tight whitespace-nowrap">จัดการบัญชี</span>
                     </a>
                     @endif
 
@@ -492,6 +505,9 @@
             @endif
             @if($canNavUsers ?? true)
                 <a href="{{ route('admin.users.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.users.*') ? 'bg-amber-600 text-white font-bold' : 'text-slate-400' }}">ผู้ใช้งาน</a>
+            @endif
+            @if($canNavAccounting ?? false)
+                <a href="{{ route('admin.accounting.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.accounting.*') ? 'bg-emerald-600 text-white font-bold' : 'text-slate-400' }}">จัดการบัญชี</a>
             @endif
             @if($canNavAccess ?? true)
                 <a href="{{ route('admin.access.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.access.*') ? 'bg-blue-600 text-white font-bold' : 'text-slate-400' }}">การเข้าถึง</a>

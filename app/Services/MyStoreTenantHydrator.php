@@ -368,8 +368,9 @@ class MyStoreTenantHydrator
             return false;
         }
         $name = mb_strtolower((string) $store->name);
+        $shortName = mb_strtolower((string) $store->short_name);
         $slug = strtolower((string) $store->slug);
-        return str_contains($name, 'trust') || str_starts_with($slug, 'trust');
+        return str_contains($name, 'trust') || str_contains($shortName, 'trust') || str_starts_with($slug, 'trust');
     }
 
     /**

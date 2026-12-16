@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccessControlController;
 use App\Http\Controllers\AccessManagementController;
+use App\Http\Controllers\AdminAccountingKitController;
 use App\Http\Controllers\AdminUsersController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
@@ -48,12 +49,6 @@ Route::get('/', function () {
         return redirect()->to(LoginLandingResolver::resolveLandingUrl($user, $profile));
     }
     return redirect()->route('login');
-    // 3.6 ระบบผู้ใช้งาน & กติกาแต้มสะสมสมาชิก (Users & Loyalty Settings)
-    Route::get('/users', [AdminUsersController::class, 'index'])->name('users.index');
-    Route::post('/users/loyalty-settings', [AdminUsersController::class, 'saveLoyaltySettings'])->name('users.loyalty_settings');
-    Route::post('/users/adjust-points', [AdminUsersController::class, 'adjustPoints'])->name('users.adjust_points');
-    Route::get('/users/loyalty', [AdminUsersController::class, 'loyalty'])->name('users.loyalty');
-    Route::post('/users/register-member', [AdminUsersController::class, 'registerMember'])->name('users.register_member');
 });
 
 // Authentication Routes (Login, Logout, User Switcher)
@@ -121,6 +116,9 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
     Route::post('/users/adjust-points', [AdminUsersController::class, 'adjustPoints'])->name('users.adjust_points');
     Route::get('/users/loyalty', [AdminUsersController::class, 'loyalty'])->name('users.loyalty');
     Route::post('/users/register-member', [AdminUsersController::class, 'registerMember'])->name('users.register_member');
+
+    // 3.7 ระบบจัดการบัญชี (Standalone 4-Tab Kit เฉพาะร้าน Trust)
+    Route::get('/accounting', [AdminAccountingKitController::class, 'index'])->name('accounting.index');
 });
 
 // Top-level alias for Kitchen Chat & Omnichannel Chat Hub + External Webhooks
@@ -180,12 +178,6 @@ Route::prefix('order')->name('online.')->group(function () {
     Route::delete('/profile-logo/history', [OnlineOrderController::class, 'deleteProfileLogoHistory'])->name('profile_logo.delete_history');
     Route::post('/toggle-promo-banner', [OnlineOrderController::class, 'togglePromoBanner'])->name('toggle_promo_banner');
     Route::post('/toggle-loyalty-banner', [OnlineOrderController::class, 'toggleLoyaltyBanner'])->name('toggle_loyalty_banner');
-    // 3.6 ระบบผู้ใช้งาน & กติกาแต้มสะสมสมาชิก (Users & Loyalty Settings)
-    Route::get('/users', [AdminUsersController::class, 'index'])->name('users.index');
-    Route::post('/users/loyalty-settings', [AdminUsersController::class, 'saveLoyaltySettings'])->name('users.loyalty_settings');
-    Route::post('/users/adjust-points', [AdminUsersController::class, 'adjustPoints'])->name('users.adjust_points');
-    Route::get('/users/loyalty', [AdminUsersController::class, 'loyalty'])->name('users.loyalty');
-    Route::post('/users/register-member', [AdminUsersController::class, 'registerMember'])->name('users.register_member');
 });
 
 // 3. ระบบหลังบ้าน (Backend Admin & Financial / Inventory Systems) - ต้องเข้าสู่ระบบ (Requires Auth + RBAC Enforcement)
@@ -254,6 +246,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnforceDailyEmployee
     Route::post('/users/adjust-points', [AdminUsersController::class, 'adjustPoints'])->name('users.adjust_points');
     Route::get('/users/loyalty', [AdminUsersController::class, 'loyalty'])->name('users.loyalty');
     Route::post('/users/register-member', [AdminUsersController::class, 'registerMember'])->name('users.register_member');
+
+    // 3.7 ระบบจัดการบัญชี (Standalone 4-Tab Kit เฉพาะร้าน Trust)
+    Route::get('/accounting', [AdminAccountingKitController::class, 'index'])->name('accounting.index');
 });
 
 // Shortcut alias for employees & access - ต้องเข้าสู่ระบบ (Requires Auth)
@@ -264,12 +259,6 @@ Route::middleware(['auth'])->group(function () {
         ->name('attendance.photo');
     Route::get('/uploads/attendance/{filename}', [EmployeeController::class, 'showAttendancePhoto'])
         ->where('filename', '[A-Za-z0-9._-]+');
-    // 3.6 ระบบผู้ใช้งาน & กติกาแต้มสะสมสมาชิก (Users & Loyalty Settings)
-    Route::get('/users', [AdminUsersController::class, 'index'])->name('users.index');
-    Route::post('/users/loyalty-settings', [AdminUsersController::class, 'saveLoyaltySettings'])->name('users.loyalty_settings');
-    Route::post('/users/adjust-points', [AdminUsersController::class, 'adjustPoints'])->name('users.adjust_points');
-    Route::get('/users/loyalty', [AdminUsersController::class, 'loyalty'])->name('users.loyalty');
-    Route::post('/users/register-member', [AdminUsersController::class, 'registerMember'])->name('users.register_member');
 });
 
 Route::get('/employees', function () {
@@ -306,12 +295,6 @@ Route::middleware(['auth', 'access.enforce'])->group(function () {
     Route::post('/access/reset/{snapshot}/restore', [AccessManagementController::class, 'restoreDataResetSnapshot'])->name('access.reset.restore');
     Route::post('/access/reset/restore-all', [AccessManagementController::class, 'restoreAllDataResetSnapshots'])->name('access.reset.restore-all');
     Route::delete('/access/reset/{snapshot}/purge', [AccessManagementController::class, 'purgeDataResetSnapshot'])->name('access.reset.purge');
-    // 3.6 ระบบผู้ใช้งาน & กติกาแต้มสะสมสมาชิก (Users & Loyalty Settings)
-    Route::get('/users', [AdminUsersController::class, 'index'])->name('users.index');
-    Route::post('/users/loyalty-settings', [AdminUsersController::class, 'saveLoyaltySettings'])->name('users.loyalty_settings');
-    Route::post('/users/adjust-points', [AdminUsersController::class, 'adjustPoints'])->name('users.adjust_points');
-    Route::get('/users/loyalty', [AdminUsersController::class, 'loyalty'])->name('users.loyalty');
-    Route::post('/users/register-member', [AdminUsersController::class, 'registerMember'])->name('users.register_member');
 });
 
 // 5. ระบบ MyStore (เฉพาะ Super Admin เท่านั้น) + หน้า Login และพื้นที่ทำงานแยกอิสระต่อร้าน
@@ -332,12 +315,6 @@ Route::middleware(['auth', 'super.admin'])->prefix('mystore')->name('mystore.')-
     Route::post('/super-admins', [MyStoreController::class, 'updateSuperAdmins'])
         ->middleware('super.admin:root')
         ->name('super_admins.update');
-    // 3.6 ระบบผู้ใช้งาน & กติกาแต้มสะสมสมาชิก (Users & Loyalty Settings)
-    Route::get('/users', [AdminUsersController::class, 'index'])->name('users.index');
-    Route::post('/users/loyalty-settings', [AdminUsersController::class, 'saveLoyaltySettings'])->name('users.loyalty_settings');
-    Route::post('/users/adjust-points', [AdminUsersController::class, 'adjustPoints'])->name('users.adjust_points');
-    Route::get('/users/loyalty', [AdminUsersController::class, 'loyalty'])->name('users.loyalty');
-    Route::post('/users/register-member', [AdminUsersController::class, 'registerMember'])->name('users.register_member');
 });
 
 // พื้นที่เข้าสู่ระบบและใช้งานของแต่ละร้านที่โคลนแยกอิสระ (/s/{slug}/...)
@@ -348,10 +325,4 @@ Route::prefix('s/{slug}')->name('mystore.store.')->group(function () {
     Route::get('/enter', [MyStoreController::class, 'enterStoreRuntime'])->name('enter');
     Route::get('/order', [MyStoreController::class, 'redirectStoreOnlineOrder'])->name('order');
     Route::get('/workspace', [MyStoreController::class, 'storeWorkspace'])->name('workspace');
-    // 3.6 ระบบผู้ใช้งาน & กติกาแต้มสะสมสมาชิก (Users & Loyalty Settings)
-    Route::get('/users', [AdminUsersController::class, 'index'])->name('users.index');
-    Route::post('/users/loyalty-settings', [AdminUsersController::class, 'saveLoyaltySettings'])->name('users.loyalty_settings');
-    Route::post('/users/adjust-points', [AdminUsersController::class, 'adjustPoints'])->name('users.adjust_points');
-    Route::get('/users/loyalty', [AdminUsersController::class, 'loyalty'])->name('users.loyalty');
-    Route::post('/users/register-member', [AdminUsersController::class, 'registerMember'])->name('users.register_member');
 });

@@ -1854,4 +1854,82 @@ class MyStoreProvisioningTest extends TestCase
             $this->assertSame(2, (int) $m->points);
         });
     }
+
+    public function test_standalone_accounting_kit_tab_renders_only_for_trust_store_left_of_access_tab(): void
+    {
+        $users = $this->seedCoreUsers();
+
+        // 1. All 7 unmodified exported kit files exist in public/vendor/mala-finance-kit
+        foreach ([
+            'index.html',
+            'mala-finance.css',
+            'mala-finance-data.js',
+            'mala-pos-finance.js',
+            'mala-overview.js',
+            'mala-accounting.js',
+            'README.md',
+        ] as $kitFile) {
+            $this->assertFileExists(public_path('vendor/mala-finance-kit/' . $kitFile));
+        }
+
+        // 2. Primary store MUST NOT show จัดการบัญชี tab and blocks /admin/accounting
+        $this->actingAs($users['root'])
+            ->get(route('pos.index'))
+            ->assertOk()
+            ->assertDontSee('id="nav-tab-accounting"', false);
+
+        $this->actingAs($users['root'])
+            ->get('/admin/accounting')
+            ->assertStatus(403);
+
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        // 3. Provision a Trust store and a separate non-Trust store
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'TRUST.',
+            'short_name' => 'TRUST.',
+            'slug' => 'trust-acct-only',
+            'store_admin_email' => 'owner@trustacct.com',
+            'store_admin_password' => 'TrustPass123!',
+            'business_type' => 'คาเฟ่ & บิสโทร',
+        ])->assertCreated();
+
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'Other Ramen',
+            'short_name' => 'RAMEN',
+            'slug' => 'other-ramen-check',
+            'store_admin_email' => 'owner@ramen.com',
+            'store_admin_password' => 'RamenPass123!',
+            'business_type' => 'ราเมง',
+        ])->assertCreated();
+
+        $trust = MyStore::where('slug', 'trust-acct-only')->firstOrFail();
+        $other = MyStore::where('slug', 'other-ramen-check')->firstOrFail();
+
+        // Non-Trust cloned store does not see จัดการบัญชี
+        $this->get('/pos?_sc=' . $other->slug)
+            ->assertOk()
+            ->assertDontSee('id="nav-tab-accounting"', false);
+        $this->get('/admin/accounting?_sc=' . $other->slug)
+            ->assertStatus(403);
+
+        // Trust store sees จัดการบัญชี right to the left of การเข้าถึง and renders unmodified kit iframe
+        $accountingRes = $this->get('/admin/accounting?_sc=' . $trust->slug);
+        $accountingRes->assertOk()
+            ->assertSee('id="nav-tab-accounting"', false)
+            ->assertSee('จัดการบัญชี')
+            ->assertSee('vendor/mala-finance-kit/index.html', false);
+
+        $html = $accountingRes->getContent();
+        $acctPos = strpos($html, 'id="nav-tab-accounting"');
+        $usersPos = strpos($html, 'id="nav-tab-users"');
+        $accessPos = strpos($html, 'href="' . route('admin.access.index'));
+        $this->assertNotFalse($acctPos);
+        $this->assertNotFalse($usersPos);
+        $this->assertNotFalse($accessPos);
+        $this->assertTrue($usersPos < $acctPos && $acctPos < $accessPos);
+    }
 }

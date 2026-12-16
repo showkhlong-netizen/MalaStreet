@@ -661,6 +661,7 @@ class AccessControlService
             'admin.users.adjust_points'        => ['key' => 'customers.members.edit',  'alt_key' => 'access.users.edit', 'label' => 'ปรับแต้มสะสมผู้ใช้งาน'],
             'admin.users.loyalty'              => ['key' => 'customers.members.view',  'alt_key' => 'access.users.view', 'label' => 'หน้าสะสมแต้ม'],
             'admin.users.register_member'      => ['key' => 'customers.members.edit',  'alt_key' => 'access.users.edit', 'label' => 'ลงทะเบียนสมาชิกสะสมแต้ม'],
+            'admin.accounting.index'           => ['key' => 'finance.daily.view',      'alt_key' => 'dashboard.overview.view', 'label' => 'จัดการบัญชี'],
 
             // 6. การเงิน, ฟิกคอส & รายรับ-รายจ่าย
             'admin.expenses.index'             => ['key' => 'finance.daily.view',      'alt_key' => 'finance.drawer.view', 'label' => 'ฟิกคอส & รายรับ-รายจ่าย'],
