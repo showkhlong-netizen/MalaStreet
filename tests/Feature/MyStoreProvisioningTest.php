@@ -1136,11 +1136,18 @@ class MyStoreProvisioningTest extends TestCase
                 ->assertSee('/รายการ');
         }
 
-        // Stock page exposes the horizontal 3-lines (☰) button, edit modal, and 2-level compact tab scaling (without redundant header text)
+        // Stock page removes the 'รายการวันนี้' button/sync UI, adds the '+ เพิ่มเมนู' button, and keeps 2-level scaling
         $this->get('/admin/price-tracker')
             ->assertOk()
             ->assertDontSee('id="hero-info-title"', false)
             ->assertDontSee('id="hero-info-subtitle"', false)
+            ->assertDontSee('id="btn-filter-today"', false)
+            ->assertDontSee('id="btn-sync-today"', false)
+            ->assertDontSee('id="badge-count-today"', false)
+            ->assertDontSee('syncTodayReceiptItems')
+            ->assertDontSee('setPriceItemsFilter')
+            ->assertSee('id="btn-add-store-menu"', false)
+            ->assertSee('เพิ่มเมนู')
             ->assertSee('pt-tab-compact-2', false)
             ->assertSee('pt-modal-compact-2', false)
             ->assertSee('class="trust-menu-edit-btn', false)
@@ -1201,6 +1208,25 @@ class MyStoreProvisioningTest extends TestCase
             ->assertJsonPath('product.price_per_stick', 85)
             ->assertJsonPath('product.stock_sticks', 77)
             ->assertJsonPath('product.options.1.label', 'ชนิดนม');
+
+        // Verify "+ เพิ่มเมนู" Store Menu Create API works end-to-end
+        $this->postJson('/admin/price-tracker/store-menu', [
+            'name' => 'อเมริกาโน่ส้มสด TRUST',
+            'price_per_stick' => 95,
+            'category_id' => $altCategory->id,
+            'stock_sticks' => 40,
+            'is_available' => 1,
+            'description' => 'ส้มคั้นสดผสมช็อตเอสเปรสโซ่',
+            'options_json' => $customOptions,
+        ])
+            ->assertCreated()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('product.name', 'อเมริกาโน่ส้มสด TRUST')
+            ->assertJsonPath('product.price_per_stick', 95);
+
+        $this->get('/admin/price-tracker')
+            ->assertOk()
+            ->assertSee('อเมริกาโน่ส้มสด TRUST');
 
         // Verify POS JSON endpoint exposes the updated name, price, and custom options
         $this->getJson('/pos?json=1')

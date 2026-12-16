@@ -649,42 +649,30 @@
                         </svg>
                     </div>
 
-                    <!-- 4. Today vs All Items Filter Pill (อยู่ฝั่งซ้ายของแถบสามขีด ☰ ตามภาพ) -->
-                    <div class="inline-flex items-center bg-white border border-slate-200/90 rounded-full p-0.5 shadow-2xs select-none shrink-0" role="group" aria-label="ตัวกรองรายการวันนี้ / ทั้งหมด">
-                        <button
-                            type="button"
-                            id="btn-filter-today"
-                            onclick="setPriceItemsFilter('today')"
-                            title="แสดงเฉพาะรายการที่สั่งซื้อในวันนี้ (จากหน้าสแกนใบเสร็จ)"
-                            class="px-2.5 sm:px-3 py-1 rounded-full text-[11.5px] sm:text-[12px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer text-slate-600 hover:text-slate-900 whitespace-nowrap"
-                        >
-                            <span class="w-2 h-2 rounded-full bg-[#84CC16]"></span>
-                            <span>รายการวันนี้</span>
-                            <span id="badge-count-today" class="px-1.5 py-0.2 rounded-full bg-slate-100 text-[10px] font-bold text-slate-700">{{ $todayBoughtCount ?? 0 }}</span>
-                            <!-- ปุ่มโหลดรายการสั่งซื้อวันนี้จากหน้าสแกนใบเสร็จ -->
-                            <span
-                                id="btn-sync-today"
-                                onclick="syncTodayReceiptItems(event)"
-                                title="กดเพื่อโหลดรายการที่สั่งซื้อวันนี้จากหน้าสแกนใบเสร็จ (ตรวจชื่อหลักและชื่อรอง)"
-                                class="w-5 h-5 rounded-full hover:bg-slate-200/80 inline-flex items-center justify-center transition-all cursor-pointer ml-0.5 text-slate-500 hover:text-slate-800"
-                            >
-                                <svg id="icon-sync-today" class="w-3.5 h-3.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
-                                </svg>
-                            </span>
-                        </button>
+                    <!-- 4. Add Store Menu (+ เพิ่มเมนู) & All Items Summary Pill -->
+                    <button
+                        type="button"
+                        id="btn-add-store-menu"
+                        onclick="openTrustMenuCreateModal(event)"
+                        title="เพิ่มเมนูร้านใหม่และกำหนดประเภทตัวเลือก"
+                        class="px-3 py-1 rounded-full bg-slate-900 hover:bg-[#E50914] text-white border border-slate-900 hover:border-[#E50914] text-[11.5px] sm:text-[12px] font-bold inline-flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+                    >
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        <span>เพิ่มเมนู</span>
+                    </button>
 
-                        <button
-                            type="button"
-                            id="btn-filter-all"
-                            onclick="setPriceItemsFilter('all')"
-                            title="แสดงรายการทั้งหมดที่เคยมีมา พร้อมสัญลักษณ์สถานะ"
-                            class="px-2.5 sm:px-3 py-1 rounded-full text-[11.5px] sm:text-[12px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer bg-[#E50914] text-white shadow-2xs whitespace-nowrap"
-                        >
-                            <span>รายการทั้งหมด</span>
-                            <span id="badge-count-all" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-bold text-white">{{ $rawMaterials->count() }}</span>
-                        </button>
-                    </div>
+                    <button
+                        type="button"
+                        id="btn-filter-all"
+                        onclick="resetMaterialFilters()"
+                        title="แสดงรายการทั้งหมด"
+                        class="px-2.5 sm:px-3 py-1 rounded-full text-[11.5px] sm:text-[12px] font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer bg-[#E50914] hover:bg-[#C8102E] text-white shadow-2xs whitespace-nowrap shrink-0"
+                    >
+                        <span>รายการทั้งหมด</span>
+                        <span id="badge-count-all" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-bold text-white">{{ $rawMaterials->count() }}</span>
+                    </button>
 
                     <!-- 5. Master Three-Lines (☰) Options Dropdown Trigger Button -->
                     <button
@@ -3359,11 +3347,7 @@
                 btn.classList.remove('bg-white', 'text-[#1F2430]', 'border-slate-200/90');
                 btn.classList.add('bg-[#E50914]', 'text-white', 'border-[#E50914]', 'shadow-sm');
                 const labelText = btn.textContent.trim();
-                if (currentItemsFilter === 'today') {
-                    activeLabel = currentMatCategory === 'all' ? 'รายการวัตถุดิบวันนี้' : `วัตถุดิบวันนี้: ${labelText}`;
-                } else {
-                    activeLabel = currentMatCategory === 'all' ? 'รายการวัตถุดิบทั้งหมด' : `หมวดหมู่: ${labelText}`;
-                }
+                activeLabel = currentMatCategory === 'all' ? 'รายการวัตถุดิบทั้งหมด' : `หมวดหมู่: ${labelText}`;
             } else {
                 btn.classList.remove('bg-[#E50914]', 'text-white', 'border-[#E50914]', 'shadow-sm');
                 btn.classList.add('bg-white', 'text-[#1F2430]', 'border-slate-200/90');
@@ -3490,120 +3474,7 @@
         }
     }
 
-    // 4.5 Today vs All Items Filter Mode (รายการที่สั่งซื้อในวันนี้ vs รายการทั้งหมด)
-    let currentItemsFilter = 'all'; // 'all' or 'today'
-
-    function setPriceItemsFilter(mode) {
-        currentItemsFilter = mode === 'today' ? 'today' : 'all';
-        const btnToday = document.getElementById('btn-filter-today');
-        const btnAll = document.getElementById('btn-filter-all');
-        const badgeToday = document.getElementById('badge-count-today');
-        const badgeAll = document.getElementById('badge-count-all');
-        const syncBtn = document.getElementById('btn-sync-today');
-        const headingEl = document.getElementById('section-heading-text');
-
-        if (currentItemsFilter === 'today') {
-            btnToday?.classList.remove('text-slate-600', 'hover:text-slate-900');
-            btnToday?.classList.add('bg-[#E50914]', 'text-white', 'shadow-2xs');
-            badgeToday?.classList.remove('bg-slate-100', 'text-slate-700');
-            badgeToday?.classList.add('bg-white/20', 'text-white');
-            syncBtn?.classList.remove('text-slate-500', 'hover:text-slate-800', 'hover:bg-slate-200/80');
-            syncBtn?.classList.add('text-white', 'hover:bg-white/20');
-
-            btnAll?.classList.remove('bg-[#E50914]', 'text-white', 'shadow-2xs');
-            btnAll?.classList.add('text-slate-600', 'hover:text-slate-900');
-            badgeAll?.classList.remove('bg-white/20', 'text-white');
-            badgeAll?.classList.add('bg-slate-100', 'text-slate-700');
-
-            if (headingEl) {
-                headingEl.textContent = 'รายการวัตถุดิบที่สั่งซื้อวันนี้';
-            }
-        } else {
-            btnAll?.classList.remove('text-slate-600', 'hover:text-slate-900');
-            btnAll?.classList.add('bg-[#E50914]', 'text-white', 'shadow-2xs');
-            badgeAll?.classList.remove('bg-slate-100', 'text-slate-700');
-            badgeAll?.classList.add('bg-white/20', 'text-white');
-
-            btnToday?.classList.remove('bg-[#E50914]', 'text-white', 'shadow-2xs');
-            btnToday?.classList.add('text-slate-600', 'hover:text-slate-900');
-            badgeToday?.classList.remove('bg-white/20', 'text-white');
-            badgeToday?.classList.add('bg-slate-100', 'text-slate-700');
-            syncBtn?.classList.remove('text-white', 'hover:bg-white/20');
-            syncBtn?.classList.add('text-slate-500', 'hover:text-slate-800', 'hover:bg-slate-200/80');
-
-            if (headingEl) {
-                headingEl.textContent = currentMatCategory === 'all'
-                    ? 'รายการวัตถุดิบทั้งหมด'
-                    : (document.querySelector(`.cat-pill-btn[data-cat="${currentMatCategory}"] span:last-child`)?.textContent || 'รายการวัตถุดิบ');
-            }
-        }
-
-        applyMaterialFilters();
-    }
-
-    // ฟังก์ชันโหลด/ซิงค์รายการสั่งซื้อวันนี้จากหน้าสแกนใบเสร็จ
-    async function syncTodayReceiptItems(event) {
-        if (event) {
-            event.stopPropagation();
-        }
-        const icon = document.getElementById('icon-sync-today');
-        const badgeToday = document.getElementById('badge-count-today');
-        if (icon) icon.classList.add('animate-spin');
-
-        try {
-            const res = await fetch("{{ route('admin.receipts.price_tracker.sync_today') }}", {
-                method: 'POST',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken
-                }
-            });
-            const data = await res.json();
-            if (data.success) {
-                if (badgeToday && typeof data.today_bought_count !== 'undefined') {
-                    badgeToday.textContent = data.today_bought_count;
-                }
-                const boughtSet = new Set((data.today_bought_ids || []).map(id => String(id)));
-
-                // อัปเดตข้อมูลบนการ์ดในตาราง
-                const grid = document.getElementById('materials-grid');
-                if (grid) {
-                    const cards = grid.querySelectorAll('.mat-card');
-                    cards.forEach(card => {
-                        const cardId = card.id ? card.id.replace('mat-card-', '') : '';
-                        const isBought = boughtSet.has(cardId);
-                        card.setAttribute('data-bought', isBought ? '1' : '0');
-
-                        const availBadge = card.querySelector('.mat-avail-badge');
-                        if (availBadge && isBought) {
-                            availBadge.className = 'mat-avail-badge px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#D4F435] text-[#143D02] border border-[#BDEB18] shadow-2xs inline-flex items-center gap-1 select-none whitespace-nowrap';
-                            availBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#15803D] animate-pulse"></span><span>ซื้อวันนี้</span>';
-                        }
-                    });
-                }
-
-                // หากมีวัตถุดิบใหม่ที่ถูกเพิ่มเข้ามาใหม่ ให้รีโหลดหน้าเพื่อให้แสดงการ์ดใหม่ครบถ้วน
-                if (data.new_materials_created && data.new_materials_created > 0) {
-                    window.location.reload();
-                    return;
-                }
-
-                // สลับมายังแถบ "รายการวันนี้" ทันที เพื่อแสดงเฉพาะรายการที่มีในวันนี้
-                setPriceItemsFilter('today');
-                showPriceToast(`โหลดรายการสั่งซื้อวันนี้จากหน้าสแกนใบเสร็จสำเร็จ (${data.today_bought_count} รายการ)`);
-            } else {
-                alert(data.message || 'เกิดข้อผิดพลาดในการโหลดรายการวันนี้');
-            }
-        } catch (err) {
-            console.error('Sync today receipts failed:', err);
-            showPriceToast('ไม่สามารถเชื่อมต่อเพื่อโหลดข้อมูลได้');
-        } finally {
-            if (icon) icon.classList.remove('animate-spin');
-        }
-    }
-
-    // 5. Combined Search + Category Filter + Today/All Filter + Sort
+    // 5. Combined Search + Category Filter + Sort
     function applyMaterialFilters() {
         const searchInput = document.getElementById('mat-search-input');
         const sortSelect = document.getElementById('mat-sort-select');
@@ -3657,11 +3528,7 @@
             const matchCat = currentMatCategory === 'all' || cats.includes(currentMatCategory);
             const matchQuery = !query || name.includes(query);
             
-            // แถบรายการวันนี้: แสดงเฉพาะรายการที่สั่งซื้อในวันนี้เท่านั้น ตามเงื่อนไข *หน้าแถบนี้จะแสดงเฉพาะที่มีวันนี้เท่านั้น**
-            const isBoughtToday = card.getAttribute('data-bought') === '1';
-            const matchAvailability = currentItemsFilter === 'all' || isBoughtToday;
-
-            if (matchGroup && matchCat && matchQuery && matchAvailability) {
+            if (matchGroup && matchCat && matchQuery) {
                 card.style.display = 'flex';
                 card.classList.remove('hidden');
                 visibleCards.push(card);
@@ -4814,9 +4681,7 @@
             if (!payload || !Array.isArray(payload.materials)) return;
 
             if (payload.summary) {
-                const bToday = document.getElementById('badge-count-today');
                 const bAll = document.getElementById('badge-count-all');
-                if (bToday) bToday.textContent = String(typeof payload.summary.today_bought_count !== 'undefined' ? payload.summary.today_bought_count : (payload.summary.today_available_count || 0));
                 if (bAll) bAll.textContent = String(payload.summary.total_materials || 0);
             }
 
@@ -5367,9 +5232,7 @@
                     currentMatCategory = newSlug;
                     const headingEl = document.getElementById('section-heading-text');
                     if (headingEl) {
-                        headingEl.textContent = currentItemsFilter === 'today'
-                            ? `วัตถุดิบวันนี้: ${cat.name}`
-                            : `หมวดหมู่: ${cat.name}`;
+                        headingEl.textContent = `หมวดหมู่: ${cat.name}`;
                     }
                     updateCategoryApprovalButtonUI(cat.is_active);
                 }
@@ -5938,6 +5801,71 @@
         }
     }
 
+    function openTrustMenuCreateModal(evt) {
+        if (evt) {
+            evt.stopPropagation();
+        }
+        trustMenuPendingBase64 = '';
+        document.getElementById('trust-menu-edit-id').value = '';
+        document.getElementById('trust-menu-edit-modal-title').textContent = 'เพิ่มเมนูร้านใหม่ & ประเภทตัวเลือก';
+        const submitBtn = document.getElementById('trust-menu-edit-submit-btn');
+        if (submitBtn) submitBtn.textContent = 'บันทึกเพิ่มเมนู';
+
+        document.getElementById('trust-menu-edit-name').value = '';
+        document.getElementById('trust-menu-edit-price').value = '';
+        document.getElementById('trust-menu-edit-stock').value = '50';
+        const catSelect = document.getElementById('trust-menu-edit-category');
+        if (catSelect) {
+            const matchedCatObj = currentMatCategory !== 'all' && typeof categoriesData !== 'undefined'
+                ? categoriesData[currentMatCategory]
+                : null;
+            if (matchedCatObj?.id) {
+                catSelect.value = String(matchedCatObj.id);
+            } else if (catSelect.options.length > 0) {
+                catSelect.selectedIndex = 0;
+            }
+        }
+        document.getElementById('trust-menu-edit-available').checked = true;
+        document.getElementById('trust-menu-edit-description').value = '';
+        document.getElementById('trust-menu-edit-img-url').value = '';
+        document.getElementById('trust-menu-edit-img-preview').src = '{{ asset('assets/menu/food-fallback.svg') }}';
+        const fileInput = document.getElementById('trust-menu-edit-img-file');
+        if (fileInput) fileInput.value = '';
+
+        trustMenuOptionGroupsDraft = [
+            {
+                key: 'drink_style',
+                label: 'รูปแบบเครื่องดื่ม',
+                type: 'single',
+                required: true,
+                choices: [
+                    { key: 'iced', label: 'เย็น (Iced)', is_default: true, price_delta: 0 },
+                    { key: 'hot', label: 'ร้อน (Hot)', is_default: false, price_delta: 0 },
+                    { key: 'frappe', label: 'ปั่น (Frappe)', is_default: false, price_delta: 0 },
+                ],
+            },
+            {
+                key: 'sweetness',
+                label: 'ระดับความหวาน',
+                type: 'single',
+                required: true,
+                choices: [
+                    { key: 'no_sugar', label: 'ไม่หวาน (0%)', is_default: false, price_delta: 0 },
+                    { key: 'less_sweet', label: 'หวานน้อย (50%)', is_default: false, price_delta: 0 },
+                    { key: 'normal_sweet', label: 'หวานปกติ (100%)', is_default: true, price_delta: 0 },
+                    { key: 'extra_sweet', label: 'หวานมาก (125%)', is_default: false, price_delta: 0 },
+                ],
+            },
+        ];
+        renderTrustMenuOptionGroupsBuilder();
+
+        const modal = document.getElementById('trust-menu-edit-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+
     function openTrustMenuEditModal(prodId, evt) {
         if (evt) {
             evt.stopPropagation();
@@ -5947,6 +5875,9 @@
 
         trustMenuPendingBase64 = '';
         document.getElementById('trust-menu-edit-id').value = String(data.id);
+        document.getElementById('trust-menu-edit-modal-title').textContent = 'แก้ไขรายละเอียดเมนู & ประเภทตัวเลือก';
+        const submitBtn = document.getElementById('trust-menu-edit-submit-btn');
+        if (submitBtn) submitBtn.textContent = 'บันทึกการแก้ไขเมนู';
         document.getElementById('trust-menu-edit-name').value = data.name || '';
         document.getElementById('trust-menu-edit-price').value = Number(data.price_per_stick || 0).toFixed(2);
         document.getElementById('trust-menu-edit-stock').value = String(data.stock_sticks ?? 0);
@@ -6203,8 +6134,8 @@
 
     async function submitTrustMenuEditForm(evt) {
         evt.preventDefault();
-        const prodId = document.getElementById('trust-menu-edit-id').value;
-        if (!prodId) return;
+        const prodId = document.getElementById('trust-menu-edit-id').value.trim();
+        const isCreate = !prodId;
 
         const submitBtn = document.getElementById('trust-menu-edit-submit-btn');
         if (submitBtn) {
@@ -6227,7 +6158,9 @@
         }
 
         try {
-            const url = `{{ url('/admin/price-tracker/store-menu') }}/${prodId}`;
+            const url = isCreate
+                ? `{{ route('admin.receipts.store_menu.store') }}`
+                : `{{ url('/admin/price-tracker/store-menu') }}/${prodId}`;
             const res = await fetch(url, {
                 method: 'POST',
                 headers: {
@@ -6239,22 +6172,82 @@
             });
             const data = await res.json();
             if (!res.ok || !data.success) {
-                throw new Error(data.message || 'ไม่สามารถบันทึกการแก้ไขเมนูได้');
+                throw new Error(data.message || 'ไม่สามารถบันทึกข้อมูลเมนูได้');
             }
 
             if (data.product) {
-                syncTrustMenuCardDom(data.product);
+                upsertTrustMenuCardDom(data.product);
             }
             closeTrustMenuEditModal();
-            showPriceToast(data.message || 'บันทึกการแก้ไขเมนูและตัวเลือกเรียบร้อยแล้ว');
+            showPriceToast(data.message || (isCreate ? 'เพิ่มเมนูร้านเรียบร้อยแล้ว' : 'บันทึกการแก้ไขเมนูและตัวเลือกเรียบร้อยแล้ว'));
         } catch (err) {
             alert(err?.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
         } finally {
             if (submitBtn) {
                 submitBtn.disabled = false;
-                submitBtn.textContent = 'บันทึกการแก้ไขเมนู';
+                submitBtn.textContent = isCreate ? 'บันทึกเพิ่มเมนู' : 'บันทึกการแก้ไขเมนู';
             }
         }
+    }
+
+    function upsertTrustMenuCardDom(prod) {
+        let card = document.getElementById(`trust-menu-card-${prod.id}`);
+        if (!card) {
+            const menuGrid = document.getElementById('trust-store-menu-grid');
+            if (!menuGrid) return;
+            const orderIdx = menuGrid.querySelectorAll('.trust-menu-card').length;
+            card = document.createElement('article');
+            card.id = `trust-menu-card-${prod.id}`;
+            card.setAttribute('data-prod-id', String(prod.id));
+            card.setAttribute('data-order', String(orderIdx));
+            card.setAttribute('onclick', `openTrustMenuEditModal(${prod.id}, event)`);
+            card.className = 'trust-menu-card group bg-white rounded-[20px] p-3.5 sm:p-4 border border-slate-200/90 hover:border-slate-900/50 shadow-xs hover:shadow-md transition-all flex items-center gap-3.5 cursor-pointer';
+            card.innerHTML = `
+                <script type="application/json" id="trust-menu-json-${prod.id}"><\/script>
+                <div class="w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-[16px] overflow-hidden shrink-0 bg-slate-100 border border-slate-200/70">
+                    <img data-role="menu-img" src="{{ asset('assets/menu/food-fallback.svg') }}" alt="" loading="lazy"
+                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                         onerror="this.onerror=null;this.src='{{ asset('assets/menu/food-fallback.svg') }}';">
+                </div>
+                <div class="min-w-0 flex-1 space-y-1.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <h3 data-role="menu-name" class="font-bold text-[15px] text-[#14171F] leading-snug truncate"></h3>
+                            <span data-role="menu-cat-badge" class="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/70 text-[10px] font-semibold"></span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span data-role="menu-avail-badge" class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold"></span>
+                            <button type="button" onclick="event.stopPropagation(); openTrustMenuEditModal(${prod.id}, event)"
+                                    class="trust-menu-edit-btn w-8 h-8 rounded-full border border-slate-300 hover:border-[#E50914] bg-white hover:bg-rose-50 text-slate-700 hover:text-[#E50914] flex items-center justify-center shrink-0 transition-all cursor-pointer shadow-2xs active:scale-95"
+                                    title="แก้ไขเมนู ราคา รูปภาพ และประเภทตัวเลือก (☰)">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+                                    <line x1="4" y1="7" x2="20" y2="7"></line>
+                                    <line x1="4" y1="12" x2="20" y2="12"></line>
+                                    <line x1="4" y1="17" x2="20" y2="17"></line>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div data-role="menu-option-chips" class="flex flex-wrap items-center gap-1"></div>
+                    <div class="flex items-baseline justify-between gap-2 pt-1 border-t border-slate-100">
+                        <div>
+                            <span class="text-[11px] text-slate-500">ราคาขาย</span>
+                            <span data-role="menu-price" class="text-base font-extrabold text-slate-900 ml-1"></span>
+                        </div>
+                        <div class="text-right text-[11px] text-slate-500">
+                            <span data-role="menu-stock" class="font-semibold text-slate-700"></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            menuGrid.prepend(card);
+            const storeMenuGroupCountEl = document.querySelector('.group-pill-btn[data-group="store_menu"] [data-role="group-count"]');
+            if (storeMenuGroupCountEl) {
+                storeMenuGroupCountEl.textContent = String(menuGrid.querySelectorAll('.trust-menu-card').length);
+            }
+        }
+        syncTrustMenuCardDom(prod);
+        applyMaterialFilters();
     }
 
     function syncTrustMenuCardDom(prod) {
