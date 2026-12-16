@@ -654,8 +654,11 @@ class AccessControlService
             'inventory.index'                  => ['key' => 'inventory.stock.view',    'label' => 'คลังสต็อกวัตถุดิบ'],
             'inventory.waste'                  => ['key' => 'inventory.waste.view',    'label' => 'บันทึกของเสีย'],
 
-            // 5. ลูกค้า & สมาชิก
+            // 5. ลูกค้า & สมาชิก / ผู้ใช้งาน
             'customers.index'                  => ['key' => 'customers.members.view',  'label' => 'ทะเบียนสมาชิก'],
+            'admin.users.index'                => ['key' => 'customers.members.view',  'alt_key' => 'access.users.view', 'label' => 'ผู้ใช้งาน & ระบบสะสมแต้ม'],
+            'admin.users.loyalty_settings'     => ['key' => 'customers.members.edit',  'alt_key' => 'access.permissions.edit', 'label' => 'ตั้งค่าระบบแต้มสะสมผู้ใช้งาน'],
+            'admin.users.adjust_points'        => ['key' => 'customers.members.edit',  'alt_key' => 'access.users.edit', 'label' => 'ปรับแต้มสะสมผู้ใช้งาน'],
 
             // 6. การเงิน, ฟิกคอส & รายรับ-รายจ่าย
             'admin.expenses.index'             => ['key' => 'finance.daily.view',      'alt_key' => 'finance.drawer.view', 'label' => 'ฟิกคอส & รายรับ-รายจ่าย'],

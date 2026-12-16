@@ -15,6 +15,7 @@ use App\Models\RewardRedemption;
 use App\Models\Setting;
 use App\Models\UploadedMedia;
 use App\Services\OmnichannelChatService;
+use App\Support\StorefrontHelper;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -57,52 +58,27 @@ class OnlineOrderController extends Controller
                 ->values();
         }
 
-        $primaryStoreBrand = null;
-        if (Schema::hasTable('my_stores')) {
-            $primaryStoreBrand = MyStore::where('is_primary', true)
-                ->first(['logo_url', 'watermark_logo_url', 'cover_image_url']);
-        }
+        $storeCtx = StorefrontHelper::resolveContext();
+        $loyaltyConfig = StorefrontHelper::getLoyaltyConfig();
 
         $defaultHeroImage = asset('assets/online/hero-banner-ref.png');
-        $hasCustomStoreCover = !empty($primaryStoreBrand?->cover_image_url);
-        $heroBannerImage = $hasCustomStoreCover
-            ? $primaryStoreBrand->cover_image_url
-            : (Setting::get('online_hero_banner_image') ?: $defaultHeroImage);
-        if (!$hasCustomStoreCover && str_contains($heroBannerImage, '/uploads/hero/')) {
-            $parsedPath = parse_url($heroBannerImage, PHP_URL_PATH);
-            if ($parsedPath && !file_exists(public_path(ltrim($parsedPath, '/')))) {
-                $savedBase64 = Setting::get('online_hero_banner_base64');
-                if ($savedBase64) {
-                    $heroBannerImage = $savedBase64;
-                }
-            }
-        }
+        $hasCustomStoreCover = $storeCtx['has_custom_cover'];
+        $heroBannerImage = $storeCtx['cover_image_url'];
         $rawHeroPos = Setting::get('online_hero_banner_position', '{"x":50,"y":50,"scale":1}');
         $heroBannerPosition = is_array($rawHeroPos) ? $rawHeroPos : (json_decode($rawHeroPos, true) ?: ['x' => 50, 'y' => 50, 'scale' => 1]);
         $heroBannerHistory = json_decode(Setting::get('online_hero_banner_history', '[]'), true) ?: [];
         if (empty($heroBannerHistory)) {
-            $heroBannerHistory = [$defaultHeroImage];
+            $heroBannerHistory = [$heroBannerImage ?: $defaultHeroImage];
         }
 
         $defaultLogoImage = asset('assets/brand/logo-card.png');
-        $profileLogoImage = !empty($primaryStoreBrand?->logo_url)
-            ? $primaryStoreBrand->logo_url
-            : (Setting::get('online_profile_logo_image') ?: $defaultLogoImage);
-        $watermarkLogoImage = $primaryStoreBrand?->watermark_logo_url ?: null;
-        if (empty($primaryStoreBrand?->logo_url) && str_contains($profileLogoImage, '/uploads/logo/')) {
-            $parsedPath = parse_url($profileLogoImage, PHP_URL_PATH);
-            if ($parsedPath && !file_exists(public_path(ltrim($parsedPath, '/')))) {
-                $savedBase64 = Setting::get('online_profile_logo_base64');
-                if ($savedBase64) {
-                    $profileLogoImage = $savedBase64;
-                }
-            }
-        }
+        $profileLogoImage = $storeCtx['logo_url'];
+        $watermarkLogoImage = $storeCtx['watermark_logo_url'];
         $rawLogoPos = Setting::get('online_profile_logo_position', '{"x":50,"y":50,"scale":1}');
         $profileLogoPosition = is_array($rawLogoPos) ? $rawLogoPos : (json_decode($rawLogoPos, true) ?: ['x' => 50, 'y' => 50, 'scale' => 1]);
         $profileLogoHistory = json_decode(Setting::get('online_profile_logo_history', '[]'), true) ?: [];
         if (empty($profileLogoHistory)) {
-            $profileLogoHistory = [$defaultLogoImage];
+            $profileLogoHistory = [$profileLogoImage ?: $defaultLogoImage];
         }
 
         $showPromoBanner = Setting::get('online_show_promo_banner', '1') !== '0';
@@ -136,6 +112,8 @@ class OnlineOrderController extends Controller
                     'stock_sticks' => (int) $p->stock_sticks,
                     'image_url' => $p->display_image,
                     'category_slug' => $p->category?->slug ?? 'all',
+                    'description' => $p->description,
+                    'options' => ($storeCtx['is_trust'] || !empty($p->options_json)) ? $p->resolved_trust_options : [],
                 ])->values(),
                 'recommended_products' => $recommendedProducts->map(fn ($p) => [
                     'id' => $p->id,
@@ -148,7 +126,10 @@ class OnlineOrderController extends Controller
                     'description' => $p->description,
                     'supports_grill' => (bool) $p->supports_grill,
                     'supports_soup' => (bool) $p->supports_soup,
+                    'options' => ($storeCtx['is_trust'] || !empty($p->options_json)) ? $p->resolved_trust_options : [],
                 ])->values(),
+                'store_unit' => $storeCtx['unit'],
+                'is_trust' => $storeCtx['is_trust'],
                 'hero_banner' => [
                     'image' => $heroBannerImage,
                     'position' => $heroBannerPosition,
@@ -175,10 +156,68 @@ class OnlineOrderController extends Controller
             $this->resolveCustomerDeviceKey($request)
         );
         $promptPaySettings = PosController::getStorePromptPaySettings();
+        if ($storeCtx['is_cloned']) {
+            $promptPaySettings['store_name'] = $storeCtx['name'];
+            $promptPaySettings['store_phone'] = $storeCtx['phone'];
+        }
+
+        $activePhone = $savedCustomerProfile['customer_phone'] ?: session('customer_phone', '');
+        $activeVouchers = collect();
+        if ($activePhone !== '' && Schema::hasTable('reward_redemptions')) {
+            $activeVouchers = RewardRedemption::where('customer_phone', $activePhone)
+                ->where('status', 'active')
+                ->latest('id')
+                ->get()
+                ->filter(fn ($v) => !$v->expires_at || $v->expires_at->isFuture())
+                ->values();
+        }
 
         $showLoyaltyBanner = Setting::get('online_show_loyalty_banner', '1') !== '0';
 
-        return view('online.index', compact('categories', 'featuredProducts', 'recommendedProducts', 'heroBannerImage', 'heroBannerPosition', 'heroBannerHistory', 'profileLogoImage', 'profileLogoPosition', 'profileLogoHistory', 'watermarkLogoImage', 'hasCustomStoreCover', 'showPromoBanner', 'showLoyaltyBanner', 'savedCustomerProfile', 'promptPaySettings'));
+        return view('online.index', compact(
+            'categories',
+            'featuredProducts',
+            'recommendedProducts',
+            'heroBannerImage',
+            'heroBannerPosition',
+            'heroBannerHistory',
+            'profileLogoImage',
+            'profileLogoPosition',
+            'profileLogoHistory',
+            'watermarkLogoImage',
+            'hasCustomStoreCover',
+            'showPromoBanner',
+            'showLoyaltyBanner',
+            'savedCustomerProfile',
+            'promptPaySettings',
+            'storeCtx',
+            'loyaltyConfig',
+            'activeVouchers'
+        ));
+    }
+
+    /**
+     * Validate a storefront coupon or redeemed loyalty point voucher dynamically.
+     */
+    public function validateCoupon(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'coupon_code' => 'required|string|max:40',
+            'subtotal' => 'nullable|numeric|min:0',
+        ]);
+
+        $resolved = StorefrontHelper::resolveCouponDiscount(
+            $validated['coupon_code'],
+            (float) ($validated['subtotal'] ?? 0)
+        );
+
+        return response()->json([
+            'success' => $resolved['valid'],
+            'valid' => $resolved['valid'],
+            'code' => $resolved['code'],
+            'discount' => (float) $resolved['discount'],
+            'message' => $resolved['message'],
+        ], $resolved['valid'] ? 200 : 422);
     }
 
     /**
@@ -194,6 +233,9 @@ class OnlineOrderController extends Controller
      */
     public function storeOrder(Request $request): JsonResponse
     {
+        $storeCtx = StorefrontHelper::resolveContext();
+        $loyaltyConfig = StorefrontHelper::getLoyaltyConfig();
+
         $validated = $request->validate([
             'customer_name' => 'required|string|max:100',
             'customer_phone' => 'required|string|max:20',
@@ -201,13 +243,13 @@ class OnlineOrderController extends Controller
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
             'items.*.quantity' => 'required|integer|min:1',
-            'items.*.cooking_type' => 'required|in:grill,soup',
+            'items.*.cooking_type' => 'nullable|in:grill,soup,custom',
             'items.*.grill_style' => 'nullable|in:brush,dip',
             'items.*.soup_style' => 'nullable|in:mala_rich,tomyum_rich,black_soup',
-            'items.*.spiciness_level' => 'required|in:none,mild,medium,hot',
+            'items.*.spiciness_level' => 'nullable|in:none,mild,medium,hot',
             'items.*.special_instructions' => 'nullable|string|max:255',
             'soup_extra' => 'nullable|numeric|min:0',
-            'coupon_code' => 'nullable|string|max:30',
+            'coupon_code' => 'nullable|string|max:40',
             'payment_method' => 'nullable|in:cash,promptpay',
             'slip_base64' => 'nullable|string', // Support HTML5 canvas compressed base64
             'notes' => 'nullable|string|max:255',
@@ -215,7 +257,7 @@ class OnlineOrderController extends Controller
 
         $awaitingPayment = $request->boolean('awaiting_payment', false) && (($validated['payment_method'] ?? 'promptpay') === 'promptpay');
 
-        $order = DB::transaction(function () use ($validated, $request, $awaitingPayment) {
+        $order = DB::transaction(function () use ($validated, $request, $awaitingPayment, $storeCtx, $loyaltyConfig) {
             $today = Carbon::today('Asia/Bangkok');
             $dayStart = $today->copy()->startOfDay();
             $dayEnd = $today->copy()->endOfDay();
@@ -272,28 +314,36 @@ class OnlineOrderController extends Controller
                 $inventory->expected_closing_sticks = max(0, ($inventory->opening_sticks + $inventory->added_sticks) - $inventory->sold_sticks - $inventory->waste_sticks);
                 $inventory->save();
 
+                $cookType = $item['cooking_type'] ?? ($storeCtx['is_trust'] ? 'custom' : 'grill');
+                $defaultSpice = $storeCtx['is_trust'] ? 'none' : 'medium';
+
                 $orderItemsData[] = [
                     'product_id' => $product->id,
                     'product_name' => $product->name,
                     'quantity_sticks' => $qty,
                     'unit_price' => $product->price_per_stick,
                     'subtotal' => $lineSubtotal,
-                    'cooking_type' => $item['cooking_type'],
-                    'grill_style' => $item['cooking_type'] === 'grill' ? ($item['grill_style'] ?? 'brush') : null,
-                    'soup_style' => $item['cooking_type'] === 'soup' ? ($item['soup_style'] ?? 'mala_rich') : null,
-                    'spiciness_level' => $item['spiciness_level'] ?? 'medium',
+                    'cooking_type' => $cookType === 'custom' ? 'grill' : $cookType,
+                    'grill_style' => $cookType === 'grill' ? ($item['grill_style'] ?? 'brush') : null,
+                    'soup_style' => $cookType === 'soup' ? ($item['soup_style'] ?? 'mala_rich') : null,
+                    'spiciness_level' => $item['spiciness_level'] ?? $defaultSpice,
                     'special_instructions' => $item['special_instructions'] ?? null,
                 ];
             }
 
             $discountAmount = 0.00;
-            $couponCode = strtoupper(trim($validated['coupon_code'] ?? ''));
-            if ($couponCode === 'DISC10' && $subtotal >= 150) {
-                $discountAmount = 10.00;
-            } elseif ($couponCode === 'DISC20' && $subtotal >= 300) {
-                $discountAmount = 20.00;
-            } elseif ($couponCode === 'FREESHIP' && $subtotal >= 400) {
-                $discountAmount = min(30.00, $soupExtraTotal > 0 ? $soupExtraTotal : 30.00);
+            $couponCode = strtoupper(trim((string) ($validated['coupon_code'] ?? '')));
+            if ($couponCode !== '') {
+                $couponResolved = StorefrontHelper::resolveCouponDiscount($couponCode, (float) $subtotal, (float) $soupExtraTotal);
+                if (!empty($couponResolved['valid'])) {
+                    $discountAmount = round(min((float) $couponResolved['discount'], max(0.0, (float) $subtotal + (float) $soupExtraTotal)), 2);
+                    if (!empty($couponResolved['redemption']) && $couponResolved['redemption'] instanceof RewardRedemption) {
+                        $couponResolved['redemption']->update([
+                            'status' => 'used',
+                            'used_at' => Carbon::now(),
+                        ]);
+                    }
+                }
             }
 
             $totalAmount = max(0, $subtotal + $soupExtraTotal - $discountAmount);
@@ -359,7 +409,7 @@ class OnlineOrderController extends Controller
                 $order->items()->create($itemData);
             }
 
-            // Record customer loyalty point (+1 stamp for purchase: ซื้อ 1 ครั้ง = ได้ 1 แต้ม)
+            // Record unlimited customer loyalty points when enabled in admin Users & Loyalty config
             if (!empty($validated['customer_phone'])) {
                 $cleanPhone = trim($validated['customer_phone']);
                 $reward = CustomerReward::firstOrCreate(
@@ -371,8 +421,10 @@ class OnlineOrderController extends Controller
                         'free_skewers_redeemed' => 0,
                     ]
                 );
-                $reward->increment('points', 1);
-                $reward->increment('total_stamps', 1);
+                if (!empty($loyaltyConfig['enabled']) && $loyaltyConfig['points_per_order'] > 0) {
+                    $reward->increment('points', (int) $loyaltyConfig['points_per_order']);
+                    $reward->increment('total_stamps', (int) $loyaltyConfig['points_per_order']);
+                }
                 if (!empty($validated['customer_name'])) {
                     $reward->customer_name = $validated['customer_name'];
                     $reward->save();
@@ -381,7 +433,16 @@ class OnlineOrderController extends Controller
                 session(['last_order_no' => $order->order_no]);
             }
 
-            // Sync with Chat: Seed an order notification in the chat
+            // Sync with Chat: Seed a store-appropriate order notification in chat
+            $confirmTemplate = $storeCtx['copy']['order_confirm_chat']
+                ?? 'สวัสดีครับคุณ %s ได้รับคำสั่งซื้อคิว [%s] (%s) เรียบร้อยแล้วครับ!';
+            $confirmMessage = sprintf(
+                $confirmTemplate,
+                $order->customer_name ?: 'ลูกค้า',
+                $order->queue_number,
+                $order->order_no
+            );
+
             ChatMessage::create([
                 'session_id' => session()->getId(),
                 'order_id' => $order->id,
@@ -389,7 +450,7 @@ class OnlineOrderController extends Controller
                 'customer_name' => $order->customer_name,
                 'customer_phone' => $order->customer_phone,
                 'sender' => 'shop',
-                'message' => 'สวัสดีครับคุณ ' . ($order->customer_name ?: 'ลูกค้า') . ' ร้านหม่าล่าสตรีทได้รับคำสั่งซื้อคิว [' . $order->queue_number . '] (' . $order->order_no . ') เรียบร้อยแล้วครับ! กำลังเร่งย่างเตาถ่านให้ตามคิว หากต้องการสอบถามระดับความเผ็ดหรือขอสิ่งใดเพิ่มเติม พิมพ์บอกได้เลยครับ 🔥🍢',
+                'message' => $confirmMessage,
                 'is_read' => false,
             ]);
 
@@ -406,6 +467,12 @@ class OnlineOrderController extends Controller
             ['queue' => $order->queue_number, 'customer' => $order->customer_name, 'total' => $order->total_amount]
         );
 
+        $promptPayPayload = PosController::getStorePromptPaySettings();
+        if ($storeCtx['is_cloned']) {
+            $promptPayPayload['store_name'] = $storeCtx['name'];
+            $promptPayPayload['store_phone'] = $storeCtx['phone'];
+        }
+
         return response()->json([
             'success' => true,
             'message' => $awaitingPayment ? 'สร้างรายการรอชำระเงินแล้ว' : 'ส่งออเดอร์สำเร็จ ชำระเงินเรียบร้อยแล้ว',
@@ -413,8 +480,8 @@ class OnlineOrderController extends Controller
             'queue_number' => $order->queue_number,
             'total_amount' => (float) $order->total_amount,
             'awaiting_payment' => $awaitingPayment,
-            'promptpay_settings' => PosController::getStorePromptPaySettings(),
-            'redirect_url' => route('online.track', ['order_no' => $order->order_no]),
+            'promptpay_settings' => $promptPayPayload,
+            'redirect_url' => route('online.track', array_merge(['order_no' => $order->order_no], StorefrontHelper::storeQueryParams($storeCtx))),
         ]);
     }
 
@@ -423,6 +490,7 @@ class OnlineOrderController extends Controller
      */
     public function chat(Request $request): View
     {
+        $storeCtx = StorefrontHelper::resolveContext($request);
         $orderNo = $request->query('order_no') ?: session('last_order_no');
         $activeOrder = null;
         if ($orderNo) {
@@ -457,14 +525,27 @@ class OnlineOrderController extends Controller
 
         $messages = $query->orderBy('created_at', 'asc')->get();
 
+        $welcomeMessage = $storeCtx['is_cloned']
+            ? ('สวัสดีครับคุณลูกค้า! ' . $storeCtx['name'] . ' ยินดีให้บริการครับ ☕ หากมีข้อสงสัยเกี่ยวกับออเดอร์ สอบถามระดับความหวาน ปรับสูตรเครื่องดื่ม หรือขออะไรเพิ่มเติมพิมพ์ไว้ในนี้ได้เลยครับ')
+            : 'สวัสดีครับคุณลูกค้า! ร้านหม่าล่าสตรีทยินดีให้บริการครับ 🔥 หากมีข้อสงสัยเกี่ยวกับออเดอร์ สอบถามระดับความเผ็ดชา หรือขออะไรเพิ่มเติมพิมพ์ไว้ในนี้ได้เลยครับ 🍢';
+
+        if ($storeCtx['is_cloned']) {
+            foreach ($messages as $existingMsg) {
+                if ($existingMsg->sender === 'shop' && str_contains((string) $existingMsg->message, 'ร้านหม่าล่าสตรีทยินดีให้บริการ')) {
+                    $existingMsg->message = $welcomeMessage;
+                    $existingMsg->save();
+                }
+            }
+        }
+
         if ($messages->isEmpty()) {
             $welcome = ChatMessage::create([
                 'session_id' => $sessionId,
                 'order_no' => $activeOrder ? $activeOrder->order_no : null,
-                'customer_name' => $activeOrder ? $activeOrder->customer_name : 'ลูกค้า',
+                'customer_name' => $activeOrder ? $activeOrder->customer_name : (session('customer_name') ?: 'ลูกค้า'),
                 'customer_phone' => $phone,
                 'sender' => 'shop',
-                'message' => 'สวัสดีครับคุณลูกค้า! ร้านหม่าล่าสตรีทยินดีให้บริการครับ 🔥 หากมีข้อสงสัยเกี่ยวกับออเดอร์ สอบถามระดับความเผ็ดชา หรือขออะไรเพิ่มเติมพิมพ์ไว้ในนี้ได้เลยครับ 🍢',
+                'message' => $welcomeMessage,
                 'is_read' => false,
             ]);
             $messages = collect([$welcome]);
@@ -472,7 +553,7 @@ class OnlineOrderController extends Controller
 
         $aiAutoReplyEnabled = filter_var(Setting::get('chat_ai_auto_reply_enabled', '1'), FILTER_VALIDATE_BOOLEAN);
 
-        return view('online.chat', compact('activeOrder', 'recentOrders', 'messages', 'phone', 'aiAutoReplyEnabled'));
+        return view('online.chat', compact('activeOrder', 'recentOrders', 'messages', 'phone', 'aiAutoReplyEnabled', 'storeCtx'));
     }
 
     /**
@@ -658,8 +739,12 @@ class OnlineOrderController extends Controller
      */
     public function rewards(Request $request): View
     {
+        $storeCtx = StorefrontHelper::resolveContext();
+        $loyaltyConfig = StorefrontHelper::getLoyaltyConfig();
+
         $clientIp = $this->getClientIp($request);
-        $ipProfile = $this->getSavedCustomerProfileByIp($clientIp);
+        $deviceKey = $this->resolveCustomerDeviceKey($request);
+        $ipProfile = $this->getSavedCustomerProfileByIp($clientIp, $deviceKey);
         $queryPhone = trim((string) $request->query('phone', ''));
 
         $phone = $queryPhone !== ''
@@ -676,20 +761,34 @@ class OnlineOrderController extends Controller
         if ($phone !== '089-123-4567') {
             session(['customer_phone' => $phone]);
             if ($queryPhone !== '') {
-                $this->saveCustomerProfileByIp($clientIp, ['customer_phone' => $phone]);
+                $this->saveCustomerProfileByIp($clientIp, ['customer_phone' => $phone], $deviceKey);
             }
         }
-        $hasIpSavedPhone = !empty($ipProfile['customer_phone']) || ($queryPhone !== '' && $queryPhone !== '089-123-4567');
+        $hasIpSavedPhone = !empty($ipProfile['customer_phone']) || !empty($ipProfile['customer_name']) || ($queryPhone !== '' && $queryPhone !== '089-123-4567');
+
+        $defaultMemberName = !empty($ipProfile['customer_name'])
+            ? $ipProfile['customer_name']
+            : ('สมาชิก ' . $storeCtx['short_name']);
 
         $reward = CustomerReward::firstOrCreate(
             ['customer_phone' => $phone],
             [
-                'customer_name' => 'ลูกค้าประจำหม่าล่าสตรีท',
-                'points' => 3, // Initial friendly starting stamps for demonstration
+                'customer_name' => $defaultMemberName,
+                'points' => 3, // Friendly initial points for demonstration
                 'total_stamps' => 3,
                 'free_skewers_redeemed' => 0,
             ]
         );
+
+        // Sync saved real customer name onto placeholder reward profile automatically
+        if (!empty($ipProfile['customer_name'])) {
+            $placeholders = ['ลูกค้า', 'ลูกค้าออนไลน์', 'ลูกค้าประจำหม่าล่าสตรีท', ''];
+            $curName = trim((string) $reward->customer_name);
+            if (in_array($curName, $placeholders, true) || str_starts_with($curName, 'สมาชิก ')) {
+                $reward->customer_name = $ipProfile['customer_name'];
+                $reward->save();
+            }
+        }
 
         $vouchers = RewardRedemption::where('customer_phone', $phone)
             ->latest('id')
@@ -697,40 +796,75 @@ class OnlineOrderController extends Controller
 
         $reviews = CustomerReview::latest('id')->take(20)->get();
 
-        // Seed sample reviews if empty
+        // Seed store-appropriate sample reviews if empty
         if ($reviews->isEmpty()) {
-            $sampleReviews = [
-                [
-                    'customer_name' => 'คุณพิมลภัส (ลูกค้าประจำ)',
-                    'customer_phone' => '081-xxx-5678',
-                    'order_no' => 'MS-ONL-20261110-001',
-                    'rating' => 5,
-                    'favorite_dishes' => 'หมูสามชั้น, เอ็นไก่, น้ำซุปหม่าล่าเข้มข้น',
-                    'comment' => 'หม่าล่าอร่อยมากกก เผ็ดชาถึงใจ ย่างเตาถ่านหอมกรุ่น สั่งมากินกับเพื่อนทุกอาทิตย์เลยค่ะ ได้แต้มสะสมแลกฟรีอีก คุ้มมาก!',
-                    'image_url' => asset('assets/menu/pork-belly.jpg'),
-                    'bonus_points' => 1,
-                ],
-                [
-                    'customer_name' => 'คุณธนกฤต',
-                    'customer_phone' => '089-xxx-9912',
-                    'order_no' => 'MS-ONL-20261110-002',
-                    'rating' => 5,
-                    'favorite_dishes' => 'เนื้อริบอาย, เห็ดเข็มทองพันเบคอน',
-                    'comment' => 'ซอสจุ่มเด็ดจริง เผ็ดชากำลังดี ไม้ใหญ่เครื่องแน่น สั่งออนไลน์มารับหน้าร้านสะดวกมาก ไม่ต้องรอคิวนาน',
-                    'image_url' => asset('assets/menu/chicken-tendon.jpg'),
-                    'bonus_points' => 1,
-                ],
-                [
-                    'customer_name' => 'คุณนภัสสร',
-                    'customer_phone' => '092-xxx-4321',
-                    'order_no' => 'MS-ONL-20261109-005',
-                    'rating' => 5,
-                    'favorite_dishes' => 'เต้าหู้ชีส, ลูกชิ้นเอ็นเนื้อ',
-                    'comment' => 'ครบ 5 แต้มแลกหม่าล่าฟรี 1 ไม้ได้จริง ยื่นคูปองให้พนักงานได้เลย บริการดีประทับใจสุดๆ ค่ะ ⭐⭐⭐⭐⭐',
-                    'image_url' => asset('assets/menu/cheese-tofu.jpg'),
-                    'bonus_points' => 1,
-                ],
-            ];
+            if ($storeCtx['is_cloned']) {
+                $sampleReviews = [
+                    [
+                        'customer_name' => 'คุณณัฐดนัย (สมาชิกประจำ)',
+                        'customer_phone' => '081-xxx-5678',
+                        'order_no' => 'TR-ONL-001',
+                        'rating' => 5,
+                        'favorite_dishes' => 'เอสเปรสโซ่เย็น, มัทฉะลาเต้, ฮันนี่โทสต์',
+                        'comment' => 'กาแฟหอมเข้มลงตัวมากครับ ปรับความหวานได้ตามใจ สั่งล่วงหน้ามารับหน้าร้านสะดวกสุดๆ ได้แต้มสะสมเป็นส่วนลดด้วย!',
+                        'image_url' => asset('assets/trust/coffee-espresso.jpg'),
+                        'bonus_points' => 1,
+                    ],
+                    [
+                        'customer_name' => 'คุณพิมพ์ชนก',
+                        'customer_phone' => '089-xxx-9912',
+                        'order_no' => 'TR-ONL-002',
+                        'rating' => 5,
+                        'favorite_dishes' => 'ลาเต้เย็น, สปาเก็ตตี้คาโบนาร่า',
+                        'comment' => 'ลาเต้นุ่มละมุนมากค่ะ บรรยากาศร้านดี เมนูอาหารและขนมอร่อยทุกอย่าง มีแต้ม 1 แต้มก็ใช้ลด ฿5 ได้เลย คุ้มมาก',
+                        'image_url' => asset('assets/trust/coffee-latte.jpg'),
+                        'bonus_points' => 1,
+                    ],
+                    [
+                        'customer_name' => 'คุณภัทรพล',
+                        'customer_phone' => '092-xxx-4321',
+                        'order_no' => 'TR-ONL-003',
+                        'rating' => 5,
+                        'favorite_dishes' => 'ยูซุน้ำผึ้งโซดา, ช็อกโกแลตเข้มข้น',
+                        'comment' => 'ยูซุโซดาสดชื่นมากครับ สั่งผ่านมือถือสะสมแต้มได้เรื่อยๆ ไม่จำกัดรอบ ประทับใจครับ ⭐⭐⭐⭐⭐',
+                        'image_url' => asset('assets/trust/soda-yuzu.jpg'),
+                        'bonus_points' => 1,
+                    ],
+                ];
+            } else {
+                $sampleReviews = [
+                    [
+                        'customer_name' => 'คุณพิมลภัส (ลูกค้าประจำ)',
+                        'customer_phone' => '081-xxx-5678',
+                        'order_no' => 'MS-ONL-20261110-001',
+                        'rating' => 5,
+                        'favorite_dishes' => 'หมูสามชั้น, เอ็นไก่, น้ำซุปหม่าล่าเข้มข้น',
+                        'comment' => 'หม่าล่าอร่อยมากกก เผ็ดชาถึงใจ ย่างเตาถ่านหอมกรุ่น สั่งมากินกับเพื่อนทุกอาทิตย์เลยค่ะ ได้แต้มสะสมเป็นส่วนลดอีก คุ้มมาก!',
+                        'image_url' => asset('assets/menu/pork-belly.jpg'),
+                        'bonus_points' => 1,
+                    ],
+                    [
+                        'customer_name' => 'คุณธนกฤต',
+                        'customer_phone' => '089-xxx-9912',
+                        'order_no' => 'MS-ONL-20261110-002',
+                        'rating' => 5,
+                        'favorite_dishes' => 'เนื้อริบอาย, เห็ดเข็มทองพันเบคอน',
+                        'comment' => 'ซอสจุ่มเด็ดจริง เผ็ดชากำลังดี ไม้ใหญ่เครื่องแน่น สั่งออนไลน์มารับหน้าร้านสะดวกมาก ไม่ต้องรอคิวนาน',
+                        'image_url' => asset('assets/menu/chicken-tendon.jpg'),
+                        'bonus_points' => 1,
+                    ],
+                    [
+                        'customer_name' => 'คุณนภัสสร',
+                        'customer_phone' => '092-xxx-4321',
+                        'order_no' => 'MS-ONL-20261109-005',
+                        'rating' => 5,
+                        'favorite_dishes' => 'เต้าหู้ชีส, ลูกชิ้นเอ็นเนื้อ',
+                        'comment' => 'สะสมแต้มแลกส่วนลดได้จริง ยื่นคูปองหรือใส่โค้ดสั่งออนไลน์ได้เลย บริการดีประทับใจสุดๆ ค่ะ ⭐⭐⭐⭐⭐',
+                        'image_url' => asset('assets/menu/cheese-tofu.jpg'),
+                        'bonus_points' => 1,
+                    ],
+                ];
+            }
             foreach ($sampleReviews as $s) {
                 CustomerReview::create($s);
             }
@@ -739,39 +873,81 @@ class OnlineOrderController extends Controller
 
         $recentOrders = Order::where('customer_phone', $phone)->orWhere('customer_phone', $cleanPhone)->latest('id')->take(5)->get();
 
-        return view('online.rewards', compact('reward', 'vouchers', 'reviews', 'recentOrders', 'phone', 'hasIpSavedPhone'));
+        return view('online.rewards', compact(
+            'reward',
+            'vouchers',
+            'reviews',
+            'recentOrders',
+            'phone',
+            'hasIpSavedPhone',
+            'storeCtx',
+            'loyaltyConfig'
+        ));
     }
 
     /**
-     * AJAX Lookup Customer Rewards by Phone.
+     * AJAX Lookup Customer Rewards by Phone & optional Name (synced with IP/device persistence).
      */
     public function lookupRewards(Request $request): JsonResponse
     {
+        $storeCtx = StorefrontHelper::resolveContext();
         $validated = $request->validate([
             'phone' => 'required|string|max:50',
+            'customer_name' => 'nullable|string|max:100',
+            'device_key' => 'nullable|string|max:120',
         ]);
         $phone = trim($validated['phone']);
+        $inputName = trim((string) ($validated['customer_name'] ?? ''));
+
+        $clientIp = $this->getClientIp($request);
+        $deviceKey = $this->resolveCustomerDeviceKey($request, $validated['device_key'] ?? null);
+        $existingIpProfile = $this->getSavedCustomerProfileByIp($clientIp, $deviceKey);
+
+        $defaultName = $inputName !== ''
+            ? $inputName
+            : (!empty($existingIpProfile['customer_name']) ? $existingIpProfile['customer_name'] : ('สมาชิก ' . $storeCtx['short_name']));
+
         $reward = CustomerReward::firstOrCreate(
             ['customer_phone' => $phone],
-            ['customer_name' => 'ลูกค้า', 'points' => 0, 'total_stamps' => 0, 'free_skewers_redeemed' => 0]
+            ['customer_name' => $defaultName, 'points' => 0, 'total_stamps' => 0, 'free_skewers_redeemed' => 0]
         );
+
+        if ($inputName !== '') {
+            $reward->customer_name = $inputName;
+            $reward->save();
+        }
+
         session(['customer_phone' => $phone]);
-        $this->saveCustomerProfileByIp($this->getClientIp($request), ['customer_phone' => $phone]);
+
+        $ipPatch = ['customer_phone' => $phone];
+        if ($inputName !== '') {
+            $ipPatch['customer_name'] = $inputName;
+        } elseif (!empty($reward->customer_name) && !str_starts_with((string) $reward->customer_name, 'สมาชิก ') && empty($existingIpProfile['customer_name'])) {
+            $ipPatch['customer_name'] = $reward->customer_name;
+        }
+        $this->saveCustomerProfileByIp($clientIp, $ipPatch, $deviceKey);
 
         $vouchers = RewardRedemption::where('customer_phone', $phone)->latest('id')->get();
 
-        return response()->json([
+        $response = response()->json([
             'success' => true,
             'reward' => $reward,
             'vouchers' => $vouchers,
         ]);
+
+        if ($deviceKey !== '') {
+            $response->withCookie(cookie('mala_device_key', $deviceKey, 60 * 24 * 180, '/', null, false, false));
+        }
+
+        return $response;
     }
 
     /**
-     * Submit customer review and award +1 loyalty point instantly.
+     * Submit customer review and optionally award bonus points (controlled by Users tab toggle).
      */
     public function submitReview(Request $request): JsonResponse
     {
+        $loyaltyConfig = StorefrontHelper::getLoyaltyConfig();
         $validated = $request->validate([
             'customer_name' => 'required|string|max:100',
             'customer_phone' => 'required|string|max:50',
@@ -780,9 +956,14 @@ class OnlineOrderController extends Controller
             'favorite_dishes' => 'nullable|string|max:255',
             'image_url' => 'nullable|string|max:500',
             'order_no' => 'nullable|string|max:100',
+            'device_key' => 'nullable|string|max:120',
         ]);
 
         $phone = trim($validated['customer_phone']);
+        $awardBonus = !empty($loyaltyConfig['enabled'])
+            && !empty($loyaltyConfig['review_bonus_enabled'])
+            && (int) $loyaltyConfig['review_bonus_points'] > 0;
+        $bonusPoints = $awardBonus ? (int) $loyaltyConfig['review_bonus_points'] : 0;
 
         $review = CustomerReview::create([
             'customer_name' => $validated['customer_name'],
@@ -792,24 +973,39 @@ class OnlineOrderController extends Controller
             'favorite_dishes' => $validated['favorite_dishes'] ?? null,
             'image_url' => $validated['image_url'] ?? null,
             'order_no' => $validated['order_no'] ?? null,
-            'bonus_points' => 1,
+            'bonus_points' => $bonusPoints,
         ]);
 
-        // Reward customer with +1 point for review!
         $reward = CustomerReward::firstOrCreate(
             ['customer_phone' => $phone],
             ['customer_name' => $validated['customer_name'], 'points' => 0, 'total_stamps' => 0, 'free_skewers_redeemed' => 0]
         );
-        $reward->increment('points', 1);
-        $reward->increment('total_stamps', 1);
+        if ($bonusPoints > 0) {
+            $reward->increment('points', $bonusPoints);
+            $reward->increment('total_stamps', $bonusPoints);
+        }
         if (!empty($validated['customer_name'])) {
             $reward->customer_name = $validated['customer_name'];
             $reward->save();
         }
 
+        // Persist customer name + phone back to IP & device backup seamlessly
+        $clientIp = $this->getClientIp($request);
+        $deviceKey = $this->resolveCustomerDeviceKey($request, $validated['device_key'] ?? null);
+        $this->saveCustomerProfileByIp($clientIp, [
+            'customer_name' => $validated['customer_name'],
+            'customer_phone' => $phone,
+        ], $deviceKey);
+        session(['customer_phone' => $phone]);
+
+        $msg = $bonusPoints > 0
+            ? "ขอบคุณสำหรับรีวิว! คุณได้รับแต้มสะสมเพิ่ม +{$bonusPoints} แต้มเรียบร้อยแล้ว"
+            : 'ขอบคุณสำหรับรีวิวและความคิดเห็นของคุณ!';
+
         return response()->json([
             'success' => true,
-            'message' => 'ขอบคุณสำหรับรีวิว! คุณได้รับแต้มสะสมเพิ่ม +1 แต้มเรียบร้อยแล้ว',
+            'message' => $msg,
+            'bonus_points' => $bonusPoints,
             'review' => $review,
             'points' => $reward->points,
             'total_stamps' => $reward->total_stamps,
@@ -817,43 +1013,81 @@ class OnlineOrderController extends Controller
     }
 
     /**
-     * Redeem 5 loyalty points for 1 Free Skewer voucher.
+     * Redeem any flexible number of points (>= min, default 1 pt = 5 THB discount) into an active voucher.
      */
     public function redeemReward(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'phone' => 'required|string|max:50',
-        ]);
+        $storeCtx = StorefrontHelper::resolveContext();
+        $loyaltyConfig = StorefrontHelper::getLoyaltyConfig();
 
-        $phone = trim($validated['phone']);
-        $reward = CustomerReward::where('customer_phone', $phone)->first();
-
-        if (!$reward || $reward->points < 5) {
+        if (empty($loyaltyConfig['enabled'])) {
             return response()->json([
                 'success' => false,
-                'message' => 'แต้มสะสมของคุณยังไม่ครบ 5 แต้ม (ปัจจุบันมี ' . ($reward ? $reward->points : 0) . ' แต้ม)',
+                'message' => 'ขณะนี้ร้านค้าปิดใช้งานระบบแลกแต้มชั่วคราว',
             ], 422);
         }
 
-        // Deduct 5 points and generate voucher
-        $reward->decrement('points', 5);
+        $validated = $request->validate([
+            'phone' => 'required|string|max:50',
+            'points_to_redeem' => 'nullable|integer|min:1',
+        ]);
+
+        $phone = trim($validated['phone']);
+        $minPts = (int) $loyaltyConfig['min_points_to_redeem'];
+        $maxLimit = (int) $loyaltyConfig['max_points_per_redeem'];
+        $ptsToRedeem = (int) ($validated['points_to_redeem'] ?? $minPts);
+
+        if ($ptsToRedeem < $minPts) {
+            return response()->json([
+                'success' => false,
+                'message' => "ต้องใช้แต้มอย่างน้อย {$minPts} แต้มในการแลกส่วนลด",
+            ], 422);
+        }
+
+        if ($maxLimit > 0 && $ptsToRedeem > $maxLimit) {
+            return response()->json([
+                'success' => false,
+                'message' => "แลกได้สูงสุดครั้งละ {$maxLimit} แต้มตามเงื่อนไขร้าน",
+            ], 422);
+        }
+
+        $reward = CustomerReward::where('customer_phone', $phone)->first();
+
+        if (!$reward || $reward->points < $ptsToRedeem) {
+            return response()->json([
+                'success' => false,
+                'message' => 'แต้มสะสมของคุณไม่เพียงพอ (มี ' . ($reward ? $reward->points : 0) . " แต้ม แต่ต้องการใช้ {$ptsToRedeem} แต้ม)",
+            ], 422);
+        }
+
+        $discountBaht = round($ptsToRedeem * $loyaltyConfig['point_value_baht'], 2);
+
+        $reward->decrement('points', $ptsToRedeem);
         $reward->increment('free_skewers_redeemed', 1);
 
-        $voucherCode = 'FREE-' . strtoupper(Str::random(6));
+        $voucherCode = 'PTS-' . strtoupper(Str::random(6));
+        $rewardTitle = 'ส่วนลด ฿' . number_format($discountBaht, 0) . " (ใช้ {$ptsToRedeem} แต้ม • {$storeCtx['short_name']})";
 
-        $redemption = RewardRedemption::create([
+        $createData = [
             'customer_phone' => $phone,
             'voucher_code' => $voucherCode,
-            'reward_title' => 'ฟรีหม่าล่า 1 ไม้ (เลือกรสชาติและระดับความเผ็ดได้ตามใจชอบ)',
-            'points_spent' => 5,
+            'reward_title' => $rewardTitle,
+            'points_spent' => $ptsToRedeem,
             'status' => 'active',
             'expires_at' => Carbon::now()->addDays(30),
-        ]);
+        ];
+        if (Schema::hasColumn('reward_redemptions', 'discount_amount')) {
+            $createData['discount_amount'] = $discountBaht;
+        }
+
+        $redemption = RewardRedemption::create($createData);
 
         return response()->json([
             'success' => true,
-            'message' => 'แลกรับสิทธิ์สำเร็จ! รับคูปองฟรีหม่าล่า 1 ไม้ รหัส: ' . $voucherCode,
+            'message' => "แลกแต้มสำเร็จ! รับคูปองส่วนลด ฿" . number_format($discountBaht, 0) . " รหัส: {$voucherCode}",
             'voucher' => $redemption,
+            'discount_amount' => $discountBaht,
+            'points_spent' => $ptsToRedeem,
             'new_points' => $reward->points,
         ]);
     }
@@ -863,8 +1097,9 @@ class OnlineOrderController extends Controller
      */
     public function track(string $order_no): View
     {
+        $storeCtx = StorefrontHelper::resolveContext();
         $order = Order::with('items')->where('order_no', $order_no)->firstOrFail();
-        return view('online.track', compact('order'));
+        return view('online.track', compact('order', 'storeCtx'));
     }
 
     /**

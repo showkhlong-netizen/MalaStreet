@@ -3,11 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\CustomerReward;
+use App\Models\CustomerReview;
 use App\Models\MyStore;
 use App\Models\MyStoreEmployee;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\RawMaterial;
+use App\Models\RewardRedemption;
 use App\Models\Setting;
 use App\Models\SocialConversation;
 use App\Models\StaffProfile;
@@ -1595,5 +1598,237 @@ class MyStoreProvisioningTest extends TestCase
         $this->get('/pos?_sc=mala-yala')
             ->assertOk()
             ->assertSee('Mala Yala');
+    }
+
+    public function test_trust_customer_3in1_hub_uses_trust_branding_cover_cafe_options_and_zero_mala_copy(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'TRUST.',
+            'short_name' => 'TRUST.',
+            'tagline' => 'Specialty Coffee & Bistro',
+            'phone' => '081-222-3333',
+            'address' => '99 ถนนคาเฟ่ TRUST',
+            'slug' => 'trust-hub-check',
+            'store_admin_email' => 'owner@trusthub.com',
+            'store_admin_password' => 'TrustPass123!',
+        ])->assertCreated();
+
+        $trust = MyStore::where('slug', 'trust-hub-check')->firstOrFail();
+        $clientServer = ['REMOTE_ADDR' => '172.16.88.15'];
+
+        // Save IP customer profile against Trust storefront so name + phone resolve across 3-in-1 Hub frames
+        $this->withServerVariables($clientServer)->postJson('/order/customer-profile?store=' . $trust->slug, [
+            'customer_name' => 'คุณบอส',
+            'customer_phone' => '0891112222',
+            'customer_address' => 'โต๊ะ 4',
+            'device_key' => 'trust_dev_boss',
+        ])->assertOk();
+
+        // 1. /order?store=trust-hub-check shows Trust branding, cover fallback, cafe options, /รายการ & zero Mala copy
+        $this->withServerVariables($clientServer)->get('/order?store=' . $trust->slug)
+            ->assertOk()
+            ->assertSee('TRUST.')
+            ->assertSee('Specialty Coffee & Bistro')
+            ->assertSee('081-222-3333')
+            ->assertSee('99 ถนนคาเฟ่ TRUST')
+            ->assertSee('trust-cafe-cover.jpg', false)
+            ->assertSee('/รายการ')
+            ->assertSee('ระดับความหวาน')
+            ->assertDontSee('หม่าล่าสตรีท')
+            ->assertDontSee('สาขาสุขุมวิท')
+            ->assertDontSee('16:00 – 02:00')
+            ->assertDontSee('หม่าล่าย่าง')
+            ->assertDontSee('/ไม้');
+
+        // 2. /order/chat?store=trust-hub-check uses Trust welcome message, logo, & cafe quick-question chips
+        $this->withServerVariables($clientServer)->get('/order/chat?store=' . $trust->slug)
+            ->assertOk()
+            ->assertSee('TRUST.')
+            ->assertSee('ปรับระดับความหวาน')
+            ->assertSee('เปลี่ยนเป็นนมโอ๊ต')
+            ->assertDontSee('หม่าล่าสตรีท')
+            ->assertDontSee('พริกหม่าล่า')
+            ->assertDontSee('16:00 - 23:00');
+
+        // 3. /order/rewards?store=trust-hub-check shows customer's own name, flexible 1 pt = ฿5 unlimited card, & cafe dishes
+        $this->withServerVariables($clientServer)->get('/order/rewards?store=' . $trust->slug)
+            ->assertOk()
+            ->assertSee('คุณบอส')
+            ->assertSee('0891112222')
+            ->assertSee('1 แต้ม = ฿5')
+            ->assertSee('สะสมได้เรื่อยๆ ไม่จำกัดเพดาน')
+            ->assertSee('มัทฉะลาเต้')
+            ->assertDontSee('หม่าล่าฟรี 1 ไม้')
+            ->assertDontSee('หมูสามชั้น');
+
+        // 4. Primary Store /order remains 100% authentic Mala Street
+        $this->get('/order')
+            ->assertOk()
+            ->assertSee('ร้านหม่าล่าสตรีท (Mala Street)')
+            ->assertSee('/ไม้')
+            ->assertSee('สาขาสุขุมวิท');
+    }
+
+    public function test_admin_users_tab_loyalty_rules_unlimited_points_and_flexible_one_point_redemption_flow(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'TRUST.',
+            'slug' => 'trust-loyalty-suite',
+            'store_admin_email' => 'owner@trustloyalty.com',
+            'store_admin_password' => 'TrustPass123!',
+        ])->assertCreated();
+
+        $trust = MyStore::where('slug', 'trust-loyalty-suite')->firstOrFail();
+
+        // Enter Trust store as Super Admin & check new Users nav tab + /admin/users screen
+        $this->actingAs($users['root'])
+            ->get('/s/' . $trust->slug . '/enter')
+            ->assertRedirect(route('pos.index'));
+
+        $this->get('/admin/users?_sc=' . $trust->slug)
+            ->assertOk()
+            ->assertSee('id="nav-tab-users"', false)
+            ->assertSee('ผู้ใช้งาน & ระบบสะสมแต้ม');
+
+        // Configure loyalty rules via Users tab: 1 pt = 5 THB, min = 1 pt, max limit = 10 pts, review bonus = OFF initially
+        $this->post('/admin/users/loyalty-settings?_sc=' . $trust->slug, [
+            'points_enabled' => '1',
+            'points_per_order' => 1,
+            'point_value_baht' => 5,
+            'min_points_to_redeem' => 1,
+            'max_points_per_redeem' => 10,
+            'review_bonus_enabled' => '0',
+            'review_bonus_points' => 1,
+        ])->assertRedirect(route('admin.users.index'));
+
+        $trustProduct = null;
+        TenantDatabaseManager::runOnStore($trust, function () use (&$trustProduct) {
+            $trustProduct = Product::orderBy('id')->firstOrFail();
+        });
+
+        // Submit 7 Trust orders (beyond old 5-point ceiling) with cafe custom options (no Mala grill/spice needed!)
+        for ($i = 1; $i <= 7; $i++) {
+            $this->postJson('/order/submit?store=' . $trust->slug, [
+                'customer_name' => 'คุณเมษา',
+                'customer_phone' => '0823334444',
+                'pickup_time' => 'รับที่ร้าน',
+                'payment_method' => 'cash',
+                'items' => [
+                    [
+                        'product_id' => $trustProduct->id,
+                        'quantity' => 1,
+                        'cooking_type' => 'custom',
+                        'spiciness_level' => 'none',
+                        'special_instructions' => 'เย็น (Iced) • หวานน้อย (50%)',
+                    ],
+                ],
+            ])->assertOk()->assertJsonPath('success', true);
+        }
+
+        // Verify unlimited accrual reached 7 points in Trust tenant
+        TenantDatabaseManager::runOnStore($trust, function () {
+            $reward = CustomerReward::where('customer_phone', '0823334444')->firstOrFail();
+            $this->assertSame(7, (int) $reward->points);
+            $this->assertSame(7, (int) $reward->total_stamps);
+            $this->assertSame('คุณเมษา', $reward->customer_name);
+        });
+
+        // Exceeding admin Limit (11 > 10) is blocked cleanly
+        $this->postJson('/order/rewards/redeem?store=' . $trust->slug, [
+            'phone' => '0823334444',
+            'points_to_redeem' => 11,
+        ])->assertStatus(422);
+
+        // Redeeming ONLY 1 point works immediately (1 pt = ฿5 discount!)
+        $redeemRes = $this->postJson('/order/rewards/redeem?store=' . $trust->slug, [
+            'phone' => '0823334444',
+            'points_to_redeem' => 1,
+        ]);
+        $redeemRes->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('points_spent', 1)
+            ->assertJsonPath('new_points', 6);
+        $this->assertEquals(5.0, (float) $redeemRes->json('discount_amount'));
+        $voucherCode = (string) $redeemRes->json('voucher.voucher_code');
+        $this->assertNotEmpty($voucherCode);
+
+        // Coupon validation & checkout consume the 1-pt ฿5 discount voucher
+        $this->postJson('/order/validate-coupon?store=' . $trust->slug, [
+            'coupon_code' => $voucherCode,
+            'subtotal' => 65,
+        ])->assertOk()
+            ->assertJsonPath('valid', true)
+            ->assertJsonPath('discount', 5);
+
+        $this->postJson('/order/submit?store=' . $trust->slug, [
+            'customer_name' => 'คุณเมษา',
+            'customer_phone' => '0823334444',
+            'pickup_time' => 'รับที่ร้าน',
+            'payment_method' => 'cash',
+            'coupon_code' => $voucherCode,
+            'items' => [
+                [
+                    'product_id' => $trustProduct->id,
+                    'quantity' => 1,
+                    'cooking_type' => 'custom',
+                    'spiciness_level' => 'none',
+                    'special_instructions' => 'ร้อน (Hot)',
+                ],
+            ],
+        ])->assertOk();
+
+        TenantDatabaseManager::runOnStore($trust, function () use ($voucherCode) {
+            $usedVoucher = RewardRedemption::where('voucher_code', $voucherCode)->firstOrFail();
+            $this->assertSame('used', $usedVoucher->status);
+            $latestOrder = Order::latest('id')->firstOrFail();
+            $this->assertEquals(5.0, (float) $latestOrder->discount);
+        });
+
+        // Review bonus toggle OFF -> review saves with 0 bonus points (points stay 6+1=7)
+        $this->postJson('/order/rewards/review?store=' . $trust->slug, [
+            'customer_name' => 'คุณเมษา',
+            'customer_phone' => '0823334444',
+            'rating' => 5,
+            'comment' => 'กาแฟอร่อยมากค่ะ',
+        ])->assertOk()
+            ->assertJsonPath('bonus_points', 0)
+            ->assertJsonPath('points', 7);
+
+        // Turn review bonus toggle ON in Users tab -> review awards +1 point!
+        $this->post('/admin/users/loyalty-settings?_sc=' . $trust->slug, [
+            'points_enabled' => '1',
+            'points_per_order' => 1,
+            'point_value_baht' => 5,
+            'min_points_to_redeem' => 1,
+            'max_points_per_redeem' => 0,
+            'review_bonus_enabled' => '1',
+            'review_bonus_points' => 1,
+        ])->assertRedirect(route('admin.users.index'));
+
+        $this->postJson('/order/rewards/review?store=' . $trust->slug, [
+            'customer_name' => 'คุณเมษา',
+            'customer_phone' => '0823334444',
+            'rating' => 5,
+            'comment' => 'มัทฉะหอมละมุนสุดๆ',
+        ])->assertOk()
+            ->assertJsonPath('bonus_points', 1)
+            ->assertJsonPath('points', 8);
+
+        // Member directory on /admin/users lists คุณเมษา with updated points
+        $this->get('/admin/users?_sc=' . $trust->slug)
+            ->assertOk()
+            ->assertSee('คุณเมษา')
+            ->assertSee('0823334444')
+            ->assertSee('8 แต้ม');
     }
 }

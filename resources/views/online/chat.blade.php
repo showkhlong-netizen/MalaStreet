@@ -1,10 +1,20 @@
+@php
+    $ctx = $storeCtx ?? \App\Support\StorefrontHelper::resolveContext();
+    $storeParams = \App\Support\StorefrontHelper::storeQueryParams($ctx);
+    $chatPrimary = $ctx['theme']['chat_bubble'];
+    $chatAccentBtn = !empty($ctx['is_cloned'])
+        ? 'bg-[#0F172A] hover:bg-black text-white'
+        : 'bg-[#D90012] hover:bg-[#B8000F] text-white';
+    $shopBorder = !empty($ctx['is_cloned']) ? 'border-slate-200' : 'border-rose-200';
+    $shopText = !empty($ctx['is_cloned']) ? 'text-slate-900' : 'text-rose-600';
+@endphp
 <!DOCTYPE html>
 <html lang="th" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>แชทกับร้านค้า - หม่าล่าสตรีท (Mala Street)</title>
+    <title>แชทกับร้านค้า - {{ $ctx['name'] }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,7 +48,7 @@
             width: 0;
             height: 0;
             border-top: 6px solid transparent;
-            border-left: 8px solid #D90012;
+            border-left: 8px solid {{ $chatPrimary }};
             border-bottom: 6px solid transparent;
         }
         .bubble-tail-left::after {
@@ -66,7 +76,7 @@
             <div class="flex items-center justify-between gap-2">
                 <!-- Back Button & Shop Info -->
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <a href="{{ route('online.index') }}"
+                    <a href="{{ route('online.index', $storeParams) }}"
                        class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-all shrink-0 active:scale-95"
                        title="กลับหน้าร้านค้า">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -76,17 +86,17 @@
 
                     <!-- Shop Mini Avatar -->
                     <div class="relative shrink-0">
-                        <img src="{{ asset('assets/brand/logo-card.png') }}"
-                             alt="Mala Street Logo"
-                             class="w-9 h-9 rounded-full object-cover border border-rose-200 shadow-2xs">
+                        <img src="{{ $ctx['logo_url'] }}"
+                             alt="{{ $ctx['name'] }}"
+                             class="w-9 h-9 rounded-full object-cover border {{ $shopBorder }} shadow-2xs">
                         <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white"></span>
                     </div>
 
                     <!-- Shop Title & Live Status -->
                     <div class="min-w-0 leading-tight">
                         <div class="flex items-center gap-1.5">
-                            <h1 class="text-[13.5px] font-bold text-slate-900 truncate">หม่าล่าสตรีท (Mala Street)</h1>
-                            <span class="text-[9px] bg-rose-100 text-rose-700 font-extrabold px-1.5 py-0.2 rounded-full shrink-0">ร้านหลัก</span>
+                            <h1 class="text-[13.5px] font-bold text-slate-900 truncate">{{ $ctx['name'] }}</h1>
+                            <span class="text-[9px] {{ !empty($ctx['is_cloned']) ? 'bg-slate-900 text-amber-300' : 'bg-rose-100 text-rose-700' }} font-extrabold px-1.5 py-0.2 rounded-full shrink-0">{{ $ctx['badge'] }}</span>
                         </div>
                         <div class="text-[10px] text-emerald-600 font-medium flex items-center gap-1">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -118,7 +128,7 @@
                     </button>
 
                     <!-- Loyalty Stamp Quick Link -->
-                    <a href="{{ route('online.rewards') }}"
+                    <a href="{{ route('online.rewards', $storeParams) }}"
                        class="w-8 h-8 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-700 flex items-center justify-center transition-all shrink-0 active:scale-95 border border-amber-200"
                        title="ดูแต้มสะสม">
                         <span class="text-xs">🎁</span>
@@ -132,7 +142,7 @@
             <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
                 @if($activeOrder)
                     <div class="flex items-center gap-2 min-w-0">
-                        <span class="bg-rose-50 text-rose-700 font-extrabold px-2 py-0.5 rounded-md border border-rose-200 shrink-0">
+                        <span class="{{ !empty($ctx['is_cloned']) ? 'bg-slate-900 text-amber-300 border-slate-700' : 'bg-rose-50 text-rose-700 border-rose-200' }} font-extrabold px-2 py-0.5 rounded-md border shrink-0">
                             คิว {{ $activeOrder->queue_number }}
                         </span>
                         <div class="min-w-0 leading-tight">
@@ -143,8 +153,8 @@
                                 {{ $activeOrder->items->count() }} รายการ • รวม ฿{{ number_format($activeOrder->total_amount, 0) }}
                                 (<span id="order-sync-status-label">{{ match($activeOrder->status) {
                                     'pending' => 'รอยืนยัน',
-                                    'confirmed' => 'รับออเดอร์แล้ว',
-                                    'cooking' => '🔥 กำลังย่างในครัว',
+                                    'confirmed' => 'รับออร์เดอร์แล้ว',
+                                    'cooking' => $ctx['is_cloned'] ? '☕ กำลังชง/เตรียมเมนู' : '🔥 กำลังย่างในครัว',
                                     'ready' => '🎉 พร้อมรับหน้าร้าน',
                                     'completed' => '✅ จัดส่งสำเร็จ',
                                     default => $activeOrder->status
@@ -218,11 +228,11 @@
                     @if($msg->sender === 'shop')
                         <!-- Shop Incoming Message Bubble (Left) -->
                         <div class="flex items-start gap-2 max-w-[85%]" data-msg-id="{{ $msg->id }}">
-                            <img src="{{ asset('assets/brand/logo-card.png') }}"
-                                 alt="Shop"
-                                 class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 border border-rose-200">
+                            <img src="{{ $ctx['logo_url'] }}"
+                                 alt="{{ $ctx['short_name'] }}"
+                                 class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 border {{ $shopBorder }}">
                             <div class="relative bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/80 bubble-tail-left text-[12.5px] leading-relaxed">
-                                <div class="text-[10px] font-bold text-rose-600 mb-0.5">หม่าล่าสตรีท (ร้านค้า)</div>
+                                <div class="text-[10px] font-bold {{ $shopText }} mb-0.5">{{ $ctx['short_name'] }} (ร้านค้า)</div>
                                 <div class="whitespace-pre-line">{!! nl2br(e($msg->message)) !!}</div>
                                 @if($msg->image_url)
                                     <div class="mt-2 rounded-xl overflow-hidden border border-slate-200">
@@ -237,7 +247,7 @@
                     @else
                         <!-- Customer Outgoing Message Bubble (Right) -->
                         <div class="flex items-end justify-end gap-1.5 ml-auto max-w-[85%]" data-msg-id="{{ $msg->id }}">
-                            <div class="relative bg-[#D90012] text-white rounded-2xl rounded-tr-xs px-3.5 py-2 shadow-2xs bubble-tail-right text-[12.5px] leading-relaxed">
+                            <div class="relative text-white rounded-2xl rounded-tr-xs px-3.5 py-2 shadow-2xs bubble-tail-right text-[12.5px] leading-relaxed" style="background-color: {{ $chatPrimary }};">
                                 <div class="whitespace-pre-line">{!! nl2br(e($msg->message)) !!}</div>
                                 @if($msg->image_url)
                                     <div class="mt-2 rounded-xl overflow-hidden border border-white/30 bg-black/20">
@@ -259,26 +269,16 @@
         </main>
 
         <!-- ================================================================= -->
-        <!-- 4. QUICK SUGGESTION CHIPS (Shopee Style Tap-to-Ask)               -->
+        <!-- 4. QUICK SUGGESTION CHIPS (Tap-to-Ask)                            -->
         <!-- ================================================================= -->
         <div class="px-3.5 py-1.5 bg-slate-100/90 border-t border-slate-200/80 overflow-x-auto whitespace-nowrap hide-scrollbar flex items-center gap-1.5">
             <span class="text-[10px] text-slate-400 font-bold shrink-0">คำถามด่วน:</span>
-            <button type="button" onclick="quickSendQuestion('ออเดอร์ของฉันถึงคิวทำหรือยังครับ?')"
-                    class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all">
-                🍢 ออเดอร์ถึงขั้นตอนไหนแล้ว?
-            </button>
-            <button type="button" onclick="quickSendQuestion('ขอเพิ่มผงพริกหม่าล่าเผ็ดชาเป็นพิเศษให้หน่อยครับ')"
-                    class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all">
-                🌶️ ขอเพิ่มพริกหม่าล่าพิเศษ
-            </button>
-            <button type="button" onclick="quickSendQuestion('ขอแยกน้ำซุปหม่าล่า และแยกผงพริกโรยครับ')"
-                    class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all">
-                🥡 ขอแยกน้ำซุป / ผงพริก
-            </button>
-            <button type="button" onclick="quickSendQuestion('ร้านอยู่พิกัดไหน มีที่จอดรถไหมครับ?')"
-                    class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all">
-                📍 พิกัดร้าน & ที่จอดรถ
-            </button>
+            @foreach($ctx['copy']['quick_questions'] as $qq)
+                <button type="button" onclick="quickSendQuestion(@json($qq['text']))"
+                        class="bg-white hover:bg-slate-50 text-slate-700 text-[10.5px] font-medium px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs shrink-0 active:scale-95 transition-all">
+                    {{ $qq['label'] }}
+                </button>
+            @endforeach
         </div>
 
         <!-- ================================================================= -->
@@ -328,7 +328,7 @@
                 <!-- Send Button -->
                 <button type="submit"
                         id="chat-send-btn"
-                        class="w-9 h-9 rounded-full bg-[#D90012] hover:bg-[#B8000F] active:scale-95 text-white flex items-center justify-center shadow-md shadow-rose-900/30 transition-all cursor-pointer shrink-0">
+                        class="w-9 h-9 rounded-full {{ $chatAccentBtn }} active:scale-95 flex items-center justify-center shadow-md transition-all cursor-pointer shrink-0">
                     <svg class="w-4 h-4 ml-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
                     </svg>
@@ -356,17 +356,17 @@
 
             <div class="mt-4 p-3 bg-slate-50 rounded-2xl border border-slate-200 text-left text-xs space-y-1">
                 <div class="font-bold text-slate-800">ติดต่อด่วนผ่านเบอร์โทรร้านค้า:</div>
-                <div class="text-rose-600 font-extrabold text-sm flex items-center gap-1.5">
-                    <span>☎️ 089-999-8888</span>
+                <div class="{{ $shopText }} font-extrabold text-sm flex items-center gap-1.5">
+                    <span>☎️ {{ $ctx['phone'] }}</span>
                 </div>
-                <div class="text-[10px] text-slate-400">เปิดให้บริการ 16:00 - 23:00 น. ทุกวัน</div>
+                <div class="text-[10px] text-slate-400">{{ $ctx['hours'] }}</div>
             </div>
 
             <div class="mt-4 flex gap-2">
                 <button type="button" onclick="closeCallModal()" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
                     ปิดหน้าต่าง
                 </button>
-                <a href="tel:0899998888" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1 shadow-md shadow-emerald-700/30">
+                <a href="tel:{{ preg_replace('/[^0-9]/', '', $ctx['phone']) }}" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1 shadow-md shadow-emerald-700/30">
                     โทรทันที
                 </a>
             </div>
@@ -426,14 +426,14 @@
         <!-- ===================================================================== -->
         <div id="order-detail-sheet" class="fixed inset-0 z-50 hidden justify-center bg-black/60 backdrop-blur-xs">
             <div class="w-full {{ request()->has('hub') ? 'max-w-none' : 'max-w-[430px]' }} h-full bg-white flex flex-col overflow-y-auto hide-scrollbar relative shadow-2xl">
-                <!-- Top Red-Themed Sky & Cityscape Mascot Banner -->
-                <div class="relative h-44 bg-gradient-to-b from-[#FFE4E6] via-[#FFF1F2] to-[#FECDD3] overflow-hidden shrink-0">
+                <!-- Top Theme Banner -->
+                <div class="relative h-44 {{ !empty($ctx['is_cloned']) ? 'bg-gradient-to-b from-slate-200 via-slate-100 to-slate-50' : 'bg-gradient-to-b from-[#FFE4E6] via-[#FFF1F2] to-[#FECDD3]' }} overflow-hidden shrink-0">
                     <!-- Soft Clouds -->
                     <div class="absolute top-5 left-12 w-12 h-4 bg-white/80 rounded-full blur-[0.5px]"></div>
                     <div class="absolute top-9 right-10 w-16 h-5 bg-white/80 rounded-full blur-[0.5px]"></div>
 
-                    <!-- Stylized Rose City Skyline -->
-                    <svg class="absolute bottom-2 inset-x-0 w-full h-20 text-[#FDA4AF]/45" preserveAspectRatio="none" viewBox="0 0 400 80" fill="currentColor">
+                    <!-- Stylized City Skyline -->
+                    <svg class="absolute bottom-2 inset-x-0 w-full h-20 {{ !empty($ctx['is_cloned']) ? 'text-slate-300/60' : 'text-[#FDA4AF]/45' }}" preserveAspectRatio="none" viewBox="0 0 400 80" fill="currentColor">
                         <rect x="10" y="25" width="32" height="55" rx="2"/>
                         <rect x="48" y="38" width="24" height="42" rx="2"/>
                         <rect x="78" y="16" width="36" height="64" rx="2"/>
@@ -448,73 +448,72 @@
                     <div class="relative z-20 flex items-center justify-between px-4 pt-4">
                         <button type="button"
                                 onclick="closeOrderDetailSheet()"
-                                aria-label="ปิดรายละเอียดออเดอร์"
+                                aria-label="ปิดรายละเอียดออร์เดอร์"
                                 class="w-9 h-9 rounded-full bg-white hover:bg-slate-50 text-slate-700 shadow-md flex items-center justify-center transition-all cursor-pointer active:scale-95">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                             </svg>
                         </button>
 
-                        <span class="px-3.5 py-1.5 rounded-full bg-white text-[#D90012] font-extrabold text-[11.5px] shadow-md border border-rose-100">
+                        <span class="px-3.5 py-1.5 rounded-full bg-white {{ $shopText }} font-extrabold text-[11.5px] shadow-md border {{ $shopBorder }}">
                             คิว {{ $activeOrder->queue_number }}
                         </span>
                     </div>
 
-                    <!-- Centered Mala Street Red Mascot Character SVG -->
-                    <div class="relative z-10 flex justify-center -mt-3">
-                        <svg class="w-28 h-28 drop-shadow-md" viewBox="0 0 120 120" fill="none">
-                            <!-- Ground shadow -->
-                            <ellipse cx="60" cy="110" rx="26" ry="5" fill="#BE123C" fill-opacity="0.18"/>
-                            <!-- Legs -->
-                            <rect x="47" y="84" width="9" height="22" rx="4" fill="#1F2937"/>
-                            <rect x="64" y="84" width="9" height="22" rx="4" fill="#1F2937"/>
-                            <ellipse cx="50" cy="107" rx="7" ry="4" fill="#111827"/>
-                            <ellipse cx="70" cy="107" rx="7" ry="4" fill="#111827"/>
-                            <!-- Jacket Body (Mala Street Red) -->
-                            <path d="M40 58C40 51 48 48 60 48C72 48 80 51 80 58L82 86C82 89 79 91 75 91H45C41 91 38 89 38 86L40 58Z" fill="#D90012"/>
-                            <path d="M60 48V91" stroke="#B8000F" stroke-width="2"/>
-                            <!-- White Apron / Center Stripe -->
-                            <rect x="52" y="53" width="16" height="33" rx="4" fill="#FFFFFF"/>
-                            <text x="60" y="73" text-anchor="middle" font-size="11" font-weight="900" fill="#D90012" font-family="sans-serif">M</text>
-                            <!-- Arms -->
-                            <path d="M40 56L26 70" stroke="#D90012" stroke-width="9" stroke-linecap="round"/>
-                            <path d="M80 56L94 68" stroke="#D90012" stroke-width="9" stroke-linecap="round"/>
-                            <circle cx="24" cy="72" r="5" fill="#FDE68A"/>
-                            <circle cx="96" cy="69" r="5" fill="#FDE68A"/>
-                            <!-- Mala Skewer in Hand -->
-                            <line x1="96" y1="69" x2="106" y2="44" stroke="#92400E" stroke-width="2.5" stroke-linecap="round"/>
-                            <circle cx="101" cy="57" r="4" fill="#EA580C"/>
-                            <circle cx="104" cy="50" r="4" fill="#DC2626"/>
-                            <circle cx="106" cy="43" r="3.5" fill="#F59E0B"/>
-                            <!-- Head / Face -->
-                            <circle cx="60" cy="34" r="19" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
-                            <!-- Red Delivery Helmet -->
-                            <path d="M39 32C39 17 48 10 60 10C72 10 81 17 81 32H39Z" fill="#D90012"/>
-                            <rect x="55" y="10" width="10" height="22" fill="#FFFFFF" fill-opacity="0.9"/>
-                            <rect x="37" y="30" width="46" height="5" rx="2.5" fill="#991B1B"/>
-                            <!-- Cute Determined Face -->
-                            <path d="M49 33L55 35" stroke="#1E293B" stroke-width="2" stroke-linecap="round"/>
-                            <path d="M71 33L65 35" stroke="#1E293B" stroke-width="2" stroke-linecap="round"/>
-                            <circle cx="53" cy="38" r="2.2" fill="#1E293B"/>
-                            <circle cx="67" cy="38" r="2.2" fill="#1E293B"/>
-                            <ellipse cx="47" cy="41" rx="3" ry="1.8" fill="#FDA4AF"/>
-                            <ellipse cx="73" cy="41" rx="3" ry="1.8" fill="#FDA4AF"/>
-                            <path d="M56 44C58 46.5 62 46.5 64 44" stroke="#D90012" stroke-width="2.2" stroke-linecap="round"/>
-                        </svg>
-                    </div>
+                    @if(!empty($ctx['is_cloned']))
+                        <!-- Minimalist Cafe / Store Emblem -->
+                        <div class="relative z-10 flex justify-center mt-2">
+                            <div class="w-20 h-20 rounded-3xl bg-slate-900 border-4 border-white shadow-xl overflow-hidden flex items-center justify-center">
+                                <img src="{{ $ctx['logo_url'] }}" alt="{{ $ctx['name'] }}" class="w-full h-full object-cover">
+                            </div>
+                        </div>
+                    @else
+                        <!-- Centered Mala Street Red Mascot Character SVG -->
+                        <div class="relative z-10 flex justify-center -mt-3">
+                            <svg class="w-28 h-28 drop-shadow-md" viewBox="0 0 120 120" fill="none">
+                                <ellipse cx="60" cy="110" rx="26" ry="5" fill="#BE123C" fill-opacity="0.18"/>
+                                <rect x="47" y="84" width="9" height="22" rx="4" fill="#1F2937"/>
+                                <rect x="64" y="84" width="9" height="22" rx="4" fill="#1F2937"/>
+                                <ellipse cx="50" cy="107" rx="7" ry="4" fill="#111827"/>
+                                <ellipse cx="70" cy="107" rx="7" ry="4" fill="#111827"/>
+                                <path d="M40 58C40 51 48 48 60 48C72 48 80 51 80 58L82 86C82 89 79 91 75 91H45C41 91 38 89 38 86L40 58Z" fill="#D90012"/>
+                                <path d="M60 48V91" stroke="#B8000F" stroke-width="2"/>
+                                <rect x="52" y="53" width="16" height="33" rx="4" fill="#FFFFFF"/>
+                                <text x="60" y="73" text-anchor="middle" font-size="11" font-weight="900" fill="#D90012" font-family="sans-serif">M</text>
+                                <path d="M40 56L26 70" stroke="#D90012" stroke-width="9" stroke-linecap="round"/>
+                                <path d="M80 56L94 68" stroke="#D90012" stroke-width="9" stroke-linecap="round"/>
+                                <circle cx="24" cy="72" r="5" fill="#FDE68A"/>
+                                <circle cx="96" cy="69" r="5" fill="#FDE68A"/>
+                                <line x1="96" y1="69" x2="106" y2="44" stroke="#92400E" stroke-width="2.5" stroke-linecap="round"/>
+                                <circle cx="101" cy="57" r="4" fill="#EA580C"/>
+                                <circle cx="104" cy="50" r="4" fill="#DC2626"/>
+                                <circle cx="106" cy="43" r="3.5" fill="#F59E0B"/>
+                                <circle cx="60" cy="34" r="19" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+                                <path d="M39 32C39 17 48 10 60 10C72 10 81 17 81 32H39Z" fill="#D90012"/>
+                                <rect x="55" y="10" width="10" height="22" fill="#FFFFFF" fill-opacity="0.9"/>
+                                <rect x="37" y="30" width="46" height="5" rx="2.5" fill="#991B1B"/>
+                                <path d="M49 33L55 35" stroke="#1E293B" stroke-width="2" stroke-linecap="round"/>
+                                <path d="M71 33L65 35" stroke="#1E293B" stroke-width="2" stroke-linecap="round"/>
+                                <circle cx="53" cy="38" r="2.2" fill="#1E293B"/>
+                                <circle cx="67" cy="38" r="2.2" fill="#1E293B"/>
+                                <ellipse cx="47" cy="41" rx="3" ry="1.8" fill="#FDA4AF"/>
+                                <ellipse cx="73" cy="41" rx="3" ry="1.8" fill="#FDA4AF"/>
+                                <path d="M56 44C58 46.5 62 46.5 64 44" stroke="#D90012" stroke-width="2.2" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                    @endif
                 </div>
 
                 <!-- White Sheet Container -->
                 <div class="-mt-4 rounded-t-[24px] bg-white relative z-20 px-5 pt-2.5 pb-8 flex-1 shadow-[0_-6px_24px_rgba(0,0,0,0.06)]">
                     <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-3.5"></div>
 
-                    <!-- Synchronized Red-Themed Live Order Timeline -->
-                    @include('online.partials.order-timeline-stepper', ['variant' => 'sheet', 'order' => $activeOrder])
+                    @include('online.partials.order-timeline-stepper', ['variant' => 'sheet', 'order' => $activeOrder, 'storeCtx' => $ctx])
 
                     <hr class="border-slate-100 my-4">
 
                     <!-- Store Name -->
-                    <div class="text-[15px] font-bold text-slate-900 mb-3">หม่าล่าสตรีท (Mala Street)</div>
+                    <div class="text-[15px] font-bold text-slate-900 mb-3">{{ $ctx['name'] }}</div>
 
                     <!-- Payment & Totals Summary -->
                     <div class="space-y-2.5 text-[13px]">
@@ -524,7 +523,7 @@
                         </div>
                         <div class="flex items-center justify-between text-slate-600">
                             <span>คูปอง</span>
-                            <span class="{{ ($activeOrder->discount ?? 0) > 0 ? 'font-bold text-[#D90012]' : 'text-slate-700' }}">
+                            <span class="{{ ($activeOrder->discount ?? 0) > 0 ? 'font-bold ' . $shopText : 'text-slate-700' }}">
                                 @if(($activeOrder->discount ?? 0) > 0)
                                     -฿{{ number_format($activeOrder->discount, 2) }}
                                 @else
@@ -536,7 +535,7 @@
                             <span>วิธีชำระเงิน</span>
                             <span class="flex items-center gap-1.5 font-medium text-slate-800">
                                 @if(($activeOrder->payment_method ?? 'promptpay') === 'promptpay')
-                                    <span class="px-1.5 py-0.5 rounded bg-rose-50 text-[#D90012] border border-rose-200 text-[10px] font-extrabold">PromptPay</span>
+                                    <span class="px-1.5 py-0.5 rounded {{ !empty($ctx['is_cloned']) ? 'bg-slate-900 text-white border-slate-800' : 'bg-rose-50 text-[#D90012] border-rose-200' }} border text-[10px] font-extrabold">PromptPay</span>
                                     <span>โอนจ่าย / QR</span>
                                 @else
                                     <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-extrabold">เงินสด</span>
@@ -552,16 +551,21 @@
                     <div class="space-y-3">
                         @foreach($activeOrder->items as $idx => $item)
                             @php
-                                $cookLabel = $item->cooking_type === 'grill'
-                                    ? ($item->grill_style === 'brush' ? 'ปิ้งย่าง (ทาซอสหม่าล่า)' : 'ปิ้งย่าง (จุ่มซอสหม่าล่า)')
-                                    : 'ต้มซุปหม่าล่า';
-                                $spiceLabel = match($item->spiciness_level) {
-                                    'none' => 'ไม่เผ็ด',
-                                    'mild' => 'เผ็ดน้อย',
-                                    'medium' => 'เผ็ดกลาง',
-                                    'hot' => 'เผ็ดมาก',
-                                    default => $item->spiciness_level ?: 'เผ็ดกลาง',
-                                };
+                                if (!empty($ctx['is_cloned'])) {
+                                    $itemOptionSummary = $item->special_instructions ?: 'สูตรมาตรฐานทางร้าน';
+                                } else {
+                                    $cookLabel = $item->cooking_type === 'grill'
+                                        ? ($item->grill_style === 'brush' ? 'ปิ้งย่าง (ทาซอสหม่าล่า)' : 'ปิ้งย่าง (จุ่มซอสหม่าล่า)')
+                                        : 'ต้มซุปหม่าล่า';
+                                    $spiceLabel = match($item->spiciness_level) {
+                                        'none' => 'ไม่เผ็ด',
+                                        'mild' => 'เผ็ดน้อย',
+                                        'medium' => 'เผ็ดกลาง',
+                                        'hot' => 'เผ็ดมาก',
+                                        default => $item->spiciness_level ?: 'เผ็ดกลาง',
+                                    };
+                                    $itemOptionSummary = $cookLabel . ' • ' . $spiceLabel;
+                                }
                             @endphp
                             <div class="flex items-start gap-3 {{ $idx >= 2 ? 'hidden extra-order-detail-item' : '' }}">
                                 <div class="w-5 h-5 rounded-[4px] border border-slate-300 text-[11px] font-bold text-slate-800 flex items-center justify-center shrink-0 mt-0.5">
@@ -569,7 +573,7 @@
                                 </div>
                                 <div class="flex-1 min-w-0">
                                     <div class="text-[13px] font-medium text-slate-900 leading-snug">{{ $item->product_name }}</div>
-                                    <div class="text-[11px] text-slate-400 leading-snug mt-0.5">{{ $cookLabel }} • {{ $spiceLabel }}</div>
+                                    <div class="text-[11px] text-slate-400 leading-snug mt-0.5">{{ $itemOptionSummary }}</div>
                                 </div>
                                 <div class="text-[12px] font-semibold text-slate-600 shrink-0">
                                     ฿{{ number_format($item->subtotal, 2) }}
@@ -577,19 +581,21 @@
                             </div>
                         @endforeach
 
-                        <!-- Expandable Order Breakdown (Shown on Show more toggle) -->
+                        <!-- Expandable Order Breakdown -->
                         <div id="order-detail-extra-summary" class="hidden pt-2 mt-2 border-t border-dashed border-slate-200 space-y-1.5 text-[11.5px] text-slate-500">
                             <div class="flex items-center justify-between">
                                 <span>จำนวนทั้งหมด</span>
-                                <span class="font-bold text-slate-700">{{ $activeOrder->items->sum('quantity_sticks') }} ไม้ ({{ $activeOrder->items->count() }} รายการ)</span>
+                                <span class="font-bold text-slate-700">{{ $activeOrder->items->sum('quantity_sticks') }} {{ $ctx['unit'] }} ({{ $activeOrder->items->count() }} รายการ)</span>
                             </div>
-                            <div class="flex items-center justify-between">
-                                <span>ค่าซุปหม่าล่าเพิ่มเติม</span>
-                                <span class="font-bold text-slate-700">฿{{ number_format($activeOrder->soup_extra ?? 0, 2) }}</span>
-                            </div>
+                            @if(($activeOrder->soup_extra ?? 0) > 0 && empty($ctx['is_cloned']))
+                                <div class="flex items-center justify-between">
+                                    <span>ค่าซุปหม่าล่าเพิ่มเติม</span>
+                                    <span class="font-bold text-slate-700">฿{{ number_format($activeOrder->soup_extra ?? 0, 2) }}</span>
+                                </div>
+                            @endif
                             @if(!empty($activeOrder->notes))
                                 <div class="pt-1 text-slate-600">
-                                    <span class="font-bold text-slate-700">หมายเหตุถึงครัว:</span> {{ $activeOrder->notes }}
+                                    <span class="font-bold text-slate-700">หมายเหตุถึงร้าน:</span> {{ $activeOrder->notes }}
                                 </div>
                             @endif
                         </div>
@@ -597,7 +603,7 @@
                         <button type="button"
                                 id="toggle-more-items-btn"
                                 onclick="toggleOrderDetailMoreItems()"
-                                class="w-full py-2 text-xs font-bold text-[#D90012] hover:bg-rose-50 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer">
+                                class="w-full py-2 text-xs font-bold {{ $shopText }} hover:bg-slate-50 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer">
                             <span id="toggle-more-items-label">ดูเพิ่มเติม</span>
                             <svg id="toggle-more-items-icon" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
@@ -609,11 +615,11 @@
 
                     <!-- Pickup / Delivery Location Footer -->
                     <div class="flex items-start gap-2.5 pt-1">
-                        <svg class="w-4 h-4 text-[#D90012] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
+                        <svg class="w-4 h-4 {{ $shopText }} shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
                             <path fill-rule="evenodd" d="M12 2.25c-4.142 0-7.5 3.28-7.5 7.326 0 4.92 6.082 10.973 7.015 11.87a.7.7 0 00.97 0C13.418 20.55 19.5 14.497 19.5 9.576 19.5 5.53 16.142 2.25 12 2.25zm0 9.826a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" clip-rule="evenodd"/>
                         </svg>
                         <div class="min-w-0">
-                            <div class="text-[13px] font-bold text-slate-900">รับอาหารหน้าร้าน • หม่าล่าสตรีท</div>
+                            <div class="text-[13px] font-bold text-slate-900">รับรายการหน้าร้าน • {{ $ctx['short_name'] }}</div>
                             <div class="text-[11.5px] text-slate-500 mt-0.5 leading-relaxed">
                                 {{ $activeOrder->customer_name ?: 'ลูกค้าออนไลน์' }}{{ $activeOrder->customer_phone ? ' (' . $activeOrder->customer_phone . ')' : '' }}
                                 • เวลานัดรับ: {{ $activeOrder->pickup_time ?: 'ตามคิวหน้าร้าน' }}
@@ -630,7 +636,20 @@
         const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
         const ACTIVE_ORDER_NO = "{{ $activeOrder ? $activeOrder->order_no : '' }}";
         const ACTIVE_ORDER_QUEUE = "{{ $activeOrder ? $activeOrder->queue_number : '' }}";
-        const ACTIVE_ORDER_STATUS_URL = @json($activeOrder ? route('online.status', ['order_no' => $activeOrder->order_no]) : '');
+        const ACTIVE_ORDER_STATUS_URL = @json($activeOrder ? route('online.status', array_merge(['order_no' => $activeOrder->order_no], $storeParams)) : '');
+        const CHAT_SEND_URL = @json(route('online.chat.send', $storeParams));
+        const CHAT_MESSAGES_URL = @json(route('online.chat.messages', $storeParams));
+        const CHAT_UPLOAD_IMAGE_URL = @json(route('online.chat.upload_image', $storeParams));
+        const CHAT_INDEX_URL = @json(route('online.chat', $storeParams));
+        const STORE_UNIT = @json($ctx['unit']);
+        const STORE_SHORT_NAME = @json($ctx['short_name']);
+        const STORE_LOGO_URL = @json($ctx['logo_url']);
+        const STORE_IS_CLONED = @json(!empty($ctx['is_cloned']));
+        const CHAT_PRIMARY_HEX = @json($chatPrimary);
+        const SHOP_BORDER_CLS = @json($shopBorder);
+        const SHOP_TEXT_CLS = @json($shopText);
+        const TL_ACCENT_TEXT_CLS = STORE_IS_CLONED ? 'text-[#0F172A]' : 'text-[#D90012]';
+        const TL_ACCENT_BG_CLS = STORE_IS_CLONED ? 'bg-[#0F172A]' : 'bg-[#D90012]';
         let ACTIVE_ORDER_STATUS = "{{ $activeOrder ? $activeOrder->status : '' }}";
         const CUSTOMER_NAME = "{{ $activeOrder ? $activeOrder->customer_name : 'ลูกค้า' }}";
         const CUSTOMER_PHONE = "{{ $phone }}";
@@ -639,7 +658,6 @@
 
         const renderedMessageIds = new Set();
 
-        // Auto Scroll to Chat Bottom & Init Live Poll for Admin Replies
         function scrollToBottom() {
             const container = document.getElementById('chat-messages-container');
             if (container) {
@@ -660,7 +678,8 @@
 
         // 1. Send Order Card into Chat
         function sendOrderCardToChat(orderNo, queueNo, total, count, status) {
-            const messageText = `🍢 ข้อมูลออเดอร์ที่เชื่อมต่อ:\n• หมายเลขคิว: [${queueNo}]\n• รหัสคำสั่งซื้อ: ${orderNo}\n• จำนวน: ${count} ไม้\n• ยอดชำระ: ฿${total}\n(ต้องการสอบถามสถานะความคืบหน้าของออเดอร์นี้ครับ)`;
+            const icon = STORE_IS_CLONED ? '☕' : '🍢';
+            const messageText = `${icon} ข้อมูลออร์เดอร์ที่เชื่อมต่อ:\n• หมายเลขคิว: [${queueNo}]\n• รหัสคำสั่งซื้อ: ${orderNo}\n• จำนวน: ${count} ${STORE_UNIT}\n• ยอดชำระ: ฿${total}\n(ต้องการสอบถามสถานะความคืบหน้าของออร์เดอร์นี้ครับ)`;
             submitChatMessage(messageText, null);
         }
 
@@ -674,7 +693,6 @@
             const file = event.target.files[0];
             if (!file) return;
 
-            // Show compressing status toast
             const previewContainer = document.getElementById('image-preview-container');
             const previewUrl = document.getElementById('image-preview-url');
             const previewThumb = document.getElementById('image-preview-thumb');
@@ -684,13 +702,11 @@
             previewContainer.classList.add('flex');
 
             try {
-                // Client-side Canvas Image Compression
                 const compressedBase64 = await compressImageFile(file, 1200, 1200, 0.82);
                 previewThumb.src = compressedBase64;
                 previewUrl.innerText = 'กำลังอัปโหลดและแปลงเป็น URL...';
 
-                // Send to Server to get permanent URL
-                const response = await fetch("{{ route('online.chat.upload_image') }}", {
+                const response = await fetch(CHAT_UPLOAD_IMAGE_URL, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -718,7 +734,6 @@
             }
         }
 
-        // Helper Canvas Compression
         function compressImageFile(file, maxWidth, maxHeight, quality) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -761,7 +776,6 @@
             previewContainer.classList.remove('flex');
         }
 
-        // 4. Form Submit
         function handleChatSubmit(event) {
             event.preventDefault();
             const input = document.getElementById('chat-message-input');
@@ -774,14 +788,12 @@
             cancelImageAttachment();
         }
 
-        // 5. Submit Message to Server & Render
         async function submitChatMessage(text, imageUrl) {
-            // Render optimistic customer bubble
             appendCustomerBubble(text, imageUrl);
             scrollToBottom();
 
             try {
-                const response = await fetch("{{ route('online.chat.send') }}", {
+                const response = await fetch(CHAT_SEND_URL, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -803,7 +815,6 @@
                 }
                 if (data.success && data.bot_reply) {
                     if (data.bot_reply.id) renderedMessageIds.add(Number(data.bot_reply.id));
-                    // Slight delay for realistic chat typing experience
                     setTimeout(() => {
                         appendShopBubble(data.bot_reply.message, data.bot_reply.image_url || null, data.bot_reply.id || null);
                         scrollToBottom();
@@ -816,7 +827,8 @@
 
         async function pollCustomerChatMessages() {
             try {
-                const url = `{{ route('online.chat.messages') }}?order_no=${encodeURIComponent(ACTIVE_ORDER_NO)}&phone=${encodeURIComponent(CUSTOMER_PHONE)}`;
+                const sep = CHAT_MESSAGES_URL.includes('?') ? '&' : '?';
+                const url = `${CHAT_MESSAGES_URL}${sep}order_no=${encodeURIComponent(ACTIVE_ORDER_NO)}&phone=${encodeURIComponent(CUSTOMER_PHONE)}`;
                 const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
                 const data = await response.json();
                 if (data.success && Array.isArray(data.messages)) {
@@ -850,7 +862,7 @@
 
             const html = `
                 <div class="flex items-end justify-end gap-1.5 ml-auto max-w-[85%] animate-in fade-in slide-in-from-bottom-2 duration-150">
-                    <div class="relative bg-[#D90012] text-white rounded-2xl rounded-tr-xs px-3.5 py-2 shadow-2xs bubble-tail-right text-[12.5px] leading-relaxed">
+                    <div class="relative text-white rounded-2xl rounded-tr-xs px-3.5 py-2 shadow-2xs bubble-tail-right text-[12.5px] leading-relaxed" style="background-color: ${CHAT_PRIMARY_HEX};">
                         <div class="whitespace-pre-line">${escapeHtml(text)}</div>
                         ${imgHtml}
                         <div class="text-[9.5px] text-white/70 text-right mt-1 font-mono flex items-center justify-end gap-1">
@@ -874,11 +886,11 @@
 
             const html = `
                 <div class="flex items-start gap-2 max-w-[85%] animate-in fade-in slide-in-from-bottom-2 duration-150"${idAttr}>
-                    <img src="{{ asset('assets/brand/logo-card.png') }}"
-                         alt="Shop"
-                         class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 border border-rose-200">
+                    <img src="${STORE_LOGO_URL}"
+                         alt="${escapeHtml(STORE_SHORT_NAME)}"
+                         class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 border ${SHOP_BORDER_CLS}">
                     <div class="relative bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/80 bubble-tail-left text-[12.5px] leading-relaxed">
-                        <div class="text-[10px] font-bold text-rose-600 mb-0.5">หม่าล่าสตรีท (ร้านค้า)</div>
+                        <div class="text-[10px] font-bold ${SHOP_TEXT_CLS} mb-0.5">${escapeHtml(STORE_SHORT_NAME)} (ร้านค้า)</div>
                         <div class="whitespace-pre-line">${escapeHtml(text)}</div>
                         ${imgHtml}
                         <div class="text-[9.5px] text-slate-400 text-right mt-1 font-mono">
@@ -932,7 +944,8 @@
         }
 
         function selectOrderForChat(orderNo) {
-            window.location.href = "{{ route('online.chat') }}?order_no=" + encodeURIComponent(orderNo);
+            const sep = CHAT_INDEX_URL.includes('?') ? '&' : '?';
+            window.location.href = CHAT_INDEX_URL + sep + 'order_no=' + encodeURIComponent(orderNo);
         }
 
         function viewFullImage(url) {
@@ -981,25 +994,25 @@
             const stage = stageMap[status] ?? 1;
 
             const titleMap = {
-                pending: 'รอร้านค้ายืนยันออเดอร์',
-                confirmed: 'ร้านรับออเดอร์แล้ว',
-                cooking: 'กำลังปิ้งย่างในครัว',
-                ready: 'อาหารเสร็จแล้ว พร้อมรับ!',
-                completed: 'ส่งมอบอาหารเรียบร้อย',
-                cancelled: 'ยกเลิกออเดอร์แล้ว'
+                pending: 'รอร้านค้ายืนยันออร์เดอร์',
+                confirmed: 'ร้านรับออร์เดอร์แล้ว',
+                cooking: @json($ctx['copy']['kitchen_preparing']),
+                ready: STORE_IS_CLONED ? 'พร้อมเสิร์ฟ / พร้อมรับ!' : 'อาหารเสร็จแล้ว พร้อมรับ!',
+                completed: 'ส่งมอบเรียบร้อยแล้ว',
+                cancelled: 'ยกเลิกออร์เดอร์แล้ว'
             };
             const subtitleMap = {
                 pending: 'กำลังดำเนินการ...',
-                confirmed: 'กำลังเตรียมวัตถุดิบและคิวเตาย่าง...',
-                cooking: 'กำลังย่างเตาถ่านและปรุงตามสั่ง...',
-                ready: `แจ้งคิว ${ACTIVE_ORDER_QUEUE} รับอาหารที่หน้าร้านได้เลย`,
-                completed: 'ขอบพระคุณที่อุดหนุนหม่าล่าสตรีท',
+                confirmed: STORE_IS_CLONED ? 'กำลังจัดเตรียมเมนูและลำดับคิว...' : 'กำลังเตรียมวัตถุดิบและคิวเตาย่าง...',
+                cooking: @json($ctx['copy']['kitchen_cooking_step']),
+                ready: `แจ้งคิว ${ACTIVE_ORDER_QUEUE} รับรายการที่หน้าร้านได้เลย`,
+                completed: @json($ctx['copy']['thank_you']),
                 cancelled: 'กรุณาสอบถามแอดมินในแชท'
             };
             const syncLabelMap = {
                 pending: 'รอยืนยัน',
-                confirmed: 'รับออเดอร์แล้ว',
-                cooking: '🔥 กำลังย่างในครัว',
+                confirmed: 'รับออร์เดอร์แล้ว',
+                cooking: STORE_IS_CLONED ? '☕ กำลังชง/เตรียมเมนู' : '🔥 กำลังย่างในครัว',
                 ready: '🎉 พร้อมรับหน้าร้าน',
                 completed: '✅ จัดส่งสำเร็จ',
                 cancelled: '❌ ยกเลิกแล้ว'
@@ -1013,14 +1026,14 @@
                 const subEl = root.querySelector('[data-tl-subtitle]');
                 if (titleEl) {
                     titleEl.textContent = titleMap[status] || 'กำลังดำเนินการ';
-                    titleEl.classList.toggle('text-[#D90012]', status !== 'cancelled');
+                    titleEl.classList.toggle(TL_ACCENT_TEXT_CLS, status !== 'cancelled');
                     titleEl.classList.toggle('text-slate-500', status === 'cancelled');
                 }
                 if (subEl) subEl.textContent = subtitleMap[status] || 'กำลังดำเนินการ...';
 
                 const step1 = root.querySelector('[data-tl-step="1"]');
                 if (step1) {
-                    step1.classList.toggle('bg-[#D90012]', stage >= 1);
+                    step1.classList.toggle(TL_ACCENT_BG_CLS, stage >= 1);
                     step1.classList.toggle('text-white', stage >= 1);
                     step1.classList.toggle('bg-slate-200', stage < 1);
                     step1.classList.toggle('text-slate-400', stage < 1);
@@ -1029,11 +1042,11 @@
                     const stepEl = root.querySelector(`[data-tl-step="${n}"]`);
                     const lineEl = root.querySelector(`[data-tl-line="${n}"]`);
                     if (stepEl) {
-                        stepEl.classList.toggle('text-[#D90012]', stage >= n);
+                        stepEl.classList.toggle(TL_ACCENT_TEXT_CLS, stage >= n);
                         stepEl.classList.toggle('text-slate-300', stage < n);
                     }
                     if (lineEl) {
-                        lineEl.classList.toggle('bg-[#D90012]', stage >= n);
+                        lineEl.classList.toggle(TL_ACCENT_BG_CLS, stage >= n);
                         lineEl.classList.toggle('bg-slate-200', stage < n);
                     }
                 });

@@ -1,10 +1,27 @@
+@php
+    $ctx = $storeCtx ?? \App\Support\StorefrontHelper::resolveContext();
+    $loy = $loyaltyConfig ?? \App\Support\StorefrontHelper::getLoyaltyConfig();
+    $storeParams = \App\Support\StorefrontHelper::storeQueryParams($ctx);
+    $themePrimary = $ctx['theme']['primary'];
+    $themePrimaryHover = $ctx['theme']['primary_hover'];
+    $isClonedStore = !empty($ctx['is_cloned']);
+    $btnBrandGrad = $isClonedStore
+        ? 'bg-gradient-to-r from-[#0F172A] to-[#1E293B] hover:from-[#020617] hover:to-[#0F172A]'
+        : 'bg-gradient-to-r from-[#D90012] to-[#B8000F] hover:from-[#B8000F] hover:to-[#99000C]';
+    $btnBrandSolid = $isClonedStore
+        ? 'bg-[#0F172A] hover:bg-black'
+        : 'bg-[#D90012] hover:bg-[#B8000F]';
+    $accentPriceCls = $isClonedStore ? 'text-[#0F172A]' : 'text-[#D90012]';
+    $softBoxCls = $isClonedStore ? 'bg-[#FFFBEB] border-[#FDE68A]' : 'bg-[#FFF0F1] border-[#FAD4D8]';
+    $pointValueBaht = (float) ($loy['point_value_baht'] ?? 5);
+@endphp
 <!DOCTYPE html>
 <html lang="th" class="h-full bg-[#111317]">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>ร้านหม่าล่าสตรีท (Mala Street) - สั่งอาหารออนไลน์ Takeaway & Delivery</title>
+    <title>{{ $ctx['name'] }} - สั่งอาหารและเครื่องดื่มออนไลน์ Takeaway & Delivery</title>
 
     <!-- Google Fonts: Prompt -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -194,12 +211,12 @@
         <!-- ===================================================================== -->
         <!-- 1. HERO RESTAURANT BANNER & FLOATING ACTION BUTTONS                   -->
         <!-- ===================================================================== -->
-        <section class="relative z-0 w-full overflow-hidden bg-[#400306] {{ !empty($hasCustomStoreCover) ? 'aspect-[5/2]' : 'aspect-[592/195]' }}" style="aspect-ratio: {{ !empty($hasCustomStoreCover) ? '5/2' : '592/195' }};">
+        <section class="relative z-0 w-full overflow-hidden {{ $isClonedStore ? 'bg-[#0F172A]' : 'bg-[#400306]' }} {{ !empty($hasCustomStoreCover) ? 'aspect-[5/2]' : 'aspect-[592/195]' }}" style="aspect-ratio: {{ !empty($hasCustomStoreCover) ? '5/2' : '592/195' }};">
             <!-- Hero Image Wrapper (Clips the banner image cleanly) -->
             <div class="absolute inset-0 overflow-hidden">
                 <img id="online-hero-banner-img"
                      src="{{ $heroBannerImage ?? asset('assets/online/hero-banner-ref.png') }}"
-                     alt="หม่าล่า Mala Street เผ็ดชา ต้นตำรับ"
+                     alt="{{ $ctx['name'] }} • {{ $ctx['tagline'] }}"
                      class="w-full h-full block object-cover select-none pointer-events-none transition-all duration-150"
                      style="object-position: {{ $heroBannerPosition['x'] ?? 50 }}% {{ $heroBannerPosition['y'] ?? 50 }}%; transform: scale({{ $heroBannerPosition['scale'] ?? 1 }});">
             </div>
@@ -382,11 +399,11 @@
                      class="pointer-events-none select-none absolute -right-4 -bottom-4 w-32 h-32 object-contain opacity-[0.06] z-0">
             @endif
             <div class="flex items-start gap-3 relative z-10">
-                <!-- Left: Rounded Red Logo Card with White Border -->
-                <div class="w-[78px] h-[78px] rounded-[20px] border-[3px] border-white shadow-md overflow-hidden shrink-0 -mt-5 bg-[#900000]">
+                <!-- Left: Rounded Logo Card with White Border -->
+                <div class="w-[78px] h-[78px] rounded-[20px] border-[3px] border-white shadow-md overflow-hidden shrink-0 -mt-5 {{ $isClonedStore ? 'bg-[#0F172A]' : 'bg-[#900000]' }}">
                     <img id="online-profile-logo-img"
                          src="{{ $profileLogoImage ?? asset('assets/brand/logo-card.png') }}"
-                         alt="โลโก้ ร้านหม่าล่าสตรีท"
+                         alt="โลโก้ {{ $ctx['name'] }}"
                          class="w-full h-full object-cover transition-all duration-150"
                          style="object-position: {{ $profileLogoPosition['x'] ?? 50 }}% {{ $profileLogoPosition['y'] ?? 50 }}%; transform: scale({{ $profileLogoPosition['scale'] ?? 1 }});">
                 </div>
@@ -394,14 +411,14 @@
                 <!-- Right: Crown Badge, Title, Subtitle, Ratings & Metrics -->
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center justify-between gap-1">
-                        <!-- สถานะร้าน: ย้ายมาจากขวาแทนที่ร้านแนะนำเดิม -->
+                        <!-- สถานะร้าน -->
                         <span class="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-[#101114]">
                             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span>เปิดรับออเดอร์</span>
+                            <span>เปิดรับออร์เดอร์</span>
                         </span>
 
-                        <!-- Glowing Pastel Chat Button (Styled Exactly like Loyalty Banner with Smooth Status Indicator) -->
-                        <a href="{{ route('online.chat') }}"
+                        <!-- Chat Button -->
+                        <a href="{{ route('online.chat', $storeParams) }}"
                            id="btn-chat-with-shop"
                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-slate-100 via-[#FFFBEB] to-[#FFEDD5] border-2 border-white shadow-xs animate-soft-glow transition-all duration-200 cursor-pointer select-none group text-[#101114] hover:brightness-105 active:scale-95"
                            title="แชทสอบถามร้านค้า">
@@ -414,26 +431,24 @@
                     </div>
 
                     <h1 class="text-[16.5px] font-extrabold text-[#101114] leading-tight tracking-tight mt-1 truncate">
-                        ร้านหม่าล่าสตรีท (Mala Street)
+                        {{ $ctx['name'] }}
                     </h1>
-                    <p class="text-[11px] text-[#596272] mt-0.5">
-                        หม่าล่าต้นตำรับ • ปิ้งย่าง • ต้มซุป
+                    <p class="text-[11px] text-[#596272] mt-0.5 truncate">
+                        {{ $ctx['tagline'] }}
                     </p>
 
                     <!-- Store Metrics Row -->
                     <div class="flex items-center gap-1.5 text-[11px] text-[#374151] mt-1.5 whitespace-nowrap overflow-x-auto scrollbar-none">
-                        <button type="button" onclick="openReviewsModal()" class="inline-flex items-center gap-1 hover:text-[#D90012] cursor-pointer" title="รีวิวลูกค้า">
-                            <!-- Single-color Gold Star -->
+                        <button type="button" onclick="openReviewsModal()" class="inline-flex items-center gap-1 hover:{{ $accentPriceCls }} cursor-pointer" title="รีวิวลูกค้า">
                             <svg class="w-3.5 h-3.5 text-[#F59E0B] fill-current shrink-0" viewBox="0 0 20 20">
                                 <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.37 2.448a1 1 0 00-.364 1.118l1.287 3.957c.3.921-.755 1.688-1.54 1.118l-3.37-2.448a1 1 0 00-1.175 0l-3.37 2.448c-.784.57-1.838-.197-1.539-1.118l1.287-3.957a1 1 0 00-.364-1.118L2.063 9.384c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.286-3.957z"/>
                             </svg>
-                            <span class="font-extrabold text-[#D90012]">4.9</span>
-                            <span class="text-[#6B7280]">(500+ รีวิว)</span>
+                            <span class="font-extrabold {{ $isClonedStore ? 'text-amber-700' : 'text-[#D90012]' }}">4.9</span>
+                            <span class="text-[#6B7280]">(รีวิวร้าน)</span>
                         </button>
                         <span class="text-slate-300">|</span>
                         <span class="inline-flex items-center gap-1 text-[#101114] font-medium">
-                            <!-- Single-color Red Vespa Scooter Icon Matching Image 2 -->
-                            <svg class="w-4 h-3.5 text-[#D90012] shrink-0" viewBox="0 0 100 85" fill="currentColor">
+                            <svg class="w-4 h-3.5 {{ $accentPriceCls }} shrink-0" viewBox="0 0 100 85" fill="currentColor">
                                 <rect x="18" y="29" width="27" height="9" rx="4.5" />
                                 <path d="M22 38 C14 39 6 46 6 57 C6 64 12 65 19 65 C20 62 21 59 23 57 C27 52 35 52 39 57 C41 59 42 62 43 65 L48 65 C55 65 60 55 60 52 L50 52 C45 52 43 45 44 41 C44 38 30 38 22 38 Z" />
                                 <path d="M36 53 C37.5 56 37.5 58 36.5 61" stroke="white" stroke-width="2" stroke-linecap="round" fill="none" />
@@ -447,12 +462,11 @@
                             <span>ส่งเร็ว ~15–20 นาที</span>
                         </span>
                         <span class="text-slate-300">|</span>
-                        <button type="button" onclick="openStoreInfoModal()" class="inline-flex items-center gap-1 text-[#101114] hover:text-[#D90012] cursor-pointer" title="ข้อมูลร้านและที่อยู่">
-                            <!-- Single-color Red Teardrop Map Pin Icon Matching Image 3 -->
-                            <svg class="w-3.5 h-3.5 text-[#D90012] shrink-0" viewBox="0 0 24 28" fill="currentColor">
+                        <button type="button" onclick="openStoreInfoModal()" class="inline-flex items-center gap-1 text-[#101114] hover:{{ $accentPriceCls }} cursor-pointer" title="ข้อมูลร้านและที่อยู่">
+                            <svg class="w-3.5 h-3.5 {{ $accentPriceCls }} shrink-0" viewBox="0 0 24 28" fill="currentColor">
                                 <path d="M12 1.5 C6.75 1.5 2.5 5.75 2.5 11 C2.5 17.2 11.1 25.8 11.5 26.2 C11.8 26.5 12.2 26.5 12.5 26.2 C12.9 25.8 21.5 17.2 21.5 11 C21.5 5.75 17.25 1.5 12 1.5 Z M12 15 C9.8 15 8 13.2 8 11 C8 8.8 9.8 7 12 7 C14.2 7 16 8.8 16 11 C16 13.2 14.2 15 12 15 Z" />
                             </svg>
-                            <span>ระยะทาง 2.3 กม.</span>
+                            <span>ข้อมูลร้าน</span>
                         </button>
                     </div>
                 </div>
@@ -461,12 +475,11 @@
             <!-- ================================================================= -->
             <!-- 3. VOUCHER & DISCOUNT BOX (Clean 2 Columns with Fixed Layout)     -->
             <!-- ================================================================= -->
-            <div id="online-promo-banner" class="mt-2.5 bg-[#FFF0F1] border border-[#FAD4D8] rounded-[14px] p-2 flex items-center justify-between gap-2 {{ ($showPromoBanner ?? true) ? '' : 'hidden' }}">
-                <!-- Left Voucher: ส่วนลด ฿10 เมื่อสั่งขั้นต่ำ ฿150 -->
-                <div class="flex-1 flex items-center justify-between gap-1.5 pr-2 border-r border-[#F5C2C7]">
+            <div id="online-promo-banner" class="mt-2.5 {{ $softBoxCls }} border rounded-[14px] p-2 flex items-center justify-between gap-2 {{ ($showPromoBanner ?? true) ? '' : 'hidden' }}">
+                <!-- Left Voucher -->
+                <div class="flex-1 flex items-center justify-between gap-1.5 pr-2 border-r {{ $isClonedStore ? 'border-amber-200' : 'border-[#F5C2C7]' }}">
                     <div class="flex items-center gap-1.5 min-w-0">
-                        <div class="w-6 h-5 rounded-[5px] bg-[#D90012] text-white flex items-center justify-center shrink-0 shadow-2xs">
-                            <!-- Solid Ticket Voucher Icon Matching Image 1 Exactly (White Silhouette with Notches & 2 Perforation Slots) -->
+                        <div class="w-6 h-5 rounded-[5px] {{ $btnBrandSolid }} text-white flex items-center justify-center shrink-0 shadow-2xs">
                             <svg class="w-4 h-2.5 shrink-0" viewBox="0 0 100 60" fill="white" fill-rule="evenodd">
                                 <path d="M 8 0 H 59 A 6 6 0 0 0 71 0 H 92 A 8 8 0 0 1 100 8 V 16 A 14 14 0 0 0 100 44 V 52 A 8 8 0 0 1 92 60 H 71 A 6 6 0 0 0 59 60 H 8 A 8 8 0 0 1 0 52 V 44 A 14 14 0 0 0 0 16 V 8 A 8 8 0 0 1 8 0 Z M 62 17 A 3 3 0 0 1 68 17 V 26 A 3 3 0 0 1 62 26 Z M 62 34 A 3 3 0 0 1 68 34 V 43 A 3 3 0 0 1 62 43 Z" />
                             </svg>
@@ -479,16 +492,15 @@
                     <button type="button"
                             id="coupon-btn-DISC10"
                             onclick="claimAndApplyCoupon('DISC10')"
-                            class="bg-[#D90012] hover:bg-[#B8000F] active:scale-95 text-white text-[9.5px] font-bold px-2 py-1 rounded-full shrink-0 shadow-2xs transition-all cursor-pointer">
+                            class="{{ $btnBrandSolid }} active:scale-95 text-white text-[9.5px] font-bold px-2 py-1 rounded-full shrink-0 shadow-2xs transition-all cursor-pointer">
                         <span id="coupon-text-DISC10">เก็บคูปอง</span>
                     </button>
                 </div>
 
-                <!-- Right Voucher: ส่วนลด ฿20 เมื่อสั่งขั้นต่ำ ฿300 -->
+                <!-- Right Voucher -->
                 <div class="flex-1 flex items-center justify-between gap-1.5 pl-1">
                     <div class="flex items-center gap-1.5 min-w-0">
-                        <div class="w-6 h-5 rounded-[5px] bg-[#D90012] text-white flex items-center justify-center shrink-0 shadow-2xs">
-                            <!-- Solid Ticket Voucher Icon Matching Image 1 Exactly (White Silhouette with Notches & 2 Perforation Slots) -->
+                        <div class="w-6 h-5 rounded-[5px] {{ $btnBrandSolid }} text-white flex items-center justify-center shrink-0 shadow-2xs">
                             <svg class="w-4 h-2.5 shrink-0" viewBox="0 0 100 60" fill="white" fill-rule="evenodd">
                                 <path d="M 8 0 H 59 A 6 6 0 0 0 71 0 H 92 A 8 8 0 0 1 100 8 V 16 A 14 14 0 0 0 100 44 V 52 A 8 8 0 0 1 92 60 H 71 A 6 6 0 0 0 59 60 H 8 A 8 8 0 0 1 0 52 V 44 A 14 14 0 0 0 0 16 V 8 A 8 8 0 0 1 8 0 Z M 62 17 A 3 3 0 0 1 68 17 V 26 A 3 3 0 0 1 62 26 Z M 62 34 A 3 3 0 0 1 68 34 V 43 A 3 3 0 0 1 62 43 Z" />
                             </svg>
@@ -502,10 +514,10 @@
                         <button type="button"
                                 id="coupon-btn-DISC20"
                                 onclick="claimAndApplyCoupon('DISC20')"
-                                class="bg-[#D90012] hover:bg-[#B8000F] active:scale-95 text-white text-[9.5px] font-bold px-2 py-1 rounded-full shrink-0 shadow-2xs transition-all cursor-pointer">
+                                class="{{ $btnBrandSolid }} active:scale-95 text-white text-[9.5px] font-bold px-2 py-1 rounded-full shrink-0 shadow-2xs transition-all cursor-pointer">
                             <span id="coupon-text-DISC20">เก็บคูปอง</span>
                         </button>
-                        <button type="button" onclick="openPromotionsModal()" class="text-[#D90012] font-bold text-xs p-0.5 cursor-pointer" title="ดูโปรทั้งหมด">&gt;</button>
+                        <button type="button" onclick="openPromotionsModal()" class="{{ $accentPriceCls }} font-bold text-xs p-0.5 cursor-pointer" title="ดูโปรทั้งหมด">&gt;</button>
                     </div>
                 </div>
             </div>
@@ -513,21 +525,22 @@
             <!-- ================================================================= -->
             <!-- 3.1 LOYALTY CARD & STAMP PROMPT BANNER                             -->
             <!-- ================================================================= -->
-            <a id="online-loyalty-banner" href="{{ route('online.rewards') }}" class="mt-2 {{ ($showLoyaltyBanner ?? true) ? 'block' : 'hidden' }} bg-gradient-to-r from-slate-100 via-[#FFFBEB] to-[#FFEDD5] border-2 border-white rounded-[16px] p-2 transition-all animate-soft-glow group select-none shadow-xs">
+            <a id="online-loyalty-banner" href="{{ route('online.rewards', $storeParams) }}" class="mt-2 {{ (($showLoyaltyBanner ?? true) && !empty($loy['enabled'])) ? 'block' : 'hidden' }} bg-gradient-to-r from-slate-100 via-[#FFFBEB] to-[#FFEDD5] border-2 border-white rounded-[16px] p-2 transition-all animate-soft-glow group select-none shadow-xs">
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
                         <div class="w-7 h-7 rounded-full bg-white border border-slate-100 shadow-xs flex items-center justify-center shrink-0">
-                            <!-- Single-color Red Gift Box SVG with Back-and-Forth Wiggle Animation -->
-                            <svg class="w-4 h-4 text-[#D90012] shrink-0 animate-gift-wiggle" viewBox="0 0 24 24" fill="currentColor">
+                            <svg class="w-4 h-4 {{ $isClonedStore ? 'text-[#0F172A]' : 'text-[#D90012]' }} shrink-0 animate-gift-wiggle" viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M20 7h-2.087A3.989 3.989 0 0 0 18 6a4 4 0 0 0-7.071-2.543A3.99 3.99 0 0 0 4.087 7H2a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h1v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8h1a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zm-6-3a2 2 0 1 1 2 2h-2zm-6 2a2 2 0 1 1 2-2v2zm-5 4h8v2H3zm10 0h8v2h-8zm-8 4h6v7H5zm8 7v-7h6v7z"/>
                             </svg>
                         </div>
                         <div class="min-w-0">
                             <div class="text-[11.5px] font-extrabold text-amber-950 truncate flex items-center gap-1.5">
-                                <span>สะสมแต้ม: ซื้อ 1 ครั้ง = 1 แต้ม (ครบ 5 ฟรี 1 ไม้)</span>
-                                <span class="text-[8.5px] bg-rose-600 text-white font-black px-1 rounded-sm">คุ้มมาก</span>
+                                <span>สะสมแต้ม: ซื้อ 1 ครั้ง = +{{ (int) ($loy['points_per_order'] ?? 1) }} แต้ม (1 แต้ม = ฿{{ number_format($pointValueBaht, 0) }})</span>
+                                <span class="text-[8.5px] {{ $isClonedStore ? 'bg-slate-900' : 'bg-rose-600' }} text-white font-black px-1 rounded-sm">ไม่จำกัด</span>
                             </div>
-                            <div class="text-[9.5px] text-amber-800/90 truncate">เขียนรีวิวอาหารรับเพิ่มทันที +1 แต้ม • กดเช็คแต้มเลย</div>
+                            <div class="text-[9.5px] text-amber-800/90 truncate">
+                                {{ (!empty($loy['review_bonus_enabled']) && ($loy['review_bonus_points'] ?? 1) > 0) ? "เขียนรีวิวรับเพิ่ม +" . (int) $loy['review_bonus_points'] . " แต้ม • " : '' }}ใช้ลดได้ตั้งแต่ {{ (int) ($loy['min_points_to_redeem'] ?? 1) }} แต้มขึ้นไป
+                            </div>
                         </div>
                     </div>
                     <span class="text-[10px] font-extrabold text-amber-900 bg-white/95 border border-amber-300/80 px-2 py-0.5 rounded-full shrink-0 group-hover:bg-amber-100 transition-colors shadow-2xs">
@@ -541,11 +554,11 @@
             <!-- ================================================================= -->
             <div class="mt-2.5 border-b border-[#ECEEF2] grid grid-cols-4 text-[12px] text-center">
                 <button type="button"
-                        class="pb-2 px-1 border-b-[2.5px] border-[#D90012] text-[#D90012] font-bold flex items-center justify-center gap-1 cursor-pointer">
+                        class="pb-2 px-1 border-b-[2.5px] {{ $isClonedStore ? 'border-[#0F172A] text-[#0F172A]' : 'border-[#D90012] text-[#D90012]' }} font-bold flex items-center justify-center gap-1 cursor-pointer">
                     <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
                         <path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/>
                     </svg>
-                    <span>สั่งอาหาร</span>
+                    <span>{{ $isClonedStore ? 'สั่งเมนู' : 'สั่งอาหาร' }}</span>
                 </button>
 
                 <button type="button"
@@ -584,7 +597,7 @@
                 <button type="button"
                         id="btn-method-delivery"
                         onclick="setOrderingMethod('delivery')"
-                        class="rounded-[14px] px-2 py-2 sm:px-2.5 sm:py-2.5 bg-gradient-to-r from-[#D91A1E] via-[#CB1318] to-[#B80F13] text-white shadow-[0_4px_14px_rgba(217,26,30,0.35)] flex items-center gap-1.5 sm:gap-2 text-left transition-all cursor-pointer border border-[#E6282C]">
+                        class="rounded-[14px] px-2 py-2 sm:px-2.5 sm:py-2.5 {{ $isClonedStore ? 'bg-gradient-to-r from-[#0F172A] to-[#1E293B] border-[#0F172A]' : 'bg-gradient-to-r from-[#D91A1E] via-[#CB1318] to-[#B80F13] border-[#E6282C]' }} text-white shadow-md flex items-center gap-1.5 sm:gap-2 text-left transition-all cursor-pointer border">
                     <!-- Solid Vespa Scooter Silhouette Matching Image 1 in White -->
                     <svg class="method-icon w-5 sm:w-5.5 h-auto text-white shrink-0 drop-shadow-xs" viewBox="0 0 100 85" fill="currentColor">
                         <rect x="18" y="29" width="27" height="9" rx="4.5" />
@@ -593,9 +606,9 @@
                         <path d="M51 16 H68 C71 16 73 18 73 21 C73 24 70 26 66 26 L63 26 L67 52 L61 54 L57 26 C54 26 51 23 51 19 Z" />
                         <path d="M64 45 C73 42 86 46 90 53 C85 58 74 61 64 56 Z" />
                         <circle cx="24" cy="63" r="11" />
-                        <circle cx="24" cy="63" r="5" fill="#D91A1E" class="scooter-hub transition-colors" />
+                        <circle cx="24" cy="63" r="5" fill="{{ $themePrimary }}" class="scooter-hub transition-colors" />
                         <circle cx="78" cy="63" r="11" />
-                        <circle cx="78" cy="63" r="5" fill="#D91A1E" class="scooter-hub transition-colors" />
+                        <circle cx="78" cy="63" r="5" fill="{{ $themePrimary }}" class="scooter-hub transition-colors" />
                     </svg>
                     <div class="min-w-0">
                         <div class="method-title text-[11px] sm:text-[12px] font-bold leading-tight truncate text-white">สั่งเดลิเวอรี่</div>
@@ -647,7 +660,7 @@
                 <!-- Item 1: ทั้งหมด (Active Pill with 4 Dots Icon) -->
                 <button type="button"
                         onclick="filterOnlineCategory('all', this)"
-                        class="online-cat-pill active shrink-0 h-[38px] px-3.5 rounded-full border border-[#E60018] bg-[#E60018] text-white flex items-center gap-2 cursor-pointer transition-all shadow-xs">
+                        class="online-cat-pill active shrink-0 h-[38px] px-3.5 rounded-full border {{ $isClonedStore ? 'border-[#0F172A] bg-[#0F172A]' : 'border-[#E60018] bg-[#E60018]' }} text-white flex items-center gap-2 cursor-pointer transition-all shadow-xs">
                     <div class="grid grid-cols-2 gap-0.5">
                         <span class="cat-dot w-1 h-1 rounded-full bg-white block"></span>
                         <span class="cat-dot w-1 h-1 rounded-full bg-white block"></span>
@@ -711,13 +724,13 @@
                                 {{ $displayName }}
                             </h3>
                             <div class="flex items-center justify-between mt-1">
-                                <div class="text-[12px] font-extrabold text-[#D90012] leading-none">
+                                <div class="text-[12px] font-extrabold {{ $accentPriceCls }} leading-none">
                                     ฿{{ number_format($displayPrice, 0) }}
-                                    <span class="text-[9px] text-[#596272] font-normal">/ไม้</span>
+                                    <span class="text-[9px] text-[#596272] font-normal">/{{ $ctx['unit'] }}</span>
                                 </div>
                                 <button type="button"
                                         onclick="quickAddStick({{ $prodId }})"
-                                        class="w-[22px] h-[22px] rounded-full bg-[#D90012] hover:bg-[#B8000F] text-white flex items-center justify-center text-sm font-bold leading-none shadow-2xs active:scale-90 transition-transform cursor-pointer"
+                                        class="w-[22px] h-[22px] rounded-full {{ $btnBrandSolid }} text-white flex items-center justify-center text-sm font-bold leading-none shadow-2xs active:scale-90 transition-transform cursor-pointer"
                                         title="เพิ่มลงตะกร้า">
                                     +
                                 </button>
@@ -756,8 +769,8 @@
             <div id="search-bar-wrapper" class="hidden mt-2">
                 <div class="relative">
                     <input type="text" id="search-input" oninput="handleMenuSearch()"
-                           placeholder="ค้นหาชื่อเมนูหม่าล่า..."
-                           class="w-full pl-8 pr-8 py-1.5 bg-white border border-[#E2E5EC] rounded-full text-xs text-[#101114] placeholder:text-slate-400 focus:outline-none focus:border-[#D90012] shadow-2xs">
+                           placeholder="{{ $ctx['copy']['search_placeholder'] }}"
+                           class="w-full pl-8 pr-8 py-1.5 bg-white border border-[#E2E5EC] rounded-full text-xs text-[#101114] placeholder:text-slate-400 focus:outline-none focus:border-[#0F172A] shadow-2xs">
                     <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">🔍</span>
                     <button type="button" onclick="clearSearchBar()" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600">✕</button>
                 </div>
@@ -800,16 +813,16 @@
                                 {{ $productName }}
                             </h3>
                             <p class="text-[10px] text-[#596272] line-clamp-1 mt-0.5">
-                                {{ $product->description ?: 'วัตถุดิบคัดพิเศษ ย่างหอมเครื่องหม่าล่าต้นตำรับ' }}
+                                {{ $product->description ?: $ctx['copy']['default_item_desc'] }}
                             </p>
                             <div class="flex items-center gap-2 mt-1">
-                                <div class="text-[13px] font-extrabold text-[#D90012] leading-none">
+                                <div class="text-[13px] font-extrabold {{ $accentPriceCls }} leading-none">
                                     ฿{{ number_format($productPrice, 0) }}
-                                    <span class="text-[9.5px] text-[#596272] font-normal">/ไม้</span>
+                                    <span class="text-[9.5px] text-[#596272] font-normal">/{{ $ctx['unit'] }}</span>
                                 </div>
                                 @if($product->stock_sticks > 0)
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-[#E3FCEF] text-[#057A55] text-[9px] font-bold leading-none">
-                                        เหลือ {{ $product->stock_sticks }} ไม้
+                                        เหลือ {{ $product->stock_sticks }} {{ $ctx['unit'] }}
                                     </span>
                                 @else
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 text-[9px] font-bold leading-none">
@@ -819,12 +832,12 @@
                             </div>
                         </div>
 
-                        <!-- Right: Action Button or Stepper (Fixed-width container to prevent layout jump) -->
+                        <!-- Right: Action Button or Stepper -->
                         <div class="w-[76px] shrink-0 flex items-center justify-end" id="row-action-{{ $product->id }}">
                             @if($product->stock_sticks > 0)
                                 <button type="button"
                                         onclick="quickAddStick({{ $product->id }})"
-                                        class="w-[28px] h-[28px] rounded-full bg-[#D90012] hover:bg-[#B8000F] text-white flex items-center justify-center text-base font-bold leading-none shadow-xs active:scale-90 transition-transform cursor-pointer">
+                                        class="w-[28px] h-[28px] rounded-full {{ $btnBrandSolid }} text-white flex items-center justify-center text-base font-bold leading-none shadow-xs active:scale-90 transition-transform cursor-pointer">
                                     +
                                 </button>
                             @else
@@ -840,41 +853,39 @@
 
             <!-- Empty State -->
             <div id="empty-product-state" class="hidden bg-white rounded-[16px] p-8 text-center border border-[#ECEEF2] my-3">
-                <div class="text-3xl mb-1.5">🍢</div>
+                <div class="text-3xl mb-1.5">{{ $isClonedStore ? '☕' : '🍢' }}</div>
                 <div class="text-sm font-bold text-[#101114]">ไม่พบรายการเมนูที่ค้นหา</div>
                 <p class="text-[11px] text-[#596272] mt-0.5">ลองเลือกหมวดหมู่อื่นหรือค้นหาใหม่อีกครั้ง</p>
             </div>
         </section>
 
         <!-- ===================================================================== -->
-        <!-- 9. STICKY BOTTOM CART SUMMARY (Fixed to Bottom of Mobile View)        -->
+        <!-- 9. STICKY BOTTOM CART SUMMARY                                         -->
         <!-- ===================================================================== -->
         <div id="sticky-cart-bar"
              class="fixed bottom-0 {{ request()->has('hub') ? 'left-0 right-0 w-full' : 'left-1/2 -translate-x-1/2 w-full max-w-[430px]' }} z-40 bg-white rounded-t-[22px] shadow-[0_-6px_24px_rgba(0,0,0,0.14)] border-t border-slate-100 px-4 py-2.5 flex items-center justify-between">
-            <!-- Left: Red Circular Cart Icon + Price & Count -->
             <button type="button" onclick="openCheckoutModal()" class="flex items-center gap-3 text-left cursor-pointer group">
-                <div class="relative w-[42px] h-[42px] rounded-full bg-gradient-to-b from-[#E60018] to-[#C20010] text-white flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+                <div class="relative w-[42px] h-[42px] rounded-full {{ $btnBrandGrad }} text-white flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
                     </svg>
                     <span id="cart-item-badge"
-                          class="absolute -top-1 -right-1 bg-[#FF5500] text-white text-[10px] font-extrabold w-[18px] h-[18px] rounded-full flex items-center justify-center border-[1.5px] border-white shadow-2xs">
+                          class="absolute -top-1 -right-1 {{ $isClonedStore ? 'bg-amber-500 text-slate-950' : 'bg-[#FF5500] text-white' }} text-[10px] font-extrabold w-[18px] h-[18px] rounded-full flex items-center justify-center border-[1.5px] border-white shadow-2xs">
                         0
                     </span>
                 </div>
                 <div>
                     <div class="text-[18px] font-extrabold text-[#101114] leading-none" id="cart-total-price">฿0</div>
-                    <div class="text-[11px] text-[#596272] mt-0.5" id="cart-count-label">0 รายการ</div>
+                    <div class="text-[11px] text-[#596272] mt-0.5" id="cart-count-label">0 {{ $ctx['unit'] }}</div>
                 </div>
             </button>
 
-            <!-- Right: Divider + Large Red Pill Button "สั่งอาหาร" -->
             <div class="flex items-center gap-3">
                 <span class="h-8 w-px bg-slate-200 block"></span>
                 <button type="button"
                         onclick="openCheckoutModal()"
-                        class="bg-gradient-to-r from-[#D90012] to-[#B8000F] hover:from-[#B8000F] hover:to-[#99000C] text-white font-bold text-[14.5px] px-8 py-2.5 rounded-full shadow-md active:scale-95 transition-all cursor-pointer">
-                    สั่งอาหาร
+                        class="{{ $btnBrandGrad }} text-white font-bold text-[14.5px] px-8 py-2.5 rounded-full shadow-md active:scale-95 transition-all cursor-pointer">
+                    {{ $isClonedStore ? 'สั่งเลย' : 'สั่งอาหาร' }}
                 </button>
             </div>
         </div>
@@ -894,11 +905,17 @@
                 </button>
                 <div class="absolute bottom-0 inset-x-0 p-3.5 bg-gradient-to-t from-black/85 via-black/40 to-transparent text-white">
                     <h3 class="text-base font-bold" id="modal-product-name">ชื่อเมนู</h3>
-                    <p class="text-xs text-white/85" id="modal-product-price">฿0 /ไม้</p>
+                    <p class="text-xs text-white/85" id="modal-product-price">฿0 /{{ $ctx['unit'] }}</p>
                 </div>
             </div>
 
             <div class="p-4 overflow-y-auto space-y-3.5 flex-1 text-xs">
+                <!-- Dynamic Trust / Per-Product POS Option Groups -->
+                <div id="trust-dynamic-options-sections" class="hidden space-y-3.5"></div>
+
+                @if(!$isClonedStore)
+                <!-- Classic Mala Options Container -->
+                <div id="mala-options-sections" class="space-y-3.5">
                 <!-- 1. Cooking Style (รูปแบบการปรุงอาหาร) -->
                 <div>
                     <label class="font-bold text-[#101114] block mb-2 flex items-center justify-between">
@@ -1033,14 +1050,16 @@
                         </label>
                     </div>
                 </div>
+                </div><!-- /#mala-options-sections -->
+                @endif
 
                 <!-- 3. Notes -->
                 <div>
                     <label class="font-bold text-[#101114] block mb-1.5">คำขอพิเศษเพิ่มเติม</label>
                     <div class="relative">
-                        <input type="text" id="modal-special-notes" placeholder="เช่น แยกพริก, ไม่โรยงา..."
-                               class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#D90012] focus:bg-white text-xs transition-all">
-                        <div class="absolute left-3 top-1/2 -translate-y-1/2 text-[#D90012] pointer-events-none">
+                        <input type="text" id="modal-special-notes" placeholder="{{ $isClonedStore ? 'เช่น แยกน้ำแข็ง, ไม่ใส่วิปครีม...' : 'เช่น แยกพริก, ไม่โรยงา...' }}"
+                               class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F172A] focus:bg-white text-xs transition-all">
+                        <div class="absolute left-3 top-1/2 -translate-y-1/2 {{ $accentPriceCls }} pointer-events-none">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
@@ -1051,18 +1070,18 @@
 
                 <!-- 4. Stepper -->
                 <div class="flex items-center justify-between pt-2.5 border-t border-slate-100">
-                    <span class="font-bold text-[#101114] text-sm">จำนวนไม้</span>
+                    <span class="font-bold text-[#101114] text-sm">จำนวน{{ $ctx['unit'] }}</span>
                     <div class="flex items-center gap-3">
-                        <button type="button" onclick="adjustModalQty(-1)" class="w-8 h-8 rounded-full bg-rose-50 border border-rose-200 text-[#D90012] hover:bg-rose-100 font-extrabold text-base flex items-center justify-center cursor-pointer transition active:scale-95 shadow-2xs">−</button>
+                        <button type="button" onclick="adjustModalQty(-1)" class="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 {{ $accentPriceCls }} hover:bg-slate-200 font-extrabold text-base flex items-center justify-center cursor-pointer transition active:scale-95 shadow-2xs">−</button>
                         <span id="modal-qty" class="font-black text-base text-[#101114] min-w-6 text-center">1</span>
-                        <button type="button" onclick="adjustModalQty(1)" class="w-8 h-8 rounded-full bg-[#D90012] hover:bg-[#B8000F] text-white font-extrabold text-base flex items-center justify-center cursor-pointer transition active:scale-95 shadow-2xs">+</button>
+                        <button type="button" onclick="adjustModalQty(1)" class="w-8 h-8 rounded-full {{ $btnBrandSolid }} text-white font-extrabold text-base flex items-center justify-center cursor-pointer transition active:scale-95 shadow-2xs">+</button>
                     </div>
                 </div>
             </div>
 
             <div class="p-3.5 bg-slate-50 border-t border-slate-100 shrink-0">
                 <button type="button" onclick="confirmAddToCart()"
-                        class="w-full py-2.5 rounded-full bg-gradient-to-r from-[#D90012] to-[#B8000F] text-white font-bold text-sm shadow-md cursor-pointer">
+                        class="w-full py-2.5 rounded-full {{ $btnBrandGrad }} text-white font-bold text-sm shadow-md cursor-pointer">
                     เพิ่มลงตะกร้า • <span id="modal-item-total">฿0</span>
                 </button>
             </div>
@@ -1074,12 +1093,12 @@
     <!-- ========================================================================= -->
     <div id="checkout-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-2xs flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full max-w-[430px] rounded-t-[26px] sm:rounded-[26px] overflow-hidden shadow-2xl border border-slate-100 max-h-[92vh] flex flex-col">
-            <div class="px-4 py-3 bg-gradient-to-r from-[#4A0408] to-[#800810] text-white flex items-center justify-between shrink-0">
+            <div class="px-4 py-3 {{ $isClonedStore ? 'bg-gradient-to-r from-[#0F172A] to-[#1E293B]' : 'bg-gradient-to-r from-[#4A0408] to-[#800810]' }} text-white flex items-center justify-between shrink-0">
                 <div class="flex items-center gap-2">
                     <span class="text-lg">🛒</span>
                     <div>
-                        <h3 class="font-bold text-sm leading-tight">สรุปรายการสั่งอาหาร</h3>
-                        <p class="text-[10px] text-amber-200">ร้านหม่าล่าสตรีท (Mala Street)</p>
+                        <h3 class="font-bold text-sm leading-tight">สรุปรายการสั่งซื้อ</h3>
+                        <p class="text-[10px] text-amber-200">{{ $ctx['name'] }}</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeCheckoutModal()" class="w-7 h-7 rounded-full bg-white/20 text-white flex items-center justify-center cursor-pointer">✕</button>
@@ -1135,14 +1154,29 @@
                     </div>
                 </div>
 
-                <!-- Coupon Input -->
-                <div class="bg-[#FFF0F1] p-2.5 rounded-2xl border border-[#FAD4D8] flex items-center justify-between gap-2">
-                    <input type="text" id="cart-coupon-input" placeholder="โค้ดส่วนลด (DISC10, DISC20)"
-                           class="bg-white px-2.5 py-1 rounded-xl border border-[#FAD4D8] text-xs uppercase flex-1 focus:outline-none">
-                    <button type="button" onclick="applyCustomCoupon()"
-                            class="px-3 py-1 rounded-xl bg-[#D90012] text-white text-xs font-bold cursor-pointer">
-                        ใช้โค้ด
-                    </button>
+                <!-- Coupon Input + Redeemed Loyalty Vouchers -->
+                <div class="{{ $softBoxCls }} p-2.5 rounded-2xl border space-y-2">
+                    @if(!empty($activeVouchers) && $activeVouchers->isNotEmpty())
+                        <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+                            <span class="text-[10px] font-bold text-amber-900 shrink-0">คูปองแต้มของคุณ:</span>
+                            @foreach($activeVouchers as $av)
+                                @php $avDisc = \App\Support\StorefrontHelper::computeVoucherDiscountBaht($av, $loy); @endphp
+                                <button type="button"
+                                        onclick="claimAndApplyCoupon('{{ $av->voucher_code }}')"
+                                        class="px-2 py-0.5 rounded-full bg-white hover:bg-amber-100 border border-amber-300 text-amber-950 font-bold text-[10px] shrink-0 cursor-pointer">
+                                    🎟️ {{ $av->voucher_code }} (-฿{{ number_format($avDisc, 0) }})
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
+                    <div class="flex items-center justify-between gap-2">
+                        <input type="text" id="cart-coupon-input" placeholder="โค้ดส่วนลด / คูปองแต้ม (DISC10, PTS-...)"
+                               class="bg-white px-2.5 py-1 rounded-xl border border-slate-200 text-xs uppercase flex-1 focus:outline-none">
+                        <button type="button" onclick="applyCustomCoupon()"
+                                class="px-3 py-1 rounded-xl {{ $btnBrandSolid }} text-white text-xs font-bold cursor-pointer">
+                            ใช้โค้ด
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Payment Method -->
@@ -1184,10 +1218,10 @@
                         <span id="checkout-order-no-badge" class="font-mono font-extrabold text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">ออกเลขใหม่อัตโนมัติเมื่อยืนยัน</span>
                     </div>
                     <div class="flex justify-between">
-                        <span>ค่าอาหาร (<span id="summary-total-sticks">0</span> ไม้)</span>
+                        <span>รายการที่เลือก (<span id="summary-total-sticks">0</span> {{ $ctx['unit'] }})</span>
                         <span class="font-bold text-[#101114]" id="summary-subtotal">฿0</span>
                     </div>
-                    <div class="flex justify-between text-[#D90012]">
+                    <div class="flex justify-between {{ $accentPriceCls }}">
                         <span>ส่วนลดคูปอง</span>
                         <span class="font-bold" id="summary-discount">-฿0</span>
                     </div>
@@ -1197,15 +1231,15 @@
                     </div>
                     <div class="flex justify-between text-sm font-extrabold text-[#101114] pt-1.5 border-t border-slate-100">
                         <span>ยอดชำระสุทธิ</span>
-                        <span class="text-base text-[#D90012]" id="summary-grand-total">฿0</span>
+                        <span class="text-base {{ $accentPriceCls }}" id="summary-grand-total">฿0</span>
                     </div>
                 </div>
             </div>
 
             <div class="p-3.5 bg-slate-50 border-t border-slate-100 shrink-0">
                 <button type="button" id="btn-submit-order" onclick="submitOnlineOrder()"
-                        class="w-full py-3 rounded-full bg-gradient-to-r from-[#D90012] to-[#B8000F] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer">
-                    <span id="submit-btn-text">ยืนยันสั่งอาหาร • <span id="btn-final-amount">฿0</span></span>
+                        class="w-full py-3 rounded-full {{ $btnBrandGrad }} text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                    <span id="submit-btn-text">ยืนยันสั่งซื้อ • <span id="btn-final-amount">฿0</span></span>
                     <span id="submit-btn-spinner" class="hidden animate-spin">⏳</span>
                 </button>
             </div>
@@ -1237,10 +1271,10 @@
                 <!-- แถบสรุปราคา (Price Summary Bar) -->
                 <div class="bg-slate-50 border border-slate-200/80 rounded-[14px] p-2.5 space-y-1 text-[11px] text-[#596272]">
                     <div class="flex justify-between">
-                        <span>ค่าอาหาร (<span id="qr-summary-sticks">0</span> ไม้)</span>
+                        <span>รายการที่สั่ง (<span id="qr-summary-sticks">0</span> {{ $ctx['unit'] }})</span>
                         <span class="font-bold text-[#101114]" id="qr-summary-subtotal">฿0</span>
                     </div>
-                    <div class="flex justify-between text-[#D90012]">
+                    <div class="flex justify-between {{ $accentPriceCls }}">
                         <span>ส่วนลดคูปอง</span>
                         <span class="font-bold" id="qr-summary-discount">-฿0</span>
                     </div>
@@ -1250,7 +1284,7 @@
                     </div>
                     <div class="flex justify-between items-center pt-1 mt-1 border-t border-slate-200">
                         <span class="font-extrabold text-[#101114] text-xs">ยอดชำระสุทธิ</span>
-                        <span class="text-lg font-black text-[#D90012] font-mono" id="qr-summary-grand-total">฿0</span>
+                        <span class="text-lg font-black {{ $accentPriceCls }} font-mono" id="qr-summary-grand-total">฿0</span>
                     </div>
                 </div>
 
@@ -1260,9 +1294,9 @@
                         <img id="online-promptpay-qr-img" src="" alt="PromptPay QR Code" class="w-full h-full object-contain rounded-lg">
                     </div>
                     <div class="mt-2 text-[11px] text-slate-600">
-                        <div id="qr-store-name" class="font-bold text-slate-800">{{ $promptPaySettings['store_name'] ?? 'ร้านหม่าล่าสตรีท (Mala Street)' }}</div>
+                        <div id="qr-store-name" class="font-bold text-slate-800">{{ $promptPaySettings['store_name'] ?? $ctx['name'] }}</div>
                         บัญชี: <strong id="qr-account-no" class="text-slate-900 font-mono">{{ $promptPaySettings['account_no'] ?? '098-1-53225-2 (กสิกรไทย)' }}</strong>
-                        <span class="block text-[10px] text-slate-500 mt-0.5">ชื่อบัญชี: <span id="qr-account-name">{{ $promptPaySettings['account_name'] ?? 'มูนีบ สและแม' }}</span></span>
+                        <span class="block text-[10px] text-slate-500 mt-0.5">ชื่อบัญชี: <span id="qr-account-name">{{ $promptPaySettings['account_name'] ?? $ctx['short_name'] }}</span></span>
                     </div>
                     <p id="qr-receipt-note" class="text-[9.5px] text-slate-400 mt-0.5">{{ $promptPaySettings['receipt_note'] ?? 'สแกนได้ทุกแอปธนาคารไทย ยอดเงินจะขึ้นตรงอัตโนมัติ' }}</p>
                 </div>
@@ -1270,8 +1304,8 @@
                 <!-- Actions -->
                 <div class="space-y-1.5 pt-0.5">
                     <button type="button" id="btn-qr-confirm-paid" onclick="confirmPromptPayAndSubmit()"
-                            class="w-full py-2.5 rounded-full bg-gradient-to-r from-[#D90012] to-[#B8000F] text-white font-bold text-[13px] shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition-transform">
-                        <span id="qr-confirm-btn-text">โอนเงินเรียบร้อย • ยืนยันสั่งอาหาร</span>
+                            class="w-full py-2.5 rounded-full {{ $btnBrandGrad }} text-white font-bold text-[13px] shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition-transform">
+                        <span id="qr-confirm-btn-text">โอนเงินเรียบร้อย • ยืนยันออร์เดอร์</span>
                         <span id="qr-confirm-btn-spinner" class="hidden animate-spin">⏳</span>
                     </button>
                     <button type="button" onclick="closePromptPayScanModal()"
@@ -1341,23 +1375,23 @@
     <div id="success-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-2xs flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-[380px] rounded-[26px] p-5 text-center shadow-2xl">
             <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto mb-2.5 font-bold">✓</div>
-            <h3 class="text-lg font-extrabold text-[#101114]">สั่งอาหารสำเร็จแล้ว!</h3>
-            <p class="text-xs text-[#596272] mt-0.5">ออเดอร์ถูกส่งเข้าครัวหม่าล่าสตรีทเรียบร้อยแล้ว</p>
+            <h3 class="text-lg font-extrabold text-[#101114]">ส่งคำสั่งซื้อสำเร็จแล้ว!</h3>
+            <p class="text-xs text-[#596272] mt-0.5">{{ $ctx['copy']['kitchen_sent'] }}</p>
 
             <div class="my-3.5 p-3.5 rounded-2xl bg-[#F7F8FA] border border-slate-200">
                 <div class="text-[11px] text-[#596272]">หมายเลขคิวของคุณ</div>
-                <div class="text-3xl font-black text-[#D90012]" id="success-queue-tag">G01</div>
-                <div class="text-[11px] text-[#374151] mt-0.5">เลขที่ออเดอร์: <span id="success-order-no" class="font-bold"></span></div>
+                <div class="text-3xl font-black {{ $accentPriceCls }}" id="success-queue-tag">G01</div>
+                <div class="text-[11px] text-[#374151] mt-0.5">เลขที่ออร์เดอร์: <span id="success-order-no" class="font-bold"></span></div>
             </div>
 
             <div class="space-y-2">
                 <a id="success-track-link" href="#"
-                   class="w-full block py-2.5 rounded-full bg-gradient-to-r from-[#D90012] to-[#B8000F] text-white font-bold text-xs shadow-md">
+                   class="w-full block py-2.5 rounded-full {{ $btnBrandGrad }} text-white font-bold text-xs shadow-md">
                     🛵 ติดตามสถานะออเดอร์เรียลไทม์
                 </a>
                 <button type="button" onclick="resetAfterSuccess()"
                         class="w-full py-2 rounded-full bg-slate-100 text-[#374151] font-bold text-xs cursor-pointer">
-                    กลับหน้าสั่งอาหาร
+                    กลับหน้าร้านค้า
                 </button>
             </div>
         </div>
@@ -1369,22 +1403,20 @@
     <div id="reviews-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-[380px] rounded-[24px] p-4 shadow-2xl">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 class="text-sm font-bold text-[#101114]">รีวิวจากลูกค้า (500+ รีวิว)</h3>
+                <h3 class="text-sm font-bold text-[#101114]">รีวิวจากลูกค้า ({{ $ctx['short_name'] }})</h3>
                 <button type="button" onclick="closeReviewsModal()" class="text-slate-400 cursor-pointer">✕</button>
             </div>
             <div class="py-3 text-center border-b border-slate-100">
                 <div class="text-3xl font-black text-[#FFB800]">4.9 ★</div>
-                <p class="text-[11px] text-[#596272] mt-0.5">เผ็ดชา หอมเครื่องหม่าล่าต้นตำรับ</p>
+                <p class="text-[11px] text-[#596272] mt-0.5">{{ $ctx['copy']['reviews_subtitle'] }}</p>
             </div>
             <div class="py-2.5 space-y-2 text-xs">
-                <div class="p-2 rounded-xl bg-slate-50">
-                    <div class="flex justify-between font-bold"><span>คุณธนกร</span><span class="text-[#FFB800]">★★★★★</span></div>
-                    <p class="text-[#596272] mt-0.5">"เนื้อโคขุนพรีเมียมนุ่มมาก พริกหม่าล่าหอมชาลิ้นสุดๆ"</p>
-                </div>
-                <div class="p-2 rounded-xl bg-slate-50">
-                    <div class="flex justify-between font-bold"><span>คุณศิริพร</span><span class="text-[#FFB800]">★★★★★</span></div>
-                    <p class="text-[#596272] mt-0.5">"สามชั้นพันเห็ดเข็มทองย่างมาพอดี ส่งไวมากค่ะ"</p>
-                </div>
+                @foreach($ctx['copy']['sample_reviews'] as $sr)
+                    <div class="p-2 rounded-xl bg-slate-50">
+                        <div class="flex justify-between font-bold"><span>{{ $sr['name'] }}</span><span class="text-[#FFB800]">{{ $sr['stars'] }}</span></div>
+                        <p class="text-[#596272] mt-0.5">{{ $sr['comment'] }}</p>
+                    </div>
+                @endforeach
             </div>
             <button type="button" onclick="closeReviewsModal()" class="w-full mt-2 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">ปิด</button>
         </div>
@@ -1393,20 +1425,20 @@
     <div id="store-info-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-[380px] rounded-[24px] p-4 shadow-2xl text-xs">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 class="text-sm font-bold text-[#101114]">ข้อมูลร้านหม่าล่าสตรีท</h3>
+                <h3 class="text-sm font-bold text-[#101114]">ข้อมูล {{ $ctx['name'] }}</h3>
                 <button type="button" onclick="closeStoreInfoModal()" class="text-slate-400 cursor-pointer">✕</button>
             </div>
             <div class="py-3 space-y-2.5 text-[#374151]">
                 <div class="flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 text-[#D90012] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M6 3.5h12c.8 0 1.5.7 1.5 1.5v.5c0 .6-.3 1.1-.8 1.4-1.2.7-2 2-2 3.4v.7c0 1.5.9 2.9 2.3 3.6l1.2.6c.7.4 1.1 1.1 1.1 1.9 0 .8-.7 1.5-1.5 1.5H4.2c-.8 0-1.5-.7-1.5-1.5 0-.8.4-1.5 1.1-1.9l1.2-.6c1.4-.7 2.3-2.1 2.3-3.6v-.7c0-1.4-.8-2.7-2-3.4-.5-.3-.8-.8-.8-1.4V5c0-.8.7-1.5 1.5-1.5z" />
-                        <line x1="12" y1="18" x2="12" y2="23" stroke-width="2.2" stroke-linecap="round" />
+                    <svg class="w-3.5 h-3.5 {{ $accentPriceCls }} shrink-0" viewBox="0 0 24 28" fill="currentColor">
+                        <path d="M12 1.5 C6.75 1.5 2.5 5.75 2.5 11 C2.5 17.2 11.1 25.8 11.5 26.2 C11.8 26.5 12.2 26.5 12.5 26.2 C12.9 25.8 21.5 17.2 21.5 11 C21.5 5.75 17.25 1.5 12 1.5 Z M12 15 C9.8 15 8 13.2 8 11 C8 8.8 9.8 7 12 7 C14.2 7 16 8.8 16 11 C16 13.2 14.2 15 12 15 Z" />
                     </svg>
-                    <span><strong class="text-[#101114]">ที่ตั้งร้าน:</strong> สาขาสุขุมวิท (ระยะทาง 2.3 กม.)</span>
+                    <span><strong class="text-[#101114]">ที่ตั้งร้าน:</strong> {{ $ctx['address'] }}</span>
                 </div>
-                <div><strong class="text-[#101114]">🕒 เวลาทำการ:</strong> เปิดบริการทุกวัน 16:00 – 02:00 น.</div>
+                <div><strong class="text-[#101114]">🕒 เวลาทำการ:</strong> {{ $ctx['hours'] }}</div>
+                <div><strong class="text-[#101114]">📞 โทรติดต่อ:</strong> {{ $ctx['phone'] }}</div>
                 <div class="flex items-center gap-1.5">
-                    <svg class="w-4 h-3.5 text-[#D90012] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg class="w-4 h-3.5 {{ $accentPriceCls }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="5" cy="17.5" r="2.5" />
                         <circle cx="19" cy="17.5" r="2.5" />
                         <path d="M5 15c0-2.8 1.8-4.5 4.5-4.5h2.5c.9 0 1.6.4 2.1 1.2l2.6 4.8" />
@@ -1425,23 +1457,23 @@
     <div id="promotions-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-[380px] rounded-[24px] p-4 shadow-2xl text-xs">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 class="text-sm font-bold text-[#101114]">คูปองและโปรโมชั่น</h3>
+                <h3 class="text-sm font-bold text-[#101114]">คูปองและโปรโมชั่น ({{ $ctx['short_name'] }})</h3>
                 <button type="button" onclick="closePromotionsModal()" class="text-slate-400 cursor-pointer">✕</button>
             </div>
             <div class="py-3 space-y-2">
-                <div class="p-2.5 rounded-xl bg-[#FFF0F1] border border-[#FAD4D8] flex items-center justify-between">
+                <div class="p-2.5 rounded-xl {{ $softBoxCls }} border flex items-center justify-between">
                     <div>
-                        <div class="font-bold text-[#D90012]">ส่วนลด ฿10 (โค้ด DISC10)</div>
+                        <div class="font-bold {{ $accentPriceCls }}">ส่วนลด ฿10 (โค้ด DISC10)</div>
                         <div class="text-[10px] text-[#596272]">เมื่อสั่งขั้นต่ำ ฿150</div>
                     </div>
-                    <button type="button" onclick="claimAndApplyCoupon('DISC10'); closePromotionsModal();" class="px-2.5 py-1 rounded-full bg-[#D90012] text-white text-[10px] font-bold cursor-pointer">เก็บคูปอง</button>
+                    <button type="button" onclick="claimAndApplyCoupon('DISC10'); closePromotionsModal();" class="px-2.5 py-1 rounded-full {{ $btnBrandSolid }} text-white text-[10px] font-bold cursor-pointer">เก็บคูปอง</button>
                 </div>
-                <div class="p-2.5 rounded-xl bg-[#FFF0F1] border border-[#FAD4D8] flex items-center justify-between">
+                <div class="p-2.5 rounded-xl {{ $softBoxCls }} border flex items-center justify-between">
                     <div>
-                        <div class="font-bold text-[#D90012]">ส่วนลด ฿20 (โค้ด DISC20)</div>
+                        <div class="font-bold {{ $accentPriceCls }}">ส่วนลด ฿20 (โค้ด DISC20)</div>
                         <div class="text-[10px] text-[#596272]">เมื่อสั่งขั้นต่ำ ฿300</div>
                     </div>
-                    <button type="button" onclick="claimAndApplyCoupon('DISC20'); closePromotionsModal();" class="px-2.5 py-1 rounded-full bg-[#D90012] text-white text-[10px] font-bold cursor-pointer">เก็บคูปอง</button>
+                    <button type="button" onclick="claimAndApplyCoupon('DISC20'); closePromotionsModal();" class="px-2.5 py-1 rounded-full {{ $btnBrandSolid }} text-white text-[10px] font-bold cursor-pointer">เก็บคูปอง</button>
                 </div>
             </div>
             <button type="button" onclick="closePromotionsModal()" class="w-full mt-2 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">ปิด</button>
@@ -1664,7 +1696,7 @@
                                  style="object-position: {{ $profileLogoPosition['x'] ?? 50 }}% {{ $profileLogoPosition['y'] ?? 50 }}%; transform: scale({{ $profileLogoPosition['scale'] ?? 1 }});">
                         </div>
                         <div class="mt-2 text-center text-[10.5px] font-bold text-slate-600">
-                            ร้านหม่าล่าสตรีท
+                            {{ $ctx['name'] }}
                         </div>
                     </div>
                 </div>
@@ -1789,7 +1821,7 @@
     <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 space-y-1.5 pointer-events-none w-full max-w-[380px] px-4"></div>
 
     @php
-        $jsProducts = $allProducts->map(function ($p) {
+        $jsProducts = $allProducts->map(function ($p) use ($isClonedStore, $ctx) {
             return [
                 'id' => $p->id,
                 'name' => $p->display_name ?: $p->name,
@@ -1800,6 +1832,9 @@
                 'description' => $p->description,
                 'supports_grill' => (bool) $p->supports_grill,
                 'supports_soup' => (bool) $p->supports_soup,
+                'options' => (!empty($ctx['is_trust']) || $isClonedStore || !empty($p->options_json))
+                    ? $p->resolved_trust_options
+                    : [],
             ];
         })->values();
     @endphp
@@ -1808,21 +1843,77 @@
     <!-- JAVASCRIPT: STOREFRONT LOGIC (100% SELF-CONTAINED IN THIS TAB)            -->
     <!-- ========================================================================= -->
     <script>
-        const rawProducts = @json($jsProducts);
+        const STORE_UNIT = @json($ctx['unit'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+        const STORE_NAME = @json($ctx['name'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+        const STORE_IS_CLONED = @json($isClonedStore);
+        const STORE_BTN_SOLID_CLS = @json($btnBrandSolid);
+        const STORE_PRIMARY_HEX = @json($themePrimary);
+        const STORE_CATEGORIES_LIVE_URL = @json(route('online.index', array_merge($storeParams, ['categories_json' => 1])));
+        const STORE_CHAT_URL = @json(route('online.chat', $storeParams));
+        const STORE_VALIDATE_COUPON_URL = @json(route('online.validate_coupon', $storeParams));
+        const STORE_SUBMIT_ORDER_URL = @json(route('online.submit', $storeParams));
+        const rawProducts = @json($jsProducts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
         const productMap = {};
         rawProducts.forEach(p => { productMap[p.id] = p; });
 
         let cart = [];
         let orderingMethod = 'delivery';
         let activeCoupon = null;
+        let activeCouponCustomDiscount = null;
         let currentModalProductId = null;
         let currentModalQty = 1;
+
+        function computeDefaultProductOptions(p) {
+            const opts = Array.isArray(p?.options) ? p.options : [];
+            if (opts.length === 0) return { hasOptions: false, label: '', delta: 0 };
+            const pickedLabels = [];
+            let delta = 0;
+            opts.forEach(group => {
+                const choices = Array.isArray(group.choices) ? group.choices : [];
+                if (choices.length === 0) return;
+                if (group.type === 'multi') {
+                    const defs = choices.filter(c => c.is_default);
+                    defs.forEach(c => {
+                        pickedLabels.push(c.label);
+                        delta += Number(c.price_delta || 0);
+                    });
+                } else {
+                    const def = choices.find(c => c.is_default) || (group.required !== false ? choices[0] : null);
+                    if (def) {
+                        pickedLabels.push(def.label);
+                        delta += Number(def.price_delta || 0);
+                    }
+                }
+            });
+            return {
+                hasOptions: true,
+                label: pickedLabels.join(' • ') || 'สูตรมาตรฐานทางร้าน',
+                delta
+            };
+        }
 
         // Clean initial state: cart starts completely empty
         document.addEventListener('DOMContentLoaded', () => {
             updateCartUI();
             initAutoSaveCustomerProfileByIp();
             verifyCustomerProfileByIpOnLoad();
+            try {
+                const pendingCoupon = localStorage.getItem('trust_pending_coupon');
+                if (pendingCoupon) {
+                    claimAndApplyCoupon(pendingCoupon);
+                    localStorage.removeItem('trust_pending_coupon');
+                }
+            } catch (e) {}
+        });
+
+        window.addEventListener('message', (ev) => {
+            if (!ev || !ev.data || typeof ev.data !== 'object') return;
+            if (ev.data.type === 'apply_coupon_code' && ev.data.code) {
+                claimAndApplyCoupon(ev.data.code);
+            } else if (ev.data.type === 'customer_profile_updated' && ev.data.profile) {
+                applyCustomerProfileToFields(ev.data.profile);
+                saveCustomerProfileBackupLocal(ev.data.profile);
+            }
         });
 
         let customerProfileSaveTimer = null;
@@ -1899,7 +1990,8 @@
         async function verifyCustomerProfileByIpOnLoad() {
             const deviceKey = getOrCreateCustomerDeviceKey();
             try {
-                const url = '{{ route("online.customer_profile.show") }}?device_key=' + encodeURIComponent(deviceKey);
+                const profileShowBase = @json(route('online.customer_profile.show', $storeParams));
+                const url = profileShowBase + (profileShowBase.includes('?') ? '&' : '?') + 'device_key=' + encodeURIComponent(deviceKey);
                 const res = await fetch(url, {
                     method: 'GET',
                     cache: 'no-store',
@@ -1976,7 +2068,7 @@
             });
 
             try {
-                const res = await fetch('{{ route("online.customer_profile.save") }}', {
+                const res = await fetch(@json(route('online.customer_profile.save', $storeParams)), {
                     method: 'POST',
                     keepalive: true,
                     headers: {
@@ -1992,6 +2084,11 @@
                         device_key: deviceKey,
                     }),
                 });
+                if (res.ok && (name || phone)) {
+                    try {
+                        window.parent?.postMessage({ type: 'customer_profile_updated', profile: { customer_name: name, customer_phone: phone, customer_address: address } }, '*');
+                    } catch (e) {}
+                }
                 if (res.ok && badge) {
                     if (name || phone || address) {
                         badge.textContent = 'จำข้อมูลตาม IP แล้ว ✓';
@@ -2010,12 +2107,25 @@
             const p = productMap[productId];
             if (!p) return;
 
-            const existing = cart.find(item => item.product_id === p.id && item.cooking_type === 'grill' && item.spice_level === 'medium' && !item.notes);
             const totalForProduct = getProductQtyInCart(p.id);
             if (p.stock_sticks && totalForProduct >= p.stock_sticks) {
-                showToast('สินค้าคงเหลือ ' + p.stock_sticks + ' ไม้');
+                showToast('สินค้าคงเหลือ ' + p.stock_sticks + ' ' + STORE_UNIT);
                 return;
             }
+
+            const defOpts = computeDefaultProductOptions(p);
+            const cookType = defOpts.hasOptions ? 'custom' : 'grill';
+            const spiceLevel = defOpts.hasOptions ? 'none' : 'medium';
+            const optLabel = defOpts.hasOptions ? defOpts.label : @json($isClonedStore ? 'สูตรมาตรฐานทางร้าน' : 'เผ็ดกลาง');
+            const unitPrice = parseFloat(p.price_per_stick) + (defOpts.delta || 0);
+
+            const existing = cart.find(item =>
+                item.product_id === p.id &&
+                item.cooking_type === cookType &&
+                item.spice_level === spiceLevel &&
+                item.option_label === optLabel &&
+                !item.notes
+            );
 
             if (existing) {
                 existing.quantity += 1;
@@ -2023,13 +2133,13 @@
                 cart.push({
                     product_id: p.id,
                     name: p.name,
-                    unit_price: parseFloat(p.price_per_stick),
+                    unit_price: unitPrice,
                     quantity: 1,
-                    cooking_type: 'grill',
-                    spice_level: 'medium',
+                    cooking_type: cookType,
+                    spice_level: spiceLevel,
                     soup_style: null,
-                    option_label: 'เผ็ดกลาง',
-                    notes: ''
+                    option_label: optLabel,
+                    notes: defOpts.hasOptions ? defOpts.label : ''
                 });
             }
             updateCartUI();
@@ -2061,14 +2171,14 @@
                 const qty = getProductQtyInCart(p.id);
                 if (qty > 0) {
                     container.innerHTML = `
-                        <div class="flex items-center gap-1.5 bg-rose-50 border border-rose-200/60 rounded-full px-1.5 py-0.5">
+                        <div class="flex items-center gap-1.5 ${STORE_IS_CLONED ? 'bg-slate-100 border-slate-200' : 'bg-rose-50 border-rose-200/60'} border rounded-full px-1.5 py-0.5">
                             <button type="button" onclick="quickRemoveStick(${p.id})"
-                                    class="w-[22px] h-[22px] rounded-full bg-white text-[#D90012] shadow-2xs flex items-center justify-center text-sm font-bold leading-none active:scale-90 transition-transform cursor-pointer border border-rose-200">
+                                    class="w-[22px] h-[22px] rounded-full bg-white ${STORE_IS_CLONED ? 'text-[#0F172A] border-slate-300' : 'text-[#D90012] border-rose-200'} shadow-2xs flex items-center justify-center text-sm font-bold leading-none active:scale-90 transition-transform cursor-pointer border">
                                 −
                             </button>
                             <span class="text-[12px] font-extrabold text-[#101114] min-w-[14px] text-center">${qty}</span>
                             <button type="button" onclick="quickAddStick(${p.id})"
-                                    class="w-[22px] h-[22px] rounded-full bg-[#D90012] hover:bg-[#B8000F] text-white flex items-center justify-center text-sm font-bold leading-none shadow-2xs active:scale-90 transition-transform cursor-pointer">
+                                    class="w-[22px] h-[22px] rounded-full ${STORE_BTN_SOLID_CLS} text-white flex items-center justify-center text-sm font-bold leading-none shadow-2xs active:scale-90 transition-transform cursor-pointer">
                                 +
                             </button>
                         </div>
@@ -2076,7 +2186,7 @@
                 } else {
                     container.innerHTML = `
                         <button type="button" onclick="quickAddStick(${p.id})"
-                                class="w-[28px] h-[28px] rounded-full bg-[#D90012] hover:bg-[#B8000F] text-white flex items-center justify-center text-base font-bold leading-none shadow-xs active:scale-90 transition-transform cursor-pointer">
+                                class="w-[28px] h-[28px] rounded-full ${STORE_BTN_SOLID_CLS} text-white flex items-center justify-center text-base font-bold leading-none shadow-xs active:scale-90 transition-transform cursor-pointer">
                             +
                         </button>
                     `;
@@ -2096,7 +2206,9 @@
                 const scooterImg = document.getElementById('scooter-delivery-icon');
 
                 if (m === method) {
-                    btn.className = 'rounded-[14px] px-2 py-2 sm:px-2.5 sm:py-2.5 bg-gradient-to-r from-[#D91A1E] via-[#CB1318] to-[#B80F13] text-white shadow-[0_4px_14px_rgba(217,26,30,0.35)] flex items-center gap-1.5 sm:gap-2 text-left transition-all cursor-pointer border border-[#E6282C]';
+                    btn.className = STORE_IS_CLONED
+                        ? 'rounded-[14px] px-2 py-2 sm:px-2.5 sm:py-2.5 bg-gradient-to-r from-[#0F172A] to-[#1E293B] text-white shadow-md flex items-center gap-1.5 sm:gap-2 text-left transition-all cursor-pointer border border-[#0F172A]'
+                        : 'rounded-[14px] px-2 py-2 sm:px-2.5 sm:py-2.5 bg-gradient-to-r from-[#D91A1E] via-[#CB1318] to-[#B80F13] text-white shadow-[0_4px_14px_rgba(217,26,30,0.35)] flex items-center gap-1.5 sm:gap-2 text-left transition-all cursor-pointer border border-[#E6282C]';
                     if (title) title.className = 'method-title text-[11px] sm:text-[12px] font-bold leading-tight truncate text-white';
                     if (sub) sub.className = 'method-sub text-[8.5px] sm:text-[9.5px] text-white/95 leading-tight truncate mt-0.5 font-normal tracking-tight';
                     if (icon) {
@@ -2104,7 +2216,7 @@
                         icon.classList.add('text-white');
                     }
                     const hubs = btn.querySelectorAll('.scooter-hub');
-                    hubs.forEach(h => h.setAttribute('fill', '#D91A1E'));
+                    hubs.forEach(h => h.setAttribute('fill', STORE_IS_CLONED ? '#0F172A' : '#D91A1E'));
                 } else {
                     btn.className = 'rounded-[14px] px-2 py-2 sm:px-2.5 sm:py-2.5 bg-white text-[#101114] border border-[#E5E7EB] shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex items-center gap-1.5 sm:gap-2 text-left transition-all cursor-pointer';
                     if (title) title.className = 'method-title text-[11px] sm:text-[12px] font-bold leading-tight truncate text-[#101114]';
@@ -2137,11 +2249,15 @@
 
         // Category Filter
         function filterOnlineCategory(slug, element) {
+            const activePillBorder = STORE_IS_CLONED ? 'border-[#0F172A]' : 'border-[#E60018]';
+            const activePillBg = STORE_IS_CLONED ? 'bg-[#0F172A]' : 'bg-[#E60018]';
+            const dotInactiveBg = STORE_IS_CLONED ? 'bg-[#0F172A]' : 'bg-[#E60018]';
+
             document.querySelectorAll('.online-cat-pill').forEach(btn => {
-                btn.classList.remove('active', 'border-[#E60018]', 'bg-[#E60018]', 'text-white');
+                btn.classList.remove('active', activePillBorder, activePillBg, 'text-white');
                 btn.classList.add('border-slate-200/90', 'bg-white', 'text-[#101114]');
                 const dots = btn.querySelectorAll('.cat-dot');
-                dots.forEach(d => { d.classList.remove('bg-white'); d.classList.add('bg-[#E60018]'); });
+                dots.forEach(d => { d.classList.remove('bg-white'); d.classList.add(dotInactiveBg); });
                 const label = btn.querySelector('.cat-label');
                 if (label) {
                     label.classList.remove('text-white', 'font-bold');
@@ -2150,10 +2266,10 @@
             });
 
             if (element) {
-                element.classList.add('active', 'border-[#E60018]', 'bg-[#E60018]', 'text-white');
+                element.classList.add('active', activePillBorder, activePillBg, 'text-white');
                 element.classList.remove('border-slate-200/90', 'bg-white', 'text-[#101114]');
                 const dots = element.querySelectorAll('.cat-dot');
-                dots.forEach(d => { d.classList.remove('bg-[#E60018]'); d.classList.add('bg-white'); });
+                dots.forEach(d => { d.classList.remove(dotInactiveBg); d.classList.add('bg-white'); });
                 const label = element.querySelector('.cat-label');
                 if (label) {
                     label.classList.remove('text-[#101114]', 'font-semibold');
@@ -2241,6 +2357,100 @@
             }
         }
 
+        function escapeOptHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function renderDynamicProductOptions(p) {
+            const dynWrap = document.getElementById('trust-dynamic-options-sections');
+            const malaWrap = document.getElementById('mala-options-sections');
+            if (!dynWrap) return;
+
+            const opts = Array.isArray(p?.options) ? p.options : [];
+            if (opts.length === 0) {
+                dynWrap.innerHTML = '';
+                dynWrap.classList.add('hidden');
+                if (malaWrap) {
+                    malaWrap.classList.remove('hidden');
+                    const grillRadio = document.querySelector('input[name="opt_cooking_type"][value="grill"]');
+                    if (grillRadio) { grillRadio.checked = true; onCookingTypeChange('grill'); }
+                    const mediumRadio = document.querySelector('input[name="opt_spice_level"][value="medium"]');
+                    if (mediumRadio) mediumRadio.checked = true;
+                    const malaSoupRadio = document.querySelector('input[name="opt_soup_style"][value="mala_rich"]');
+                    if (malaSoupRadio) malaSoupRadio.checked = true;
+                }
+                return;
+            }
+
+            if (malaWrap) malaWrap.classList.add('hidden');
+            dynWrap.classList.remove('hidden');
+
+            const checkedBorder = STORE_IS_CLONED ? 'has-checked:border-[#0F172A] has-checked:bg-amber-50/70' : 'has-checked:border-[#D90012] has-checked:bg-[#FFF0F1]';
+            dynWrap.innerHTML = opts.map((group, gIdx) => {
+                const choices = Array.isArray(group.choices) ? group.choices : [];
+                const inputType = group.type === 'multi' ? 'checkbox' : 'radio';
+                const colsCls = choices.length === 2 ? 'grid-cols-2' : (choices.length >= 3 ? 'grid-cols-3' : 'grid-cols-1');
+                const reqBadge = group.required !== false ? `<span class="${STORE_IS_CLONED ? 'text-amber-600' : 'text-[#D90012]'}">*</span>` : '';
+                let hasDefaultMarked = false;
+
+                return `
+                    <div>
+                        <label class="font-bold text-[#101114] block mb-2 flex items-center justify-between">
+                            <span class="flex items-center gap-1">
+                                <span>${escapeOptHtml(group.label)}</span>
+                                ${reqBadge}
+                            </span>
+                            <span class="text-[10px] text-slate-400 font-normal">${escapeOptHtml(group.subtitle || (inputType === 'checkbox' ? 'เลือกได้หลายรายการ' : 'เลือกอย่างใดอย่างหนึ่ง'))}</span>
+                        </label>
+                        <div class="grid ${colsCls} gap-2">
+                            ${choices.map((ch, cIdx) => {
+                                let isDef = Boolean(ch.is_default);
+                                if (inputType === 'radio' && group.required !== false && !hasDefaultMarked && (isDef || cIdx === 0)) {
+                                    const anyExplicit = choices.some(x => x.is_default);
+                                    if (!anyExplicit || isDef) { isDef = true; hasDefaultMarked = true; }
+                                }
+                                const delta = Number(ch.price_delta || 0);
+                                return `
+                                    <label class="flex flex-col items-center justify-center p-2.5 rounded-2xl border-2 border-slate-200 text-center cursor-pointer transition-all ${checkedBorder} has-checked:shadow-xs">
+                                        <input type="${inputType}"
+                                               name="trust_opt_group_${gIdx}"
+                                               value="${escapeOptHtml(ch.label)}"
+                                               data-delta="${delta}"
+                                               ${isDef ? 'checked' : ''}
+                                               onchange="updateModalPrice()"
+                                               class="mb-1 focus:ring-0">
+                                        <span class="font-bold text-[#101114] text-[11px] leading-tight">${escapeOptHtml(ch.label)}</span>
+                                        ${delta > 0 ? `<span class="text-[9.5px] font-bold text-amber-700 mt-0.5">+฿${delta.toFixed(0)}</span>` : ''}
+                                    </label>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getSelectedDynamicModalOptions() {
+            const p = productMap[currentModalProductId];
+            const opts = Array.isArray(p?.options) ? p.options : [];
+            if (opts.length === 0) return { hasOptions: false, label: '', delta: 0 };
+
+            const picked = [];
+            let deltaSum = 0;
+            opts.forEach((group, gIdx) => {
+                const inputs = document.querySelectorAll(`input[name="trust_opt_group_${gIdx}"]:checked`);
+                inputs.forEach(inp => {
+                    picked.push(inp.value);
+                    deltaSum += Number(inp.getAttribute('data-delta') || 0);
+                });
+            });
+            return {
+                hasOptions: true,
+                label: picked.join(' • ') || 'สูตรมาตรฐานทางร้าน',
+                delta: deltaSum
+            };
+        }
+
         function openCustomizationModal(productId) {
             const p = productMap[productId];
             if (!p || p.stock_sticks <= 0) return;
@@ -2249,25 +2459,11 @@
 
             document.getElementById('modal-product-img').src = p.image_url || '{{ asset("assets/menu/food-fallback.svg") }}';
             document.getElementById('modal-product-name').innerText = p.name;
-            document.getElementById('modal-product-price').innerText = '฿' + parseFloat(p.price_per_stick).toFixed(0) + ' /ไม้';
+            document.getElementById('modal-product-price').innerText = '฿' + parseFloat(p.price_per_stick).toFixed(0) + ' /' + STORE_UNIT;
             document.getElementById('modal-special-notes').value = '';
             document.getElementById('modal-qty').innerText = '1';
 
-            // Reset cooking type to grill
-            const grillRadio = document.querySelector('input[name="opt_cooking_type"][value="grill"]');
-            if (grillRadio) {
-                grillRadio.checked = true;
-                onCookingTypeChange('grill');
-            }
-
-            // Reset spice level to medium
-            const mediumRadio = document.querySelector('input[name="opt_spice_level"][value="medium"]');
-            if (mediumRadio) mediumRadio.checked = true;
-
-            // Reset soup style to mala_rich
-            const malaSoupRadio = document.querySelector('input[name="opt_soup_style"][value="mala_rich"]');
-            if (malaSoupRadio) malaSoupRadio.checked = true;
-
+            renderDynamicProductOptions(p);
             updateModalPrice();
             document.getElementById('custom-modal').classList.remove('hidden');
         }
@@ -2289,7 +2485,9 @@
         function updateModalPrice() {
             const p = productMap[currentModalProductId];
             if (!p) return;
-            const total = parseFloat(p.price_per_stick) * currentModalQty;
+            const dyn = getSelectedDynamicModalOptions();
+            const unitTotal = parseFloat(p.price_per_stick) + (dyn.hasOptions ? dyn.delta : 0);
+            const total = unitTotal * currentModalQty;
             document.getElementById('modal-item-total').innerText = '฿' + total.toFixed(0);
         }
 
@@ -2297,22 +2495,40 @@
             const p = productMap[currentModalProductId];
             if (!p) return;
 
-            const cookingType = document.querySelector('input[name="opt_cooking_type"]:checked')?.value || 'grill';
             const specialNotes = document.getElementById('modal-special-notes')?.value.trim() || '';
+            const dyn = getSelectedDynamicModalOptions();
 
+            let cookingType = 'grill';
             let spiceLevel = 'medium';
             let soupStyle = null;
             let optionLabel = '';
+            let unitPrice = parseFloat(p.price_per_stick);
+            let combinedNotes = specialNotes;
 
-            if (cookingType === 'grill') {
-                spiceLevel = document.querySelector('input[name="opt_spice_level"]:checked')?.value || 'medium';
-                optionLabel = spiceLevel === 'mild' ? 'เผ็ดน้อย' : (spiceLevel === 'hot' ? 'เผ็ดมาก' : 'เผ็ดกลาง');
+            if (dyn.hasOptions) {
+                cookingType = 'custom';
+                spiceLevel = 'none';
+                optionLabel = dyn.label;
+                unitPrice += dyn.delta;
+                combinedNotes = specialNotes ? `${dyn.label} | ${specialNotes}` : dyn.label;
             } else {
-                soupStyle = document.querySelector('input[name="opt_soup_style"]:checked')?.value || 'mala_rich';
-                spiceLevel = (soupStyle === 'black_soup') ? 'none' : 'medium';
-                if (soupStyle === 'black_soup') optionLabel = 'ซุปน้ำดำ';
-                else if (soupStyle === 'tomyum_rich') optionLabel = 'ซุปต้มยำ-น้ำข้น';
-                else optionLabel = 'ซุปหม่าล่า-น้ำข้น';
+                @if(!$isClonedStore)
+                cookingType = document.querySelector('input[name="opt_cooking_type"]:checked')?.value || 'grill';
+                if (cookingType === 'grill') {
+                    spiceLevel = document.querySelector('input[name="opt_spice_level"]:checked')?.value || 'medium';
+                    optionLabel = spiceLevel === 'mild' ? 'เผ็ดน้อย' : (spiceLevel === 'hot' ? 'เผ็ดมาก' : 'เผ็ดกลาง');
+                } else {
+                    soupStyle = document.querySelector('input[name="opt_soup_style"]:checked')?.value || 'mala_rich';
+                    spiceLevel = (soupStyle === 'black_soup') ? 'none' : 'medium';
+                    if (soupStyle === 'black_soup') optionLabel = 'ซุปน้ำดำ';
+                    else if (soupStyle === 'tomyum_rich') optionLabel = 'ซุปต้มยำ-น้ำข้น';
+                    else optionLabel = 'ซุปหม่าล่า-น้ำข้น';
+                }
+                @else
+                cookingType = 'custom';
+                spiceLevel = 'none';
+                optionLabel = 'สูตรมาตรฐานทางร้าน';
+                @endif
             }
 
             const existing = cart.find(item =>
@@ -2320,7 +2536,8 @@
                 item.cooking_type === cookingType &&
                 item.spice_level === spiceLevel &&
                 item.soup_style === soupStyle &&
-                item.notes === specialNotes
+                item.option_label === optionLabel &&
+                item.notes === combinedNotes
             );
 
             if (existing) {
@@ -2329,13 +2546,13 @@
                 cart.push({
                     product_id: p.id,
                     name: p.name,
-                    unit_price: parseFloat(p.price_per_stick),
+                    unit_price: unitPrice,
                     quantity: currentModalQty,
                     cooking_type: cookingType,
                     spice_level: spiceLevel,
                     soup_style: soupStyle,
                     option_label: optionLabel,
-                    notes: specialNotes
+                    notes: combinedNotes
                 });
             }
 
@@ -2354,8 +2571,10 @@
             });
 
             let discount = 0;
-            if (activeCoupon === 'DISC10' && subtotal >= 150) discount = 10;
-            if (activeCoupon === 'DISC20' && subtotal >= 300) discount = 20;
+            if (activeCouponCustomDiscount !== null && activeCouponCustomDiscount > 0) {
+                discount = Math.min(activeCouponCustomDiscount, subtotal);
+            } else if (activeCoupon === 'DISC10' && subtotal >= 150) discount = 10;
+            else if (activeCoupon === 'DISC20' && subtotal >= 300) discount = 20;
 
             let shipping = 0;
             const grandTotal = Math.max(0, subtotal - discount + shipping);
@@ -2367,7 +2586,7 @@
             if (totalDisplay) totalDisplay.innerText = '฿' + grandTotal.toFixed(0);
 
             const countLabel = document.getElementById('cart-count-label');
-            if (countLabel) countLabel.innerText = totalSticks + ' รายการ';
+            if (countLabel) countLabel.innerText = totalSticks + ' ' + STORE_UNIT;
 
             // Checkout modal summary
             const summarySticks = document.getElementById('summary-total-sticks');
@@ -2395,29 +2614,41 @@
                 return;
             }
             container.innerHTML = cart.map((item, idx) => {
-                const cookingText = item.cooking_type === 'grill' ? 'หม่าล่าย่าง' : 'น้ำซุป';
-                const detailText = item.option_label || (item.cooking_type === 'grill'
-                    ? (item.spice_level === 'mild' ? 'เผ็ดน้อย' : (item.spice_level === 'hot' ? 'เผ็ดมาก' : 'เผ็ดกลาง'))
-                    : (item.soup_style === 'black_soup' ? 'ซุปน้ำดำ' : (item.soup_style === 'tomyum_rich' ? 'ซุปต้มยำ-น้ำข้น' : 'ซุปหม่าล่า-น้ำข้น'))
-                );
+                const isCustom = item.cooking_type === 'custom';
+                @if(!$isClonedStore)
+                const spiceLabels = { mild: 'เผ็ดน้อย', hot: 'เผ็ดมาก', medium: 'เผ็ดกลาง' };
+                const soupLabels = { black_soup: 'ซุปน้ำดำ', tomyum_rich: 'ซุปต้มยำ-น้ำข้น', mala_rich: 'ซุปหม่าล่า-น้ำข้น' };
+                const cookingText = isCustom ? 'ตัวเลือกเมนู' : (item.cooking_type === 'grill' ? 'หม่าล่าย่าง' : 'น้ำซุป');
+                @else
+                const spiceLabels = {};
+                const soupLabels = {};
+                const cookingText = isCustom ? 'ตัวเลือกเมนู' : (item.cooking_type === 'grill' ? 'เมนูปกติ' : 'แบบร้อน/น้ำ');
+                @endif
+                const detailText = item.option_label || (isCustom ? 'สูตรมาตรฐาน' : (item.cooking_type === 'grill'
+                    ? (spiceLabels[item.spice_level] || 'สูตรมาตรฐาน')
+                    : (soupLabels[item.soup_style] || 'สูตรมาตรฐาน')
+                ));
+                const badgeCls = STORE_IS_CLONED ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-rose-50 text-[#D90012]';
+                const priceCls = STORE_IS_CLONED ? 'text-[#0F172A]' : 'text-[#D90012]';
+                const showExtraNotes = item.notes && item.notes !== detailText;
                 return `
                 <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2">
                     <div class="min-w-0 flex-1">
                         <div class="font-bold text-[#101114] truncate">${item.name}</div>
                         <div class="text-[10px] text-[#596272] flex items-center gap-1.5 flex-wrap mt-0.5">
-                            <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-50 text-[#D90012] font-bold text-[10px]">
+                            <span class="inline-flex items-center px-1.5 py-0.5 rounded ${badgeCls} font-bold text-[10px]">
                                 ${cookingText}
                             </span>
                             <span>•</span>
                             <span class="font-medium text-slate-700">${detailText}</span>
-                            ${item.notes ? `<span class="text-slate-400">(${item.notes})</span>` : ''}
+                            ${showExtraNotes ? `<span class="text-slate-400">(${item.notes})</span>` : ''}
                         </div>
-                        <div class="text-[11px] font-bold text-[#D90012] mt-0.5">฿${(item.unit_price * item.quantity).toFixed(0)}</div>
+                        <div class="text-[11px] font-bold ${priceCls} mt-0.5">฿${(item.unit_price * item.quantity).toFixed(0)}</div>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
-                        <button type="button" onclick="adjustCartItemQty(${idx}, -1)" class="w-6 h-6 rounded-full bg-[#FFE4E6] text-[#D90012] font-bold flex items-center justify-center cursor-pointer">−</button>
+                        <button type="button" onclick="adjustCartItemQty(${idx}, -1)" class="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center cursor-pointer">−</button>
                         <span class="w-4 text-center font-bold">${item.quantity}</span>
-                        <button type="button" onclick="adjustCartItemQty(${idx}, 1)" class="w-6 h-6 rounded-full bg-[#D90012] text-white font-bold flex items-center justify-center cursor-pointer">+</button>
+                        <button type="button" onclick="adjustCartItemQty(${idx}, 1)" class="w-6 h-6 rounded-full ${STORE_BTN_SOLID_CLS} text-white font-bold flex items-center justify-center cursor-pointer">+</button>
                     </div>
                 </div>
             `;
@@ -2433,27 +2664,71 @@
 
         function clearCart() {
             cart = [];
+            activeCoupon = null;
+            activeCouponCustomDiscount = null;
             updateCartUI();
             showToast('ล้างตะกร้าเรียบร้อย');
         }
 
-        // Coupons
-        function claimAndApplyCoupon(code) {
-            activeCoupon = code;
-            const text10 = document.getElementById('coupon-text-DISC10');
-            const text20 = document.getElementById('coupon-text-DISC20');
-            if (text10) text10.innerText = code === 'DISC10' ? 'เก็บแล้ว ✓' : 'เก็บคูปอง';
-            if (text20) text20.innerText = code === 'DISC20' ? 'เก็บแล้ว ✓' : 'เก็บคูปอง';
-            updateCartUI();
-            showToast('เก็บคูปอง ' + code + ' เรียบร้อยแล้ว');
+        // Coupons & Point Vouchers
+        async function claimAndApplyCoupon(code) {
+            const cleanCode = String(code || '').trim().toUpperCase();
+            if (!cleanCode) return;
+            const inputEl = document.getElementById('cart-coupon-input');
+            if (inputEl) inputEl.value = cleanCode;
+
+            if (cleanCode === 'DISC10' || cleanCode === 'DISC20') {
+                activeCoupon = cleanCode;
+                activeCouponCustomDiscount = null;
+                const text10 = document.getElementById('coupon-text-DISC10');
+                const text20 = document.getElementById('coupon-text-DISC20');
+                if (text10) text10.innerText = cleanCode === 'DISC10' ? 'เก็บแล้ว ✓' : 'เก็บคูปอง';
+                if (text20) text20.innerText = cleanCode === 'DISC20' ? 'เก็บแล้ว ✓' : 'เก็บคูปอง';
+                updateCartUI();
+                showToast('เก็บคูปอง ' + cleanCode + ' เรียบร้อยแล้ว');
+                return;
+            }
+
+            await validateAndApplyServerCoupon(cleanCode);
         }
 
-        function applyCustomCoupon() {
+        async function validateAndApplyServerCoupon(cleanCode) {
+            const subtotal = cart.reduce((sum, item) => sum + (item.unit_price * item.quantity), 0);
+            try {
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const res = await fetch(STORE_VALIDATE_COUPON_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: JSON.stringify({ coupon_code: cleanCode, subtotal })
+                });
+                const data = await res.json();
+                if (res.ok && data.valid) {
+                    activeCoupon = data.code || cleanCode;
+                    activeCouponCustomDiscount = Number(data.discount || 0);
+                    updateCartUI();
+                    showToast(data.message || ('ใช้คูปอง ' + activeCoupon + ' เรียบร้อยแล้ว'));
+                } else {
+                    showToast(data.message || 'ไม่พบโค้ดส่วนลดนี้');
+                }
+            } catch (e) {
+                showToast('ไม่สามารถตรวจสอบโค้ดส่วนลดได้');
+            }
+        }
+
+        async function applyCustomCoupon() {
             const val = (document.getElementById('cart-coupon-input')?.value || '').trim().toUpperCase();
+            if (!val) {
+                showToast('กรุณากรอกโค้ดส่วนลด');
+                return;
+            }
             if (val === 'DISC10' || val === 'DISC20') {
-                claimAndApplyCoupon(val);
+                await claimAndApplyCoupon(val);
             } else {
-                showToast('ไม่พบโค้ดส่วนลดนี้');
+                await validateAndApplyServerCoupon(val);
             }
         }
 
@@ -2493,8 +2768,10 @@
             const totalSticks = cart.reduce((sum, item) => sum + item.quantity, 0);
             const subtotal = cart.reduce((sum, item) => sum + (item.unit_price * item.quantity), 0);
             let discount = 0;
-            if (activeCoupon === 'DISC10' && subtotal >= 150) discount = 10;
-            if (activeCoupon === 'DISC20' && subtotal >= 300) discount = 20;
+            if (activeCouponCustomDiscount !== null && activeCouponCustomDiscount > 0) {
+                discount = Math.min(activeCouponCustomDiscount, subtotal);
+            } else if (activeCoupon === 'DISC10' && subtotal >= 150) discount = 10;
+            else if (activeCoupon === 'DISC20' && subtotal >= 300) discount = 20;
             const shipping = 0;
             const grandTotal = Math.max(0, subtotal - discount + shipping);
             return { totalSticks, subtotal, discount, shipping, grandTotal };
@@ -2616,8 +2893,9 @@
             if (isCheckingOnlinePayment || !orderNo) return false;
             isCheckingOnlinePayment = true;
             const statusBaseUrl = '/order/payment-status';
+            const storeQS = @json(!empty($storeParams['store']) ? ('?store=' . urlencode($storeParams['store'])) : '');
             try {
-                const res = await fetch(`${statusBaseUrl}/${encodeURIComponent(orderNo)}`, {
+                const res = await fetch(`${statusBaseUrl}/${encodeURIComponent(orderNo)}${storeQS}`, {
                     headers: { 'Accept': 'application/json' },
                     cache: 'no-store'
                 });
@@ -2689,6 +2967,8 @@
             document.getElementById('payment-verifying-modal')?.classList.remove('hidden');
 
             cart = [];
+            activeCoupon = null;
+            activeCouponCustomDiscount = null;
             pendingOnlineOrder = null;
             updateCartUI();
             const badge = document.getElementById('checkout-order-no-badge');
@@ -2707,17 +2987,21 @@
             document.getElementById('payment-verifying-modal')?.classList.add('hidden');
             closeCheckoutModal();
             cart = [];
+            activeCoupon = null;
+            activeCouponCustomDiscount = null;
             updateCartUI();
             const badge = document.getElementById('checkout-order-no-badge');
             if (badge) badge.textContent = 'ออกเลขใหม่อัตโนมัติเมื่อยืนยัน';
 
             document.getElementById('success-queue-tag').innerText = queueNumber || 'G01';
             document.getElementById('success-order-no').innerText = orderNo || '-';
+            const chatBaseUrl = STORE_CHAT_URL;
+            const chatTrackSep = chatBaseUrl.includes('?') ? '&' : '?';
             const chatTrackParams = new URLSearchParams({ order_no: orderNo || '' });
             if (new URLSearchParams(window.location.search).has('hub')) {
                 chatTrackParams.set('hub', '1');
             }
-            document.getElementById('success-track-link').href = '{{ route('online.chat') }}?' + chatTrackParams.toString();
+            document.getElementById('success-track-link').href = chatBaseUrl + chatTrackSep + chatTrackParams.toString();
             document.getElementById('success-modal').classList.remove('hidden');
         }
 
@@ -2842,12 +3126,13 @@
                 })),
                 coupon_code: activeCoupon,
                 payment_method: paymentMethod,
+                device_key: getOrCreateCustomerDeviceKey(),
                 notes: orderingMethod === 'delivery' ? ('จัดส่งที่: ' + address) : ('รับที่ร้าน/จองคิว: ' + pickupTime),
             };
 
             try {
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                const res = await fetch('{{ route("online.submit") }}', {
+                const res = await fetch(STORE_SUBMIT_ORDER_URL, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -2910,12 +3195,12 @@
                 heart.classList.toggle('fill-current', isFav);
                 heart.classList.toggle('fill-none', !isFav);
             }
-            showToast(isFav ? 'บันทึกร้านหม่าล่าสตรีทเป็นร้านโปรดแล้ว ❤️' : 'นำออกจากร้านโปรดแล้ว');
+            showToast(isFav ? `บันทึก ${STORE_NAME} เป็นร้านโปรดแล้ว ❤️` : 'นำออกจากร้านโปรดแล้ว');
         }
 
         function shareOnlineStore() {
             if (navigator.share) {
-                navigator.share({ title: 'ร้านหม่าล่าสตรีท (Mala Street)', url: window.location.href }).catch(() => {});
+                navigator.share({ title: STORE_NAME, url: window.location.href }).catch(() => {});
             } else {
                 navigator.clipboard?.writeText(window.location.href);
                 showToast('คัดลอกลิงก์หน้าร้านแล้ว 📋');
@@ -2927,7 +3212,7 @@
             if (!container) return;
             const el = document.createElement('div');
             el.className = 'bg-[#101114]/95 text-white px-3.5 py-2 rounded-full shadow-lg text-xs font-medium flex items-center justify-center gap-1.5 border border-white/10 transition-all duration-200';
-            el.innerHTML = '<span>🔥</span><span>' + msg + '</span>';
+            el.innerHTML = `<span>${STORE_IS_CLONED ? '✨' : '🔥'}</span><span>` + msg + '</span>';
             container.appendChild(el);
             setTimeout(() => el.remove(), 2200);
         }
@@ -2996,13 +3281,13 @@
                                 ${safeName}
                             </h3>
                             <div class="flex items-center justify-between mt-1">
-                                <div class="text-[12px] font-extrabold text-[#D90012] leading-none">
+                                <div class="text-[12px] font-extrabold ${STORE_IS_CLONED ? 'text-[#0F172A]' : 'text-[#D90012]'} leading-none">
                                     ฿${priceFormatted}
-                                    <span class="text-[9px] text-[#596272] font-normal">/ไม้</span>
+                                    <span class="text-[9px] text-[#596272] font-normal">/${STORE_UNIT}</span>
                                 </div>
                                 <button type="button"
                                         onclick="quickAddStick(${p.id})"
-                                        class="w-[22px] h-[22px] rounded-full bg-[#D90012] hover:bg-[#B8000F] text-white flex items-center justify-center text-sm font-bold leading-none shadow-2xs active:scale-90 transition-transform cursor-pointer"
+                                        class="w-[22px] h-[22px] rounded-full ${STORE_BTN_SOLID_CLS} text-white flex items-center justify-center text-sm font-bold leading-none shadow-2xs active:scale-90 transition-transform cursor-pointer"
                                         title="เพิ่มลงตะกร้า">
                                     +
                                 </button>
@@ -3017,7 +3302,7 @@
 
         async function refreshOnlineCategoriesLive() {
             try {
-                const res = await fetch('/order?categories_json=1', {
+                const res = await fetch(STORE_CATEGORIES_LIVE_URL, {
                     headers: { 'Accept': 'application/json' }
                 });
                 const data = await res.json();
@@ -3260,7 +3545,7 @@
             }
 
             try {
-                const res = await fetch('{{ route("online.toggle_promo_banner") }}', {
+                const res = await fetch(@json(route('online.toggle_promo_banner', $storeParams)), {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -3298,7 +3583,7 @@
             }
 
             try {
-                const res = await fetch('{{ route("online.toggle_loyalty_banner") }}', {
+                const res = await fetch(@json(route('online.toggle_loyalty_banner', $storeParams)), {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -3497,7 +3782,7 @@
                     const base64Data = canvas.toDataURL('image/jpeg', 0.92);
 
                     try {
-                        const res = await fetch('{{ route("online.hero_banner.upload") }}', {
+                        const res = await fetch(@json(route('online.hero_banner.upload', $storeParams)), {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -3539,7 +3824,7 @@
             if (!confirm('ต้องการลบภาพปกนี้ออกจากประวัติหรือไม่?')) return;
 
             try {
-                const res = await fetch('{{ route("online.hero_banner.delete_history") }}', {
+                const res = await fetch(@json(route('online.hero_banner.delete_history', $storeParams)), {
                     method: 'DELETE',
                     headers: {
                         'Content-Type': 'application/json',
@@ -3575,7 +3860,7 @@
             }
 
             try {
-                const res = await fetch('{{ route("online.hero_banner.update") }}', {
+                const res = await fetch(@json(route('online.hero_banner.update', $storeParams)), {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -3794,7 +4079,7 @@
                     const base64Data = canvas.toDataURL('image/png', 0.95);
 
                     try {
-                        const res = await fetch('{{ route("online.profile_logo.upload") }}', {
+                        const res = await fetch(@json(route('online.profile_logo.upload', $storeParams)), {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -3836,7 +4121,7 @@
             if (!confirm('ต้องการลบรูปโปรไฟล์นี้ออกจากประวัติหรือไม่?')) return;
 
             try {
-                const res = await fetch('{{ route("online.profile_logo.delete_history") }}', {
+                const res = await fetch(@json(route('online.profile_logo.delete_history', $storeParams)), {
                     method: 'DELETE',
                     headers: {
                         'Content-Type': 'application/json',
@@ -3872,7 +4157,7 @@
             }
 
             try {
-                const res = await fetch('{{ route("online.profile_logo.update") }}', {
+                const res = await fetch(@json(route('online.profile_logo.update', $storeParams)), {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

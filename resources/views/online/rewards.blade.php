@@ -1,10 +1,24 @@
+@php
+    $ctx = $storeCtx ?? \App\Support\StorefrontHelper::resolveContext();
+    $loy = $loyaltyConfig ?? \App\Support\StorefrontHelper::getLoyaltyConfig();
+    $storeParams = \App\Support\StorefrontHelper::storeQueryParams($ctx);
+    $pointValue = (float) ($loy['point_value_baht'] ?? 5);
+    $minRedeem = max(1, (int) ($loy['min_points_to_redeem'] ?? 1));
+    $maxLimit = max(0, (int) ($loy['max_points_per_redeem'] ?? 0));
+    $maxSelectable = $maxLimit > 0 ? min((int) $reward->points, $maxLimit) : (int) $reward->points;
+    $reviewBonusOn = !empty($loy['enabled']) && !empty($loy['review_bonus_enabled']) && ((int) ($loy['review_bonus_points'] ?? 0) > 0);
+    $reviewBonusPts = (int) ($loy['review_bonus_points'] ?? 1);
+    $worthBaht = (float) $reward->points * $pointValue;
+    $accentBgCls = !empty($ctx['is_cloned']) ? 'bg-slate-900 hover:bg-black' : 'bg-[#D90012] hover:bg-[#B8000F]';
+    $accentTextCls = !empty($ctx['is_cloned']) ? 'text-amber-700' : 'text-[#D90012]';
+@endphp
 <!DOCTYPE html>
 <html lang="th" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>สะสมแต้ม & รีวิวอาหาร - หม่าล่าสตรีท (Mala Street)</title>
+    <title>สะสมแต้ม & รีวิว - {{ $ctx['name'] }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -58,7 +72,7 @@
         <!-- ================================================================= -->
         <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3.5 py-2.5 shadow-xs flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-                <a href="{{ route('online.index') }}"
+                <a href="{{ route('online.index', $storeParams) }}"
                    class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-all shrink-0 active:scale-95"
                    title="กลับหน้าร้านค้า">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -66,13 +80,15 @@
                     </svg>
                 </a>
                 <div class="min-w-0 leading-tight">
-                    <h1 class="text-sm font-extrabold text-slate-900 truncate">แต้มสะสม & รีวิวอาหาร</h1>
-                    <p class="text-[10px] text-amber-700 font-medium">ซื้อ 1 ครั้ง = 1 แต้ม • ครบ 5 ฟรี 1 ไม้</p>
+                    <h1 class="text-sm font-extrabold text-slate-900 truncate">แต้มสะสม & รีวิว • {{ $ctx['short_name'] }}</h1>
+                    <p class="text-[10px] text-amber-700 font-medium">
+                        1 แต้ม = ส่วนลด ฿{{ number_format($pointValue, 0) }} • ใช้ลดได้ตั้งแต่ {{ $minRedeem }} แต้มขึ้นไป
+                    </p>
                 </div>
             </div>
 
             <!-- Chat Button Quick Link -->
-            <a href="{{ route('online.chat') }}"
+            <a href="{{ route('online.chat', $storeParams) }}"
                class="w-8 h-8 rounded-full bg-slate-900 hover:bg-black text-white flex items-center justify-center transition-all shrink-0 active:scale-95 shadow-xs"
                title="แชทกับร้านค้า">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -85,28 +101,27 @@
         <main class="flex-1 overflow-y-auto px-3.5 py-3 space-y-3.5 hide-scrollbar">
 
             <!-- ============================================================= -->
-            <!-- 2. CUSTOMER PHONE BAR & NOTICE                                -->
+            <!-- 2. CUSTOMER MEMBER BAR (SHOWS REAL CUSTOMER NAME & PHONE)     -->
             <!-- ============================================================= -->
             <div class="space-y-1.5">
-                <!-- ข้อความอยู่ข้างบนแถบเบอร์สมาชิก (ตัวอักษรสีดำ หนาพิเศษ ใหญ่ขึ้นเด่นชัดเจน) -->
                 <div class="px-1 flex items-center justify-between gap-2">
-                    <span class="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-snug">
-                        โปรดใส่เบอร์ติดต่อเพื่อเก็บแต้ม
+                    <span class="text-sm sm:text-base font-black text-slate-900 tracking-tight leading-snug truncate">
+                        สมาชิก: <span id="display-member-name" class="text-amber-700">{{ $reward->customer_name ?: 'ลูกค้าสมาชิก' }}</span>
                     </span>
-                    <span id="rewards-ip-save-badge" class="text-[10px] font-semibold text-emerald-600 {{ !empty($hasIpSavedPhone) ? '' : 'hidden' }}">จำข้อมูลตาม IP แล้ว ✓</span>
+                    <span id="rewards-ip-save-badge" class="text-[10px] font-semibold text-emerald-600 shrink-0 {{ !empty($hasIpSavedPhone) ? '' : 'hidden' }}">จำข้อมูลตาม IP แล้ว ✓</span>
                 </div>
 
-                <!-- แถบเบอร์สมาชิก สไตล์เดียวกับ Image 3 พร้อมแสงสลัวๆ เบากว่า และไอคอนเดี่ยวสีแดง -->
                 <div class="bg-gradient-to-r from-slate-100 via-[#FFFBEB] to-[#FFEDD5] border-2 border-white rounded-[18px] p-2.5 sm:p-3 animate-soft-dim-glow shadow-xs flex items-center justify-between gap-2.5 transition-all">
                     <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                         <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border border-slate-100 shadow-xs flex items-center justify-center shrink-0">
-                            <!-- Single-color Red Phone Icon -->
-                            <svg class="w-5 h-5 sm:w-5.5 sm:h-5.5 text-[#D90012] shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/>
+                            <svg class="w-5 h-5 sm:w-5.5 sm:h-5.5 {{ $accentTextCls }} shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
                             </svg>
                         </div>
                         <div class="min-w-0">
-                            <div class="text-xs sm:text-[13px] text-amber-950/85 font-bold leading-tight">เบอร์โทรสมาชิก</div>
+                            <div class="text-[11px] sm:text-xs text-amber-950/85 font-bold leading-tight truncate">
+                                เบอร์สมาชิก (<span id="display-member-name-sub">{{ $reward->customer_name ?: 'ระบุชื่อ-เบอร์' }}</span>)
+                            </div>
                             <div id="display-phone" class="text-base sm:text-lg font-black text-slate-900 truncate font-mono tracking-tight leading-snug">
                                 {{ $reward->customer_phone }}
                             </div>
@@ -115,202 +130,184 @@
 
                     <button type="button"
                             onclick="openPhoneLookupModal()"
-                            class="text-xs sm:text-[12.5px] font-extrabold text-amber-900 bg-white/95 hover:bg-amber-100 border border-amber-300/90 px-3.5 py-1.5 rounded-full shrink-0 transition-all shadow-2xs cursor-pointer active:scale-95">
-                        เปลี่ยนเบอร์ / เช็คแต้ม
+                            class="text-[11.5px] sm:text-xs font-extrabold text-amber-900 bg-white/95 hover:bg-amber-100 border border-amber-300/90 px-3 py-1.5 rounded-full shrink-0 transition-all shadow-2xs cursor-pointer active:scale-95">
+                        แก้ไขชื่อ / เบอร์
                     </button>
                 </div>
             </div>
 
             <!-- ============================================================= -->
-            <!-- 3. DIGITAL STAMP CARD (5 STAMPS = 1 FREE STICK)                -->
+            <!-- 3. UNLIMITED FLEXIBLE LOYALTY CARD (1 PT = 5 THB DEFAULT)     -->
             <!-- ============================================================= -->
-            @php
-                $stamps = $reward->points % 5;
-                $completedCards = floor($reward->points / 5);
-            @endphp
-            <section class="relative rounded-3xl overflow-hidden p-4 text-white shadow-xl bg-gradient-to-br from-[#850308] via-[#A80B12] to-[#400204] border border-rose-900/40">
+            <section class="relative rounded-3xl overflow-hidden p-4 text-white shadow-xl bg-gradient-to-br {{ $ctx['theme']['card_gradient'] }} border {{ $ctx['theme']['card_border'] }}">
                 <!-- Background Glow -->
-                <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-rose-500/20 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-amber-400/15 rounded-full blur-2xl pointer-events-none"></div>
 
-                <!-- Header of Stamp Card -->
-                <div class="flex items-center justify-between">
-                    <div>
-                        <div class="text-[10px] text-rose-200 uppercase tracking-widest font-bold">Mala Street Loyalty Card</div>
-                        <h2 class="text-base font-black tracking-tight text-white mt-0.5">บัตรสะสมแต้มหม่าล่า</h2>
+                <!-- Header -->
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-[10px] {{ $ctx['theme']['card_subtext'] }} uppercase tracking-widest font-bold truncate">{{ $ctx['theme']['card_eyebrow'] }}</div>
+                        <h2 class="text-base font-black tracking-tight text-white mt-0.5 truncate">{{ $ctx['copy']['rating_default_title'] }}</h2>
                     </div>
-                    <div class="text-right">
-                        <div class="text-[9px] text-rose-200">แต้มคงเหลือ</div>
+                    <div class="text-right shrink-0">
+                        <div class="text-[9px] {{ $ctx['theme']['card_subtext'] }}">แต้มสะสมพร้อมใช้</div>
                         <div id="live-points-count" class="text-2xl font-black text-amber-300 font-mono leading-none">
                             {{ $reward->points }}
                         </div>
-                        <div class="text-[9px] text-rose-200 mt-0.5">แต้มพร้อมใช้</div>
+                        <div class="text-[9.5px] text-emerald-300 font-bold mt-0.5">
+                            = ส่วนลด ฿{{ number_format($worthBaht, 0) }}
+                        </div>
                     </div>
                 </div>
 
-                <!-- Rule Badge -->
-                <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/30 backdrop-blur-xs text-[10px] text-amber-200 font-bold border border-amber-400/30">
-                    <span>✨ สะสมครบ 5 แต้ม = แลกรับหม่าล่าฟรี 1 ไม้!</span>
+                <!-- Dynamic Unlimited Rule Badge -->
+                <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/10 backdrop-blur-xs text-[10px] text-amber-200 font-bold border border-amber-400/30">
+                        ✨ สะสมได้เรื่อยๆ ไม่จำกัดเพดาน • 1 แต้ม = ฿{{ number_format($pointValue, 0) }}
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 text-[9.5px] text-white/85 font-semibold border border-white/15">
+                        @if($maxLimit > 0)
+                            แลกสูงสุด {{ $maxLimit }} แต้ม/ครั้ง
+                        @else
+                            แลกตั้งแต่ {{ $minRedeem }} แต้มขึ้นไป
+                        @endif
+                    </span>
                 </div>
 
-                <!-- 5 Stamp Slots Grid (ไอคอนไม้ทั้ง 5 แถบตรงตามภาพที่ 3: เส้นขาว ไส้กรอกสีเหลืองทอง แสงสลัวๆ) -->
-                <div class="mt-4 grid grid-cols-5 gap-1.5">
-                    @for($i = 1; $i <= 5; $i++)
-                        @php
-                            $isStamped = ($reward->points >= $i) || ($stamps >= $i && $reward->points > 0);
-                            $isSlot5 = ($i === 5);
-                        @endphp
-                        <div class="relative flex flex-col items-center justify-center p-1.5 rounded-2xl border transition-all duration-300 {{ $isStamped ? 'bg-amber-400/20 border-amber-300 text-amber-200 shadow-inner' : 'bg-white/10 border-white/20 text-white/40' }} aspect-square">
-                            <!-- Custom 2-Skewer Icon matching Image 3 (White Lines + Golden Yellow Sausage + Soft Glow) -->
-                            <div class="flex items-center justify-center">
-                                <svg class="w-7 h-7 sm:w-8 sm:h-8 transition-transform duration-200 {{ $isStamped ? 'scale-110' : 'opacity-35' }}"
-                                     style="{{ $isStamped ? 'filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.75));' : 'filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.2));' }}"
-                                     viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <defs>
-                                        <linearGradient id="stampGoldGrad-{{ $i }}" x1="0%" y1="0%" x2="100%" y2="100%">
-                                            <stop offset="0%" stop-color="#FEF08A" />
-                                            <stop offset="50%" stop-color="#F59E0B" />
-                                            <stop offset="100%" stop-color="#D97706" />
-                                        </linearGradient>
-                                    </defs>
+                <!-- Lifetime Metrics Row -->
+                <div class="mt-3 pt-2.5 border-t border-white/15 grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-white/8 rounded-2xl py-2 px-1 border border-white/10">
+                        <div class="text-[9.5px] text-white/70">ได้รับต่อบิล</div>
+                        <div class="text-xs font-black text-white mt-0.5">+{{ (int) ($loy['points_per_order'] ?? 1) }} แต้ม</div>
+                    </div>
+                    <div class="bg-white/8 rounded-2xl py-2 px-1 border border-white/10">
+                        <div class="text-[9.5px] text-white/70">สะสมตลอดกาล</div>
+                        <div class="text-xs font-black text-amber-300 mt-0.5">{{ number_format($reward->total_stamps) }} แต้ม</div>
+                    </div>
+                    <div class="bg-white/8 rounded-2xl py-2 px-1 border border-white/10">
+                        <div class="text-[9.5px] text-white/70">ใช้สิทธิ์แล้ว</div>
+                        <div class="text-xs font-black text-emerald-300 mt-0.5">{{ number_format($reward->free_skewers_redeemed) }} ครั้ง</div>
+                    </div>
+                </div>
 
-                                    <!-- Left Skewer: Meatballs (3 round meatballs on stick in white) -->
-                                    <g transform="translate(42, 44) rotate(-45)">
-                                        <!-- Stick -->
-                                        <line x1="0" y1="-34" x2="0" y2="46" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
-                                        
-                                        <!-- Ball 3 (Top) -->
-                                        <circle cx="0" cy="-22" r="9" fill="rgba(255,255,255,0.08)" stroke="#FFFFFF" stroke-width="3" />
-                                        <path d="M -5 -24 A 5.5 5.5 0 0 1 -1 -28" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
-
-                                        <!-- Ball 2 (Middle) -->
-                                        <circle cx="0" cy="0" r="9" fill="rgba(255,255,255,0.08)" stroke="#FFFFFF" stroke-width="3" />
-                                        <path d="M -5 -2 A 5.5 5.5 0 0 1 -1 -6" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
-
-                                        <!-- Ball 1 (Bottom) -->
-                                        <circle cx="0" cy="22" r="9" fill="rgba(255,255,255,0.08)" stroke="#FFFFFF" stroke-width="3" />
-                                        <path d="M -5 20 A 5.5 5.5 0 0 1 -1 16" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
-                                    </g>
-
-                                    <!-- Right Skewer: Sausage with Golden Yellow and Zigzag -->
-                                    <g transform="translate(60, 56) rotate(-45)">
-                                        <!-- Stick bottom -->
-                                        <line x1="0" y1="28" x2="0" y2="46" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
-                                        
-                                        <!-- Sausage Body: Golden Yellow -->
-                                        <rect x="-9.5" y="-28" width="19" height="56" rx="9.5" fill="url(#stampGoldGrad-{{ $i }})" stroke="#FFFFFF" stroke-width="3" />
-                                        
-                                        <!-- Zigzag Pattern in White -->
-                                        <path d="M 0 -19 L 4 -13 L -4 -6 L 4 1 L -4 8 L 4 15 L 0 20" 
-                                              fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-                                    </g>
-                                </svg>
+                <!-- Flexible Stepper & Redeem Button -->
+                <div class="mt-3.5">
+                    @if(empty($loy['enabled']))
+                        <div class="w-full py-2.5 px-4 rounded-2xl bg-white/15 text-white/75 font-bold text-xs text-center border border-white/15">
+                            ขณะนี้ระบบแลกแต้มปิดใช้งานชั่วคราว
+                        </div>
+                    @elseif($reward->points >= $minRedeem)
+                        <div class="p-2.5 rounded-2xl bg-black/25 border border-white/15 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold text-white/90">เลือกจำนวนแต้มที่จะแลกส่วนลด:</span>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="adjustRedeemPoints(-1)"
+                                            class="w-7 h-7 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-sm flex items-center justify-center cursor-pointer active:scale-90">−</button>
+                                    <span id="redeem-points-selected" class="min-w-[28px] text-center font-mono font-black text-base text-amber-300">{{ $minRedeem }}</span>
+                                    <button type="button" onclick="adjustRedeemPoints(1)"
+                                            class="w-7 h-7 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-sm flex items-center justify-center cursor-pointer active:scale-90">+</button>
+                                    @if($maxSelectable > $minRedeem)
+                                        <button type="button" onclick="setRedeemPointsMax()"
+                                                class="px-2 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/35 text-amber-200 border border-amber-300/40 text-[10px] font-bold cursor-pointer">
+                                            ทั้งหมด ({{ $maxSelectable }})
+                                        </button>
+                                    @endif
+                                </div>
                             </div>
 
-                            @if($isSlot5)
-                                <span class="text-[9px] font-black leading-none mt-1 {{ $isStamped ? 'text-amber-300' : 'text-white/60' }}">
-                                    ฟรี 1 ไม้!
-                                </span>
-                            @else
-                                <span class="text-[9px] font-bold leading-none mt-1 {{ $isStamped ? 'text-amber-300' : 'text-white/60' }}">
-                                    ไม้ที่ {{ $i }}
-                                </span>
-                            @endif
-
-                            @if($isStamped)
-                                <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[9px] font-bold shadow-xs">
-                                    ✓
-                                </span>
-                            @endif
+                            <button type="button"
+                                    id="btn-redeem-reward"
+                                    onclick="redeemFlexiblePoints()"
+                                    class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/35 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                                <span>🎁</span>
+                                <span id="redeem-btn-label">แลกส่วนลด ฿{{ number_format($minRedeem * $pointValue, 0) }} (ใช้ {{ $minRedeem }} แต้ม)</span>
+                            </button>
                         </div>
-                    @endfor
-                </div>
-
-                <!-- Progress text -->
-                <div class="mt-3 flex items-center justify-between text-[10.5px] text-rose-200">
-                    <div>
-                        สะสมแต้มทั้งหมด: <strong class="text-white">{{ $reward->total_stamps }} แต้ม</strong>
-                    </div>
-                    <div>
-                        แลกฟรีไปแล้ว: <strong class="text-amber-300">{{ $reward->free_skewers_redeemed }} ไม้</strong>
-                    </div>
-                </div>
-
-                <!-- Big Redeem Button -->
-                <div class="mt-3.5">
-                    @if($reward->points >= 5)
-                        <button type="button"
-                                id="btn-redeem-reward"
-                                onclick="redeemFreeStick()"
-                                class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/40 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                            <span class="text-sm">🎉</span>
-                            <span>แลกรับหม่าล่าฟรี 1 ไม้ ทันที! (ใช้ 5 แต้ม)</span>
-                        </button>
                     @else
                         <button type="button"
                                 disabled
-                                class="w-full py-2.5 px-4 rounded-2xl bg-white/20 text-white/60 font-bold text-xs cursor-not-allowed flex items-center justify-center gap-1.5 border border-white/10">
-                            <span>สะสมครบ 5 แต้มเพื่อแลกฟรี 1 ไม้ (ขาดอีก {{ 5 - ($reward->points % 5) }} แต้ม)</span>
+                                class="w-full py-2.5 px-4 rounded-2xl bg-white/15 text-white/70 font-bold text-xs cursor-not-allowed flex items-center justify-center gap-1.5 border border-white/10">
+                            <span>ต้องการอีก {{ max(0, $minRedeem - $reward->points) }} แต้มเพื่อแลกส่วนลดเริ่มต้น ฿{{ number_format($minRedeem * $pointValue, 0) }}</span>
                         </button>
                     @endif
                 </div>
             </section>
 
             <!-- ============================================================= -->
-            <!-- 4. ACTIVE REDEEMED VOUCHERS (คูปองที่แลกไว้)                  -->
+            <!-- 4. ACTIVE REDEEMED VOUCHERS (คูปองส่วนลดที่แลกไว้)            -->
             <!-- ============================================================= -->
             <section id="vouchers-section" class="{{ $vouchers->isEmpty() ? 'hidden' : 'block' }} space-y-2">
                 <div class="flex items-center justify-between">
                     <h3 class="text-xs font-extrabold text-slate-900 flex items-center gap-1">
                         <span>🎟️</span>
-                        <span>คูปองฟรีหม่าล่าของคุณ (พร้อมใช้งาน)</span>
+                        <span>คูปองส่วนลดจากแต้มสะสม</span>
                     </h3>
                     <span id="voucher-count-badge" class="text-[9.5px] bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.2 rounded-full">
-                        {{ $vouchers->count() }} ใบ
+                        {{ $vouchers->where('status', 'active')->count() }} ใบพร้อมใช้
                     </span>
                 </div>
 
                 <div id="vouchers-list" class="space-y-2">
                     @foreach($vouchers as $v)
-                        <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200/90 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-2xs">
+                        @php $isUsedVoucher = $v->status !== 'active'; @endphp
+                        <div class="rounded-2xl p-3 flex items-center justify-between gap-2 shadow-2xs border {{ $isUsedVoucher ? 'bg-slate-100 border-slate-200 opacity-70' : 'bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200/90' }}">
                             <div class="min-w-0">
-                                <div class="text-[11.5px] font-extrabold text-emerald-950 truncate">
+                                <div class="text-[11.5px] font-extrabold {{ $isUsedVoucher ? 'text-slate-600 line-through' : 'text-emerald-950' }} truncate">
                                     {{ $v->reward_title }}
                                 </div>
-                                <div class="text-[10px] text-emerald-700 flex items-center gap-1.5 mt-0.5">
-                                    <span>รหัสคูปอง:</span>
+                                <div class="text-[10px] {{ $isUsedVoucher ? 'text-slate-500' : 'text-emerald-700' }} flex items-center gap-1.5 mt-0.5">
+                                    <span>รหัส:</span>
                                     <strong class="font-mono bg-white px-1.5 py-0.2 rounded border border-emerald-300 font-bold tracking-wider select-all">{{ $v->voucher_code }}</strong>
+                                    @if($isUsedVoucher)
+                                        <span class="px-1.5 py-0.2 rounded bg-slate-200 text-slate-600 text-[9px] font-bold">ใช้แล้ว</span>
+                                    @endif
                                 </div>
                                 <div class="text-[9px] text-slate-400 mt-1">
                                     ใช้ได้ถึง: {{ $v->expires_at ? $v->expires_at->format('d/m/Y') : 'ไม่มีวันหมดอายุ' }}
                                 </div>
                             </div>
-                            <button type="button"
-                                    onclick="copyVoucherCode('{{ $v->voucher_code }}')"
-                                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-1.5 rounded-xl shadow-xs shrink-0 active:scale-95 transition-all">
-                                คัดลอกรหัส
-                            </button>
+                            @if(!$isUsedVoucher)
+                                <div class="flex flex-col gap-1 shrink-0">
+                                    <button type="button"
+                                            onclick="applyVoucherInStorefront('{{ $v->voucher_code }}')"
+                                            class="bg-slate-900 hover:bg-black text-white font-bold text-[10px] px-2.5 py-1 rounded-xl shadow-xs active:scale-95 transition-all cursor-pointer">
+                                        ใช้ลดทันที
+                                    </button>
+                                    <button type="button"
+                                            onclick="copyVoucherCode('{{ $v->voucher_code }}')"
+                                            class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-1 rounded-xl shadow-xs active:scale-95 transition-all cursor-pointer">
+                                        คัดลอกรหัส
+                                    </button>
+                                </div>
+                            @endif
                         </div>
                     @endforeach
                 </div>
             </section>
 
             <!-- ============================================================= -->
-            <!-- 5. REVIEW FORM (เขียนรีวิวรับเพิ่มทันที +1 แต้ม)               -->
+            <!-- 5. REVIEW FORM                                                -->
             <!-- ============================================================= -->
-            <section class="bg-white rounded-3xl p-4 border border-rose-200/80 shadow-sm relative overflow-hidden">
+            <section class="bg-white rounded-3xl p-4 border {{ !empty($ctx['is_cloned']) ? 'border-slate-200' : 'border-rose-200/80' }} shadow-sm relative overflow-hidden">
                 <div class="flex items-center justify-between gap-1">
                     <div class="flex items-center gap-1.5">
-                        <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-400 to-rose-500 text-white flex items-center justify-center font-black text-xs shrink-0">
+                        <div class="w-7 h-7 rounded-full {{ !empty($ctx['is_cloned']) ? 'bg-slate-900 text-amber-400' : 'bg-gradient-to-tr from-amber-400 to-rose-500 text-white' }} flex items-center justify-center font-black text-xs shrink-0">
                             ★
                         </div>
                         <div>
-                            <h3 class="text-xs font-black text-slate-900 leading-tight">เขียนรีวิวอาหาร</h3>
-                            <p class="text-[9.5px] text-slate-500 leading-tight">แชร์ความอร่อยให้เพื่อนๆ ทราบ</p>
+                            <h3 class="text-xs font-black text-slate-900 leading-tight">เขียนรีวิว & ให้คะแนนร้าน</h3>
+                            <p class="text-[9.5px] text-slate-500 leading-tight">แชร์ความประทับใจให้เพื่อนๆ ทราบ</p>
                         </div>
                     </div>
-                    <span class="bg-gradient-to-r from-rose-600 to-amber-600 text-white text-[9.5px] font-black px-2 py-0.5 rounded-full shadow-2xs animate-pulse">
-                        รับทันที +1 แต้ม 🎁
-                    </span>
+                    @if($reviewBonusOn)
+                        <span class="bg-gradient-to-r from-rose-600 to-amber-600 text-white text-[9.5px] font-black px-2 py-0.5 rounded-full shadow-2xs animate-pulse">
+                            รับทันที +{{ $reviewBonusPts }} แต้ม 🎁
+                        </span>
+                    @else
+                        <span class="bg-slate-100 text-slate-600 text-[9.5px] font-bold px-2 py-0.5 rounded-full border border-slate-200">
+                            รีวิวร้านค้า ✨
+                        </span>
+                    @endif
                 </div>
 
                 <form id="review-form" onsubmit="handleReviewSubmit(event)" class="mt-3 space-y-2.5">
@@ -346,8 +343,8 @@
                     <div>
                         <label class="block text-[10px] font-bold text-slate-600 mb-1">เมนูโปรดที่คุณแนะนำ (แตะเลือกได้):</label>
                         <div class="flex flex-wrap gap-1" id="fav-dishes-chips">
-                            @foreach(['หมูสามชั้น', 'เอ็นไก่', 'เต้าหู้ชีส', 'เนื้อริบอาย', 'เห็ดเข็มทองพันเบคอน', 'ซุปหม่าล่าเข้มข้น', 'เผ็ดชาสะใจ'] as $dish)
-                                <button type="button" onclick="toggleDishChip(this, '{{ $dish }}')" class="dish-chip text-[9.5px] bg-slate-100 hover:bg-rose-50 text-slate-700 px-2 py-0.5 rounded-lg border border-slate-200 transition-all cursor-pointer">
+                            @foreach($ctx['copy']['favorite_chips'] as $dish)
+                                <button type="button" onclick="toggleDishChip(this, '{{ $dish }}')" class="dish-chip text-[9.5px] bg-slate-100 hover:bg-amber-50 text-slate-700 px-2 py-0.5 rounded-lg border border-slate-200 transition-all cursor-pointer">
                                     + {{ $dish }}
                                 </button>
                             @endforeach
@@ -358,18 +355,18 @@
                     <!-- Review Comment Textarea -->
                     <div>
                         <label class="block text-[10px] font-bold text-slate-600 mb-0.5">ความคิดเห็นของคุณ *</label>
-                        <textarea id="review-comment-input" rows="2" required placeholder="บอกเล่ารสชาติ ความเผ็ดชา หรือความประทับใจ..." class="w-full bg-slate-50 text-slate-900 text-xs p-2.5 rounded-xl border border-slate-200 focus:border-rose-500 focus:bg-white outline-none resize-none"></textarea>
+                        <textarea id="review-comment-input" rows="2" required placeholder="{{ $ctx['copy']['review_placeholder'] }}" class="w-full bg-slate-50 text-slate-900 text-xs p-2.5 rounded-xl border border-slate-200 focus:border-amber-500 focus:bg-white outline-none resize-none"></textarea>
                     </div>
 
                     <!-- Photo Upload with Client-Side Canvas Compression & URL Conversion -->
                     <div>
-                        <label class="block text-[10px] font-bold text-slate-600 mb-1">แนบรูปภาพอาหาร (ระบบจะบีบอัดและแปลงเป็น URL):</label>
+                        <label class="block text-[10px] font-bold text-slate-600 mb-1">{{ $ctx['copy']['photo_label'] }}</label>
                         <input type="file" id="review-file-input" accept="image/*" class="hidden" onchange="handleReviewImageSelection(event)">
-                        
+
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="document.getElementById('review-file-input').click()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95">
                                 <span>📷</span>
-                                <span>เลือกรูปภาพอาหาร</span>
+                                <span>{{ $ctx['copy']['photo_btn'] }}</span>
                             </button>
                             <span id="review-img-status" class="text-[9.5px] text-slate-400 truncate max-w-[200px]">ยังไม่ได้เลือกรูป</span>
                         </div>
@@ -383,9 +380,9 @@
                     </div>
 
                     <!-- Submit Review Button -->
-                    <button type="submit" id="btn-submit-review" class="w-full py-2.5 rounded-2xl bg-[#D90012] hover:bg-[#B8000F] active:scale-95 text-white font-black text-xs shadow-md shadow-rose-900/30 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                    <button type="submit" id="btn-submit-review" class="w-full py-2.5 rounded-2xl {{ $accentBgCls }} active:scale-95 text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                         <span>🚀</span>
-                        <span>ส่งรีวิวเพื่อรับ +1 แต้มทันที</span>
+                        <span>{{ $reviewBonusOn ? "ส่งรีวิวเพื่อรับ +{$reviewBonusPts} แต้มทันที" : 'ส่งรีวิวให้คะแนนร้านค้า' }}</span>
                     </button>
                 </form>
             </section>
@@ -452,15 +449,15 @@
         <!-- 7. BOTTOM MOBILE NAVIGATION BAR (3 Clean Tabs)                    -->
         <!-- ================================================================= -->
         <nav class="fixed bottom-0 z-30 w-full {{ request()->has('hub') ? 'max-w-none' : 'max-w-[430px]' }} bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-3 py-1.5 shadow-lg">
-            <a href="{{ route('online.index') }}" class="flex flex-col items-center justify-center text-slate-500 hover:text-slate-900">
-                <span class="text-base">🍢</span>
-                <span class="text-[9.5px] font-medium mt-0.5">สั่งอาหาร</span>
+            <a href="{{ route('online.index', $storeParams) }}" class="flex flex-col items-center justify-center text-slate-500 hover:text-slate-900">
+                <span class="text-base">{{ !empty($ctx['is_cloned']) ? '☕' : '🍢' }}</span>
+                <span class="text-[9.5px] font-medium mt-0.5">{{ !empty($ctx['is_cloned']) ? 'สั่งเมนู' : 'สั่งอาหาร' }}</span>
             </a>
-            <a href="{{ route('online.chat') }}" class="flex flex-col items-center justify-center text-slate-500 hover:text-slate-900">
+            <a href="{{ route('online.chat', $storeParams) }}" class="flex flex-col items-center justify-center text-slate-500 hover:text-slate-900">
                 <span class="text-base">💬</span>
                 <span class="text-[9.5px] font-medium mt-0.5">แชทกับร้าน</span>
             </a>
-            <a href="{{ route('online.rewards') }}" class="flex flex-col items-center justify-center text-[#D90012] font-bold">
+            <a href="{{ route('online.rewards', $storeParams) }}" class="flex flex-col items-center justify-center {{ $accentTextCls }} font-bold">
                 <span class="text-base">🎁</span>
                 <span class="text-[9.5px] mt-0.5">สะสมแต้ม</span>
             </a>
@@ -469,19 +466,26 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODAL 1: PHONE LOOKUP MODAL                                           -->
+    <!-- MODAL 1: NAME & PHONE LOOKUP MODAL                                    -->
     <!-- ===================================================================== -->
     <div id="phone-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl p-5 max-w-xs w-full shadow-2xl relative animate-in fade-in zoom-in-95 duration-150">
             <button type="button" onclick="closePhoneLookupModal()" class="absolute top-3.5 right-3.5 text-slate-400 hover:text-slate-600 text-sm cursor-pointer">✕</button>
 
-            <h3 class="text-sm font-extrabold text-slate-900 mb-1">ตรวจสอบแต้มสะสม</h3>
-            <p class="text-xs text-slate-500 mb-3">กรอกเบอร์โทรศัพท์ที่ใช้สั่งซื้ออาหารเพื่อโหลดแต้มของคุณ</p>
+            <h3 class="text-sm font-extrabold text-slate-900 mb-1">ข้อมูลสมาชิก & ตรวจสอบแต้ม</h3>
+            <p class="text-xs text-slate-500 mb-3">ระบุชื่อและเบอร์โทรศัพท์ของคุณเพื่อบันทึกข้อมูลอัตโนมัติตาม IP</p>
 
-            <form onsubmit="handlePhoneLookup(event)" class="space-y-3">
-                <input type="tel" id="lookup-phone-input" required placeholder="08x-xxx-xxxx" class="w-full bg-slate-50 text-slate-900 text-sm px-3.5 py-2 rounded-2xl border border-slate-200 focus:border-rose-500 font-mono outline-none">
-                <button type="submit" class="w-full py-2.5 rounded-2xl bg-slate-900 hover:bg-black text-white font-bold text-xs shadow-md">
-                    ค้นหาแต้มของฉัน
+            <form onsubmit="handlePhoneLookup(event)" class="space-y-2.5">
+                <div>
+                    <label class="block text-[10.5px] font-bold text-slate-600 mb-0.5">ชื่อสมาชิก</label>
+                    <input type="text" id="lookup-name-input" placeholder="เช่น คุณบอส" value="{{ $reward->customer_name }}" class="w-full bg-slate-50 text-slate-900 text-xs px-3 py-2 rounded-2xl border border-slate-200 focus:border-amber-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-[10.5px] font-bold text-slate-600 mb-0.5">เบอร์โทรศัพท์</label>
+                    <input type="tel" id="lookup-phone-input" required placeholder="08x-xxx-xxxx" value="{{ $reward->customer_phone !== '089-123-4567' ? $reward->customer_phone : '' }}" class="w-full bg-slate-50 text-slate-900 text-sm px-3.5 py-2 rounded-2xl border border-slate-200 focus:border-amber-500 font-mono outline-none">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-2xl bg-slate-900 hover:bg-black text-white font-bold text-xs shadow-md cursor-pointer">
+                    บันทึกชื่อ & เช็คแต้มของฉัน
                 </button>
             </form>
         </div>
@@ -498,8 +502,58 @@
     <!-- JAVASCRIPT LOGIC -->
     <script>
         const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-        let currentPhone = "{{ $reward->customer_phone }}";
+        const REWARDS_INDEX_URL = @json(route('online.rewards', $storeParams));
+        const REWARDS_LOOKUP_URL = @json(route('online.rewards.lookup', $storeParams));
+        const REWARDS_REVIEW_URL = @json(route('online.rewards.review', $storeParams));
+        const REWARDS_REDEEM_URL = @json(route('online.rewards.redeem', $storeParams));
+        const CHAT_UPLOAD_URL = @json(route('online.chat.upload_image', $storeParams));
+        const POINT_VALUE_BAHT = {{ $pointValue }};
+        const MIN_REDEEM_POINTS = {{ $minRedeem }};
+        const MAX_REDEEM_SELECTABLE = {{ max(1, $maxSelectable) }};
+        const HAS_REVIEW_BONUS = @json($reviewBonusOn);
+        const REVIEW_BONUS_PTS = {{ $reviewBonusPts }};
+        const CUSTOMER_AVAILABLE_POINTS = {{ (int) $reward->points }};
+        let currentPhone = @json($reward->customer_phone);
+        let selectedRedeemPoints = Math.min(Math.max(MIN_REDEEM_POINTS, 1), Math.max(1, MAX_REDEEM_SELECTABLE));
         let selectedDishes = [];
+
+        function getCustomerDeviceKey() {
+            let key = '';
+            try { key = localStorage.getItem('mala_customer_device_key') || ''; } catch (e) {}
+            if (!key) {
+                const match = document.cookie.match(/(?:^|;\s*)mala_device_key=([^;]+)/);
+                if (match && match[1]) key = decodeURIComponent(match[1]);
+            }
+            if (!key) {
+                key = 'mala_dev_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+            }
+            try { localStorage.setItem('mala_customer_device_key', key); } catch (e) {}
+            try { document.cookie = 'mala_device_key=' + encodeURIComponent(key) + '; path=/; max-age=' + (60 * 60 * 24 * 180) + '; SameSite=Lax'; } catch (e) {}
+            return key;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            getCustomerDeviceKey();
+        });
+
+        function adjustRedeemPoints(delta) {
+            const maxCap = Math.max(MIN_REDEEM_POINTS, MAX_REDEEM_SELECTABLE);
+            selectedRedeemPoints = Math.min(maxCap, Math.max(MIN_REDEEM_POINTS, selectedRedeemPoints + delta));
+            syncRedeemPreviewUI();
+        }
+
+        function setRedeemPointsMax() {
+            selectedRedeemPoints = Math.max(MIN_REDEEM_POINTS, MAX_REDEEM_SELECTABLE);
+            syncRedeemPreviewUI();
+        }
+
+        function syncRedeemPreviewUI() {
+            const qtyEl = document.getElementById('redeem-points-selected');
+            const lblEl = document.getElementById('redeem-btn-label');
+            const baht = Math.round(selectedRedeemPoints * POINT_VALUE_BAHT);
+            if (qtyEl) qtyEl.innerText = String(selectedRedeemPoints);
+            if (lblEl) lblEl.innerText = `แลกส่วนลด ฿${baht.toLocaleString('en-US')} (ใช้ ${selectedRedeemPoints} แต้ม)`;
+        }
 
         // 1. Interactive Star Rating Selector
         function setReviewRating(star) {
@@ -558,7 +612,7 @@
                 previewBox.classList.remove('hidden');
                 status.innerText = 'กำลังแปลงเป็น URL...';
 
-                const response = await fetch("{{ route('online.chat.upload_image') }}", {
+                const response = await fetch(CHAT_UPLOAD_URL, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -626,12 +680,12 @@
             document.getElementById('review-img-preview-box').classList.add('hidden');
         }
 
-        // 4. Submit Review & Earn +1 Point
+        // 4. Submit Review
         async function handleReviewSubmit(event) {
             event.preventDefault();
             const btn = document.getElementById('btn-submit-review');
             btn.disabled = true;
-            btn.innerText = 'กำลังบันทึกและเพิ่มแต้ม...';
+            btn.innerText = 'กำลังบันทึกรีวิว...';
 
             const payload = {
                 customer_name: document.getElementById('review-name-input').value.trim(),
@@ -639,11 +693,12 @@
                 rating: parseInt(document.getElementById('review-rating-input').value),
                 comment: document.getElementById('review-comment-input').value.trim(),
                 favorite_dishes: document.getElementById('fav-dishes-input').value.trim(),
-                image_url: document.getElementById('review-image-url-input').value.trim()
+                image_url: document.getElementById('review-image-url-input').value.trim(),
+                device_key: getCustomerDeviceKey()
             };
 
             try {
-                const response = await fetch("{{ route('online.rewards.review') }}", {
+                const response = await fetch(REWARDS_REVIEW_URL, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -655,19 +710,20 @@
 
                 const data = await response.json();
                 if (data.success) {
-                    // Confetti Celebration!
                     if (typeof confetti === 'function') {
-                        confetti({
-                            particleCount: 80,
-                            spread: 60,
-                            origin: { y: 0.6 }
-                        });
+                        confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
                     }
+                    try {
+                        localStorage.setItem('mala_customer_profile_backup', JSON.stringify({
+                            customer_name: payload.customer_name,
+                            customer_phone: payload.customer_phone
+                        }));
+                        window.parent?.postMessage({ type: 'customer_profile_updated', profile: { customer_name: payload.customer_name, customer_phone: payload.customer_phone } }, '*');
+                    } catch (e) {}
 
                     alert('🎉 ' + data.message + ' (แต้มของคุณ: ' + data.points + ' แต้ม)');
-
-                    // Reload to update stamp card & reviews feed
-                    window.location.href = "{{ route('online.rewards') }}?phone=" + encodeURIComponent(payload.customer_phone);
+                    const sep = REWARDS_INDEX_URL.includes('?') ? '&' : '?';
+                    window.location.href = REWARDS_INDEX_URL + sep + 'phone=' + encodeURIComponent(payload.customer_phone);
                 } else {
                     alert('เกิดข้อผิดพลาด: ' + (data.message || ''));
                 }
@@ -676,22 +732,23 @@
                 alert('เกิดข้อผิดพลาดในการส่งรีวิว: ' + err.message);
             } finally {
                 btn.disabled = false;
-                btn.innerText = '🚀 ส่งรีวิวเพื่อรับ +1 แต้มทันที';
+                btn.innerText = HAS_REVIEW_BONUS ? `🚀 ส่งรีวิวเพื่อรับ +${REVIEW_BONUS_PTS} แต้มทันที` : '🚀 ส่งรีวิวให้คะแนนร้านค้า';
             }
         }
 
-        // 5. Redeem 5 Points for 1 Free Skewer
-        async function redeemFreeStick() {
-            if (!confirm('ยืนยันการใช้ 5 แต้มเพื่อแลกรับหม่าล่าฟรี 1 ไม้?')) {
+        // 5. Redeem Flexible Points into Discount Voucher
+        async function redeemFlexiblePoints() {
+            const bahtVal = Math.round(selectedRedeemPoints * POINT_VALUE_BAHT);
+            if (!confirm(`ยืนยันการใช้ ${selectedRedeemPoints} แต้ม เพื่อแลกรับคูปองส่วนลด ฿${bahtVal} ?`)) {
                 return;
             }
 
             const btn = document.getElementById('btn-redeem-reward');
             btn.disabled = true;
-            btn.innerText = 'กำลังออกคูปอง...';
+            btn.innerText = 'กำลังออกคูปองส่วนลด...';
 
             try {
-                const response = await fetch("{{ route('online.rewards.redeem') }}", {
+                const response = await fetch(REWARDS_REDEEM_URL, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -699,20 +756,23 @@
                         'Accept': 'application/json'
                     },
                     body: JSON.stringify({
-                        phone: currentPhone
+                        phone: currentPhone,
+                        points_to_redeem: selectedRedeemPoints
                     })
                 });
 
                 const data = await response.json();
                 if (data.success) {
                     if (typeof confetti === 'function') {
-                        confetti({
-                            particleCount: 120,
-                            spread: 80,
-                            origin: { y: 0.5 }
-                        });
+                        confetti({ particleCount: 120, spread: 80, origin: { y: 0.5 } });
                     }
-                    alert('🎉 ' + data.message + '\nสามารถนำรหัสนี้ไปแสดงที่หน้าร้านหรือใส่ในช่องคูปองสั่งออนไลน์ได้ทันที!');
+                    if (data.voucher?.voucher_code) {
+                        try {
+                            localStorage.setItem('trust_pending_coupon', data.voucher.voucher_code);
+                            window.parent?.postMessage({ type: 'apply_coupon_code', code: data.voucher.voucher_code }, '*');
+                        } catch (e) {}
+                    }
+                    alert('🎉 ' + data.message + '\nสามารถกดปุ่ม "ใช้ลดทันที" หรือนำรหัสไปกรอกในหน้าตะกร้าสั่งซื้อได้ทันที!');
                     window.location.reload();
                 } else {
                     alert(data.message || 'ไม่สามารถแลกรับสิทธิ์ได้');
@@ -722,7 +782,17 @@
                 alert('เกิดข้อผิดพลาด: ' + err.message);
             } finally {
                 btn.disabled = false;
+                syncRedeemPreviewUI();
             }
+        }
+
+        function applyVoucherInStorefront(code) {
+            try {
+                localStorage.setItem('trust_pending_coupon', code);
+                window.parent?.postMessage({ type: 'apply_coupon_code', code }, '*');
+            } catch (e) {}
+            navigator.clipboard?.writeText(code).catch(() => {});
+            alert('ส่งคูปอง ' + code + ' ไปยังตะกร้าสั่งซื้อเรียบร้อยแล้ว (หรือคัดลอกวางในหน้าตะกร้าได้ทันที)!');
         }
 
         function copyVoucherCode(code) {
@@ -733,7 +803,6 @@
             });
         }
 
-        // Phone Lookup Modal
         function openPhoneLookupModal() {
             const modal = document.getElementById('phone-modal');
             modal.classList.remove('hidden');
@@ -747,11 +816,46 @@
             modal.classList.remove('flex');
         }
 
-        function handlePhoneLookup(event) {
+        async function handlePhoneLookup(event) {
             event.preventDefault();
             const phone = document.getElementById('lookup-phone-input').value.trim();
+            const customerName = document.getElementById('lookup-name-input')?.value.trim() || '';
             if (!phone) return;
-            window.location.href = "{{ route('online.rewards') }}?phone=" + encodeURIComponent(phone);
+
+            try {
+                const res = await fetch(REWARDS_LOOKUP_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': CSRF_TOKEN,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        phone,
+                        customer_name: customerName,
+                        device_key: getCustomerDeviceKey()
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    try {
+                        localStorage.setItem('mala_customer_profile_backup', JSON.stringify({
+                            customer_name: data.reward?.customer_name || customerName,
+                            customer_phone: phone
+                        }));
+                        window.parent?.postMessage({
+                            type: 'customer_profile_updated',
+                            profile: {
+                                customer_name: data.reward?.customer_name || customerName,
+                                customer_phone: phone
+                            }
+                        }, '*');
+                    } catch (e) {}
+                }
+            } catch (e) {}
+
+            const sep = REWARDS_INDEX_URL.includes('?') ? '&' : '?';
+            window.location.href = REWARDS_INDEX_URL + sep + 'phone=' + encodeURIComponent(phone);
         }
 
         function viewFullImage(url) {

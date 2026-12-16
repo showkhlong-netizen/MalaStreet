@@ -1,10 +1,14 @@
+@php
+    $ctx = $storeCtx ?? \App\Support\StorefrontHelper::resolveContext();
+    $storeParams = \App\Support\StorefrontHelper::storeQueryParams($ctx);
+@endphp
 <!DOCTYPE html>
 <html lang="th" class="h-full bg-slate-100">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>สถานะออเดอร์ {{ $order->queue_number }} - หม่าล่าสตรีท</title>
+    <title>สถานะออร์เดอร์ {{ $order->queue_number }} - {{ $ctx['name'] }}</title>
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,10 +21,10 @@
     <div class="w-full max-w-md bg-white min-h-screen flex flex-col shadow-2xl relative">
         <!-- Grab Top Bar -->
         <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
-            <a href="{{ route('online.index') }}" class="text-xs text-slate-300 hover:text-white flex items-center space-x-1">
+            <a href="{{ route('online.index', $storeParams) }}" class="text-xs text-slate-300 hover:text-white flex items-center space-x-1">
                 <span>← สั่งเพิ่ม</span>
             </a>
-            <span class="text-xs font-bold text-emerald-400">Grab-Style Live Tracker</span>
+            <span class="text-xs font-bold text-emerald-400">{{ $ctx['short_name'] }} Live Tracker</span>
             <span class="w-5"></span>
         </header>
 
@@ -35,9 +39,9 @@
                         {{ match($order->status) {
                             'pending' => 'รอร้านค้ายืนยันคำสั่งซื้อ',
                             'confirmed' => 'ร้านค้ารับออเดอร์แล้ว',
-                            'cooking' => '🔥 กำลังย่าง/ต้มในครัว',
-                            'ready' => '🎉 อาหารเสร็จแล้ว พร้อมรับที่หน้าร้าน!',
-                            'completed' => '✅ ส่งมอบอาหารเรียบร้อยแล้ว',
+                            'cooking' => $ctx['is_cloned'] ? '☕ กำลังชง/เตรียมเมนู' : '🔥 กำลังย่าง/ต้มในครัว',
+                            'ready' => !empty($ctx['is_cloned']) ? '🎉 พร้อมเสิร์ฟ/พร้อมรับที่หน้าร้าน!' : '🎉 อาหารเสร็จแล้ว พร้อมรับที่หน้าร้าน!',
+                            'completed' => '✅ ส่งมอบเรียบร้อยแล้ว',
                             default => $order->status
                         } }}
                     </span>
@@ -70,8 +74,8 @@
                             {{ $isCooking ? '✓' : '2' }}
                         </div>
                         <div>
-                            <span class="font-bold text-slate-800 block">2. ร้านค้ากำลังปรุงอาหาร</span>
-                            <span class="text-[11px] text-slate-400">กำลังย่างเตาถ่าน ทา/จุ่มซอส และต้มซุปตามสั่ง</span>
+                            <span class="font-bold text-slate-800 block">2. ร้านค้ากำลังเตรียมรายการ</span>
+                            <span class="text-[11px] text-slate-400">{{ $ctx['copy']['kitchen_cooking_step'] }}</span>
                         </div>
                     </div>
 
@@ -99,7 +103,7 @@
                         </div>
                         <div>
                             <span class="font-bold text-slate-800 block">4. ส่งมอบเรียบร้อย</span>
-                            <span class="text-[11px] text-slate-400">ขอบพระคุณที่อุดหนุนหม่าล่าสตรีท</span>
+                            <span class="text-[11px] text-slate-400">{{ $ctx['copy']['thank_you'] }}</span>
                         </div>
                     </div>
                 </div>
@@ -108,21 +112,21 @@
             <!-- Store Location & Contact -->
             <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 text-xs">
                 <div class="flex items-center justify-between">
-                    <span class="font-bold text-slate-800">📍 จุดรับอาหารหน้าร้าน:</span>
-                    <span class="text-rose-600 font-bold">ร้านหม่าล่าสตรีท</span>
+                    <span class="font-bold text-slate-800">📍 จุดรับรายการหน้าร้าน:</span>
+                    <span class="{{ !empty($ctx['is_cloned']) ? 'text-slate-900' : 'text-rose-600' }} font-bold">{{ $ctx['name'] }}</span>
                 </div>
-                <p class="text-[11px] text-slate-500">ซอยสตรีทฟู้ด หน้าตลาด ล็อค 12 (แสดงหน้าจอนี้แก่พนักงาน)</p>
+                <p class="text-[11px] text-slate-500">{{ $ctx['pickup_note'] }}</p>
                 <div class="pt-2 border-t border-slate-200 flex justify-between items-center text-xs">
                     <span class="text-slate-600">เบอร์โทรติดต่อร้าน:</span>
-                    <a href="tel:0891234567" class="font-bold text-emerald-600">📞 089-123-4567</a>
+                    <a href="tel:{{ preg_replace('/[^0-9]/', '', $ctx['phone']) }}" class="font-bold text-emerald-600">📞 {{ $ctx['phone'] }}</a>
                 </div>
             </div>
 
             <!-- Order Details -->
             <div class="p-4 bg-white rounded-2xl border border-slate-200 space-y-2 text-xs">
                 <div class="flex justify-between items-center font-bold text-slate-800 border-b border-slate-100 pb-2">
-                    <span>รายการที่สั่ง ({{ $order->items->sum('quantity_sticks') }} ไม้)</span>
-                    <span class="text-rose-600 text-sm">฿{{ number_format($order->total_amount, 2) }}</span>
+                    <span>รายการที่สั่ง ({{ $order->items->sum('quantity_sticks') }} {{ $ctx['unit'] }})</span>
+                    <span class="{{ !empty($ctx['is_cloned']) ? 'text-slate-900' : 'text-rose-600' }} text-sm">฿{{ number_format($order->total_amount, 2) }}</span>
                 </div>
 
                 <div class="space-y-1.5 pt-1">
@@ -131,8 +135,12 @@
                             <div>
                                 <span class="font-bold text-slate-800">{{ $item->quantity_sticks }}x</span> {{ $item->product_name }}
                                 <div class="text-[10px] text-slate-400">
-                                    {{ $item->cooking_type === 'grill' ? ($item->grill_style === 'brush' ? 'ย่างทา' : 'ย่างจุ่ม') : 'ต้มซุป' }} • 
-                                    {{ match($item->spiciness_level) { 'mild'=>'เผ็ดน้อย', 'medium'=>'เผ็ดกลาง', 'hot'=>'เผ็ดมาก', default=>'ไม่เผ็ด' } }}
+                                    @if(!empty($ctx['is_cloned']))
+                                        {{ $item->special_instructions ?: 'สูตรมาตรฐานทางร้าน' }}
+                                    @else
+                                        {{ $item->cooking_type === 'grill' ? ($item->grill_style === 'brush' ? 'ย่างทา' : 'ย่างจุ่ม') : 'ต้มซุป' }} •
+                                        {{ match($item->spiciness_level) { 'mild'=>'เผ็ดน้อย', 'medium'=>'เผ็ดกลาง', 'hot'=>'เผ็ดมาก', default=>'ไม่เผ็ด' } }}
+                                    @endif
                                 </div>
                             </div>
                             <span class="font-bold">฿{{ number_format($item->subtotal, 2) }}</span>
@@ -153,9 +161,9 @@
                 
                 if (data.status) {
                     let text = data.status;
-                    if (data.status === 'cooking') text = '🔥 กำลังย่าง/ต้มในครัว';
-                    if (data.status === 'ready') text = '🎉 อาหารเสร็จแล้ว พร้อมรับที่หน้าร้าน!';
-                    if (data.status === 'completed') text = '✅ ส่งมอบอาหารเรียบร้อยแล้ว';
+                    if (data.status === 'cooking') text = @json(!empty($ctx['is_cloned']) ? '☕ กำลังชง/เตรียมเมนู' : '🔥 กำลังย่าง/ต้มในครัว');
+                    if (data.status === 'ready') text = @json(!empty($ctx['is_cloned']) ? '🎉 พร้อมเสิร์ฟ/พร้อมรับที่หน้าร้าน!' : '🎉 อาหารเสร็จแล้ว พร้อมรับที่หน้าร้าน!');
+                    if (data.status === 'completed') text = '✅ ส่งมอบเรียบร้อยแล้ว';
                     
                     document.getElementById('live-status-text').innerText = text;
                     

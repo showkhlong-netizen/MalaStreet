@@ -59,5 +59,24 @@
         </div>
     </div>
 </div>
+
+<script>
+    window.addEventListener('message', function (ev) {
+        if (!ev || !ev.data || typeof ev.data !== 'object') return;
+        const orderFrame = document.getElementById('frame-order');
+        const rewardsFrame = document.getElementById('frame-rewards');
+        const chatFrame = document.getElementById('frame-chat');
+
+        if (ev.data.type === 'apply_coupon_code' && orderFrame && orderFrame.contentWindow) {
+            orderFrame.contentWindow.postMessage(ev.data, '*');
+        } else if (ev.data.type === 'customer_profile_updated') {
+            [orderFrame, rewardsFrame, chatFrame].forEach((f) => {
+                if (f && f.contentWindow && ev.source !== f.contentWindow) {
+                    f.contentWindow.postMessage(ev.data, '*');
+                }
+            });
+        }
+    });
+</script>
 @endsection
 

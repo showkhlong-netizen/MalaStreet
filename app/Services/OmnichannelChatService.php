@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Models\SocialConversation;
 use App\Models\UploadedMedia;
+use App\Support\StorefrontHelper;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -75,17 +76,21 @@ class OmnichannelChatService
             return null;
         }
 
+        $storeCtx = StorefrontHelper::resolveContext();
+        $loyaltyCfg = StorefrontHelper::getLoyaltyConfig();
+
         if ((str_contains($userText, 'เปิดกี่โมง') || str_contains($userText, 'ปิดกี่โมง') || str_contains($userText, 'เวลาเปิด'))
             && !str_contains($userText, 'เมนู') && !str_contains($userText, 'สั่ง')) {
-            return '📍 ร้านหม่าล่าสตรีท เปิดบริการทุกวัน 16:00 - 23:00 น. (อยู่หน้าตลาดสตรีทฟู้ด ใกล้สี่แยก มีที่จอดรถหน้าร้านครับ) 🍢🔥';
+            return "📍 {$storeCtx['name']} {$storeCtx['hours']} ({$storeCtx['address']}) ✨";
         }
 
         if (preg_match('/0[689]\d{8}/', str_replace(['-', ' '], '', $userText), $pm)
             && (str_contains($userText, 'แต้ม') || str_contains($userText, 'สะสม') || str_contains($userText, 'กี่แต้ม'))) {
-            $reward = CustomerReward::where('phone', $pm[0])->first();
+            $reward = CustomerReward::where('customer_phone', $pm[0])->first();
             $pts = $reward ? (int) $reward->points : 0;
-            $need = max(0, 5 - $pts);
-            return "เบอร์ {$pm[0]} มีแต้มสะสมปัจจุบัน {$pts} แต้มครับ (สะสมครบ 5 แต้มแลกฟรี 1 ไม้ • " . ($need === 0 ? 'พร้อมแลกฟรีได้เลย!' : "ขาดอีก {$need} แต้ม") . ') 🎁';
+            $valPerPt = number_format($loyaltyCfg['point_value_baht'], 0);
+            $worth = number_format($pts * $loyaltyCfg['point_value_baht'], 0);
+            return "เบอร์ {$pm[0]} มีแต้มสะสมปัจจุบัน {$pts} แต้ม (แลกส่วนลดได้มูลค่า ฿{$worth} • 1 แต้ม = ฿{$valPerPt}) 🎁";
         }
 
         return null;
@@ -138,17 +143,26 @@ class OmnichannelChatService
                 . "- รายการอาหาร: {$itemsSummary}";
 
             if (!empty($order->customer_phone)) {
-                $reward = CustomerReward::where('phone', $order->customer_phone)->first();
+                $reward = CustomerReward::where('customer_phone', $order->customer_phone)->first();
                 if ($reward) {
-                    $rewardContext = "\n- แต้มสะสมลูกค้า ({$order->customer_phone}): {$reward->points} แต้ม (ครบ 5 แต้มแลกฟรี 1 ไม้)";
+                    $pts = (int) $reward->points;
+                    $loyaltyCfgTmp = StorefrontHelper::getLoyaltyConfig();
+                    $worth = number_format($pts * $loyaltyCfgTmp['point_value_baht'], 0);
+                    $rewardContext = "\n- แต้มสะสมลูกค้า ({$order->customer_phone}): {$pts} แต้ม (1 แต้ม = ฿" . number_format($loyaltyCfgTmp['point_value_baht'], 0) . " รวมมูลค่า ฿{$worth})";
                 }
             }
         } else {
             $orderContext = 'ลูกค้ายังไม่มีออเดอร์ในระบบ กำลังเลือกดูเมนูหรือสอบถามข้อมูลทั่วไป';
-            if (!empty($userMessage) && preg_match('/0[689]\d{8}/', str_replace(['-', ' '], '', $userMessage), $pm)) {
-                $reward = CustomerReward::where('phone', $pm[0])->first();
-                $pts = $reward ? (int) $reward->points : 0;
-                $rewardContext = "\n- แต้มสะสมลูกค้า ({$pm[0]}): {$pts} แต้ม (ครบ 5 แต้มแลกฟรี 1 ไม้)";
+        }
+
+        $storeCtx = StorefrontHelper::resolveContext();
+        $loyaltyCfg = StorefrontHelper::getLoyaltyConfig();
+        if (empty($rewardContext) && !empty($userMessage) && preg_match('/0[689]\d{8}/', str_replace(['-', ' '], '', $userMessage), $pm)) {
+            $reward = CustomerReward::where('customer_phone', $pm[0])->first();
+            if ($reward) {
+                $pts = (int) $reward->points;
+                $worth = number_format($pts * $loyaltyCfg['point_value_baht'], 0);
+                $rewardContext = "\n- แต้มสะสมลูกค้า ({$pm[0]}): {$pts} แต้ม (1 แต้ม = ฿" . number_format($loyaltyCfg['point_value_baht'], 0) . " รวมมูลค่า ฿{$worth})";
             }
         }
 
@@ -157,24 +171,43 @@ class OmnichannelChatService
             ? "\n- ช่องทางที่ลูกค้าทักเข้ามา: {$channelMeta['label']}"
             : '';
 
-        $systemInstruction = "คุณคือ \"น้องหม่าล่า\" แอดมิน AI อัจฉริยะประจำร้าน \"หม่าล่าสตรีท (Mala Street)\" 🍢🔥\n"
-            . "ทำหน้าที่บริการลูกค้า พูดคุยสุภาพ อบอุ่น เป็นมิตร น่ารัก มีหางเสียง \"ครับ/ยินดีให้บริการครับ\" และใส่อีโมจิอาหาร เช่น 🍢🔥🌶️🍲✨ อย่างเหมาะสม\n\n"
-            . "[ข้อมูลร้านค้า & สต็อกสดปัจจุบัน]\n"
-            . "- ชื่อร้าน: ร้านหม่าล่าสตรีท (Mala Street)\n"
-            . "- สโลแกน: เผ็ดชา ต้นตำรับ ไม้เดียว ปิ้งย่าง น้ำจิ้มสูตรพิเศษ\n"
-            . "- เวลาเปิดบริการ: เปิดทุกวัน 16:00 - 23:00 น.\n"
-            . "- พิกัด/ที่อยู่: หน้าตลาดสตรีทฟู้ด ใกล้สี่แยก มีที่จอดรถหน้าร้านสะดวกสบาย\n"
-            . "- รูปแบบอาหาร: หม่าล่าปิ้งย่างเตาถ่าน, ต้มซุปหม่าล่า (ขั้นต่ำ 45 บาท ฟรีน้ำซุป หากไม่ถึง 45 บาท บวกค่าน้ำซุป 5 บาท), ของทานเล่น\n"
-            . "- ระดับความเผ็ด: เผ็ดน้อย, เผ็ดกลาง, เผ็ดมาก, เผ็ดชาสะใจ (แยกพริกได้)\n"
-            . '- เมนูพร้อมขาย & สต็อกสดตอนนี้: ' . ($menuStockSummary ?: 'เนื้อโคขุน, หมูสามชั้นพันเห็ดเข็มทอง, ลูกชิ้น, ไส้กรอกไก่') . "\n"
-            . (!empty($outOfStockList) ? "- เมนูที่หมดชั่วคราว: {$outOfStockList}\n" : '')
-            . "\n[ข้อมูลลูกค้า]\n"
-            . "{$orderContext}{$rewardContext}{$channelNote}\n\n"
-            . "[กฎการตอบ]\n"
-            . "1. ตอบให้ตรงประเด็น ชัดเจน สุภาพ กระชับ (1-3 ประโยคเป็นหลัก ไม่ตอบยาวเกินไป)\n"
-            . "2. หากลูกค้าถามเรื่องคิว สถานะออเดอร์ สต็อกสินค้าคงเหลือ หรือแต้มสะสม ให้ใช้ข้อมูลจริงข้างต้นตอบอย่างแม่นยำ\n"
-            . "3. หากลูกค้าส่งรูปภาพ (เช่น สลิปโอนเงิน หรือรูปอาหาร) ให้ตรวจสอบรายละเอียดหลักในภาพแล้วตอบรับอย่างสุภาพ\n"
-            . "4. หากลูกค้าถามเรื่องที่เกินขอบเขต หรือต้องการคุยกับเจ้าของร้าน ให้แจ้งว่าทางร้านบันทึกเรื่องไว้ให้แล้ว แอดมินจะติดต่อกลับโดยตรงครับ";
+        if ($storeCtx['is_cloned']) {
+            $systemInstruction = "คุณคือผู้ช่วยแอดมิน AI อัจฉริยะประจำร้าน \"{$storeCtx['name']}\" ☕✨\n"
+                . "ทำหน้าที่บริการลูกค้า พูดคุยสุภาพ อบอุ่น เป็นมิตร มีหางเสียง \"ครับ/ยินดีให้บริการครับ\" และใช้อีโมจิคาเฟ่/บิสโทรอย่างเหมาะสม\n\n"
+                . "[ข้อมูลร้านค้า & สต็อกสดปัจจุบัน]\n"
+                . "- ชื่อร้าน: {$storeCtx['name']}\n"
+                . "- สโลแกน: {$storeCtx['tagline']}\n"
+                . "- เวลาเปิดบริการ: {$storeCtx['hours']}\n"
+                . "- พิกัด/ที่อยู่: {$storeCtx['address']}\n"
+                . "- ตัวเลือกปรับแต่งเครื่องดื่ม: เลือกความหวาน, ชนิดนม, ระดับความเข้มข้น และแยกน้ำแข็งได้\n"
+                . '- เมนูพร้อมขาย & สต็อกสดตอนนี้: ' . ($menuStockSummary ?: 'เอสเปรสโซ่, ลาเต้, มัทฉะ, ชาไทย, โซดา, ขนมปังโทสต์') . "\n"
+                . (!empty($outOfStockList) ? "- เมนูที่หมดชั่วคราว: {$outOfStockList}\n" : '')
+                . "\n[ข้อมูลลูกค้า]\n"
+                . "{$orderContext}{$rewardContext}{$channelNote}\n\n"
+                . "[กฎการตอบ]\n"
+                . "1. ตอบให้ตรงประเด็น ชัดเจน สุภาพ กระชับ (1-3 ประโยคเป็นหลัก ไม่ตอบยาวเกินไป)\n"
+                . "2. หากลูกค้าถามเรื่องคิว สถานะออร์เดอร์ สต็อกสินค้า หรือแต้มสะสม ให้ใช้ข้อมูลจริงข้างต้นตอบอย่างแม่นยำ\n"
+                . "3. หากลูกค้าส่งรูปภาพ (เช่น สลิปโอนเงิน) ให้ตรวจสอบรายละเอียดหลักในภาพแล้วตอบรับอย่างสุภาพ";
+        } else {
+            $systemInstruction = "คุณคือ \"น้องหม่าล่า\" แอดมิน AI อัจฉริยะประจำร้าน \"หม่าล่าสตรีท (Mala Street)\" 🍢🔥\n"
+                . "ทำหน้าที่บริการลูกค้า พูดคุยสุภาพ อบอุ่น เป็นมิตร น่ารัก มีหางเสียง \"ครับ/ยินดีให้บริการครับ\" และใส่อีโมจิอาหาร เช่น 🍢🔥🌶️🍲✨ อย่างเหมาะสม\n\n"
+                . "[ข้อมูลร้านค้า & สต็อกสดปัจจุบัน]\n"
+                . "- ชื่อร้าน: ร้านหม่าล่าสตรีท (Mala Street)\n"
+                . "- สโลแกน: เผ็ดชา ต้นตำรับ ไม้เดียว ปิ้งย่าง น้ำจิ้มสูตรพิเศษ\n"
+                . "- เวลาเปิดบริการ: เปิดทุกวัน 16:00 - 23:00 น.\n"
+                . "- พิกัด/ที่อยู่: หน้าตลาดสตรีทฟู้ด ใกล้สี่แยก มีที่จอดรถหน้าร้านสะดวกสบาย\n"
+                . "- รูปแบบอาหาร: หม่าล่าปิ้งย่างเตาถ่าน, ต้มซุปหม่าล่า (ขั้นต่ำ 45 บาท ฟรีน้ำซุป หากไม่ถึง 45 บาท บวกค่าน้ำซุป 5 บาท), ของทานเล่น\n"
+                . "- ระดับความเผ็ด: เผ็ดน้อย, เผ็ดกลาง, เผ็ดมาก, เผ็ดชาสะใจ (แยกพริกได้)\n"
+                . '- เมนูพร้อมขาย & สต็อกสดตอนนี้: ' . ($menuStockSummary ?: 'เนื้อโคขุน, หมูสามชั้นพันเห็ดเข็มทอง, ลูกชิ้น, ไส้กรอกไก่') . "\n"
+                . (!empty($outOfStockList) ? "- เมนูที่หมดชั่วคราว: {$outOfStockList}\n" : '')
+                . "\n[ข้อมูลลูกค้า]\n"
+                . "{$orderContext}{$rewardContext}{$channelNote}\n\n"
+                . "[กฎการตอบ]\n"
+                . "1. ตอบให้ตรงประเด็น ชัดเจน สุภาพ กระชับ (1-3 ประโยคเป็นหลัก ไม่ตอบยาวเกินไป)\n"
+                . "2. หากลูกค้าถามเรื่องคิว สถานะออเดอร์ สต็อกสินค้าคงเหลือ หรือแต้มสะสม ให้ใช้ข้อมูลจริงข้างต้นตอบอย่างแม่นยำ\n"
+                . "3. หากลูกค้าส่งรูปภาพ (เช่น สลิปโอนเงิน หรือรูปอาหาร) ให้ตรวจสอบรายละเอียดหลักในภาพแล้วตอบรับอย่างสุภาพ\n"
+                . "4. หากลูกค้าถามเรื่องที่เกินขอบเขต หรือต้องการคุยกับเจ้าของร้าน ให้แจ้งว่าทางร้านบันทึกเรื่องไว้ให้แล้ว แอดมินจะติดต่อกลับโดยตรงครับ";
+        }
 
         $hasThreadCol = Schema::hasColumn('chat_messages', 'channel_thread_id');
         $historyQuery = ChatMessage::query();
@@ -275,6 +308,7 @@ class OmnichannelChatService
 
     public function getRuleBasedReply(?string $userMessage, ?string $imageUrl, ?Order $order): string
     {
+        $storeCtx = StorefrontHelper::resolveContext();
         $userText = mb_strtolower($userMessage ?? '');
 
         if (str_contains($userText, 'ถึงไหน') || str_contains($userText, 'สถานะ') || str_contains($userText, 'คิว') || str_contains($userText, 'เสร็จยัง')) {
@@ -283,26 +317,30 @@ class OmnichannelChatService
             if ($order) {
                 $statusMap = [
                     'pending' => 'รอร้านค้ายืนยันคำสั่งซื้อ',
-                    'confirmed' => 'ร้านรับออเดอร์แล้ว กำลังรอคิวขึ้นเตา',
-                    'cooking' => '🔥 กำลังย่างเตาถ่าน / ต้มซุปในครัว',
+                    'confirmed' => 'ร้านรับออเดอร์แล้ว กำลังเตรียมตามคิว',
+                    'cooking' => $storeCtx['is_cloned'] ? '☕ กำลังชง/จัดเตรียมรายการในเคาน์เตอร์' : '🔥 กำลังย่างเตาถ่าน / ต้มซุปในครัว',
                     'ready' => '🎉 ทำเสร็จแล้ว พร้อมให้รับที่หน้าร้านได้เลยครับ!',
-                    'completed' => '✅ ส่งมอบอาหารเรียบร้อยแล้ว',
+                    'completed' => '✅ ส่งมอบเรียบร้อยแล้ว',
                 ];
                 $statusText = $statusMap[$order->status] ?? $order->status;
                 $qNum = $order->queue_number;
             }
             return "ขณะนี้ออเดอร์คิว [{$qNum}] อยู่ในสถานะ: \"{$statusText}\" ครับ ทางร้านกำลังเร่งทำให้เต็มที่ครับ 🙏";
-        } elseif (str_contains($userText, 'พริก') || str_contains($userText, 'เผ็ด') || str_contains($userText, 'ชา') || str_contains($userText, 'ซอส')) {
+        } elseif (!$storeCtx['is_cloned'] && (str_contains($userText, 'พริก') || str_contains($userText, 'เผ็ด') || str_contains($userText, 'ชา') || str_contains($userText, 'ซอส'))) {
             return 'รับทราบครับ! ทางร้านแจ้งเตาปิ้งย่างเพื่อปรับความเผ็ดชาและรสชาติตามที่คุณลูกค้าต้องการเรียบร้อยครับ 🌶️🔥';
+        } elseif ($storeCtx['is_cloned'] && (str_contains($userText, 'หวาน') || str_contains($userText, 'น้ำแข็ง') || str_contains($userText, 'นม') || str_contains($userText, 'โอ๊ต') || str_contains($userText, 'ช็อต'))) {
+            return "รับทราบครับ! ทางบาร์ร้าน {$storeCtx['short_name']} บันทึกการปรับระดับความหวานและตัวเลือกตามที่คุณลูกค้าต้องการเรียบร้อยครับ ☕✨";
         } elseif (str_contains($userText, 'ที่อยู่') || str_contains($userText, 'ร้านอยู่') || str_contains($userText, 'พิกัด') || str_contains($userText, 'แผนที่')) {
-            return '📍 ร้านหม่าล่าสตรีท ตั้งอยู่หน้าตลาดสตรีทฟู้ด ใกล้สี่แยก มีที่จอดรถหน้าร้านสะดวกสบาย เปิดทุกวัน 16:00 - 23:00 น. ครับ';
+            return "📍 {$storeCtx['name']} ({$storeCtx['address']}) {$storeCtx['hours']} ครับ";
         } elseif (!empty($imageUrl)) {
             return 'ได้รับรูปภาพเรียบร้อยแล้วครับ ขอบคุณที่ส่งภาพให้ทางร้านตรวจสอบครับ 📸✨';
         } elseif (str_contains($userText, 'สวัสดี') || str_contains($userText, 'ดีครับ') || str_contains($userText, 'ดีค่ะ')) {
-            return 'สวัสดีครับ! หากต้องการสอบถามรายการอาหาร หรือปรับเปลี่ยนอะไรในออเดอร์ แจ้งไว้ได้เลยนะครับ 🍢';
+            return $storeCtx['is_cloned']
+                ? "สวัสดีครับ! ร้าน {$storeCtx['name']} ยินดีให้บริการครับ สอบถามเมนูหรือออร์เดอร์ได้เลยครับ ☕"
+                : 'สวัสดีครับ! หากต้องการสอบถามรายการอาหาร หรือปรับเปลี่ยนอะไรในออเดอร์ แจ้งไว้ได้เลยนะครับ 🍢';
         }
 
-        return 'รับทราบข้อความครับ ร้านหม่าล่าสตรีทได้รับข้อความของคุณแล้ว และยินดีดูแลคุณลูกค้าอย่างเต็มที่ครับ 🙏✨';
+        return "รับทราบข้อความครับ ร้าน {$storeCtx['name']} ได้รับข้อความของคุณแล้ว และยินดีดูแลคุณลูกค้าอย่างเต็มที่ครับ 🙏✨";
     }
 
     /**

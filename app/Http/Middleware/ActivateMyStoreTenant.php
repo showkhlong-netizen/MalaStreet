@@ -361,6 +361,7 @@ class ActivateMyStoreTenant
             if ($routeName === 'admin.dashboard' || str_starts_with($routeName, 'admin.expenses.')) return 'dashboard';
             if (str_starts_with($routeName, 'admin.receipts.') || str_starts_with($routeName, 'admin.inventory.')) return 'inventory';
             if (str_starts_with($routeName, 'admin.employees.')) return 'employees';
+            if (str_starts_with($routeName, 'admin.users.')) return 'customer_hub';
             if (str_starts_with($routeName, 'admin.access.')) return 'access';
         }
 
@@ -373,6 +374,7 @@ class ActivateMyStoreTenant
         if ($request->is('admin/dashboard', 'admin/expenses*')) return 'dashboard';
         if ($request->is('admin/receipts*', 'admin/price-tracker*', 'admin/inventory*')) return 'inventory';
         if ($request->is('admin/employees*')) return 'employees';
+        if ($request->is('admin/users*')) return 'customer_hub';
         if ($request->is('admin/access*')) return 'access';
 
         return null;

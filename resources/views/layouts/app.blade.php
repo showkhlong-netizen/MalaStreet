@@ -190,6 +190,7 @@
                         || in_array('employees.overview_daily.view', $navPerms, true)
                         || in_array('employees.overview_monthly.view', $navPerms, true)
                         || in_array('employees.manage_all.view', $navPerms, true)) && $tabOn('employees');
+                    $canNavUsers = (!$hasNavRestriction || in_array('customers.members.view', $navPerms, true) || in_array('access.users.view', $navPerms, true)) && $tabOn('customer_hub');
                     $canNavAccess = (!$hasNavRestriction || in_array('access.users.view', $navPerms, true) || in_array('access.permissions.view', $navPerms, true)) && $tabOn('access');
                 @endphp
                 <nav class="hidden lg:flex items-center space-x-1.5 xl:space-x-2.5">
@@ -291,6 +292,17 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                         </svg>
                         <span class="text-[10.5px] font-medium mt-1 leading-none tracking-tight whitespace-nowrap">พนักงาน</span>
+                    </a>
+                    @endif
+
+                    @if($canNavUsers)
+                    <!-- 9.5 ผู้ใช้งาน (ข้อมูลสมาชิกหน้าร้าน & ตั้งค่าระบบแต้มสะสม) -->
+                    <a id="nav-tab-users" href="{{ route('admin.users.index') }}"
+                       class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('admin.users.*') ? 'bg-slate-900 text-amber-400 border border-amber-500/40 shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}">
+                        <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('admin.users.*') ? 'text-amber-400' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        <span class="text-[10.5px] font-medium mt-1 leading-none tracking-tight whitespace-nowrap">ผู้ใช้งาน</span>
                     </a>
                     @endif
 
@@ -477,6 +489,9 @@
             @endif
             @if($canNavEmployees ?? true)
                 <a href="{{ route('admin.employees.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.employees.*') ? 'bg-slate-800 text-white font-bold' : 'text-slate-400' }}">พนักงาน</a>
+            @endif
+            @if($canNavUsers ?? true)
+                <a href="{{ route('admin.users.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.users.*') ? 'bg-amber-600 text-white font-bold' : 'text-slate-400' }}">ผู้ใช้งาน</a>
             @endif
             @if($canNavAccess ?? true)
                 <a href="{{ route('admin.access.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.access.*') ? 'bg-blue-600 text-white font-bold' : 'text-slate-400' }}">การเข้าถึง</a>
