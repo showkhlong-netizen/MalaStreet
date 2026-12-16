@@ -1709,7 +1709,7 @@ class MyStoreProvisioningTest extends TestCase
             'max_points_per_redeem' => 10,
             'review_bonus_enabled' => '0',
             'review_bonus_points' => 1,
-        ])->assertRedirect(route('admin.users.index'));
+        ])->assertRedirect(route('admin.users.loyalty'));
 
         $trustProduct = null;
         TenantDatabaseManager::runOnStore($trust, function () use (&$trustProduct) {
@@ -1813,7 +1813,7 @@ class MyStoreProvisioningTest extends TestCase
             'max_points_per_redeem' => 0,
             'review_bonus_enabled' => '1',
             'review_bonus_points' => 1,
-        ])->assertRedirect(route('admin.users.index'));
+        ])->assertRedirect(route('admin.users.loyalty'));
 
         $this->postJson('/order/rewards/review?store=' . $trust->slug, [
             'customer_name' => 'คุณเมษา',
@@ -1830,5 +1830,28 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('คุณเมษา')
             ->assertSee('0823334444')
             ->assertSee('8 แต้ม');
+
+        // Loyalty page (separate) + register new member like mobile rewards form
+        $this->get('/admin/users/loyalty?_sc=' . $trust->slug)
+            ->assertOk()
+            ->assertSee('ลงทะเบียนสมาชิกเพิ่ม')
+            ->assertSee('ตั้งค่ากติกาแต้มสะสม');
+
+        $this->post('/admin/users/register-member?_sc=' . $trust->slug, [
+            'customer_name' => 'คุณใหม่',
+            'customer_phone' => '095-555-6666',
+            'starting_points' => 2,
+        ])->assertRedirect(route('admin.users.loyalty'));
+
+        $this->post('/admin/users/register-member?_sc=' . $trust->slug, [
+            'customer_name' => 'ซ้ำ',
+            'customer_phone' => '0955556666',
+        ])->assertSessionHasErrors('customer_phone');
+
+        TenantDatabaseManager::runOnStore($trust, function () {
+            $m = CustomerReward::where('customer_phone', '0955556666')->firstOrFail();
+            $this->assertSame('คุณใหม่', $m->customer_name);
+            $this->assertSame(2, (int) $m->points);
+        });
     }
 }

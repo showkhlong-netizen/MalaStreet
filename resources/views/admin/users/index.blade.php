@@ -5,6 +5,8 @@
     $pointVal = (float) ($loyaltyConfig['point_value_baht'] ?? 5);
     $totalPointsActive = $members->sum('points');
     $activeVoucherCount = $recentVouchers->where('status', 'active')->count();
+    $page = $page ?? 'users';
+    $isLoyaltyPage = $page === 'loyalty';
 @endphp
 
 <div class="min-h-screen bg-slate-50/90 py-5 px-4 sm:px-6 lg:px-8">
@@ -20,13 +22,17 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
-                        <h1 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">ผู้ใช้งาน & ระบบสะสมแต้ม</h1>
+                        <h1 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">{{ $isLoyaltyPage ? 'ระบบสะสมแต้ม' : 'ผู้ใช้งาน' }}</h1>
                         <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
                             {{ $storeCtx['name'] ?? 'ร้านค้า' }}
                         </span>
                     </div>
                     <p class="text-xs text-slate-500 mt-0.5">
-                        จัดการข้อมูลสมาชิกหน้าร้าน กำหนดมูลค่าแต้ม (เช่น 1 แต้ม = ฿{{ number_format($pointVal, 0) }}) ลิมิตการแลก และสวิตช์โบนัสรีวิว
+                        @if($isLoyaltyPage)
+                            กำหนดมูลค่าแต้ม (เช่น 1 แต้ม = ฿{{ number_format($pointVal, 0) }}) ลิมิตการแลก สวิตช์โบนัสรีวิว และลงทะเบียนสมาชิกใหม่
+                        @else
+                            รายชื่อลูกค้า เบอร์โทร สถานะ IP ยอดซื้อ และแต้มคงเหลือของสมาชิกทุกคน
+                        @endif
                     </p>
                 </div>
             </div>
@@ -48,6 +54,34 @@
             </div>
         </div>
 
+        <!-- Page Switcher -->
+        <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div class="inline-flex p-1 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+                <a href="{{ route('admin.users.index') }}"
+                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all {{ !$isLoyaltyPage ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-900' }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.87M9 20H4v-2a4 4 0 015-3.87m6-4.13a4 4 0 11-8 0 4 4 0 018 0zm6 2a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    ผู้ใช้งาน
+                </a>
+                <a href="{{ route('admin.users.loyalty') }}"
+                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all {{ $isLoyaltyPage ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-900' }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
+                    สะสมแต้ม
+                </a>
+            </div>
+            @if($isLoyaltyPage)
+                <button type="button" onclick="openRegisterMemberModal()"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm active:scale-[0.98] transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v6m3-3h-6M13 7a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                    ลงทะเบียนสมาชิกเพิ่ม
+                </button>
+            @endif
+        </div>
+
+        @if($errors->any())
+            <div class="px-4 py-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">{{ $errors->first() }}</div>
+        @endif
+
+        @if($isLoyaltyPage)
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
             <!-- LEFT (5 Cols): Loyalty & Review Bonus Rules Form -->
@@ -142,8 +176,13 @@
                 </form>
             </div>
 
-            <!-- RIGHT (7 Cols): Member Directory + Recent Vouchers -->
+            <!-- RIGHT (7 Cols): Recent Vouchers -->
             <div class="lg:col-span-7 space-y-5">
+                @include('admin.users.partials.vouchers')
+            </div>
+        </div>
+        @else
+            <div>
                 <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         <div>
@@ -225,35 +264,60 @@
                     </div>
                 </div>
 
-                <!-- Recent Vouchers Card -->
-                <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-5">
-                    <h2 class="text-sm font-black text-slate-900 mb-3">ประวัติการแลกแต้มเป็นส่วนลดล่าสุด</h2>
-                    <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
-                        @forelse($recentVouchers as $v)
-                            <div class="p-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 flex items-center justify-between gap-3 text-xs">
-                                <div class="min-w-0">
-                                    <div class="font-bold text-slate-900 truncate">{{ $v->reward_title }}</div>
-                                    <div class="text-[10.5px] text-slate-500 mt-0.5 flex items-center gap-2">
-                                        <span class="font-mono font-bold text-slate-800 bg-white px-1.5 py-0.5 rounded border border-slate-200">{{ $v->voucher_code }}</span>
-                                        <span>เบอร์: {{ $v->customer_phone }}</span>
-                                        <span>ใช้ {{ $v->points_spent }} แต้ม</span>
-                                    </div>
-                                </div>
-                                <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $v->status === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600' }}">
-                                    {{ $v->status === 'active' ? 'พร้อมใช้งาน' : ($v->status === 'used' ? 'ใช้แล้ว' : $v->status) }}
-                                </span>
-                            </div>
-                        @empty
-                            <div class="text-center py-4 text-xs text-slate-400">ยังไม่มีรายการแลกแต้ม</div>
-                        @endforelse
-                    </div>
-                </div>
             </div>
-        </div>
+        @endif
     </div>
 </div>
 
+@if($isLoyaltyPage)
+<!-- Register Member Modal (same fields as mobile rewards page) -->
+<div id="register-member-modal" class="{{ $errors->any() ? '' : 'hidden' }} fixed inset-0 z-[120] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+     onclick="if (event.target === this) closeRegisterMemberModal()">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v6m3-3h-6M13 7a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                <div>
+                    <h3 class="text-sm font-black">ลงทะเบียนสมาชิกสะสมแต้ม</h3>
+                    <p class="text-[11px] text-slate-300">กรอกชื่อและเบอร์โทร เหมือนหน้าสะสมแต้มบนมือถือ</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeRegisterMemberModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+        <form action="{{ route('admin.users.register_member') }}" method="POST" class="p-5 space-y-3.5">
+            @csrf
+            <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">ชื่อสมาชิก <span class="text-rose-500">*</span></label>
+                <input type="text" name="customer_name" required maxlength="100" placeholder="เช่น คุณบอส" value="{{ old('customer_name') }}"
+                       class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-amber-500">
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">เบอร์โทรสมาชิก <span class="text-rose-500">*</span></label>
+                <input type="tel" name="customer_phone" required maxlength="20" placeholder="08x-xxx-xxxx" value="{{ old('customer_phone') }}"
+                       class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-amber-500">
+                <p class="text-[10px] text-slate-400 mt-1">ใช้เบอร์นี้เช็คแต้มและสะสมแต้มทุกครั้งที่สั่ง</p>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">แต้มเริ่มต้น (ไม่บังคับ)</label>
+                <input type="number" name="starting_points" min="0" max="10000" value="{{ old('starting_points', 0) }}"
+                       class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-amber-500">
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="closeRegisterMemberModal()" class="flex-1 py-2.5 rounded-2xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 cursor-pointer">ยกเลิก</button>
+                <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-slate-900 hover:bg-black text-white text-xs font-bold shadow-md active:scale-[0.99] cursor-pointer">ลงทะเบียนสมาชิก</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
+
 <script>
+    function openRegisterMemberModal() {
+        document.getElementById('register-member-modal')?.classList.remove('hidden');
+    }
+    function closeRegisterMemberModal() {
+        document.getElementById('register-member-modal')?.classList.add('hidden');
+    }
     function filterUserMembers() {
         const q = (document.getElementById('member-search-input')?.value || '').trim().toLowerCase();
         document.querySelectorAll('.user-member-row').forEach((row) => {

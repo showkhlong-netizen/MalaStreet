@@ -16,7 +16,56 @@ use Illuminate\View\View;
 
 class AdminUsersController extends Controller
 {
-    public function index(Request $request): View
+    public function loyalty(Request $request): View
+    {
+        return $this->index($request, 'loyalty');
+    }
+
+    public function registerMember(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'customer_name' => 'required|string|max:100',
+            'customer_phone' => ['required', 'string', 'max:20', 'regex:/^[0-9\-\s+]{9,20}$/'],
+            'starting_points' => 'nullable|integer|min:0|max:10000',
+        ], [
+            'customer_name.required' => 'กรุณากรอกชื่อสมาชิก',
+            'customer_phone.required' => 'กรุณากรอกเบอร์โทรสมาชิก',
+            'customer_phone.regex' => 'รูปแบบเบอร์โทรไม่ถูกต้อง',
+        ]);
+
+        $phone = preg_replace('/[^0-9]/', '', $validated['customer_phone']);
+        if (strlen($phone) < 9) {
+            return back()->withInput()->withErrors(['customer_phone' => 'รูปแบบเบอร์โทรไม่ถูกต้อง']);
+        }
+
+        if (CustomerReward::whereIn('customer_phone', array_unique([$phone, trim($validated['customer_phone'])]))->exists()) {
+            return back()->withInput()->withErrors(['customer_phone' => "เบอร์ {$phone} เป็นสมาชิกอยู่แล้ว"]);
+        }
+
+        $points = (int) ($validated['starting_points'] ?? 0);
+        $reward = CustomerReward::create([
+            'customer_phone' => $phone,
+            'customer_name' => trim($validated['customer_name']),
+            'points' => $points,
+            'total_stamps' => $points,
+            'free_skewers_redeemed' => 0,
+        ]);
+
+        AuditLog::record(
+            'users',
+            'create',
+            "ลงทะเบียนสมาชิกสะสมแต้มใหม่ {$reward->customer_name} ({$phone}) แต้มเริ่มต้น {$points}",
+            $phone,
+            'customer_reward',
+            (string) $reward->id
+        );
+
+        return redirect()
+            ->route('admin.users.loyalty')
+            ->with('success', "ลงทะเบียนสมาชิก {$reward->customer_name} ({$phone}) เรียบร้อยแล้ว");
+    }
+
+    public function index(Request $request, string $page = 'users'): View
     {
         $storeCtx = StorefrontHelper::resolveContext();
         $loyaltyConfig = StorefrontHelper::getLoyaltyConfig();
@@ -78,7 +127,8 @@ class AdminUsersController extends Controller
             'members',
             'recentVouchers',
             'ipProfilesByPhone',
-            'orderStatsByPhone'
+            'orderStatsByPhone',
+            'page'
         ));
     }
 
@@ -113,7 +163,7 @@ class AdminUsersController extends Controller
         );
 
         return redirect()
-            ->route('admin.users.index')
+            ->route('admin.users.loyalty')
             ->with('success', 'บันทึกการตั้งค่าระบบแต้มสะสมและโบนัสรีวิวเรียบร้อยแล้ว');
     }
 
@@ -144,8 +194,7 @@ class AdminUsersController extends Controller
             (string) $reward->id
         );
 
-        return redirect()
-            ->route('admin.users.index')
+        return back()
             ->with('success', "อัปเดตแต้มของ {$reward->customer_phone} เป็น {$newPoints} แต้มเรียบร้อยแล้ว");
     }
 }
