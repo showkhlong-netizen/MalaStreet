@@ -374,71 +374,71 @@
 
             <!-- Row 2: Compact Single-Row Channel Filter Bar with 3-Mode Switch (Matches Omnichannel Inbox Style) -->
             <div class="pt-1.5 border-t border-slate-100">
-                <div id="kitchen-channel-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-1">
+                <div id="kitchen-channel-tabs" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1.5">
                     <!-- 1. 3-Mode Cycle Switch: ทั้งหมด → ออร์เดอร์ร้านทั้งหมด → แอพไรเดอร์ทั้งหมด -->
                     <button type="button" id="kitchen-all-cycle-btn" data-channel-tab="all" data-cycle-mode="all" onclick="cycleKitchenAllSwitch()"
                             title="กดสลับโหมด 1: ทั้งหมด → 2: ออร์เดอร์ร้านทั้งหมด → 3: แอพไรเดอร์ทั้งหมด"
-                            class="kitchen-channel-tab kitchen-push-btn kitchen-tab-active shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 whitespace-nowrap bg-[#0A66C2] text-white shadow-xs">
-                        {!! $kitchenTabIconSvg('all', 'w-3 h-3') !!}
+                            class="kitchen-channel-tab kitchen-push-btn kitchen-tab-active shrink-0 px-3.5 py-2 rounded-xl text-[12.5px] sm:text-[13px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap bg-[#0A66C2] text-white shadow-xs">
+                        {!! $kitchenTabIconSvg('all', 'w-4 h-4') !!}
                         <span id="kitchen-all-cycle-label">ทั้งหมด</span>
-                        <span id="tab-count-all" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-white/25 text-white">{{ $kitchenAllCountSSR }}</span>
-                        <span id="kitchen-all-switch-pips" class="ml-0.5 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-black/20" aria-hidden="true">
-                            <span data-switch-mode="all" class="kitchen-switch-pip transition-all w-2.5 h-1 rounded-full bg-white shadow-2xs"></span>
-                            <span data-switch-mode="inhouse" class="kitchen-switch-pip transition-all w-1 h-1 rounded-full bg-white/40"></span>
-                            <span data-switch-mode="rider" class="kitchen-switch-pip transition-all w-1 h-1 rounded-full bg-white/40"></span>
+                        <span id="tab-count-all" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[13.5px] sm:text-[14px] font-black leading-none tabular-nums bg-white/25 text-white">{{ $kitchenAllCountSSR }}</span>
+                        <span id="kitchen-all-switch-pips" class="ml-0.5 inline-flex items-center gap-1 px-1.5 py-1 rounded-full bg-black/20" aria-hidden="true">
+                            <span data-switch-mode="all" class="kitchen-switch-pip transition-all w-3.5 h-1.5 rounded-full bg-white shadow-2xs"></span>
+                            <span data-switch-mode="inhouse" class="kitchen-switch-pip transition-all w-1.5 h-1.5 rounded-full bg-white/40"></span>
+                            <span data-switch-mode="rider" class="kitchen-switch-pip transition-all w-1.5 h-1.5 rounded-full bg-white/40"></span>
                         </span>
                     </button>
 
                     <!-- Mode 2 (In-house / Store Order Tabs): 1. ออร์เดอร์หน้าร้าน → 2. ออร์เดอร์ Online-รับหน้าร้าน → 3. จัดส่ง Delivery -->
                     <button type="button" data-channel-tab="pos" data-tab-group="inhouse" onclick="setKitchenChannelTab('pos')"
-                            class="kitchen-channel-tab shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('pos', 'w-3 h-3') !!}
+                            class="kitchen-channel-tab shrink-0 px-3.5 py-2 rounded-xl text-[12.5px] sm:text-[13px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
+                        {!! $kitchenTabIconSvg('pos', 'w-4 h-4') !!}
                         <span>ออร์เดอร์หน้าร้าน</span>
-                        <span id="tab-count-pos" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $kitchenChannelSSR['pos'] }}</span>
+                        <span id="tab-count-pos" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[13.5px] sm:text-[14px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $kitchenChannelSSR['pos'] }}</span>
                     </button>
 
                     <button type="button" data-channel-tab="online_pickup" data-tab-group="inhouse" onclick="setKitchenChannelTab('online_pickup')"
-                            class="kitchen-channel-tab shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('online_pickup', 'w-3 h-3') !!}
+                            class="kitchen-channel-tab shrink-0 px-3.5 py-2 rounded-xl text-[12.5px] sm:text-[13px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
+                        {!! $kitchenTabIconSvg('online_pickup', 'w-4 h-4') !!}
                         <span>ออร์เดอร์ Online-รับหน้าร้าน</span>
-                        <span id="tab-count-online_pickup" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $kitchenChannelSSR['online_pickup'] }}</span>
+                        <span id="tab-count-online_pickup" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[13.5px] sm:text-[14px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $kitchenChannelSSR['online_pickup'] }}</span>
                     </button>
 
                     <button type="button" data-channel-tab="delivery" data-tab-group="inhouse" onclick="setKitchenChannelTab('delivery')"
-                            class="kitchen-channel-tab shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('delivery', 'w-3 h-3') !!}
+                            class="kitchen-channel-tab shrink-0 px-3.5 py-2 rounded-xl text-[12.5px] sm:text-[13px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
+                        {!! $kitchenTabIconSvg('delivery', 'w-4 h-4') !!}
                         <span>จัดส่ง Delivery</span>
-                        <span id="tab-count-delivery" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $kitchenChannelSSR['delivery'] }}</span>
+                        <span id="tab-count-delivery" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[13.5px] sm:text-[14px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $kitchenChannelSSR['delivery'] }}</span>
                     </button>
 
                     <!-- Mode 3 (Rider App Tabs): GrabFood → ShopeeFood → LINE MAN -->
                     <button type="button" data-channel-tab="grabfood" data-tab-group="rider" onclick="setKitchenChannelTab('grabfood')"
-                            class="kitchen-channel-tab shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('grabfood', 'w-3 h-3') !!}
+                            class="kitchen-channel-tab shrink-0 px-3.5 py-2 rounded-xl text-[12.5px] sm:text-[13px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
+                        {!! $kitchenTabIconSvg('grabfood', 'w-4 h-4') !!}
                         <span>GrabFood</span>
-                        <span id="ext-count-grabfood" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $externalDeliveryCounts['grabfood'] ?? 0 }}</span>
+                        <span id="ext-count-grabfood" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[13.5px] sm:text-[14px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $externalDeliveryCounts['grabfood'] ?? 0 }}</span>
                     </button>
 
                     <button type="button" data-channel-tab="shopeefood" data-tab-group="rider" onclick="setKitchenChannelTab('shopeefood')"
-                            class="kitchen-channel-tab shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('shopeefood', 'w-3 h-3') !!}
+                            class="kitchen-channel-tab shrink-0 px-3.5 py-2 rounded-xl text-[12.5px] sm:text-[13px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
+                        {!! $kitchenTabIconSvg('shopeefood', 'w-4 h-4') !!}
                         <span>ShopeeFood</span>
-                        <span id="ext-count-shopeefood" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $externalDeliveryCounts['shopeefood'] ?? 0 }}</span>
+                        <span id="ext-count-shopeefood" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[13.5px] sm:text-[14px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $externalDeliveryCounts['shopeefood'] ?? 0 }}</span>
                     </button>
 
                     <button type="button" data-channel-tab="lineman" data-tab-group="rider" onclick="setKitchenChannelTab('lineman')"
-                            class="kitchen-channel-tab shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('lineman', 'w-3 h-3') !!}
+                            class="kitchen-channel-tab shrink-0 px-3.5 py-2 rounded-xl text-[12.5px] sm:text-[13px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
+                        {!! $kitchenTabIconSvg('lineman', 'w-4 h-4') !!}
                         <span>LINE MAN</span>
-                        <span id="ext-count-lineman" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $externalDeliveryCounts['lineman'] ?? 0 }}</span>
+                        <span id="ext-count-lineman" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[13.5px] sm:text-[14px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $externalDeliveryCounts['lineman'] ?? 0 }}</span>
                     </button>
 
                     <!-- History Tab (Visible in Mode 1) -->
                     <button type="button" data-channel-tab="history" data-tab-group="history" onclick="setKitchenChannelTab('history')"
-                            class="kitchen-channel-tab shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('history', 'w-3 h-3') !!}
+                            class="kitchen-channel-tab shrink-0 px-3.5 py-2 rounded-xl text-[12.5px] sm:text-[13px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
+                        {!! $kitchenTabIconSvg('history', 'w-4 h-4') !!}
                         <span>ประวัติทำรายการ</span>
-                        <span id="tab-count-history" class="kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $completedOrders->count() }}</span>
+                        <span id="tab-count-history" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[13.5px] sm:text-[14px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $completedOrders->count() }}</span>
                     </button>
                 </div>
             </div>
@@ -1892,7 +1892,7 @@
         const isActiveGroup = KITCHEN_ALL_CYCLE_MODES.includes(kitchenChannelTab);
         const mode = KITCHEN_ALL_CYCLE_MODES.includes(kitchenAllCycleMode) ? kitchenAllCycleMode : 'all';
         const meta = KITCHEN_ALL_CYCLE_META[mode] || KITCHEN_ALL_CYCLE_META.all;
-        const baseCls = 'kitchen-channel-tab kitchen-push-btn shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 whitespace-nowrap ';
+        const baseCls = 'kitchen-channel-tab kitchen-push-btn shrink-0 px-3.5 py-2 rounded-xl text-[12.5px] sm:text-[13px] font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ';
 
         btn.dataset.channelTab = mode;
         btn.dataset.cycleMode = mode;
@@ -1904,19 +1904,19 @@
         const cntEl = document.getElementById('tab-count-all');
         if (cntEl) {
             cntEl.textContent = String(Number(kitchenAllCycleCountsCache[mode] ?? 0));
-            cntEl.className = 'kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums ' +
+            cntEl.className = 'kitchen-tab-count px-2 py-0.5 rounded-full text-[13.5px] sm:text-[14px] font-black leading-none tabular-nums ' +
                 (isActiveGroup ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-900');
         }
 
         const track = document.getElementById('kitchen-all-switch-pips');
         if (track) {
-            track.className = 'ml-0.5 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full ' +
+            track.className = 'ml-0.5 inline-flex items-center gap-1 px-1.5 py-1 rounded-full ' +
                 (isActiveGroup ? 'bg-black/20' : 'bg-slate-200/80');
             track.querySelectorAll('.kitchen-switch-pip').forEach((pip) => {
                 const isOn = pip.dataset.switchMode === mode;
                 pip.className = 'kitchen-switch-pip transition-all ' + (isActiveGroup
-                    ? (isOn ? 'w-2.5 h-1 rounded-full bg-white shadow-2xs' : 'w-1 h-1 rounded-full bg-white/40')
-                    : (isOn ? 'w-2.5 h-1 rounded-full bg-slate-700' : 'w-1 h-1 rounded-full bg-slate-400/70'));
+                    ? (isOn ? 'w-3.5 h-1.5 rounded-full bg-white shadow-2xs' : 'w-1.5 h-1.5 rounded-full bg-white/40')
+                    : (isOn ? 'w-3.5 h-1.5 rounded-full bg-slate-700' : 'w-1.5 h-1.5 rounded-full bg-slate-400/70'));
             });
         }
 
@@ -1936,12 +1936,12 @@
             const activeBg = KITCHEN_TAB_ACTIVE_CLS[tab] || KITCHEN_TAB_ACTIVE_CLS.all;
             const visibilityCls = btn.classList.contains('hidden') ? 'hidden' : 'inline-flex';
 
-            btn.className = `kitchen-channel-tab kitchen-push-btn shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${visibilityCls} items-center gap-1 whitespace-nowrap ` +
+            btn.className = `kitchen-channel-tab kitchen-push-btn shrink-0 px-3.5 py-2 rounded-xl text-[12.5px] sm:text-[13px] font-bold cursor-pointer ${visibilityCls} items-center gap-1.5 whitespace-nowrap ` +
                 (isActive ? `kitchen-tab-active ${activeBg}` : 'kitchen-tab-idle bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50');
 
             const cntBadge = btn.querySelector('.kitchen-tab-count');
             if (cntBadge) {
-                cntBadge.className = 'kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black leading-none tabular-nums ' +
+                cntBadge.className = 'kitchen-tab-count px-2 py-0.5 rounded-full text-[13.5px] sm:text-[14px] font-black leading-none tabular-nums ' +
                     (isActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-900');
             }
         });

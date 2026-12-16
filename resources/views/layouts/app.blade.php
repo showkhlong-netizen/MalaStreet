@@ -20,7 +20,7 @@
             // Pin this browser tab URL to ?_sc=<slug> so F5 reloads & soft background sync never cross stores
             try {
                 var p = window.location.pathname || '';
-                var skipStamp = p.startsWith('/order') || p.startsWith('/login') || /^\/s\/[^/]+\/(login|logout|enter)/.test(p);
+                var skipStamp = (p.startsWith('/order') && p !== '/order/hub') || p.startsWith('/login') || /^\/s\/[^/]+\/(login|logout|enter)/.test(p);
                 if (!skipStamp && window.history && typeof window.history.replaceState === 'function') {
                     var curUrl = new URL(window.location.href);
                     if (curUrl.searchParams.get('_sc') !== slug) {
@@ -39,7 +39,7 @@
                     var u = new URL(href, window.location.origin);
                     if (u.origin !== window.location.origin) return;
                     var p = u.pathname || '';
-                    if (p.startsWith('/order') || p.startsWith('/login') || p.startsWith('/mystore') || /^\/s\/[^/]+/.test(p)) return;
+                    if ((p.startsWith('/order') && p !== '/order/hub') || p.startsWith('/login') || p.startsWith('/mystore') || /^\/s\/[^/]+/.test(p)) return;
                     if (!u.searchParams.has('_sc')) {
                         u.searchParams.set('_sc', window.__mystoreTabSlug || 'primary');
                         link.setAttribute('href', u.pathname + u.search + u.hash);
@@ -243,7 +243,7 @@
 
                     @if($canNavCustomer)
                     <!-- 3. หน้าลูกค้า (Customer Hub: รวมสั่งออนไลน์, แชทลูกค้า, แต้มสะสม เรียง 3 จอพร้อมกัน) -->
-                    <a id="nav-tab-customer-hub" href="{{ route('online.hub', $activeStoreOrderParams) }}" target="_blank" 
+                    <a id="nav-tab-customer-hub" href="{{ route('online.hub', $activeStoreOrderParams) }}"
                        class="group flex flex-col items-center justify-center px-4 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('online.hub') ? 'bg-white text-slate-950 ring-2 ring-amber-400' : 'bg-white hover:bg-slate-100 text-slate-950 shadow-md shadow-white/10 border-2 border-white' }}"
                        title="เปิดหน้าลูกค้า (รวมสั่งออนไลน์, แชทสด, แต้มสะสม เรียง 3 จอพร้อมกัน)">
                         <div class="relative flex items-center justify-center">

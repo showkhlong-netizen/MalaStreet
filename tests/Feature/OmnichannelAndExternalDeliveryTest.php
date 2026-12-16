@@ -63,7 +63,8 @@ class OmnichannelAndExternalDeliveryTest extends TestCase
         $res->assertSee('แอพไรเดอร์ทั้งหมด');
         $res->assertSee('data-tab-group="inhouse"', false);
         $res->assertSee('data-tab-group="rider"', false);
-        $res->assertSee('kitchen-tab-count px-1.5 py-0.5 rounded-full text-[11px] sm:text-[11.5px] font-black', false);
+        $res->assertSee('kitchen-tab-count px-2 py-0.5 rounded-full text-[13.5px] sm:text-[14px] font-black', false);
+        $res->assertSee('px-3.5 py-2 rounded-xl text-[12.5px] sm:text-[13px] font-bold', false);
         $res->assertSeeInOrder([
             'ออร์เดอร์หน้าร้าน',
             'ออร์เดอร์ Online-รับหน้าร้าน',

@@ -1184,6 +1184,20 @@ class MyStoreProvisioningTest extends TestCase
             ->assertOk()
             ->assertSee('pt-embed-compact-2', false);
 
+        // Customer 3-in-1 Hub renders the normal black app top navbar (Image 1) instead of its old standalone white bar (Image 2)
+        $this->get('/order/hub?store=' . $trust->slug)
+            ->assertOk()
+            ->assertSee('id="app-main-header"', false)
+            ->assertSee('TRUST Cafe')
+            ->assertSee('id="nav-tab-customer-hub"', false)
+            ->assertDontSee('(Customer 3-in-1 Hub)')
+            ->assertDontSee('ซิงค์ 3 จอเรียลไทม์')
+            ->assertDontSee('กลับ POS')
+            ->assertSee('1. สั่งออนไลน์')
+            ->assertSee('2. แชทลูกค้า')
+            ->assertSee('3. แต้มสะสม')
+            ->assertSee('store=' . $trust->slug, false);
+
         // Pick first seeded coffee product inside tenant DB and update via Store Menu Edit API
         $targetProduct = null;
         $altCategory = null;
