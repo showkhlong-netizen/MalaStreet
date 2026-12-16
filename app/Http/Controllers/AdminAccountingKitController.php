@@ -22,6 +22,7 @@ class AdminAccountingKitController extends Controller
     public const MANUAL_ENTRIES_KEY = 'accounting_kit_manual_entries_v1';
     public const DAILY_CASH_KEY = 'accounting_kit_daily_cash_v1';
     public const CASH_DEPOSITS_KEY = 'accounting_kit_cash_deposits_v1';
+    public const DELETED_CASH_IDS_KEY = 'accounting_kit_deleted_cash_ids_v1';
     public const EXCLUDED_IDS_KEY = 'accounting_kit_excluded_ids_v1';
 
     public function index(): View
@@ -63,10 +64,12 @@ class AdminAccountingKitController extends Controller
         $store = $this->ensureTrustStore();
 
         $validated = $request->validate([
-            'action' => 'required|string|in:upsert,delete,sync',
+            'action' => 'required|string|in:upsert,upsert_batch,delete,delete_batch,sync',
             'entry' => 'nullable|array',
             'entry_id' => 'nullable|string|max:140',
             'entries' => 'nullable|array',
+            'entry_ids' => 'nullable|array',
+            'entry_ids.*' => 'string|max:140',
         ]);
 
         $entries = $this->readJsonSettingArray(self::MANUAL_ENTRIES_KEY);
@@ -80,11 +83,33 @@ class AdminAccountingKitController extends Controller
                 array_unshift($entries, $incoming);
                 $excluded = array_values(array_filter($excluded, fn ($id) => $id !== $incoming['id']));
             }
+        } elseif ($action === 'upsert_batch' && is_array($validated['entries'] ?? null)) {
+            foreach (array_reverse($validated['entries']) as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $incoming = $this->normalizeManualEntry($row, $store);
+                if ($incoming === null) {
+                    continue;
+                }
+                $entries = array_values(array_filter($entries, fn ($e) => ($e['id'] ?? '') !== $incoming['id']));
+                array_unshift($entries, $incoming);
+                $excluded = array_values(array_filter($excluded, fn ($id) => $id !== $incoming['id']));
+            }
         } elseif ($action === 'delete' && !empty($validated['entry_id'])) {
             $delId = (string) $validated['entry_id'];
             $entries = array_values(array_filter($entries, fn ($e) => ($e['id'] ?? '') !== $delId));
             if (!in_array($delId, $excluded, true) && !str_starts_with($delId, 'TX-TRUST-')) {
                 $excluded[] = $delId;
+            }
+        } elseif ($action === 'delete_batch' && is_array($validated['entry_ids'] ?? null)) {
+            $delIds = array_values(array_unique(array_filter(array_map('strval', $validated['entry_ids']))));
+            $delMap = array_flip($delIds);
+            $entries = array_values(array_filter($entries, fn ($e) => !isset($delMap[(string) ($e['id'] ?? '')])));
+            foreach ($delIds as $delId) {
+                if (!in_array($delId, $excluded, true) && !str_starts_with($delId, 'TX-TRUST-')) {
+                    $excluded[] = $delId;
+                }
             }
         } elseif ($action === 'sync' && is_array($validated['entries'] ?? null)) {
             $cleaned = [];
@@ -119,21 +144,80 @@ class AdminAccountingKitController extends Controller
         $store = $this->ensureTrustStore();
 
         $validated = $request->validate([
-            'key' => 'required|string|in:pos_daily_cash_records,pos_cash_deposits',
-            'records' => 'required|array',
+            'key' => 'required|string|in:pos_daily_cash_records,pos_cash_deposits,pos_deleted_cash_ids,pos_deleted_ids',
+            'records' => 'present',
         ]);
 
-        $settingKey = $validated['key'] === 'pos_cash_deposits'
-            ? self::CASH_DEPOSITS_KEY
-            : self::DAILY_CASH_KEY;
+        $key = (string) $validated['key'];
+        $rawRecords = $validated['records'];
 
-        if (Schema::hasTable('settings')) {
-            Setting::set($settingKey, json_encode(array_values($validated['records']), JSON_UNESCAPED_UNICODE), 'finance');
+        if ($key === 'pos_deleted_cash_ids' || $key === 'pos_deleted_ids') {
+            $existingDeleted = $this->readJsonSettingArray(self::DELETED_CASH_IDS_KEY);
+            $incomingList = [];
+            if (is_array($rawRecords)) {
+                $candidate = array_key_exists('dailyCash', $rawRecords) && is_array($rawRecords['dailyCash'])
+                    ? $rawRecords['dailyCash']
+                    : $rawRecords;
+                foreach ($candidate as $did) {
+                    $s = trim((string) $did);
+                    if ($s !== '') {
+                        $incomingList[] = $s;
+                    }
+                }
+            }
+            $mergedDeleted = array_slice(array_values(array_unique(array_merge($existingDeleted, $incomingList))), -1000);
+            $delMap = array_flip($mergedDeleted);
+
+            $dailyCash = array_values(array_filter(
+                $this->readJsonSettingArray(self::DAILY_CASH_KEY),
+                fn ($r) => is_array($r) && !empty($r['id']) && !isset($delMap[(string) $r['id']])
+            ));
+            $cashDeposits = array_values(array_filter(
+                $this->readJsonSettingArray(self::CASH_DEPOSITS_KEY),
+                fn ($r) => is_array($r) && !empty($r['id']) && !isset($delMap[(string) $r['id']])
+            ));
+
+            if (Schema::hasTable('settings')) {
+                Setting::set(self::DELETED_CASH_IDS_KEY, json_encode($mergedDeleted, JSON_UNESCAPED_UNICODE), 'finance');
+                Setting::set(self::DAILY_CASH_KEY, json_encode($dailyCash, JSON_UNESCAPED_UNICODE), 'finance');
+                Setting::set(self::CASH_DEPOSITS_KEY, json_encode($cashDeposits, JSON_UNESCAPED_UNICODE), 'finance');
+            }
+        } else {
+            $deletedList = $this->readJsonSettingArray(self::DELETED_CASH_IDS_KEY);
+            $delMap = array_flip(array_map('strval', $deletedList));
+            $cleanRecords = [];
+            if (is_array($rawRecords)) {
+                foreach ($rawRecords as $rec) {
+                    if (!is_array($rec)) {
+                        continue;
+                    }
+                    $rid = (string) ($rec['id'] ?? '');
+                    if ($rid !== '' && isset($delMap[$rid])) {
+                        continue;
+                    }
+                    if (!empty($rec['deleted']) || ($rec['type'] ?? '') === 'deleted' || ($rec['status'] ?? '') === 'deleted') {
+                        continue;
+                    }
+                    $cleanRecords[] = $rec;
+                }
+            }
+            $settingKey = $key === 'pos_cash_deposits'
+                ? self::CASH_DEPOSITS_KEY
+                : self::DAILY_CASH_KEY;
+
+            if (Schema::hasTable('settings')) {
+                Setting::set($settingKey, json_encode(array_values($cleanRecords), JSON_UNESCAPED_UNICODE), 'finance');
+            }
         }
+
+        $version = $this->computeSyncVersion();
 
         return response()->json([
             'success' => true,
-            'version' => $this->computeSyncVersion(),
+            'version' => $version,
+            'dailyCash' => $this->readJsonSettingArray(self::DAILY_CASH_KEY),
+            'cashDeposits' => $this->readJsonSettingArray(self::CASH_DEPOSITS_KEY),
+            'deletedCashIds' => $this->readJsonSettingArray(self::DELETED_CASH_IDS_KEY),
         ]);
     }
 
@@ -520,6 +604,7 @@ class AdminAccountingKitController extends Controller
         if (Schema::hasTable('orders')) {
             $parts[] = 'o:' . Order::count()
                 . ':' . Order::where('payment_status', 'paid')->count()
+                . ':' . Order::where('payment_status', 'unpaid')->count()
                 . ':' . Order::where('payment_status', 'refunded')->count()
                 . ':' . Order::where('status', 'completed')->count()
                 . ':' . Order::where('status', 'cancelled')->count()
@@ -532,14 +617,20 @@ class AdminAccountingKitController extends Controller
             $parts[] = 'r:' . Receipt::count() . ':' . ((string) (Receipt::max('updated_at') ?? ''));
         }
         if (Schema::hasTable('settings')) {
-            $settingTs = Setting::whereIn('key', [
+            $settingKeys = [
                 self::CATEGORY_SETTING_KEY,
                 self::MANUAL_ENTRIES_KEY,
                 self::DAILY_CASH_KEY,
                 self::CASH_DEPOSITS_KEY,
+                self::DELETED_CASH_IDS_KEY,
                 self::EXCLUDED_IDS_KEY,
-            ])->max('updated_at');
-            $parts[] = 's:' . ((string) ($settingTs ?? ''));
+            ];
+            $settingTs = Setting::whereIn('key', $settingKeys)->max('updated_at');
+            $settingHashes = [];
+            foreach ($settingKeys as $sk) {
+                $settingHashes[] = md5((string) Setting::get($sk, ''));
+            }
+            $parts[] = 's:' . ((string) ($settingTs ?? '')) . ':' . implode(',', $settingHashes);
         }
 
         return md5(implode('|', $parts));
@@ -968,6 +1059,17 @@ class AdminAccountingKitController extends Controller
 
         $posSettings = [$branchId => ['finePerDay' => 0, 'shares' => []]];
 
+        $deletedCashIds = $this->readJsonSettingArray(self::DELETED_CASH_IDS_KEY);
+        $deletedCashMap = array_flip(array_map('strval', $deletedCashIds));
+        $dailyCash = array_values(array_filter(
+            $this->readJsonSettingArray(self::DAILY_CASH_KEY),
+            fn ($r) => is_array($r) && !empty($r['id']) && !isset($deletedCashMap[(string) $r['id']])
+        ));
+        $cashDeposits = array_values(array_filter(
+            $this->readJsonSettingArray(self::CASH_DEPOSITS_KEY),
+            fn ($r) => is_array($r) && !empty($r['id']) && !isset($deletedCashMap[(string) $r['id']])
+        ));
+
         return [
             'version' => $syncVersion ?: $this->computeSyncVersion(),
             'branches' => [$branch],
@@ -977,8 +1079,9 @@ class AdminAccountingKitController extends Controller
             'photoBookings' => [],
             'users' => [['id' => 'admin-1', 'name' => 'แอดมินร้าน', 'role' => 'admin', 'branchId' => $branchId]],
             'siteSettings' => ['posSettings' => $posSettings],
-            'dailyCash' => $this->readJsonSettingArray(self::DAILY_CASH_KEY),
-            'cashDeposits' => $this->readJsonSettingArray(self::CASH_DEPOSITS_KEY),
+            'dailyCash' => $dailyCash,
+            'cashDeposits' => $cashDeposits,
+            'deletedCashIds' => $deletedCashIds,
             'syncSummary' => [
                 'posCount' => $posCount,
                 'onlineCount' => $onlineCount,

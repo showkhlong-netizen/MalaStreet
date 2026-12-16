@@ -2550,4 +2550,165 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertStringContainsString('__openCafeOrderDetailModal', $dataJs);
         $this->assertStringNotContainsString('ไม่มีรายการเช่าในช่วงเวลานี้', $ovJs);
     }
+
+    public function test_trust_accounting_kit_treemap_capture_and_full_ledger_cash_sync_work_reliably(): void
+    {
+        $this->withoutVite();
+
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        $slug = 'trust-treemap-' . \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(4));
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'TRUST.',
+            'short_name' => 'TRUST.',
+            'slug' => $slug,
+            'store_admin_email' => 'owner@' . $slug . '.com',
+            'store_admin_password' => 'TrustPass123!',
+            'business_type' => 'คาเฟ่ & บิสโทร',
+        ])->assertCreated();
+
+        $trust = MyStore::where('slug', $slug)->firstOrFail();
+
+        // Seed a DB expense to prove manual upsert_batch / delete_batch never clobber synced DB expenses
+        TenantDatabaseManager::runOnStore($trust, function () {
+            \App\Models\Expense::create([
+                'title' => 'ค่านมสดสต็อกร้าน',
+                'category' => 'ingredients',
+                'type' => 'fixed_cost',
+                'amount' => 450,
+                'expense_date' => now('Asia/Bangkok')->toDateString(),
+            ]);
+        });
+
+        // 1. Atomic batch upsert for cash-deposit linked transactions works without overwriting entries
+        $batchRes = $this->actingAs($users['root'])
+            ->postJson('/admin/accounting/entries?_sc=' . $trust->slug, [
+                'action' => 'upsert_batch',
+                'entries' => [
+                    [
+                        'id' => 'tx_dep_out_1700000100000',
+                        'date' => now('Asia/Bangkok')->toDateString(),
+                        'type' => 'expense',
+                        'amount' => 500,
+                        'description' => 'ขึ้นเงินโอน',
+                        'category' => 'ขึ้นเงินโอน',
+                        'method' => 'cash',
+                        'isDeposit' => true,
+                        'isInternalTransfer' => true,
+                    ],
+                    [
+                        'id' => 'tx_dep_in_1700000100001',
+                        'date' => now('Asia/Bangkok')->toDateString(),
+                        'type' => 'income',
+                        'amount' => 500,
+                        'description' => 'ขึ้นเงินโอน (เข้าบัญชี)',
+                        'category' => 'ขึ้นเงินโอน',
+                        'method' => 'transfer',
+                        'isDeposit' => true,
+                        'isInternalTransfer' => true,
+                    ],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $syncAccountingIds = collect($batchRes->json('syncData.accounting'))->pluck('id')->all();
+        $this->assertContains('tx_dep_out_1700000100000', $syncAccountingIds);
+        $this->assertContains('tx_dep_in_1700000100001', $syncAccountingIds);
+        $this->assertNotEmpty(array_filter($syncAccountingIds, fn ($id) => str_starts_with((string) $id, 'EXP-')));
+
+        // 2. Save daily cash count & cash deposit, then persist deleted cash ID and verify live sync excludes deleted item
+        $vBeforeCash = (string) $batchRes->json('version');
+        $cashSaveRes = $this->actingAs($users['root'])
+            ->postJson('/admin/accounting/cash-state?_sc=' . $trust->slug, [
+                'key' => 'pos_daily_cash_records',
+                'records' => [[
+                    'id' => 'dcr_2026-12-17_' . $trust->slug,
+                    'date' => '2026-12-17',
+                    'branchId' => $trust->slug,
+                    'actualCash' => 1500,
+                    'systemCash' => 1500,
+                    'diff' => 0,
+                ]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+        $this->assertNotSame($vBeforeCash, (string) $cashSaveRes->json('version'));
+
+        $this->actingAs($users['root'])
+            ->postJson('/admin/accounting/cash-state?_sc=' . $trust->slug, [
+                'key' => 'pos_cash_deposits',
+                'records' => [[
+                    'id' => 'dep_2026-12-17_1700000100000_' . $trust->slug,
+                    'type' => 'deposit_transfer',
+                    'date' => '2026-12-17',
+                    'branchId' => $trust->slug,
+                    'amount' => 500,
+                    'netTransferAmount' => 500,
+                ]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        // Deleting deposit ID removes it from live sync payload cleanly even if empty array sent next
+        $this->actingAs($users['root'])
+            ->postJson('/admin/accounting/cash-state?_sc=' . $trust->slug, [
+                'key' => 'pos_deleted_cash_ids',
+                'records' => ['dep_2026-12-17_1700000100000_' . $trust->slug],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->actingAs($users['root'])
+            ->postJson('/admin/accounting/cash-state?_sc=' . $trust->slug, [
+                'key' => 'pos_cash_deposits',
+                'records' => [],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->actingAs($users['root'])
+            ->postJson('/admin/accounting/entries?_sc=' . $trust->slug, [
+                'action' => 'delete_batch',
+                'entry_ids' => ['tx_dep_out_1700000100000', 'tx_dep_in_1700000100001'],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $finalSync = $this->actingAs($users['root'])
+            ->getJson('/admin/accounting/sync?_sc=' . $trust->slug)
+            ->assertOk();
+
+        $this->assertCount(1, $finalSync->json('syncData.dailyCash'));
+        $this->assertCount(0, $finalSync->json('syncData.cashDeposits'));
+        $this->assertContains('dep_2026-12-17_1700000100000_' . $trust->slug, $finalSync->json('syncData.deletedCashIds'));
+
+        $finalIds = collect($finalSync->json('syncData.accounting'))->pluck('id')->all();
+        $this->assertNotContains('tx_dep_out_1700000100000', $finalIds);
+        $this->assertNotEmpty(array_filter($finalIds, fn ($id) => str_starts_with((string) $id, 'EXP-')));
+
+        // 3. Kit JS assets include complete Café 4:3 Treemap engine, DateRangePicker, error boundary, and race-safe batch sync
+        $posJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-pos-finance.js'));
+        $dataJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-finance-data.js'));
+        $indexHtml = file_get_contents(public_path('vendor/mala-finance-kit/index.html'));
+
+        $this->assertStringContainsString('buildDailyTreemapModel', $posJs);
+        $this->assertStringContainsString('renderTreemapCanvasJPG', $posJs);
+        $this->assertStringContainsString('window.openRentalDatePicker', $posJs);
+        $this->assertStringContainsString('inc_drinks', $posJs);
+        $this->assertStringContainsString('ไม่สามารถสร้างภาพสรุป 4:3 ได้', $posJs);
+        $this->assertStringContainsString('isProtectedSystemAccounting', $posJs);
+        $this->assertStringNotContainsString("window.location.href = 'daily-operations.html'", $posJs);
+
+        $this->assertStringContainsString('saveAccountingEntriesBatch', $dataJs);
+        $this->assertStringContainsString('deleteAccountingEntriesBatch', $dataJs);
+        $this->assertStringContainsString('_mutationEpoch', $dataJs);
+        $this->assertStringContainsString('?v=20261217_4', $indexHtml);
+
+        $this->assertNotSame($primary->slug, $trust->slug);
+        $this->actingAs($users['root'])->get('/admin/accounting?_sc=' . $primary->slug)->assertForbidden();
+    }
 }

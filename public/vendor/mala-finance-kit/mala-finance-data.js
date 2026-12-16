@@ -493,6 +493,27 @@
 
   let _liveSyncVersion = (_trustBoot && _trustBoot.syncVersion) ? String(_trustBoot.syncVersion) : '';
   let _syncTimer = null;
+  let _mutationEpoch = 0;
+  let _pendingRemoteWrites = 0;
+  let _remoteWriteChain = Promise.resolve();
+
+  function _markLocalMutation() {
+    _mutationEpoch += 1;
+    return _mutationEpoch;
+  }
+
+  function _enqueueRemoteWrite(taskFn) {
+    _markLocalMutation();
+    _pendingRemoteWrites += 1;
+    const run = _remoteWriteChain.then(
+      () => Promise.resolve().then(taskFn),
+      () => Promise.resolve().then(taskFn)
+    );
+    _remoteWriteChain = run.catch(() => null).finally(() => {
+      _pendingRemoteWrites = Math.max(0, _pendingRemoteWrites - 1);
+    });
+    return run;
+  }
 
   function _trustFetchHeaders() {
     const csrf = (_trustBoot && _trustBoot.csrfToken)
@@ -507,27 +528,54 @@
     };
   }
 
-  function _syncCashStorageFromServer(dailyCash, cashDeposits) {
+  function _syncCashStorageFromServer(dailyCash, cashDeposits, deletedCashIds) {
     try {
       const store = _readSettingsStore();
+      let mergedDelIds = [];
+      try {
+        const localDel = JSON.parse(localStorage.getItem('pos_deleted_cash_ids') || '[]');
+        if (Array.isArray(localDel)) mergedDelIds.push(...localDel.map(String));
+      } catch (_) {}
+      if (Array.isArray(deletedCashIds)) {
+        mergedDelIds.push(...deletedCashIds.map(String));
+      }
+      mergedDelIds = Array.from(new Set(mergedDelIds.filter(Boolean))).slice(-1000);
+      const delSet = new Set(mergedDelIds);
+
+      if (Array.isArray(deletedCashIds)) {
+        store.pos_deleted_cash_ids = mergedDelIds;
+        store.pos_deleted_ids = { dailyCash: mergedDelIds, updatedAt: new Date().toISOString() };
+        localStorage.setItem('pos_deleted_cash_ids', JSON.stringify(mergedDelIds));
+        global.__posDeletedCashIdArray = mergedDelIds;
+      }
+
       if (Array.isArray(dailyCash)) {
-        store.pos_daily_cash_records = dailyCash;
-        localStorage.setItem('pos_daily_cash', JSON.stringify(dailyCash));
-        localStorage.setItem('pos_daily_cash_records', JSON.stringify(dailyCash));
-        if (dailyCash.length > 0) {
-          localStorage.setItem('pos_daily_cash_backup', JSON.stringify(dailyCash));
+        const cleanDailyCash = dailyCash.filter(r => r && r.id && !r.deleted && r.type !== 'deleted' && !delSet.has(String(r.id)));
+        store.pos_daily_cash_records = cleanDailyCash;
+        localStorage.setItem('pos_daily_cash', JSON.stringify(cleanDailyCash));
+        localStorage.setItem('pos_daily_cash_records', JSON.stringify(cleanDailyCash));
+        if (cleanDailyCash.length > 0) {
+          localStorage.setItem('pos_daily_cash_backup', JSON.stringify(cleanDailyCash));
         } else {
           localStorage.removeItem('pos_daily_cash_backup');
         }
+        global.__posDailyCashSnapshot = cleanDailyCash;
+        global.__posDailyCashLoaded = true;
       }
       if (Array.isArray(cashDeposits)) {
-        store.pos_cash_deposits = cashDeposits;
-        localStorage.setItem('pos_cash_deposits', JSON.stringify(cashDeposits));
-        if (cashDeposits.length > 0) {
-          localStorage.setItem('pos_cash_deposits_backup', JSON.stringify(cashDeposits));
+        const cleanDeposits = cashDeposits.filter(r => r && r.id && !r.deleted && r.type !== 'deleted' && !delSet.has(String(r.id)));
+        store.pos_cash_deposits = cleanDeposits;
+        localStorage.setItem('pos_cash_deposits', JSON.stringify(cleanDeposits));
+        if (cleanDeposits.length > 0) {
+          localStorage.setItem('pos_cash_deposits_backup', JSON.stringify(cleanDeposits));
         } else {
           localStorage.removeItem('pos_cash_deposits_backup');
         }
+        global.__posDepositsSnapshot = cleanDeposits;
+        global.__posDepositsLoaded = true;
+        try {
+          global.dispatchEvent(new CustomEvent('pos-deposits-changed', { detail: cleanDeposits }));
+        } catch (_) {}
       }
       localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(store));
     } catch (_) {}
@@ -541,8 +589,12 @@
     if (syncData?.version) {
       _liveSyncVersion = String(syncData.version);
     }
-    if (Array.isArray(syncData?.dailyCash) || Array.isArray(syncData?.cashDeposits)) {
-      _syncCashStorageFromServer(syncData.dailyCash || [], syncData.cashDeposits || []);
+    if (Array.isArray(syncData?.dailyCash) || Array.isArray(syncData?.cashDeposits) || Array.isArray(syncData?.deletedCashIds)) {
+      _syncCashStorageFromServer(
+        syncData.dailyCash || [],
+        syncData.cashDeposits || [],
+        syncData.deletedCashIds
+      );
     }
     try {
       localStorage.setItem('pos-active-branch', branches[0].id);
@@ -589,20 +641,21 @@
       localStorage.setItem(STORAGE_KEYS.db, JSON.stringify(demo));
       if (!localStorage.getItem('pos_daily_cash')) {
         const yestRecord = [{
-          id: 'dc_' + singleBranch.id + '_' + demo._demoSeededYesterday,
+          id: 'dcr_' + demo._demoSeededYesterday + '_' + singleBranch.id,
           branch: singleBranch.name,
           branchName: singleBranch.name,
           branchId: singleBranch.id,
           date: demo._demoSeededYesterday,
-          countedAmount: 500,
-          systemExpected: 500,
-          carryOverFromPrev: 0,
-          todayNetCash: 500,
+          actualCash: 500,
+          systemCash: 500,
+          openingCash: 0,
+          diff: 0,
           note: 'เงินทอนเปิดลิ้นชักยกยอดร้าน',
-          savedBy: 'แอดมินร้าน',
-          updatedAt: Date.now() - 86400000
+          recordedBy: 'แอดมินร้าน',
+          recordedAt: new Date(Date.now() - 86400000).toISOString()
         }];
         localStorage.setItem('pos_daily_cash', JSON.stringify(yestRecord));
+        localStorage.setItem('pos_daily_cash_records', JSON.stringify(yestRecord));
       }
       if (!localStorage.getItem('pos_cash_deposits')) {
         localStorage.setItem('pos_cash_deposits', '[]');
@@ -648,6 +701,24 @@
     return _db;
   }
 
+  function _postEntriesAction(bodyPayload) {
+    if (!_trustBoot || !_trustBoot.saveEntriesUrl || typeof fetch !== 'function') return Promise.resolve(null);
+    return _enqueueRemoteWrite(() =>
+      fetch(_trustBoot.saveEntriesUrl, {
+        method: 'POST',
+        headers: _trustFetchHeaders(),
+        credentials: 'same-origin',
+        body: JSON.stringify(bodyPayload)
+      })
+        .then(r => (r.ok ? r.json() : null))
+        .then(res => {
+          if (res && res.version) _liveSyncVersion = String(res.version);
+          return res;
+        })
+        .catch(() => null)
+    );
+  }
+
   function saveAccountingEntry(entry) {
     if (!entry) return;
     if (!Array.isArray(_db.accounting)) _db.accounting = [];
@@ -657,43 +728,45 @@
     } else {
       _db.accounting.unshift(entry);
     }
+    _markLocalMutation();
     saveDB();
-    if (_trustBoot && _trustBoot.saveEntriesUrl && typeof fetch === 'function') {
-      try {
-        fetch(_trustBoot.saveEntriesUrl, {
-          method: 'POST',
-          headers: _trustFetchHeaders(),
-          credentials: 'same-origin',
-          body: JSON.stringify({ action: 'upsert', entry })
-        })
-          .then(r => r.ok ? r.json() : null)
-          .then(res => {
-            if (res && res.version) _liveSyncVersion = String(res.version);
-          })
-          .catch(() => {});
-      } catch (_) {}
+    _postEntriesAction({ action: 'upsert', entry });
+  }
+
+  function saveAccountingEntriesBatch(entries) {
+    const list = Array.isArray(entries) ? entries.filter(Boolean) : [];
+    if (!list.length) return;
+    if (!Array.isArray(_db.accounting)) _db.accounting = [];
+    for (let i = list.length - 1; i >= 0; i--) {
+      const entry = list[i];
+      const idx = _db.accounting.findIndex(x => x && x.id === entry.id);
+      if (idx >= 0) {
+        _db.accounting[idx] = { ..._db.accounting[idx], ...entry };
+      } else {
+        _db.accounting.unshift(entry);
+      }
     }
+    _markLocalMutation();
+    saveDB();
+    _postEntriesAction({ action: 'upsert_batch', entries: list });
   }
 
   function deleteAccountingEntry(entryId) {
     if (!entryId || !Array.isArray(_db.accounting)) return;
     _db.accounting = _db.accounting.filter(x => x && x.id !== entryId);
+    _markLocalMutation();
     saveDB();
-    if (_trustBoot && _trustBoot.saveEntriesUrl && typeof fetch === 'function') {
-      try {
-        fetch(_trustBoot.saveEntriesUrl, {
-          method: 'POST',
-          headers: _trustFetchHeaders(),
-          credentials: 'same-origin',
-          body: JSON.stringify({ action: 'delete', entry_id: String(entryId) })
-        })
-          .then(r => r.ok ? r.json() : null)
-          .then(res => {
-            if (res && res.version) _liveSyncVersion = String(res.version);
-          })
-          .catch(() => {});
-      } catch (_) {}
-    }
+    _postEntriesAction({ action: 'delete', entry_id: String(entryId) });
+  }
+
+  function deleteAccountingEntriesBatch(entryIds) {
+    const ids = Array.isArray(entryIds) ? Array.from(new Set(entryIds.map(String).filter(Boolean))) : [];
+    if (!ids.length || !Array.isArray(_db.accounting)) return;
+    const idSet = new Set(ids);
+    _db.accounting = _db.accounting.filter(x => x && !idSet.has(String(x.id)));
+    _markLocalMutation();
+    saveDB();
+    _postEntriesAction({ action: 'delete_batch', entry_ids: ids });
   }
 
   function _readSettingsStore() {
@@ -709,6 +782,8 @@
     if (key && key in store) return store[key];
     if (key === 'pos_daily_cash_records') {
       try {
+        const a = JSON.parse(localStorage.getItem('pos_daily_cash_records') || 'null');
+        if (Array.isArray(a)) return a;
         return JSON.parse(localStorage.getItem('pos_daily_cash') || '[]');
       } catch (_) { return []; }
     }
@@ -722,36 +797,79 @@
         return JSON.parse(localStorage.getItem('pos_deleted_cash_ids') || '[]');
       } catch (_) { return []; }
     }
+    if (key === 'pos_deleted_ids') {
+      try {
+        const arr = JSON.parse(localStorage.getItem('pos_deleted_cash_ids') || '[]');
+        return { dailyCash: Array.isArray(arr) ? arr : [] };
+      } catch (_) { return { dailyCash: [] }; }
+    }
     return null;
   }
 
   async function ckVpsSettingsSet(key, val) {
+    let remotePromise = null;
     try {
       const store = _readSettingsStore();
       store[key] = val;
-      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(store));
       if (key === 'pos_daily_cash_records') {
-        localStorage.setItem('pos_daily_cash', JSON.stringify(Array.isArray(val) ? val : []));
+        const cleanArr = Array.isArray(val) ? val : [];
+        store.pos_daily_cash_records = cleanArr;
+        localStorage.setItem('pos_daily_cash', JSON.stringify(cleanArr));
+        localStorage.setItem('pos_daily_cash_records', JSON.stringify(cleanArr));
+        if (cleanArr.length > 0) {
+          localStorage.setItem('pos_daily_cash_backup', JSON.stringify(cleanArr));
+        } else {
+          localStorage.removeItem('pos_daily_cash_backup');
+        }
+        global.__posDailyCashSnapshot = cleanArr;
+        global.__posDailyCashLoaded = true;
       } else if (key === 'pos_cash_deposits') {
-        localStorage.setItem('pos_cash_deposits', JSON.stringify(Array.isArray(val) ? val : []));
-      } else if (key === 'pos_deleted_cash_ids') {
-        localStorage.setItem('pos_deleted_cash_ids', JSON.stringify(Array.isArray(val) ? val : []));
+        const cleanArr = Array.isArray(val) ? val : [];
+        store.pos_cash_deposits = cleanArr;
+        localStorage.setItem('pos_cash_deposits', JSON.stringify(cleanArr));
+        if (cleanArr.length > 0) {
+          localStorage.setItem('pos_cash_deposits_backup', JSON.stringify(cleanArr));
+        } else {
+          localStorage.removeItem('pos_cash_deposits_backup');
+        }
+        global.__posDepositsSnapshot = cleanArr;
+        global.__posDepositsLoaded = true;
+      } else if (key === 'pos_deleted_cash_ids' || key === 'pos_deleted_ids') {
+        const rawArr = Array.isArray(val) ? val : (val && Array.isArray(val.dailyCash) ? val.dailyCash : []);
+        const cleanArr = Array.from(new Set(rawArr.map(String).filter(Boolean))).slice(-1000);
+        store.pos_deleted_cash_ids = cleanArr;
+        store.pos_deleted_ids = { dailyCash: cleanArr, updatedAt: new Date().toISOString() };
+        localStorage.setItem('pos_deleted_cash_ids', JSON.stringify(cleanArr));
+        global.__posDeletedCashIdArray = cleanArr;
       }
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(store));
+      _markLocalMutation();
       _emitChange('settings:' + key);
-      if ((key === 'pos_daily_cash_records' || key === 'pos_cash_deposits') && _trustBoot && _trustBoot.saveCashStateUrl && typeof fetch === 'function') {
-        fetch(_trustBoot.saveCashStateUrl, {
-          method: 'POST',
-          headers: _trustFetchHeaders(),
-          credentials: 'same-origin',
-          body: JSON.stringify({ key, records: Array.isArray(val) ? val : [] })
-        })
-          .then(r => r.ok ? r.json() : null)
-          .then(res => {
-            if (res && res.version) _liveSyncVersion = String(res.version);
+
+      const syncKeys = ['pos_daily_cash_records', 'pos_cash_deposits', 'pos_deleted_cash_ids', 'pos_deleted_ids'];
+      if (syncKeys.includes(key) && _trustBoot && _trustBoot.saveCashStateUrl && typeof fetch === 'function') {
+        const payloadRecords = (key === 'pos_deleted_ids' && val && typeof val === 'object' && !Array.isArray(val))
+          ? (Array.isArray(val.dailyCash) ? val.dailyCash : [])
+          : (Array.isArray(val) ? val : []);
+        remotePromise = _enqueueRemoteWrite(() =>
+          fetch(_trustBoot.saveCashStateUrl, {
+            method: 'POST',
+            headers: _trustFetchHeaders(),
+            credentials: 'same-origin',
+            body: JSON.stringify({ key, records: payloadRecords })
           })
-          .catch(() => {});
+            .then(r => (r.ok ? r.json() : null))
+            .then(res => {
+              if (res && res.version) _liveSyncVersion = String(res.version);
+              return res;
+            })
+            .catch(() => null)
+        );
       }
     } catch (_) {}
+    if (remotePromise) {
+      await remotePromise;
+    }
     return true;
   }
 
@@ -821,7 +939,9 @@
   global.saveDB = saveDB;
   global.updateDB = updateDB;
   global.saveAccountingEntry = saveAccountingEntry;
+  global.saveAccountingEntriesBatch = saveAccountingEntriesBatch;
   global.deleteAccountingEntry = deleteAccountingEntry;
+  global.deleteAccountingEntriesBatch = deleteAccountingEntriesBatch;
   global.getCurrentUser = getCurrentUser;
   global.requireAuth = getCurrentUser;
   global.formatMoney = formatMoney;
@@ -961,7 +1081,7 @@
 
   function _syncCategoriesToServer(payload) {
     if (!_trustBoot || !_trustBoot.saveCategoriesUrl || typeof fetch !== 'function') return;
-    try {
+    _enqueueRemoteWrite(() =>
       fetch(_trustBoot.saveCategoriesUrl, {
         method: 'POST',
         headers: _trustFetchHeaders(),
@@ -983,14 +1103,16 @@
             _notifyCategoriesChanged();
           }
         })
-        .catch(() => {});
-    } catch (_) {}
+        .catch(() => {})
+    );
   }
 
   let _syncInFlight = false;
   async function _pollLiveSync(force) {
     if (!_trustBoot || !_trustBoot.syncUrl || typeof fetch !== 'function' || _syncInFlight) return false;
+    if (!force && _pendingRemoteWrites > 0) return false;
     _syncInFlight = true;
+    const startEpoch = _mutationEpoch;
     try {
       const sep = _trustBoot.syncUrl.includes('?') ? '&' : '?';
       const url = force || !_liveSyncVersion
@@ -1003,6 +1125,9 @@
       });
       if (!res.ok) return false;
       const json = await res.json();
+      if (!force && (_pendingRemoteWrites > 0 || _mutationEpoch !== startEpoch)) {
+        return false;
+      }
       if (json && json.unchanged === false && json.syncData) {
         _liveSyncVersion = String(json.version || json.syncData.version || '');
         _db = _buildLiveDBFromSyncPayload(json.syncData, _trustBoot);

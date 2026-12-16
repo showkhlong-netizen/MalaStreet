@@ -1161,30 +1161,45 @@
           const id = a.id || '';
           if (id.startsWith('TX-PKP-') || id.startsWith('TX-DEP-') || id.startsWith('TX-RTN-') ||
             id.startsWith('TX-POS-BAL-') || id.startsWith('TX-ADJ-') || id.startsWith('TX-POS-') ||
-            id.startsWith('ord_')) {
+            id.startsWith('TX-ONL-') || id.startsWith('TX-DLV-') || id.startsWith('ord_')) {
             return true;
           }
           const rawDesc = a.description || a.desc || a.category || '';
-          if (a.docNo?.startsWith('ORD-') || rawDesc.includes('ORD-')) return true;
+          if (a.docNo?.startsWith('ORD-') || rawDesc.includes('ORD-') || rawDesc.includes('MS-')) return true;
           return false;
         };
 
-        // Delete entries removed by user — preserve only active-order linked payments; allow deleting manual, orphaned, or cancelled-order entries
-        const ordersMap = new Map((rawDB.orders || []).map(o => [o.id, o]));
-        const currentManualAcct = currentAcct.filter(a => {
-          if (!isOrderLinkedAccounting(a)) return true;
-          const oid = a.orderId || a.order_id || (String(a.id || '').match(/ORD-[A-Za-z0-9_-]+/) || [null])[0];
-          const ord = oid ? ordersMap.get(oid) : null;
-          return !ord || ['rejected', 'cancelled_timeout', 'cancelled_admin', 'cancelled'].includes(ord.status);
-        });
-        currentManualAcct.forEach(a => {
-          if (!patchManualIds.has(a.id) && typeof window.deleteAccountingEntry === 'function') window.deleteAccountingEntry(a.id);
-        });
+        const isProtectedSystemAccounting = a => {
+          if (!a) return true;
+          if (a.readonly === true) return true;
+          const id = String(a.id || '');
+          if (id.startsWith('EXP-') || id.startsWith('RCP-') || a.sourceType === 'expense_db' || a.sourceType === 'receipt_db') {
+            return true;
+          }
+          if (isOrderLinkedAccounting(a)) {
+            return true;
+          }
+          return false;
+        };
 
-        // Add brand-new entries
+        // Delete ONLY true user-created manual entries removed by user — NEVER delete DB-synced orders, expenses, or receipts!
+        const currentManualAcct = currentAcct.filter(a => !isProtectedSystemAccounting(a));
+        const deletedManualIds = currentManualAcct
+          .filter(a => !patchManualIds.has(a.id))
+          .map(a => a.id);
+        if (deletedManualIds.length > 0) {
+          if (typeof window.deleteAccountingEntriesBatch === 'function') {
+            window.deleteAccountingEntriesBatch(deletedManualIds);
+          } else if (typeof window.deleteAccountingEntry === 'function') {
+            deletedManualIds.forEach(did => window.deleteAccountingEntry(did));
+          }
+        }
+
+        // Batch-add brand-new manual entries atomically so concurrent requests never overwrite each other
+        const newMappedEntries = [];
         patchManualTxs.forEach(newTx => {
           if (!existingIds.has(newTx.id)) {
-            window.saveAccountingEntry({
+            newMappedEntries.push({
               id: newTx.id,
               orderId: newTx.orderId || undefined,
               date: newTx.date,
@@ -1209,6 +1224,13 @@
             });
           }
         });
+        if (newMappedEntries.length > 0) {
+          if (typeof window.saveAccountingEntriesBatch === 'function') {
+            window.saveAccountingEntriesBatch(newMappedEntries);
+          } else if (typeof window.saveAccountingEntry === 'function') {
+            newMappedEntries.forEach(entry => window.saveAccountingEntry(entry));
+          }
+        }
       }
 
       if (patch.settings) {
@@ -1689,9 +1711,14 @@
       try {
         if (Array.isArray(list)) {
           localStorage.setItem('pos_daily_cash_records', JSON.stringify(list));
+          localStorage.setItem('pos_daily_cash', JSON.stringify(list));
           if (list.length > 0) {
             localStorage.setItem('pos_daily_cash_backup', JSON.stringify(list));
+          } else {
+            localStorage.removeItem('pos_daily_cash_backup');
           }
+          window.__posDailyCashSnapshot = list;
+          window.__posDailyCashLoaded = true;
         }
       } catch (e) { }
     };
@@ -1700,8 +1727,12 @@
     useEffect(() => {
       if (!window.MalaFinanceKit || typeof window.MalaFinanceKit.onChange !== 'function') return;
       return window.MalaFinanceKit.onChange((_dbNext, meta) => {
-        if (meta && (meta.reason === 'live-sync' || meta.reason === 'trust-boot')) {
+        if (meta && (meta.reason === 'live-sync' || meta.reason === 'trust-boot' || String(meta.reason || '').startsWith('settings:'))) {
           try { setDailyCashList(getLocalDailyCash()); } catch (_) {}
+          try {
+            const locDel = JSON.parse(localStorage.getItem('pos_deleted_cash_ids') || '[]');
+            if (Array.isArray(locDel)) setDeletedCashIdSet(new Set(locDel.map(String)));
+          } catch (_) {}
         }
       });
     }, []);
@@ -1720,7 +1751,15 @@
       try { return JSON.parse(localStorage.getItem('pos_cash_deposits') || '[]'); } catch (e) { return []; }
     };
     const setLocalDeposits = (list) => {
-      try { localStorage.setItem('pos_cash_deposits', JSON.stringify(list)); } catch (e) { }
+      try {
+        const clean = Array.isArray(list) ? list : [];
+        localStorage.setItem('pos_cash_deposits', JSON.stringify(clean));
+        if (clean.length > 0) {
+          localStorage.setItem('pos_cash_deposits_backup', JSON.stringify(clean));
+        } else {
+          localStorage.removeItem('pos_cash_deposits_backup');
+        }
+      } catch (e) { }
       try {
         window.__posDepositsSnapshot = Array.isArray(list) ? list : [];
         window.__posDepositsLoaded = true;
@@ -1737,7 +1776,7 @@
     useEffect(() => {
       if (!window.MalaFinanceKit || typeof window.MalaFinanceKit.onChange !== 'function') return;
       return window.MalaFinanceKit.onChange((_dbNext, meta) => {
-        if (meta && (meta.reason === 'live-sync' || meta.reason === 'trust-boot')) {
+        if (meta && (meta.reason === 'live-sync' || meta.reason === 'trust-boot' || String(meta.reason || '').startsWith('settings:'))) {
           try {
             const nextDeps = getLocalDeposits();
             window.__posDepositsSnapshot = nextDeps;
@@ -1769,6 +1808,7 @@
     const [dailyCashSynced, setDailyCashSynced] = useState(false);
     const [cashReminderPopup, setCashReminderPopup] = useState(null);
     const ackOpenReminderKeyRef = useRef('');
+    const lastCashSelectionRef = useRef('');
 
     // Sync deposits & daily cash from Laravel VPS (single-source/fallback) and Firestore (when available)
     const _normalizeVpsDailyCashRow = (raw) => {
@@ -1805,29 +1845,24 @@
     const _markPosCashDeletedId = async (recId) => {
       const idStr = String(recId || '');
       if (!idStr) return;
+      let nextDeletedArr = [];
       setDeletedCashIdSet(prev => {
         const next = new Set(prev);
         next.add(idStr);
-        try { window.__posDeletedCashIdArray = Array.from(next); } catch (_) {}
+        nextDeletedArr = Array.from(next).slice(-1000);
+        try { window.__posDeletedCashIdArray = nextDeletedArr; } catch (_) {}
         return next;
       });
       try {
         const local = JSON.parse(localStorage.getItem('pos_deleted_cash_ids') || '[]');
-        if (!local.includes(idStr)) {
-          local.push(idStr);
-          localStorage.setItem('pos_deleted_cash_ids', JSON.stringify(local));
-        }
+        const arr = Array.isArray(local) ? local.map(String) : [];
+        if (!arr.includes(idStr)) arr.push(idStr);
+        nextDeletedArr = arr.slice(-1000);
+        localStorage.setItem('pos_deleted_cash_ids', JSON.stringify(nextDeletedArr));
       } catch (_) {}
-      if (typeof window.ckVpsSettingsGet === 'function' && typeof window.ckVpsSettingsSet === 'function') {
+      if (typeof window.ckVpsSettingsSet === 'function') {
         try {
-          const remote = (await window.ckVpsSettingsGet('pos_deleted_ids')) || {};
-          const cashList = Array.isArray(remote.dailyCash) ? remote.dailyCash.slice() : [];
-          if (!cashList.includes(idStr)) cashList.push(idStr);
-          await window.ckVpsSettingsSet('pos_deleted_ids', {
-            ...remote,
-            dailyCash: cashList.slice(-1000),
-            updatedAt: new Date().toISOString()
-          });
+          await window.ckVpsSettingsSet('pos_deleted_cash_ids', nextDeletedArr);
         } catch (_) {}
       }
     };
@@ -1836,9 +1871,9 @@
       let active = true;
       (async () => {
         try {
-          const apiBase = window.LARAVEL_VPS_API || '';
-          const [res, delSet] = await Promise.all([
-            apiBase && typeof fetch === 'function' ? fetch(`${apiBase}/pos/daily-cash`, { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null),
+          const [serverShifts, serverDeposits, delSet] = await Promise.all([
+            typeof window.ckVpsSettingsGet === 'function' ? window.ckVpsSettingsGet('pos_daily_cash_records').catch(() => null) : Promise.resolve(null),
+            typeof window.ckVpsSettingsGet === 'function' ? window.ckVpsSettingsGet('pos_cash_deposits').catch(() => null) : Promise.resolve(null),
             _getPosDeletedCashIds()
           ]);
           if (!active) return;
@@ -1850,35 +1885,20 @@
             } catch (_) {}
             setDeletedCashIdSet(new Set(delSet));
           }
-          if (!res || !Array.isArray(res.data)) return;
-          const vpsDeps = [];
-          const vpsShifts = [];
-          res.data.forEach(row => {
-            const norm = _normalizeVpsDailyCashRow(row);
-            if (!norm || !norm.id || norm.deleted || delSet.has(norm.id)) return;
-            if (norm.type === 'deposit_transfer') vpsDeps.push(norm);
-            else vpsShifts.push(norm);
-          });
-          if (vpsDeps.length) {
-            setDepositsList(prev => {
-              const map = new Map();
-              (prev || []).forEach(r => r && r.id && !delSet.has(String(r.id)) && !r.deleted && map.set(r.id, r));
-              vpsDeps.forEach(r => map.set(r.id, r));
-              const merged = Array.from(map.values()).sort((a, b) => (b.recordedAt || b.date || '').localeCompare(a.recordedAt || a.date || ''));
-              setLocalDeposits(merged);
-              return merged;
-            });
+          if (Array.isArray(serverDeposits)) {
+            const cleanDeps = serverDeposits.filter(r => r && r.id && !r.deleted && r.type !== 'deleted' && !delSet.has(String(r.id)))
+              .sort((a, b) => (b.recordedAt || b.date || '').localeCompare(a.recordedAt || a.date || ''));
+            setDepositsList(cleanDeps);
+            setLocalDeposits(cleanDeps);
           }
-          if (vpsShifts.length) {
-            setDailyCashList(prev => {
-              const cleanPrev = (prev || []).filter(r => r && r.id && !delSet.has(String(r.id)) && !r.deleted);
-              const merged = mergeDailyCashRecords(cleanPrev, vpsShifts);
-              setLocalDailyCash(merged);
-              return merged;
-            });
+          if (Array.isArray(serverShifts)) {
+            const cleanShifts = serverShifts.filter(r => r && r.id && !r.deleted && r.type !== 'deleted' && !delSet.has(String(r.id)))
+              .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            setDailyCashList(cleanShifts);
+            setLocalDailyCash(cleanShifts);
           }
         } catch (e) {
-          console.warn('VPS daily-cash load warning:', e && e.message);
+          console.warn('Trust daily-cash init sync warning:', e && e.message);
         } finally {
           if (active) setDailyCashSynced(true);
         }
@@ -2121,8 +2141,15 @@
       (r.branchId === curBranchId || r.branchName === curBranchLabel || r.id === `dcr_${targetDateStr}_${curBranchId}`) && r.date === targetDateStr
     );
 
-    // Init or update input when branch changes or selected date's record updates (unless user typed)
+    // Init or update input when branch changes or selected date's record updates (never overwrite unsaved cashier input on background sync)
     useEffect(() => {
+      const selKey = `${curBranchId}|${targetDateStr}`;
+      const selChanged = lastCashSelectionRef.current !== selKey;
+      if (selChanged) {
+        lastCashSelectionRef.current = selKey;
+      } else if (isDirtyCash) {
+        return;
+      }
       if (todaySavedRecord) {
         setActualCashInput(String(todaySavedRecord.actualCash != null ? todaySavedRecord.actualCash : ''));
         setActualCashNote(todaySavedRecord.note || '');
@@ -2132,7 +2159,7 @@
         setActualCashNote('');
         setIsDirtyCash(false);
       }
-    }, [todaySavedRecord?.actualCash, curBranchId, targetDateStr, systemEstimatedCash]);
+    }, [todaySavedRecord?.actualCash, todaySavedRecord?.note, todaySavedRecord?.recordedAt, curBranchId, targetDateStr, systemEstimatedCash]);
 
     const isLastDayOfMonthISO = (isoStr) => {
       if (!isoStr || isoStr.length < 10) return false;
@@ -2322,10 +2349,12 @@
       setDepositSuccessTick(true);
       setTimeout(() => setDepositSuccessTick(false), 3000);
 
-      // 4. Sync to Firestore & VPS for cross-device real-time consistency
-      _posSyncDailyCashFS(newDepRecord, null);
-      if (typeof window._vpsDualWrite === 'function') {
-        window._vpsDualWrite('pos/daily-cash', 'POST', newDepRecord);
+      // 4. Sync to Trust Laravel DB for reload & cross-tab real-time consistency
+      if (typeof window.ckVpsSettingsSet === 'function') {
+        await window.ckVpsSettingsSet('pos_cash_deposits', updatedDeposits);
+      }
+      if (typeof window.showToast === 'function') {
+        window.showToast(`บันทึกขึ้นเงินโอน ${netTransferAmt.toLocaleString('th-TH')} บาท เรียบร้อย`, 'success');
       }
     };
 
@@ -2335,13 +2364,12 @@
         const remaining = depositsList.filter(d => d.id !== depId);
         setDepositsList(remaining);
         setLocalDeposits(remaining);
-        _posDeleteDailyCashFS(depId, null);
-        _markPosCashDeletedId(depId);
-        if (typeof window._vpsDualWrite === 'function') {
-          window._vpsDualWrite('pos/daily-cash', 'POST', { id: depId, type: 'deleted', status: 'deleted', deleted: true });
+        await _markPosCashDeletedId(depId);
+        if (typeof window.ckVpsSettingsSet === 'function') {
+          await window.ckVpsSettingsSet('pos_cash_deposits', remaining);
         }
 
-        // Also delete linked tx_dep_out_* / tx_dep_in_* / tx_dep_fee_* accounting entries so cash & ledger stay synced!
+        // Also delete linked tx_dep_out_* / tx_dep_in_* / tx_dep_fee_* accounting entries atomically so cash & ledger stay synced!
         const linkedIds = new Set();
         if (targetDep) {
           if (targetDep.cashOutTxId) linkedIds.add(targetDep.cashOutTxId);
@@ -2361,14 +2389,20 @@
           }
         });
         if (linkedIds.size > 0) {
-          if (typeof window.deleteAccountingEntry === 'function') {
-            linkedIds.forEach(tid => {
+          const idArr = Array.from(linkedIds);
+          if (typeof window.deleteAccountingEntriesBatch === 'function') {
+            window.deleteAccountingEntriesBatch(idArr);
+          } else if (typeof window.deleteAccountingEntry === 'function') {
+            idArr.forEach(tid => {
               try { window.deleteAccountingEntry(tid); } catch (_) {}
             });
           }
           setBranch({
             tx: branchTxList.filter(t => !linkedIds.has(t.id))
           });
+        }
+        if (typeof window.showToast === 'function') {
+          window.showToast('ลบรายการขึ้นเงินสดเรียบร้อยแล้ว', 'info');
         }
       };
       if (typeof confirm === 'function') {
@@ -2380,50 +2414,50 @@
 
     const _commitSaveActualCash = async (cashVal) => {
       setIsSavingCash(true);
-      const now = new Date();
-      const recordId = `dcr_${targetDateStr}_${curBranchId}`;
-      const newRecord = {
-        id: recordId,
-        date: targetDateStr,
-        branchId: curBranchId,
-        branchName: curBranchLabel,
-        openingCash: yesterdayCash,
-        actualCash: cashVal,
-        systemCash: systemEstimatedCash,
-        diff: cashVal - systemEstimatedCash,
-        note: (actualCashNote || '').trim(),
-        recordedBy: employee || (typeof getCurrentUser === 'function' && getCurrentUser()?.name) || 'พนักงาน',
-        recordedAt: now.toISOString()
-      };
+      try {
+        const now = new Date();
+        const recordId = `dcr_${targetDateStr}_${curBranchId}`;
+        const newRecord = {
+          id: recordId,
+          date: targetDateStr,
+          branchId: curBranchId,
+          branchName: curBranchLabel,
+          openingCash: yesterdayCash,
+          actualCash: cashVal,
+          systemCash: systemEstimatedCash,
+          diff: cashVal - systemEstimatedCash,
+          note: (actualCashNote || '').trim(),
+          recordedBy: employee || (typeof getCurrentUser === 'function' && getCurrentUser()?.name) || 'พนักงาน',
+          recordedAt: now.toISOString()
+        };
 
-      // Fetch remote records first to ensure no concurrent branch overwrites
-      let remoteRecords = [];
-      if (window.firestoreDB) {
-        try {
-          const docSnap = await window.firestoreDB.collection('chao-klong-pro').doc('daily_cash').get();
-          if (docSnap && docSnap.exists && Array.isArray(docSnap.data()?.records)) {
-            remoteRecords = docSnap.data().records;
-          }
-        } catch (e) {
-          console.warn('Remote fetch warning before save:', e);
+        let remoteRecords = [];
+        if (typeof window.ckVpsSettingsGet === 'function') {
+          try {
+            const srv = await window.ckVpsSettingsGet('pos_daily_cash_records');
+            if (Array.isArray(srv)) remoteRecords = srv;
+          } catch (_) {}
         }
+
+        // Merge server + current state + local cache + new record
+        const mergedList = mergeDailyCashRecords(remoteRecords, [newRecord, ...(dailyCashList || []), ...getLocalDailyCash()])
+          .filter(r => r && r.id && !deletedCashIdSet.has(String(r.id)) && !r.deleted);
+
+        setDailyCashList(mergedList);
+        setLocalDailyCash(mergedList);
+        setIsDirtyCash(false);
+        setSaveSuccessTick(true);
+        setTimeout(() => setSaveSuccessTick(false), 3500);
+
+        if (typeof window.ckVpsSettingsSet === 'function') {
+          await window.ckVpsSettingsSet('pos_daily_cash_records', mergedList);
+        }
+        if (typeof window.showToast === 'function') {
+          window.showToast('บันทึกยอดเงินสดจริงเข้าฐานข้อมูลร้านเรียบร้อย', 'success');
+        }
+      } finally {
+        setIsSavingCash(false);
       }
-
-      // Merge remote + current state + local cache + new record
-      const mergedList = mergeDailyCashRecords(remoteRecords, [newRecord, ...(dailyCashList || []), ...getLocalDailyCash()]);
-
-      setDailyCashList(mergedList);
-      setLocalDailyCash(mergedList);
-      setIsDirtyCash(false);
-      setSaveSuccessTick(true);
-      setTimeout(() => setSaveSuccessTick(false), 3500);
-
-      // Save to Firestore (individual record + aggregated doc) and VPS
-      _posSyncDailyCashFS(newRecord, mergedList);
-      if (typeof window._vpsDualWrite === 'function') {
-        window._vpsDualWrite('pos/daily-cash', 'POST', newRecord);
-      }
-      setIsSavingCash(false);
     };
 
     const handleSaveActualCash = async () => {
@@ -2456,10 +2490,12 @@
         const updated = (dailyCashList || []).filter(r => r.id !== id);
         setDailyCashList(updated);
         setLocalDailyCash(updated);
-        _posDeleteDailyCashFS(id, updated);
-        _markPosCashDeletedId(id);
-        if (typeof window._vpsDualWrite === 'function') {
-          window._vpsDualWrite('pos/daily-cash', 'POST', { id: id, type: 'deleted', status: 'deleted', deleted: true });
+        await _markPosCashDeletedId(id);
+        if (typeof window.ckVpsSettingsSet === 'function') {
+          await window.ckVpsSettingsSet('pos_daily_cash_records', updated);
+        }
+        if (typeof window.showToast === 'function') {
+          window.showToast('ลบประวัติการนับเงินสดเรียบร้อยแล้ว', 'info');
         }
       };
       if (typeof confirm === 'function') {
@@ -2598,32 +2634,16 @@
     };
     const del = id => {
       confirm('ยืนยันลบรายการ', 'คุณต้องการลบรายการบัญชีนี้ใช่หรือไม่? การลบจะไม่สามารถกู้คืนข้อมูลได้', () => {
-        if (String(id || '').startsWith('ord_')) {
-          const oid = String(id).slice(4);
-          const db = window.getDB ? window.getDB() : null;
-          const ord = db && Array.isArray(db.orders) ? db.orders.find(o => o && o.id === oid) : null;
-          if (ord) {
-            ord.excludeFromAccounting = true;
-            ord.updatedAt = new Date().toISOString();
-            if (typeof window.saveDB === 'function') window.saveDB(db);
-            if (window.LARAVEL_VPS_API && typeof fetch === 'function') {
-              fetch(`${window.LARAVEL_VPS_API}/orders/${encodeURIComponent(ord.id)}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ excludeFromAccounting: true, updatedAt: ord.updatedAt })
-              }).catch(() => {});
-            }
-            if (window.firestoreDB && (typeof window.ckIsFirebaseAvailable !== 'function' || window.ckIsFirebaseAvailable())) {
-              window.firestoreDB.collection('orders').doc(ord.id).update({ excludeFromAccounting: true, updatedAt: ord.updatedAt }).catch(() => {});
-            }
-          }
-        } else if (typeof window.deleteAccountingEntry === 'function') {
+        if (typeof window.deleteAccountingEntry === 'function') {
           window.deleteAccountingEntry(id);
         }
         setBranch({
           tx: branchTxList.filter(t => t.id !== id)
         });
         setSelectedDetailTx(prev => (prev && prev.id === id ? null : prev));
+        if (typeof window.showToast === 'function') {
+          window.showToast('ลบรายการบัญชีเรียบร้อยแล้ว', 'info');
+        }
       });
     };
     const activeViewDate = targetDateStr || listDateFilter || todayISO();
@@ -7061,6 +7081,1337 @@
     );
   }
 
+  /* ---------- CAFE DATE RANGE PICKER (window.openRentalDatePicker compat) ---------- */
+  if (typeof window !== 'undefined' && typeof window.openRentalDatePicker !== 'function') {
+    (function () {
+      if (typeof document !== 'undefined' && !document.getElementById('rdp-style')) {
+        var s = document.createElement('style');
+        s.id = 'rdp-style';
+        s.textContent = [
+          '.rdp-card{background:#fff;border-radius:24px;padding:22px 18px;max-width:380px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.28);max-height:92vh;overflow-y:auto}',
+          '.rdp-mode-btn{padding:9px 4px;border-radius:10px;border:1.5px solid #e2e8f0;background:#f8fafc;cursor:pointer;font-size:.82rem;font-weight:700;color:#64748b;font-family:Prompt,sans-serif;transition:all .18s;display:flex;align-items:center;justify-content:center;gap:5px}',
+          '.rdp-mode-btn:hover{border-color:#94a3b8;color:#1e293b}',
+          '.rdp-mode-active{background:#0f172a!important;border-color:#0f172a!important;color:#fff!important}',
+          '.rdp-sel-bar{background:#0f172a;color:#fff;border-radius:12px;padding:12px 16px;margin-bottom:16px;text-align:center;font-size:.95rem;font-weight:700;min-height:44px;display:flex;align-items:center;justify-content:center}',
+          '.rdp-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}',
+          '.rdp-nav button{background:none;border:none;font-size:1.4rem;cursor:pointer;padding:4px 12px;border-radius:8px;color:#374151;transition:background .2s;font-family:Prompt,sans-serif}',
+          '.rdp-nav button:hover{background:#f0f0f0}',
+          '.rdp-month{font-size:1.05rem;font-weight:800;color:#0f172a}',
+          '.rdp-wdays{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-bottom:4px}',
+          '.rdp-wdays span{font-size:.72rem;font-weight:700;color:#999;padding:4px}',
+          '.rdp-wdays .rdpw-sun{color:#ef4444}.rdp-wdays .rdpw-sat{color:#3b82f6}',
+          '.rdp-grid{display:grid;grid-template-columns:repeat(7,1fr)}',
+          '.rdd{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;cursor:pointer;font-size:.86rem;font-weight:600;transition:all .12s;border:2px solid transparent;position:relative}',
+          '.rdd.rdd-empty{cursor:default;pointer-events:none}',
+          '.rdd.rdd-past:not(.rdd-range-start):not(.rdd-range-end):not(.rdd-in-range){color:#64748b}',
+          '.rdd.rdd-sun:not(.rdd-range-start):not(.rdd-range-end){color:#ef4444}',
+          '.rdd.rdd-sat:not(.rdd-range-start):not(.rdd-range-end){color:#3b82f6}',
+          '.rdd:not(.rdd-empty):not(.rdd-range-start):not(.rdd-range-end):not(.rdd-in-range):hover{background:#f1f5f9;border-color:#0f172a}',
+          '.rdd.rdd-today::after{content:"•";position:absolute;bottom:1px;font-size:.55rem;color:#e94560}',
+          '.rdd.rdd-range-start,.rdd.rdd-range-end{background:#0f172a!important;color:#fff!important;border-color:#0f172a!important}',
+          '.rdd.rdd-range-start::after,.rdd.rdd-range-end::after{color:#fff}',
+          '.rdd.rdd-range-start{border-radius:10px 0 0 10px}',
+          '.rdd.rdd-range-end{border-radius:0 10px 10px 0}',
+          '.rdd.rdd-range-start.rdd-range-end{border-radius:10px!important}',
+          '.rdd.rdd-in-range{background:#e2e8f0;color:#0f172a;border-radius:0;border-color:transparent}',
+          '.rdp-actions{display:flex;gap:10px;margin-top:16px}',
+          '.rdp-btn-clr{flex:1;padding:11px;border:2px solid #e2e8f0;background:none;border-radius:12px;cursor:pointer;font-size:.88rem;font-weight:600;color:#64748b;font-family:Prompt,sans-serif;transition:all .2s}',
+          '.rdp-btn-clr:hover{border-color:#94a3b8;color:#1e293b}',
+          '.rdp-btn-ok{flex:2;padding:11px;background:#0f172a;border:none;border-radius:12px;cursor:pointer;font-size:.9rem;font-weight:700;color:#fff;font-family:Prompt,sans-serif;transition:background .2s}',
+          '.rdp-btn-ok:hover{background:#1e293b}'
+        ].join('');
+        document.head.appendChild(s);
+      }
+      var TH_M_FULL = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+      var st = { mode:'daily', startISO:null, endISO:null, picking:'start', viewY:0, viewM:0, onConfirm:null, onClear:null };
+
+      function _rdpDaysBetween(a, b) {
+        if (!a || !b) return 0;
+        var da = new Date(a + 'T00:00:00'), db = new Date(b + 'T00:00:00');
+        return Math.floor((db - da) / 86400000) + 1;
+      }
+      function _rdpFmtShort(iso) {
+        if (!iso) return '';
+        var p = String(iso).split('-').map(Number);
+        if (p.length !== 3) return iso;
+        var mShort = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+        return p[2] + ' ' + (mShort[p[1] - 1] || '') + ' ' + String(p[0] + 543).slice(-2);
+      }
+
+      window.openRentalDatePicker = function (opts) {
+        opts = opts || {};
+        st.startISO = opts.anchorStart || null;
+        st.endISO = (opts.anchorEnd && opts.anchorEnd !== opts.anchorStart) ? opts.anchorEnd : (opts.anchorEnd || null);
+        st.picking = 'start';
+        st.mode = (opts.mode === 'single') ? 'single' : 'daily';
+        st.onConfirm = typeof opts.onConfirm === 'function' ? opts.onConfirm : null;
+        st.onClear = typeof opts.onClear === 'function' ? opts.onClear : null;
+        var d = st.startISO ? new Date(st.startISO + 'T00:00:00') : new Date();
+        st.viewY = d.getFullYear();
+        st.viewM = d.getMonth() + 1;
+        _rdpRender();
+      };
+      window._rdpNav = function (dir) {
+        st.viewM += dir;
+        if (st.viewM > 12) { st.viewM = 1; st.viewY++; }
+        if (st.viewM < 1)  { st.viewM = 12; st.viewY--; }
+        _rdpRender();
+      };
+      window._rdpDayClick = function (iso) {
+        if (st.mode === 'single') {
+          st.startISO = iso; st.endISO = iso;
+          _rdpRender(); return;
+        }
+        if (st.picking === 'start' || (st.startISO && st.endISO)) {
+          st.startISO = iso; st.endISO = null; st.picking = 'end';
+        } else {
+          if (iso < st.startISO) {
+            st.startISO = iso; st.endISO = null; st.picking = 'end';
+          } else {
+            st.endISO = iso; st.picking = 'start';
+          }
+        }
+        _rdpRender();
+      };
+      window._rdpClear = function () {
+        st.startISO = null; st.endISO = null; st.picking = 'start';
+        if (st.onClear) st.onClear();
+        _rdpRender();
+      };
+      window._rdpConfirm = function () {
+        if (!st.startISO) return;
+        var endISO = st.endISO || st.startISO;
+        if (st.onConfirm) st.onConfirm(st.startISO, endISO, st.mode, 0, {});
+        var pop = document.getElementById('rdp-pop');
+        if (pop) pop.remove();
+      };
+
+      function _rdpRender() {
+        var existing = document.getElementById('rdp-pop');
+        if (existing) existing.remove();
+        var y = st.viewY, m = st.viewM;
+        var now = new Date(); now.setHours(0,0,0,0);
+        var tISO = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+        var firstDow = new Date(y, m-1, 1).getDay();
+        var dim = new Date(y, m, 0).getDate();
+        var startISO = st.startISO, endISO = st.endISO || st.startISO;
+
+        var infoText;
+        if (!startISO) {
+          infoText = st.mode === 'daily' ? 'แตะวันเริ่มต้น แล้วแตะวันสิ้นสุด' : 'แตะวันที่ต้องการ';
+        } else if (!st.endISO && st.mode === 'daily') {
+          infoText = _rdpFmtShort(startISO) + ' · แตะวันสิ้นสุด';
+        } else if (st.mode === 'single') {
+          infoText = _rdpFmtShort(startISO);
+        } else {
+          var days = _rdpDaysBetween(startISO, endISO);
+          infoText = days === 1
+            ? (_rdpFmtShort(startISO) + ' · 1 วัน')
+            : (_rdpFmtShort(startISO) + ' → ' + _rdpFmtShort(endISO) + ' · ' + days + ' วัน');
+        }
+
+        var cells = '';
+        for (var i = 0; i < firstDow; i++) cells += '<div class="rdd rdd-empty"></div>';
+        for (var d = 1; d <= dim; d++) {
+          var mm = String(m).padStart(2,'0'), dd = String(d).padStart(2,'0');
+          var iso = y + '-' + mm + '-' + dd;
+          var dayDate = new Date(y, m-1, d); dayDate.setHours(0,0,0,0);
+          var dow = dayDate.getDay();
+          var cls = 'rdd';
+          if (dayDate < now) cls += ' rdd-past';
+          if (dow === 0) cls += ' rdd-sun';
+          if (dow === 6) cls += ' rdd-sat';
+          if (iso === tISO) cls += ' rdd-today';
+          if (iso === startISO) cls += ' rdd-range-start';
+          if (iso === endISO) cls += ' rdd-range-end';
+          if (startISO && endISO && iso > startISO && iso < endISO) cls += ' rdd-in-range';
+          cells += '<div class="' + cls + '" onclick="window._rdpDayClick(\'' + iso + '\')">' + d + '</div>';
+        }
+
+        var overlay = document.createElement('div');
+        overlay.id = 'rdp-pop';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:100020;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Prompt,sans-serif;backdrop-filter:blur(4px)';
+        overlay.innerHTML = '<div class="rdp-card">'
+          + '<div class="rdp-sel-bar">' + infoText + '</div>'
+          + '<div class="rdp-nav"><button type="button" onclick="window._rdpNav(-1)">‹</button>'
+          + '<div class="rdp-month">' + TH_M_FULL[m-1] + ' ' + (y+543) + '</div>'
+          + '<button type="button" onclick="window._rdpNav(1)">›</button></div>'
+          + '<div class="rdp-wdays"><span class="rdpw-sun">อา</span><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span class="rdpw-sat">ส</span></div>'
+          + '<div class="rdp-grid">' + cells + '</div>'
+          + '<div class="rdp-actions"><button type="button" class="rdp-btn-clr" onclick="window._rdpClear()">ล้าง</button>'
+          + '<button type="button" class="rdp-btn-ok" onclick="window._rdpConfirm()">ยืนยัน</button></div>'
+          + '</div>';
+        overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.remove(); });
+        document.body.appendChild(overlay);
+      }
+    })();
+  }
+
+  /* ---------- DAILY SUMMARY TREEMAP & CAPTURE ENGINE (TRUST. CAFE & BISTRO) ---------- */
+  const TREEMAP_INCOME_SLOTS = [
+    { id: 'inc_pos', label: 'ขายหน้าร้าน (POS)', icon: 'pos' },
+    { id: 'inc_online', label: 'ออนไลน์รับหน้าร้าน', icon: 'online' },
+    { id: 'inc_delivery', label: 'เดลิเวอรี่ / ไรเดอร์', icon: 'delivery' },
+    { id: 'inc_drinks', label: 'เครื่องดื่ม & เบเกอรี่', icon: 'coffee' },
+    { id: 'inc_goods', label: 'เมล็ดกาแฟ / สินค้า', icon: 'goods' },
+    { id: 'inc_catering', label: 'รับจัดเบรก / เหมา', icon: 'catering' },
+    { id: 'inc_other', label: 'รายรับอื่นๆ', icon: 'otherIn' }
+  ];
+  const TREEMAP_EXPENSE_FALLBACKS = [
+    'ซื้อวัตถุดิบ (รวม)',
+    'ซื้อพาชนะ / บรรจุภัณฑ์ (รวม)',
+    'ค่าเช่าสถานที่',
+    'เงินเดือนพนักงาน',
+    'ค่าน้ำ-ไฟ (รวม)',
+    'ค่าคอมมิชชั่นแอพเดลิเวอรี่ (GP)',
+    'รายจ่าย-ทั่วไป'
+  ];
+
+  const formatBahtComma = n => {
+    const num = Number(n) || 0;
+    const abs = Math.abs(num);
+    const formatted = (abs % 1 !== 0)
+      ? abs.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      : Math.round(abs).toLocaleString('th-TH');
+    return (num < 0 ? '-' : '') + formatted + ' บาท';
+  };
+
+  const classifyCafeIncomeSlot = (catStr, descStr, sourceType) => {
+    const src = String(sourceType || '').toLowerCase();
+    const cat = String(catStr || '').toLowerCase();
+    const desc = String(descStr || '').toLowerCase();
+    const combined = `${cat} ${desc}`;
+
+    if (src === 'online_order' || cat.includes('ออนไลน์') || cat.includes('รับหน้าร้าน')) return 'inc_online';
+    if (src === 'delivery_order' || combined.includes('เดลิเวอรี่') || combined.includes('grab') || combined.includes('lineman') || combined.includes('line man') || combined.includes('shopee') || combined.includes('ไรเดอร์')) return 'inc_delivery';
+    if (cat.includes('จัดเบรก') || cat.includes('เหมา') || combined.includes('catering')) return 'inc_catering';
+    if (cat.includes('เมล็ดกาแฟ') || cat.includes('สินค้าหน้าร้าน')) return 'inc_goods';
+    if (cat.includes('เครื่องดื่ม') || cat.includes('เบเกอรี่') || cat.includes('ขนม')) return 'inc_drinks';
+    if (src === 'pos_order' || cat.includes('หน้าร้าน') || cat.includes('pos')) return 'inc_pos';
+    if (cat.includes('รายรับ-ทั่วไป') || cat.includes('อื่นๆ')) return 'inc_other';
+    return 'inc_pos';
+  };
+
+  const classifyExpenseIcon = catName => {
+    const s = String(catName || '').toLowerCase();
+    if (s.includes('วัตถุดิบ') || s.includes('เมล็ด') || s.includes('นม') || s.includes('ไซรัป') || s.includes('ชา') || s.includes('น้ำแข็ง') || s.includes('เบเกอรี่') || s.includes('ท็อปปิ้ง')) return 'ingredients';
+    if (s.includes('พาชนะ') || s.includes('บรรจุ') || s.includes('แก้ว') || s.includes('ฝา') || s.includes('หลอด') || s.includes('ถุง') || s.includes('ทิชชู')) return 'packaging';
+    if (s.includes('เช่าสถานที่')) return 'rent';
+    if (s.includes('เงินเดือน') || s.includes('ค่าจ้าง') || s === 'ot' || s === 'kpi' || s.includes('โบนัส') || s.includes('สวัสดิการ') || s.includes('เบี้ยเลี้ยง') || s.includes('ค่าคอม')) return 'salary';
+    if (s.includes('น้ำ') || s.includes('ไฟ') || s.includes('แก๊ส') || s.includes('wifi') || s.includes('อินเทอร์เน็ต') || s.includes('โทรศัพท์')) return 'utility';
+    if (s.includes('โปรโมท') || s.includes('ads') || s.includes('โฆษณา') || s.includes('การตลาด') || s.includes('gp') || s.includes('คอมมิชชั่นแอพ')) return 'marketing';
+    if (s.includes('ผ่อน') || s.includes('ดอกเบี้ย') || s.includes('ภาษี') || s.includes('ทุน') || s.includes('เงินกู้')) return 'installment';
+    if (s.includes('ซ่อม') || s.includes('เครื่องชง') || s.includes('ทำความสะอาด') || s.includes('วัสดุสิ้นเปลือง') || s.includes('วัสดุ')) return 'repair';
+    return 'expense';
+  };
+
+  const squarifyRects = (items, bounds) => {
+    if (!items || !items.length || bounds.w <= 0 || bounds.h <= 0) return [];
+    const totalW = items.reduce((s, it) => s + Math.max(0.0001, it._weight || 0), 0);
+    const totalArea = bounds.w * bounds.h;
+    const scaled = items.map(it => Object.assign({}, it, {
+      _area: Math.max(0.0001, it._weight || 0) / totalW * totalArea
+    }));
+    const result = [];
+    const worstRatio = (row, shortSide) => {
+      if (!row.length || shortSide <= 0) return Infinity;
+      let sumA = 0, minA = Infinity, maxA = 0;
+      for (let i = 0; i < row.length; i++) {
+        const a = row[i]._area;
+        sumA += a;
+        if (a < minA) minA = a;
+        if (a > maxA) maxA = a;
+      }
+      const s2 = shortSide * shortSide;
+      const sum2 = sumA * sumA;
+      return Math.max((s2 * maxA) / sum2, sum2 / (s2 * Math.max(0.0001, minA)));
+    };
+    const commitRow = (row, rect) => {
+      const sumA = row.reduce((s, r) => s + r._area, 0);
+      if (rect.w >= rect.h) {
+        const rw = rect.h > 0 ? Math.min(rect.w, sumA / rect.h) : rect.w;
+        let cy = rect.y;
+        row.forEach((it, idx) => {
+          const rh = idx === row.length - 1 ? Math.max(0, rect.y + rect.h - cy) : (sumA > 0 ? (it._area / sumA) * rect.h : rect.h / row.length);
+          result.push(Object.assign({}, it, { x: rect.x, y: cy, w: rw, h: rh }));
+          cy += rh;
+        });
+        return { x: rect.x + rw, y: rect.y, w: Math.max(0, rect.w - rw), h: rect.h };
+      } else {
+        const rh = rect.w > 0 ? Math.min(rect.h, sumA / rect.w) : rect.h;
+        let cx = rect.x;
+        row.forEach((it, idx) => {
+          const rw = idx === row.length - 1 ? Math.max(0, rect.x + rect.w - cx) : (sumA > 0 ? (it._area / sumA) * rect.w : rect.w / row.length);
+          result.push(Object.assign({}, it, { x: cx, y: rect.y, w: rw, h: rh }));
+          cx += rw;
+        });
+        return { x: rect.x, y: rect.y + rh, w: rect.w, h: Math.max(0, rect.h - rh) };
+      }
+    };
+    let rem = scaled.slice();
+    let cur = { x: bounds.x, y: bounds.y, w: bounds.w, h: bounds.h };
+    let row = [];
+    while (rem.length > 0) {
+      const shortSide = Math.max(1, Math.min(cur.w, cur.h));
+      const next = rem[0];
+      if (row.length === 0 || worstRatio([...row, next], shortSide) <= worstRatio(row, shortSide)) {
+        row.push(next);
+        rem.shift();
+      } else {
+        cur = commitRow(row, cur);
+        row = [];
+      }
+    }
+    if (row.length > 0) commitRow(row, cur);
+    return result;
+  };
+
+  const buildDailyTreemapModel = ({
+    startDate,
+    endDate,
+    adjustedTx,
+    rawTx,
+    rentals,
+    rawOrders,
+    depositsList,
+    dailyCashList,
+    allData,
+    branches,
+    branchId,
+    branchLabel,
+    recorder
+  }) => {
+    const deletedDepTs = [];
+    const _collectDepTs = arr => {
+      if (!Array.isArray(arr)) return;
+      arr.forEach(did => {
+        const dm = String(did || '').match(/^dep_[^_]+_(\d+)(?:_|$)/);
+        if (dm) deletedDepTs.push(Number(dm[1]));
+      });
+    };
+    try { _collectDepTs(JSON.parse(localStorage.getItem('pos_deleted_cash_ids') || '[]')); } catch (_) {}
+    try { _collectDepTs(window.__posDeletedCashIdArray || []); } catch (_) {}
+    (dailyCashList || []).forEach(r => { if (r && (r.deleted || r.type === 'deleted')) _collectDepTs([r.id]); });
+    (depositsList || []).forEach(d => { if (d && (d.deleted || d.type === 'deleted')) _collectDepTs([d.id]); });
+
+    const isOrphanDepTx = t => {
+      if (!t || !deletedDepTs.length) return false;
+      const m = String(t.id || '').match(/^tx_dep_(?:out|in|fee)_(\d+)/);
+      return !!(m && deletedDepTs.some(dts => Math.abs(Number(m[1]) - dts) <= 10));
+    };
+    const isInternalDepTx = t => {
+      if (!t) return false;
+      const id = String(t.id || '');
+      return Boolean(t.isDeposit || t.isInternalTransfer || t.category === 'ขึ้นเงินโอน' || id.startsWith('tx_dep_out_') || id.startsWith('tx_dep_in_'));
+    };
+
+    const rawRangeAll = (rawTx || []).filter(t => t && !isOrphanDepTx(t) && t.date >= startDate && t.date <= endDate);
+    const adjRange = (adjustedTx || []).filter(t => t && !t.excludeFromTotals && !t.isAuditLog && !isOrphanDepTx(t) && t.date >= startDate && t.date <= endDate);
+    const rawRange = rawRangeAll.filter(t => !t.excludeFromTotals && !t.isAuditLog);
+
+    const cleanItemLabel = (rawTxt, fallbackCust) => {
+      let s = String(rawTxt || '').trim();
+      s = s.replace(/^(ขายหน้าร้าน|สั่งออนไลน์|เดลิเวอรี่[^)]*)\s*\([^)]*\)\s*[—–-]\s*/i, '');
+      s = s.replace(/^สแกนใบเสร็จ:\s*/i, '');
+      s = s.replace(/\s*\((ORD|POS|MS-)[^)]*\)\s*$/i, '').trim();
+      if (!s && fallbackCust) s = String(fallbackCust).trim();
+      return s || 'รายการ';
+    };
+
+    const pushTileItem = (bucket, name, amt) => {
+      if (!bucket) return;
+      if (!bucket.itemsList) bucket.itemsList = [];
+      const cleanName = String(name || '').trim() || 'รายการ';
+      bucket.itemsList.push({ name: cleanName, amount: Number(amt) || 0 });
+    };
+
+    const finalizeTopItems = list => {
+      const merged = new Map();
+      (list || []).forEach(it => {
+        const key = String(it.name || '').trim();
+        if (!key) return;
+        const prev = merged.get(key) || { name: key, amount: 0, n: 0 };
+        prev.amount += Number(it.amount) || 0;
+        prev.n += 1;
+        merged.set(key, prev);
+      });
+      return Array.from(merged.values())
+        .sort((a, b) => b.amount - a.amount)
+        .slice(0, 3)
+        .map(x => ({ name: x.n > 1 ? `${x.name} (${x.n}x)` : x.name, amount: Math.round(x.amount * 100) / 100 }));
+    };
+
+    // 1. Income & Expense operating aggregation (excluding internal ขึ้นเงินโอน transfers)
+    const incAcc = {};
+    TREEMAP_INCOME_SLOTS.forEach(s => { incAcc[s.id] = { ...s, amount: 0, count: 0, itemsList: [], group: 'income' }; });
+    const expMap = {};
+    const addExp = (catName, amt, itemLabel) => {
+      const cleanCat = String(catName || '').trim();
+      const key = (!cleanCat || cleanCat === 'รายจ่าย-ทั่วไป - ทั้งหมด') ? 'รายจ่าย-ทั่วไป' : cleanCat;
+      if (!expMap[key]) expMap[key] = { id: 'exp_' + key, label: key, icon: classifyExpenseIcon(key), amount: 0, count: 0, itemsList: [], group: 'expense' };
+      expMap[key].amount += amt;
+      expMap[key].count += 1;
+      if (amt > 0) pushTileItem(expMap[key], itemLabel || key, amt);
+    };
+
+    let operatingIn = 0;
+    let operatingOut = 0;
+
+    adjRange.forEach(t => {
+      if (isInternalDepTx(t)) return;
+      const amt = Number(t.amount) || 0;
+      const tLabel = cleanItemLabel(t.item, t.customer || t.customerName);
+      if (t.dir === 'in') {
+        operatingIn += amt;
+        const slotId = classifyCafeIncomeSlot(t.category, (t.item || '') + ' ' + (t.note || ''), t.sourceType);
+        const slotBucket = incAcc[slotId] || incAcc.inc_other;
+        slotBucket.amount += amt;
+        slotBucket.count += 1;
+        pushTileItem(slotBucket, tLabel, amt);
+      } else if (t.dir === 'out') {
+        operatingOut += amt;
+        addExp(t.category, amt, tLabel);
+      }
+    });
+
+    const incList = Object.values(incAcc).map(x => Object.assign({}, x, {
+      amount: Math.round(x.amount * 100) / 100,
+      topItems: finalizeTopItems(x.itemsList)
+    }));
+    const incRoundedSum = incList.reduce((s, x) => s + x.amount, 0);
+    if (Math.abs(operatingIn - incRoundedSum) > 0.001 && incList.length > 0) {
+      const topInc = incList.slice().sort((a, b) => b.amount - a.amount)[0];
+      topInc.amount = Math.max(0, Math.round((topInc.amount + (operatingIn - incRoundedSum)) * 100) / 100);
+    }
+    const incomeTiles = incList.sort((a, b) => b.amount - a.amount);
+
+    // 2. Exact 7 Expense Tiles + top 3 notable items
+    const activeExp = Object.values(expMap)
+      .map(x => Object.assign({}, x, {
+        amount: Math.round(x.amount * 100) / 100,
+        topItems: finalizeTopItems(x.itemsList)
+      }))
+      .sort((a, b) => b.amount - a.amount);
+    let expenseTiles = [];
+    if (activeExp.length <= 7) {
+      expenseTiles = activeExp.slice();
+      for (let i = 0; i < TREEMAP_EXPENSE_FALLBACKS.length && expenseTiles.length < 7; i++) {
+        const fbName = TREEMAP_EXPENSE_FALLBACKS[i];
+        if (!expenseTiles.some(x => x.label === fbName)) {
+          expenseTiles.push({
+            id: 'exp_idle_' + i,
+            label: fbName,
+            icon: classifyExpenseIcon(fbName),
+            amount: 0,
+            count: 0,
+            topItems: [],
+            group: 'expense'
+          });
+        }
+      }
+    } else {
+      const top6 = activeExp.slice(0, 6);
+      const rest = activeExp.slice(6);
+      const restAmt = Math.round(rest.reduce((s, x) => s + x.amount, 0) * 100) / 100;
+      const restCnt = rest.reduce((s, x) => s + x.count, 0);
+      const restAllItems = rest.flatMap(r => r.itemsList || []);
+      const hasOtherAlready = top6.some(x => x.label === 'รายจ่าย-ทั่วไป' || x.label === 'รายจ่ายอื่นๆ');
+      expenseTiles = [
+        ...top6,
+        {
+          id: 'exp_rest_other',
+          label: hasOtherAlready ? 'รายจ่ายย่อยอื่นๆ' : 'รายจ่ายอื่นๆ',
+          icon: 'expense',
+          amount: restAmt,
+          count: restCnt,
+          topItems: finalizeTopItems(restAllItems),
+          group: 'expense'
+        }
+      ];
+    }
+    expenseTiles.sort((a, b) => b.amount - a.amount);
+
+    // 3. 3 Dark-Gray KPI Tiles
+    const daysCount = Math.max(1, ceDaysBetween(startDate, endDate));
+    const operatingNet = operatingIn - operatingOut;
+    const avgRevenuePerDay = operatingIn / daysCount;
+    const avgNetPerDay = operatingNet / daysCount;
+    const marginPct = operatingIn > 0 ? Math.round((operatingNet / operatingIn) * 100) : 0;
+
+    const kpiTiles = [
+      { id: 'kpi_avg_in', label: 'รายได้เฉลี่ย', sublabel: 'ต่อวัน (' + daysCount + ' วัน)', icon: 'avgRev', amount: avgRevenuePerDay, group: 'kpi' },
+      { id: 'kpi_avg_net', label: 'กำไรเฉลี่ย', sublabel: 'ต่อวัน (' + daysCount + ' วัน)', icon: 'avgProfit', amount: avgNetPerDay, group: 'kpi' },
+      { id: 'kpi_net', label: 'กำไรรวม', sublabel: operatingIn > 0 ? ('มาร์จิ้น ' + marginPct + '%') : 'กำไรสุทธิรวม', icon: 'totalProfit', amount: operatingNet, group: 'kpi' }
+    ];
+
+    // 4. Cash vs Transfer split & Cash Deposits
+    let txInAmt = 0;
+    let txInCash = 0;
+    const txDepByDate = {};
+    rawRange.forEach(t => {
+      if (isInternalDepTx(t)) {
+        const depAmt = Number(t.amount) || 0;
+        if (depAmt > 0 && t.date) {
+          txDepByDate[t.date] = Math.max(txDepByDate[t.date] || 0, depAmt);
+        }
+        return;
+      }
+      if (t.dir === 'in') {
+        const a = Number(t.amount) || 0;
+        txInAmt += a;
+        if (t.method === 'cash' || ((t.splitCash || 0) > 0 && !((t.splitTransfer || 0) > 0))) {
+          txInCash += (t.splitCash || a);
+        } else if (t.method === 'split' || ((t.splitCash || 0) > 0 && (t.splitTransfer || 0) > 0)) {
+          txInCash += (t.splitCash || 0);
+        }
+      }
+    });
+    const txInTransfer = Math.max(0, txInAmt - txInCash);
+
+    const _treemapDepNetVal = d => {
+      if (!d) return 0;
+      if (d.netTransferAmount != null) return Math.max(0, Number(d.netTransferAmount) || 0);
+      return Math.max(0, (Number(d.amount) || 0) - (Number(d.feeAmount) || 0));
+    };
+
+    const depListByDate = {};
+    (depositsList || []).forEach(d => {
+      if (!d || d.deleted || d.type === 'deleted' || !d.date || d.date < startDate || d.date > endDate) return;
+      const matchesBranch = branchId === 'all' ||
+        d.branchId === branchId ||
+        d.branchName === branchLabel ||
+        (d.id && d.id.includes('_' + branchId));
+      if (!matchesBranch) return;
+      depListByDate[d.date] = (depListByDate[d.date] || 0) + _treemapDepNetVal(d);
+    });
+    const allDepDates = new Set([...Object.keys(depListByDate), ...Object.keys(txDepByDate)]);
+    let depositTotal = 0;
+    allDepDates.forEach(dt => {
+      depositTotal += Math.max(depListByDate[dt] || 0, txDepByDate[dt] || 0);
+    });
+
+    // 4B. Unpaid Pending Customer Orders in Range (excluded from paid operatingIn)
+    let unpaidPendingTotal = 0;
+    let unpaidPendingCount = 0;
+    rawRangeAll.forEach(t => {
+      if (t.isUnpaidPending && !t.isCancelledOrder) {
+        unpaidPendingTotal += (Number(t.amount) || 0);
+        unpaidPendingCount += 1;
+      }
+    });
+    unpaidPendingTotal = Math.round(unpaidPendingTotal * 100) / 100;
+
+    // 4C. Remaining Cash in Drawer at End of Period synced with Transactions & dailyCashList
+    const isSingleStore = !Array.isArray(branches) || branches.length <= 1;
+    const branchIdsToCalc = branchId === 'all'
+      ? ((Array.isArray(branches) && branches.length) ? branches.map(b => b.id) : (allData ? Object.keys(allData) : ['trust']))
+      : [branchId];
+    let remainingCash = 0;
+    branchIdsToCalc.forEach(bid => {
+      const bObj = (Array.isArray(branches) && branches.find(b => b.id === bid)) || null;
+      const bLabel = bObj ? (bObj.shortName || bObj.name || bid) : (branchLabel || 'TRUST.');
+      const bTxSource = (allData && allData[bid] && Array.isArray(allData[bid].tx))
+        ? allData[bid].tx
+        : (bid === branchId ? (rawTx || []) : []);
+      const bTxClean = bTxSource.filter(t => !t.excludeFromTotals && !t.isAuditLog && !isOrphanDepTx(t));
+
+      const priorRecords = (dailyCashList || [])
+        .filter(r => r && !r.deleted && r.type !== 'deleted' && r.date && r.date < startDate && (r.branchId === bid || r.branchName === bLabel || (r.id && r.id.includes('_' + bid))))
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const baseRec = priorRecords[0] || null;
+      const baseCash = baseRec ? Number(baseRec.actualCash || 0) : 0;
+      const prevDate = baseRec ? baseRec.date : '';
+
+      const bWindowTx = bTxClean.filter(t => t.date && t.date <= endDate && (!prevDate || t.date > prevDate));
+      let bInCash = 0;
+      let bOutCash = 0;
+      const bTxDepOutByDate = {};
+      bWindowTx.forEach(t => {
+        const a = Number(t.amount) || 0;
+        if (isInternalDepTx(t)) {
+          if (t.dir === 'out' && (t.method === 'cash' || !t.method) && t.date) {
+            bTxDepOutByDate[t.date] = (bTxDepOutByDate[t.date] || 0) + a;
+          }
+          return;
+        }
+        if (t.dir === 'in') {
+          if (t.method === 'cash' || ((t.splitCash || 0) > 0 && !((t.splitTransfer || 0) > 0))) {
+            bInCash += (t.splitCash || a);
+          } else if (t.method === 'split' || ((t.splitCash || 0) > 0 && (t.splitTransfer || 0) > 0)) {
+            bInCash += (t.splitCash || 0);
+          }
+        } else if (t.dir === 'out') {
+          if (t.method === 'split') {
+            bOutCash += Math.max(0, Number(t.splitCash) || 0);
+          } else if (t.method === 'cash' || !t.method || ((t.splitCash || 0) > 0 && !((t.splitTransfer || 0) > 0))) {
+            bOutCash += Math.max(0, Number(t.splitCash || a) || 0);
+          }
+        }
+      });
+
+      const bDepListByDate = {};
+      (depositsList || []).forEach(d => {
+        if (!d || d.deleted || d.type === 'deleted' || !d.date || d.date > endDate || (prevDate && d.date <= prevDate)) return;
+        if (d.branchId === bid || d.branchName === bLabel || (d.id && d.id.includes('_' + bid))) {
+          bDepListByDate[d.date] = (bDepListByDate[d.date] || 0) + _treemapDepNetVal(d);
+        }
+      });
+      const bDepDates = new Set([...Object.keys(bDepListByDate), ...Object.keys(bTxDepOutByDate)]);
+      let bDepTotal = 0;
+      bDepDates.forEach(dt => {
+        bDepTotal += Math.max(bDepListByDate[dt] || 0, bTxDepOutByDate[dt] || 0);
+      });
+
+      remainingCash += Math.max(0, baseCash + bInCash - bOutCash - bDepTotal);
+    });
+    remainingCash = Math.round(remainingCash * 100) / 100;
+
+    // 5. Squarified Treemap Geometry inside 1660x1744 left stage (17 tiles: 7 inc + 7 exp + 3 kpi)
+    const incRef = Math.max(1, operatingIn);
+    const expRef = Math.max(1, operatingOut);
+    const incomeWeighted = incomeTiles.map((it, idx) => Object.assign({}, it, {
+      rank: idx,
+      _weight: operatingIn > 0
+        ? (it.amount > 0 ? Math.max(incRef * 0.055, it.amount) : incRef * 0.038)
+        : (idx === 0 ? 1.8 : 1.0)
+    })).sort((a, b) => b._weight - a._weight);
+    const expenseWeighted = expenseTiles.map((it, idx) => Object.assign({}, it, {
+      rank: idx,
+      _weight: operatingOut > 0
+        ? (it.amount > 0 ? Math.max(expRef * 0.055, it.amount) : expRef * 0.038)
+        : (idx === 0 ? 1.5 : 1.0)
+    })).sort((a, b) => b._weight - a._weight);
+    const kpiRef = Math.max(1, Math.abs(operatingNet), avgRevenuePerDay * 2);
+    const kpiWeighted = kpiTiles.map((it, idx) => Object.assign({}, it, {
+      rank: idx,
+      _weight: idx === 2 ? Math.max(kpiRef * 0.6, Math.abs(it.amount) || kpiRef * 0.6) : Math.max(kpiRef * 0.42, Math.abs(it.amount) || kpiRef * 0.42)
+    })).sort((a, b) => b._weight - a._weight);
+
+    const refScale = Math.max(operatingIn, operatingOut, 1);
+    const wIncGrp = Math.max(refScale * 0.44, operatingIn);
+    const wExpGrp = Math.max(refScale * 0.36, operatingOut);
+    const wKpiGrp = (wIncGrp + wExpGrp) * 0.22;
+
+    const stageBounds = { x: 28, y: 28, w: 1660, h: 1744 };
+    const zonesInput = [
+      { id: 'zone_inc', _weight: wIncGrp, list: incomeWeighted },
+      { id: 'zone_exp', _weight: wExpGrp, list: expenseWeighted },
+      { id: 'zone_kpi', _weight: wKpiGrp, list: kpiWeighted }
+    ].sort((a, b) => b._weight - a._weight);
+    const groupZones = squarifyRects(zonesInput, stageBounds);
+
+    const tiles = [];
+    groupZones.forEach(z => {
+      const inner = squarifyRects(z.list, { x: z.x, y: z.y, w: z.w, h: z.h });
+      tiles.push(...inner);
+    });
+
+    // 6. Recorder Identity & Local Smart Insights
+    const recName = (recorder && recorder.name && String(recorder.name).trim()) || 'แอดมินร้าน';
+    const rawRole = recorder && recorder.role;
+    const recRole = rawRole === 'owner' ? 'Owner / เจ้าของร้าน'
+      : (rawRole === 'super_admin' || rawRole === 'superadmin') ? 'Super Admin / ผู้ดูแลสูงสุด'
+      : rawRole === 'admin' ? 'Admin / ผู้ดูแลร้าน'
+      : rawRole === 'staff' ? 'Staff / พนักงาน'
+      : (rawRole || 'Admin / ผู้ดูแลร้าน');
+
+    const topIncTile = incomeTiles[0];
+    const topExpTile = expenseTiles[0];
+    const topIncShare = operatingIn > 0 && topIncTile ? Math.round((topIncTile.amount / operatingIn) * 100) : 0;
+    const topExpShare = operatingOut > 0 && topExpTile ? Math.round((topExpTile.amount / operatingOut) * 100) : 0;
+    const cashShare = txInAmt > 0 ? Math.round((txInCash / txInAmt) * 100) : 0;
+    const transferShare = txInAmt > 0 ? Math.max(0, 100 - cashShare) : 0;
+    const aiBullets = [];
+    if (operatingIn > 0 && topIncTile && topIncTile.amount > 0) {
+      aiBullets.push(`รายได้หลักจาก "${topIncTile.label}" ${topIncShare}% (${topIncTile.count} รายการ · ${formatBahtComma(topIncTile.amount)})`);
+    } else {
+      aiBullets.push('ยังไม่มีรายการรับที่ชำระแล้วในช่วงเวลาที่เลือก');
+    }
+    if (operatingOut > 0 && topExpTile && topExpTile.amount > 0) {
+      const health = operatingNet >= 0 ? `กำไร ${marginPct}% (${marginPct >= 35 ? 'เกณฑ์ดีมาก' : 'สมดุล'})` : 'รายจ่ายสูงกว่ารายรับ';
+      aiBullets.push(`รายจ่ายสูงสุด "${topExpTile.label}" ${topExpShare}% (${topExpTile.count} รายการ) · ${health}`);
+    } else {
+      aiBullets.push(`สัดส่วนการรับเงิน: เงินสด ${cashShare}% / เงินโอน ${transferShare}%`);
+    }
+    if (remainingCash > 3000 && depositTotal <= 0) {
+      aiBullets.push(`เงินสดคงเหลือ ${formatBahtComma(remainingCash)} (เกิน ฿3,000 แนะนำขึ้นเงินโอน) · รอชำระ ${formatBahtComma(unpaidPendingTotal)}`);
+    } else if (unpaidPendingCount > 0) {
+      aiBullets.push(`เงินสดลิ้นชัก ${formatBahtComma(remainingCash)} · รอชำระเงิน ${unpaidPendingCount} ออร์เดอร์ (${formatBahtComma(unpaidPendingTotal)})`);
+    } else {
+      aiBullets.push(`เงินสดคงเหลือลิ้นชัก ${formatBahtComma(remainingCash)} · ขึ้นเงินโอนแล้ว ${formatBahtComma(depositTotal)}`);
+    }
+
+    return {
+      width: 2400,
+      height: 1800,
+      startDate,
+      endDate,
+      daysCount,
+      isSingleStore,
+      branchLabel: branchLabel || 'TRUST.',
+      tiles,
+      summary: {
+        operatingIn,
+        operatingOut,
+        operatingNet,
+        avgRevenuePerDay,
+        avgNetPerDay,
+        marginPct,
+        cashIn: txInCash,
+        transferIn: txInTransfer,
+        depositTotal,
+        unpaidPendingTotal,
+        unpaidPendingCount,
+        remainingCash,
+        cashShare,
+        transferShare
+      },
+      recorder: {
+        name: recName,
+        role: recRole,
+        capturedAt: new Date()
+      },
+      aiBullets
+    };
+  };
+
+  const drawTreemapMonoIcon = (ctx, iconId, cx, cy, size, color) => {
+    ctx.save();
+    ctx.translate(cx - size / 2, cy - size / 2);
+    const sc = size / 24;
+    ctx.scale(sc, sc);
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2.05;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const rRect = (x, y, w, h, r) => {
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+      else ctx.rect(x, y, w, h);
+    };
+    if (iconId === 'pos' || iconId === 'coffee') {
+      ctx.beginPath();
+      ctx.moveTo(4.5, 9); ctx.lineTo(16.5, 9); ctx.lineTo(15.2, 17.5);
+      ctx.quadraticCurveTo(14.8, 19.5, 10.5, 19.5);
+      ctx.quadraticCurveTo(6.2, 19.5, 5.8, 17.5);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(17.5, 12.2, 2.8, -Math.PI * 0.5, Math.PI * 0.5, false);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(8, 5.5); ctx.lineTo(8, 3.8);
+      ctx.moveTo(11, 5.8); ctx.lineTo(11, 3.5);
+      ctx.moveTo(14, 5.5); ctx.lineTo(14, 4);
+      ctx.stroke();
+    } else if (iconId === 'online') {
+      rRect(6.5, 3, 11, 18, 2.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(6.5, 6.5); ctx.lineTo(17.5, 6.5); ctx.moveTo(6.5, 17); ctx.lineTo(17.5, 17); ctx.stroke();
+      ctx.beginPath(); ctx.arc(12, 19, 0.9, 0, Math.PI * 2); ctx.fill();
+    } else if (iconId === 'delivery') {
+      ctx.beginPath(); ctx.arc(6.5, 17.5, 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(17.5, 17.5, 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(6.5, 17.5); ctx.lineTo(11.5, 10.5); ctx.lineTo(15.5, 10.5); ctx.lineTo(17.5, 17.5);
+      ctx.moveTo(11.5, 10.5); ctx.lineTo(9.5, 7.5); ctx.lineTo(6.5, 7.5);
+      ctx.stroke();
+    } else if (iconId === 'goods' || iconId === 'packaging' || iconId === 'catering') {
+      rRect(4, 7.5, 16, 12.5, 2.2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(4, 11.5); ctx.lineTo(20, 11.5);
+      ctx.moveTo(9, 7.5); ctx.lineTo(10.5, 4); ctx.lineTo(13.5, 4); ctx.lineTo(15, 7.5);
+      ctx.stroke();
+    } else if (iconId === 'ingredients') {
+      ctx.beginPath();
+      ctx.moveTo(4, 10.5); ctx.lineTo(20, 10.5); ctx.lineTo(18, 19.5); ctx.lineTo(6, 19.5); ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(8, 10.5); ctx.lineTo(10.5, 5.5);
+      ctx.moveTo(16, 10.5); ctx.lineTo(13.5, 5.5);
+      ctx.stroke();
+    } else if (iconId === 'rent') {
+      ctx.beginPath();
+      ctx.moveTo(3.5, 10.5); ctx.lineTo(12, 4); ctx.lineTo(20.5, 10.5);
+      ctx.moveTo(5.5, 9.5); ctx.lineTo(5.5, 20); ctx.lineTo(18.5, 20); ctx.lineTo(18.5, 9.5);
+      ctx.stroke();
+      rRect(9.5, 13.5, 5, 6.5, 1); ctx.stroke();
+    } else if (iconId === 'salary') {
+      rRect(3, 6, 18, 13, 2.8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(3, 10); ctx.lineTo(21, 10); ctx.stroke();
+      ctx.beginPath(); ctx.arc(16.5, 14.5, 1.3, 0, Math.PI * 2); ctx.fill();
+    } else if (iconId === 'utility') {
+      ctx.beginPath();
+      ctx.moveTo(13.2, 3); ctx.lineTo(5.5, 13.2); ctx.lineTo(11.5, 13.2); ctx.lineTo(10.5, 21); ctx.lineTo(18.5, 10.8); ctx.lineTo(12.5, 10.8);
+      ctx.closePath();
+      ctx.stroke();
+    } else if (iconId === 'marketing') {
+      ctx.beginPath();
+      ctx.moveTo(4.5, 10); ctx.lineTo(10, 10); ctx.lineTo(18, 5); ctx.lineTo(18, 19); ctx.lineTo(10, 14); ctx.lineTo(4.5, 14); ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(7.5, 14); ctx.lineTo(9, 19.5); ctx.stroke();
+    } else if (iconId === 'installment') {
+      rRect(3.5, 5, 17, 15.5, 2.5); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(3.5, 10); ctx.lineTo(20.5, 10);
+      ctx.moveTo(8, 3); ctx.lineTo(8, 6.5);
+      ctx.moveTo(16, 3); ctx.lineTo(16, 6.5);
+      ctx.moveTo(8, 14.5); ctx.lineTo(16, 14.5);
+      ctx.stroke();
+    } else if (iconId === 'repair') {
+      ctx.beginPath();
+      ctx.moveTo(14.7, 6.3);
+      ctx.arc(16.5, 7.5, 4, -Math.PI * 0.85, Math.PI * 0.65, true);
+      ctx.lineTo(6.5, 17.5);
+      ctx.arc(5.5, 18.5, 1.5, Math.PI * 0.25, Math.PI * 1.25, false);
+      ctx.closePath();
+      ctx.stroke();
+    } else if (iconId === 'avgRev') {
+      ctx.beginPath();
+      ctx.moveTo(4, 19.5); ctx.lineTo(20, 19.5);
+      ctx.moveTo(6.5, 19.5); ctx.lineTo(6.5, 13.5);
+      ctx.moveTo(12, 19.5); ctx.lineTo(12, 9.5);
+      ctx.moveTo(17.5, 19.5); ctx.lineTo(17.5, 5.5);
+      ctx.stroke();
+    } else if (iconId === 'avgProfit') {
+      ctx.beginPath();
+      ctx.moveTo(3.5, 17); ctx.lineTo(9.2, 11.2); ctx.lineTo(13.5, 14.5); ctx.lineTo(20, 6.8);
+      ctx.moveTo(15.2, 6.8); ctx.lineTo(20, 6.8); ctx.lineTo(20, 11.6);
+      ctx.stroke();
+    } else if (iconId === 'totalProfit') {
+      ctx.beginPath(); ctx.arc(12, 12, 8.8, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(9.5, 8.5); ctx.lineTo(14.5, 8.5);
+      ctx.moveTo(9.5, 15.5); ctx.lineTo(14.5, 15.5);
+      ctx.moveTo(12, 6.8); ctx.lineTo(12, 17.2);
+      ctx.moveTo(9.5, 12); ctx.lineTo(14.5, 12);
+      ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(12, 12, 8.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(12, 8); ctx.lineTo(12, 16); ctx.moveTo(8, 12); ctx.lineTo(16, 12); ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  const renderTreemapCanvasJPG = model => {
+    const W = model.width || 2400;
+    const H = model.height || 1800;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D context unavailable');
+    const UI_FONT = "'Prompt', 'Noto Sans Thai', 'Sarabun', system-ui, sans-serif";
+
+    const roundPath = (x, y, w, h, r) => {
+      const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(x, y, w, h, rad);
+      } else {
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+    };
+
+    const fitTextSize = (text, maxW, startPx, minPx, weight = '800') => {
+      let sz = startPx;
+      while (sz > minPx) {
+        ctx.font = `${weight} ${sz}px ${UI_FONT}`;
+        if (ctx.measureText(text).width <= maxW) break;
+        sz -= 1;
+      }
+      return sz;
+    };
+
+    const trimToWidth = (text, maxW, px, weight = '700') => {
+      ctx.font = `${weight} ${px}px ${UI_FONT}`;
+      if (ctx.measureText(text).width <= maxW) return text;
+      let t = text;
+      while (t.length > 2 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+      return t + '…';
+    };
+
+    ctx.fillStyle = '#f4f4f5';
+    ctx.fillRect(0, 0, W, H);
+
+    const gap = 6;
+    (model.tiles || []).forEach(tile => {
+      const x = tile.x + gap / 2;
+      const y = tile.y + gap / 2;
+      const w = Math.max(20, tile.w - gap);
+      const h = Math.max(20, tile.h - gap);
+
+      const isKpi = tile.group === 'kpi';
+      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      let titleCol = '#18181b';
+      let amtCol = '#18181b';
+      let subCol = '#3f3f46';
+      let iconCol = '#18181b';
+      let countBg = '#f4f4f5';
+      let countCol = '#18181b';
+      let countBorder = '#d4d4d8';
+      let strokeCol = '#d4d4d8';
+      let strokeW = 1.8;
+
+      if (isKpi) {
+        grad.addColorStop(0, '#09090b');
+        grad.addColorStop(0.55, '#18181b');
+        grad.addColorStop(1, '#27272a');
+        iconCol = '#ffffff';
+        titleCol = '#ffffff';
+        amtCol = (tile.amount || 0) < 0 ? '#f87171' : '#22c55e';
+        subCol = '#e4e4e7';
+        strokeCol = '#09090b';
+        strokeW = 2;
+      } else {
+        const hasVal = (tile.amount || 0) > 0;
+        const strong = hasVal && tile.rank <= 1;
+        grad.addColorStop(0, hasVal ? '#ffffff' : '#f4f4f5');
+        grad.addColorStop(1, hasVal ? '#fafafa' : '#ededef');
+        iconCol = hasVal ? '#09090b' : '#71717a';
+        titleCol = hasVal ? '#09090b' : '#52525b';
+        subCol = hasVal ? '#27272a' : '#71717a';
+        amtCol = !hasVal ? '#52525b' : (tile.group === 'expense' ? '#dc2626' : '#16a34a');
+        countBg = hasVal ? '#09090b' : '#e4e4e7';
+        countCol = hasVal ? '#ffffff' : '#52525b';
+        countBorder = hasVal ? '#09090b' : '#d4d4d8';
+        strokeCol = strong ? '#09090b' : (hasVal ? '#a1a1aa' : '#d4d4d8');
+        strokeW = strong ? 2.6 : 1.6;
+      }
+
+      roundPath(x, y, w, h, 14);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = strokeW;
+      ctx.strokeStyle = strokeCol;
+      ctx.stroke();
+
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      const pad = Math.min(22, w * 0.075, h * 0.075);
+      const maxTextW = Math.max(40, w - pad * 2);
+      const amtStr = formatBahtComma(tile.amount);
+      const countTxt = !isKpi ? `${tile.count || 0} รายการ` : '';
+      const wideHorizontal = w > h * 2.15 && h < 190;
+
+      if (wideHorizontal) {
+        const iconSz = Math.max(24, Math.min(48, h * 0.5));
+        const iconCx = x + pad + iconSz * 0.6;
+        drawTreemapMonoIcon(ctx, tile.icon, iconCx, cy, iconSz, iconCol);
+        const textX = iconCx + iconSz * 0.6 + 14;
+        const availW = Math.max(40, (x + w - pad) - textX);
+        const titleStr = !isKpi ? `${tile.label} (${tile.count || 0} รายการ)` : tile.label;
+        const lblPx = fitTextSize(titleStr, availW, Math.min(21, h * 0.2), 11, '700');
+        const amtPx = fitTextSize(amtStr, availW, Math.min(32, h * 0.3), 13, '800');
+        const subWide = tile.amount > 0 && tile.group === 'income' && model.summary.operatingIn > 0
+          ? `${Math.round(tile.amount / model.summary.operatingIn * 100)}%`
+          : (tile.amount > 0 && tile.group === 'expense' && model.summary.operatingOut > 0
+              ? `${Math.round(tile.amount / model.summary.operatingOut * 100)}%`
+              : '');
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = titleCol;
+        ctx.font = `700 ${lblPx}px ${UI_FONT}`;
+        ctx.fillText(trimToWidth(titleStr, availW, lblPx, '700'), textX, cy - amtPx * 0.45);
+        ctx.fillStyle = amtCol;
+        ctx.font = `800 ${amtPx}px ${UI_FONT}`;
+        const displayWideAmt = subWide ? `${amtStr} (${subWide})` : amtStr;
+        ctx.fillText(trimToWidth(displayWideAmt, availW, fitTextSize(displayWideAmt, availW, amtPx, 12, '800'), '800'), textX, cy + lblPx * 0.65);
+      } else {
+        const minSide = Math.min(w, h);
+        const topList = (!isKpi && Array.isArray(tile.topItems)) ? tile.topItems.slice(0, 3) : [];
+        const showTopList = topList.length > 0 && h >= 210 && w >= 220;
+
+        const showCountPill = !isKpi && w >= 120 && h >= 100;
+        const pillFontPx = Math.max(12, Math.min(18, minSide * 0.06));
+        const pillPadX = 10;
+        if (showCountPill) {
+          ctx.font = `700 ${pillFontPx}px ${UI_FONT}`;
+          const pillW = Math.min(maxTextW, ctx.measureText(countTxt).width + pillPadX * 2);
+          const pillH = pillFontPx + 10;
+          const pillX = x + w - pad - pillW;
+          const pillY = y + Math.max(10, pad * 0.7);
+          roundPath(pillX, pillY, pillW, pillH, pillH / 2);
+          ctx.fillStyle = countBg;
+          ctx.fill();
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = countBorder;
+          ctx.stroke();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = countCol;
+          ctx.fillText(countTxt, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+        }
+
+        const iconSz = Math.max(24, Math.min(showTopList ? 64 : 84, minSide * (showTopList ? 0.16 : 0.23), h * 0.24));
+        const maxAmtPx = Math.max(15, Math.min(showTopList ? 54 : 58, w * 0.145, h * (showTopList ? 0.15 : 0.19)));
+        const maxLblPx = Math.max(12, Math.min(showTopList ? 30 : 32, w * 0.095, h * 0.105));
+        const fullTitleText = showCountPill ? tile.label : (!isKpi ? `${tile.label} (${tile.count || 0})` : tile.label);
+        const lblPx = fitTextSize(fullTitleText, maxTextW, maxLblPx, 11, '700');
+        const amtPx = fitTextSize(amtStr, maxTextW, maxAmtPx, 13, '800');
+
+        const subLine = (tile.group === 'kpi' && tile.sublabel)
+          ? tile.sublabel
+          : (tile.amount > 0 && tile.group === 'income' && model.summary.operatingIn > 0
+              ? (Math.round(tile.amount / model.summary.operatingIn * 100) + '% ของรายรับ')
+              : (tile.amount > 0 && tile.group === 'expense' && model.summary.operatingOut > 0
+                  ? (Math.round(tile.amount / model.summary.operatingOut * 100) + '% ของรายจ่าย')
+                  : ''));
+        const showSub = Boolean(subLine && h >= 112 && w >= 115);
+
+        const rawSubTarget = showSub
+          ? Math.max(17, Math.min(46, Math.round(Math.max(lblPx * 1.45, Math.min(w * 0.085, h * 0.095)))))
+          : 0;
+        const subPx = showSub ? fitTextSize(subLine, maxTextW, rawSubTarget, 14, '800') : 0;
+
+        const itemRowPx = showTopList ? Math.max(14, Math.min(22, Math.round(minSide * 0.045))) : 0;
+        const itemRowH = showTopList ? itemRowPx + 12 : 0;
+        const listHeaderH = showTopList ? itemRowPx + 10 : 0;
+        const listBlockH = showTopList ? (14 + listHeaderH + topList.length * itemRowH) : 0;
+
+        const gap1 = Math.max(5, Math.min(14, h * 0.032));
+        const gap2 = Math.max(4, Math.min(10, h * 0.02));
+        const subGap = showSub ? Math.max(6, Math.min(14, h * 0.025)) : 0;
+        const topReserve = showCountPill ? (pillFontPx + 22) : Math.max(10, pad * 0.6);
+
+        const coreBlockH = iconSz + gap1 + lblPx * 1.15 + gap2 + amtPx * 1.15 + (showSub ? (subGap + subPx * 1.15) : 0);
+        const totalBlockH = coreBlockH + listBlockH;
+        const availCoreY = y + topReserve;
+        const availCoreH = Math.max(20, h - topReserve - Math.max(10, pad * 0.6));
+
+        let curY = availCoreY + Math.max(0, (availCoreH - totalBlockH) / 2) + iconSz / 2;
+
+        drawTreemapMonoIcon(ctx, tile.icon, cx, curY, iconSz, iconCol);
+        curY += iconSz / 2 + gap1 + lblPx * 0.55;
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = titleCol;
+        ctx.font = `700 ${lblPx}px ${UI_FONT}`;
+        ctx.fillText(trimToWidth(fullTitleText, maxTextW, lblPx, '700'), cx, curY);
+
+        curY += lblPx * 0.58 + gap2 + amtPx * 0.55;
+        ctx.fillStyle = amtCol;
+        ctx.font = `800 ${amtPx}px ${UI_FONT}`;
+        ctx.fillText(amtStr, cx, curY);
+
+        if (showSub) {
+          curY += amtPx * 0.58 + subGap + subPx * 0.5;
+          ctx.fillStyle = subCol;
+          ctx.font = `800 ${subPx}px ${UI_FONT}`;
+          ctx.fillText(trimToWidth(subLine, maxTextW, subPx, '800'), cx, curY);
+          curY += subPx * 0.5;
+        } else {
+          curY += amtPx * 0.55;
+        }
+
+        if (showTopList && (curY + listBlockH) <= (y + h - 8)) {
+          let listY = curY + 14;
+          const listW = Math.min(w - pad * 2, 760);
+          const listX = cx - listW / 2;
+          ctx.beginPath();
+          ctx.moveTo(listX, listY);
+          ctx.lineTo(listX + listW, listY);
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = '#e4e4e7';
+          ctx.stroke();
+
+          listY += 10;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = '#52525b';
+          ctx.font = `700 ${Math.max(12, itemRowPx - 2)}px ${UI_FONT}`;
+          ctx.fillText(`รายการเด่น (${topList.length}/${tile.count || topList.length})`, listX, listY);
+          listY += listHeaderH - 4;
+
+          topList.forEach(it => {
+            const itAmtTxt = formatBahtComma(it.amount);
+            ctx.font = `700 ${itemRowPx}px ${UI_FONT}`;
+            const amtW = ctx.measureText(itAmtTxt).width + 14;
+            const nameAvail = Math.max(40, listW - amtW - 8);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillStyle = '#18181b';
+            ctx.fillText(trimToWidth('• ' + it.name, nameAvail, itemRowPx, '600'), listX, listY);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = tile.group === 'expense' ? '#dc2626' : '#16a34a';
+            ctx.font = `700 ${itemRowPx}px ${UI_FONT}`;
+            ctx.fillText(itAmtTxt, listX + listW, listY);
+            listY += itemRowH;
+          });
+        }
+      }
+    });
+
+    // Right-Edge Summary Strip ("แถบสรุปข้างสุด")
+    const sx = 1712;
+    const sy = 28;
+    const sw = 660;
+    const sh = 1744;
+    roundPath(sx, sy, sw, sh, 24);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#18181b';
+    ctx.stroke();
+
+    const stripPad = 28;
+    const innerX = sx + stripPad;
+    const innerW = sw - stripPad * 2;
+    let cursorY = sy + stripPad;
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#09090b';
+    ctx.font = `800 26px ${UI_FONT}`;
+    ctx.fillText('สรุปยอดบัญชี (4:3)', innerX, cursorY);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#18181b';
+    ctx.font = `700 20px ${UI_FONT}`;
+    ctx.fillText((model.isSingleStore ? 'ร้าน: ' : 'สาขา: ') + trimToWidth(model.branchLabel, 240, 20, '700'), innerX + innerW, cursorY + 4);
+    cursorY += 38;
+
+    const dateCardH = 92;
+    roundPath(innerX, cursorY, innerW, dateCardH, 16);
+    ctx.fillStyle = '#f4f4f5';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#18181b';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(innerX + 42, cursorY + dateCardH / 2, 23, 0, Math.PI * 2);
+    ctx.fillStyle = '#09090b';
+    ctx.fill();
+    drawTreemapMonoIcon(ctx, 'installment', innerX + 42, cursorY + dateCardH / 2, 25, '#ffffff');
+
+    const dateTagTxt = model.startDate === model.endDate ? 'ประจำวันที่สรุปยอด' : `ช่วงวันที่สรุปยอด (${model.daysCount} วัน)`;
+    const dateMainTxt = model.startDate === model.endDate
+      ? fmtDate(model.startDate)
+      : `${fmtDate(model.startDate)} — ${fmtDate(model.endDate)}`;
+    const dateMaxW = innerW - 96;
+    const dateFontPx = fitTextSize(dateMainTxt, dateMaxW, 34, 20, '800');
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#3f3f46';
+    ctx.font = `700 16px ${UI_FONT}`;
+    ctx.fillText(dateTagTxt, innerX + 80, cursorY + 26);
+
+    ctx.fillStyle = '#09090b';
+    ctx.font = `800 ${dateFontPx}px ${UI_FONT}`;
+    ctx.fillText(trimToWidth(dateMainTxt, dateMaxW, dateFontPx, '800'), innerX + 80, cursorY + 62);
+    cursorY += dateCardH + 12;
+
+    const heroH = 148;
+    const heroGrad = ctx.createLinearGradient(innerX, cursorY, innerX + innerW, cursorY + heroH);
+    heroGrad.addColorStop(0, '#09090b');
+    heroGrad.addColorStop(0.6, '#18181b');
+    heroGrad.addColorStop(1, '#27272a');
+    roundPath(innerX, cursorY, innerW, heroH, 18);
+    ctx.fillStyle = heroGrad;
+    ctx.fill();
+
+    roundPath(innerX + 20, cursorY + 14, 210, 28, 14);
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 15px ${UI_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('★ ผู้บันทึกภาพนี้', innerX + 20 + 105, cursorY + 28);
+
+    const capDate = model.recorder.capturedAt || new Date();
+    const capStamp = capDate.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) + ' ' + capDate.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#e4e4e7';
+    ctx.font = `600 15px ${UI_FONT}`;
+    ctx.fillText('บันทึก ' + capStamp, innerX + innerW - 20, cursorY + 28);
+
+    ctx.beginPath();
+    ctx.arc(innerX + 58, cursorY + 95, 30, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(innerX + 58, cursorY + 86, 9.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(innerX + 58, cursorY + 112, 17, Math.PI * 1.12, Math.PI * 1.88); ctx.fill();
+
+    const recNameMaxW = innerW - 120;
+    const recNamePx = fitTextSize(model.recorder.name, recNameMaxW, 38, 22, '800');
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 ${recNamePx}px ${UI_FONT}`;
+    ctx.fillText(trimToWidth(model.recorder.name, recNameMaxW, recNamePx, '800'), innerX + 104, cursorY + 82);
+
+    ctx.fillStyle = '#d4d4d8';
+    ctx.font = `600 18px ${UI_FONT}`;
+    ctx.fillText(trimToWidth(model.recorder.role, recNameMaxW, 18, '600'), innerX + 104, cursorY + 118);
+
+    cursorY += heroH + 14;
+
+    const s = model.summary;
+    const rows = [
+      { label: 'สรุปรายรับรวม', sub: 'ยอดขายและรายรับชำระแล้วทุกหมวด', val: s.operatingIn, valCol: s.operatingIn > 0 ? '#16a34a' : '#18181b', bg: '#ffffff', bd: '#d4d4d8' },
+      { label: 'รายจ่ายรวม', sub: 'เงินออกทุกหมวดหมู่ของร้าน', val: s.operatingOut, valCol: s.operatingOut > 0 ? '#dc2626' : '#18181b', bg: '#ffffff', bd: '#d4d4d8' },
+      { label: 'เงินสดรวม', sub: `หน้าบันทึกรายการ (${s.cashShare}%)`, val: s.cashIn, valCol: s.cashIn > 0 ? '#16a34a' : '#18181b', bg: '#ffffff', bd: '#d4d4d8' },
+      { label: 'เงินโอนรวม', sub: `หน้าบันทึกรายการ (${s.transferShare}%)`, val: s.transferIn, valCol: s.transferIn > 0 ? '#16a34a' : '#18181b', bg: '#ffffff', bd: '#d4d4d8' },
+      { label: 'บันทึกขึ้นเงินรวม', sub: 'ยอดนำฝากเข้าบัญชี/ขึ้นเงินโอน', val: s.depositTotal, valCol: '#2563eb', bg: '#ffffff', bd: '#d4d4d8' },
+      { label: 'ออร์เดอร์รอชำระเงิน', sub: s.unpaidPendingCount > 0 ? `ค้างชำระ ${s.unpaidPendingCount} รายการ (ไม่รวมยอดรับ)` : 'ไม่มีออร์เดอร์ค้างชำระในช่วงนี้', val: s.unpaidPendingTotal || 0, valCol: (s.unpaidPendingTotal || 0) > 0 ? '#d97706' : '#52525b', bg: '#ffffff', bd: '#d4d4d8' },
+      { label: 'ยอดเงินสดคงเหลือ', sub: 'ยกมา + สดรับ − สดจ่าย − ขึ้นเงิน', val: s.remainingCash || 0, valCol: (s.remainingCash || 0) < 0 ? '#dc2626' : ((s.remainingCash || 0) > 0 ? '#16a34a' : '#18181b'), bg: '#f4f4f5', bd: '#71717a' }
+    ];
+
+    const rowH = 88;
+    const rowGap = 10;
+    rows.forEach(rw => {
+      roundPath(innerX, cursorY, innerW, rowH, 14);
+      ctx.fillStyle = rw.bg;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = rw.bd;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(innerX + 22, cursorY + 29, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#09090b';
+      ctx.fill();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#09090b';
+      ctx.font = `800 22px ${UI_FONT}`;
+      ctx.fillText(rw.label, innerX + 38, cursorY + 29);
+
+      ctx.fillStyle = '#52525b';
+      ctx.font = `600 15.5px ${UI_FONT}`;
+      ctx.fillText(trimToWidth(rw.sub, 315, 15.5, '600'), innerX + 20, cursorY + 62);
+
+      const amtTxt = formatBahtComma(rw.val);
+      const amtSz = fitTextSize(amtTxt, 255, 32, 20, '800');
+      ctx.textAlign = 'right';
+      ctx.fillStyle = rw.valCol;
+      ctx.font = `800 ${amtSz}px ${UI_FONT}`;
+      ctx.fillText(amtTxt, innerX + innerW - 20, cursorY + rowH / 2 + 1);
+
+      cursorY += rowH + rowGap;
+    });
+
+    const netH = 114;
+    const netGrad = ctx.createLinearGradient(innerX, cursorY, innerX + innerW, cursorY + netH);
+    netGrad.addColorStop(0, '#09090b');
+    netGrad.addColorStop(1, '#18181b');
+    roundPath(innerX, cursorY, innerW, netH, 16);
+    ctx.fillStyle = netGrad;
+    ctx.fill();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 26px ${UI_FONT}`;
+    ctx.fillText('สรุปกำไรรวม', innerX + 22, cursorY + 38);
+
+    ctx.fillStyle = '#d4d4d8';
+    ctx.font = `600 18px ${UI_FONT}`;
+    ctx.fillText(s.operatingIn > 0 ? `อัตรากำไรสุทธิ ${s.marginPct}%` : 'รายรับ - รายจ่ายดำเนินงาน', innerX + 22, cursorY + 80);
+
+    const netTxt = formatBahtComma(s.operatingNet);
+    const netSz = fitTextSize(netTxt, 295, 42, 24, '800');
+    ctx.textAlign = 'right';
+    ctx.fillStyle = s.operatingNet >= 0 ? '#22c55e' : '#f87171';
+    ctx.font = `800 ${netSz}px ${UI_FONT}`;
+    ctx.fillText(netTxt, innerX + innerW - 22, cursorY + netH / 2);
+
+    cursorY += netH + 14;
+
+    const aiH = Math.max(200, (sy + sh - stripPad) - cursorY);
+    roundPath(innerX, cursorY, innerW, aiH, 18);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#09090b';
+    ctx.stroke();
+
+    const aiHdrH = 60;
+    ctx.save();
+    roundPath(innerX, cursorY, innerW, aiHdrH, 15);
+    ctx.fillStyle = '#09090b';
+    ctx.fill();
+    ctx.fillRect(innerX, cursorY + aiHdrH - 14, innerW, 14);
+    ctx.restore();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 29px ${UI_FONT}`;
+    ctx.fillText('✦ AI สรุปวิเคราะห์อัจฉริยะ', innerX + 20, cursorY + aiHdrH / 2);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#d4d4d8';
+    ctx.font = `700 16px ${UI_FONT}`;
+    ctx.fillText('SMART INSIGHT', innerX + innerW - 20, cursorY + aiHdrH / 2);
+
+    let aiY = cursorY + aiHdrH + 20;
+    const maxAiW = innerW - 40;
+    const aiBodyPx = 26;
+    const aiLineH = 38;
+    const aiMaxY = cursorY + aiH - 14;
+
+    (model.aiBullets || []).slice(0, 3).forEach(rawLine => {
+      if (aiY + aiLineH > aiMaxY) return;
+      ctx.font = `700 ${aiBodyPx}px ${UI_FONT}`;
+      ctx.fillStyle = '#09090b';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      const fullLine = '• ' + String(rawLine || '').replace(/([\d,.)%])\s+บาท/g, '$1\u00A0บาท');
+      const wrapped = [];
+      let remStr = fullLine;
+      while (remStr.length > 0 && wrapped.length < 3) {
+        if (ctx.measureText(remStr).width <= maxAiW) {
+          wrapped.push(remStr);
+          break;
+        }
+        let cut = remStr.length;
+        while (cut > 6 && ctx.measureText(remStr.slice(0, cut)).width > maxAiW) cut--;
+        const sp = remStr.lastIndexOf(' ', cut);
+        if (sp > Math.floor(cut * 0.5)) cut = sp;
+        wrapped.push(remStr.slice(0, cut).trimEnd());
+        remStr = '  ' + remStr.slice(cut).trimStart();
+      }
+      wrapped.forEach(wLine => {
+        if (aiY + aiLineH <= aiMaxY + 6) {
+          ctx.fillText(wLine, innerX + 20, aiY);
+          aiY += aiLineH;
+        }
+      });
+      aiY += 12;
+    });
+
+    return canvas.toDataURL('image/jpeg', 0.95);
+  };
+
+  if (typeof window !== 'undefined' && window.MalaFinanceKit) {
+    window.MalaFinanceKit._treemapHelpers = {
+      TREEMAP_INCOME_SLOTS,
+      TREEMAP_EXPENSE_FALLBACKS,
+      squarifyRects,
+      buildDailyTreemapModel,
+      renderTreemapCanvasJPG
+    };
+  }
+
   function DailySummary({
     branch,
     branches,
@@ -7260,7 +8611,7 @@
       const spanDays = ceDaysBetween(startDate, endDate);
       const prevEnd = addDaysISO(startDate, -1);
       const prevStart = addDaysISO(startDate, -spanDays);
-      const prevTx = adjustedTx.filter(t => t.date >= prevStart && t.date <= prevEnd);
+      const prevTx = adjustedTx.filter(t => !t.excludeFromTotals && !t.isAuditLog && !_isDailyOrphanDep(t) && !_isDailyInternalDep(t) && t.date >= prevStart && t.date <= prevEnd);
       const prevIn = prevTx.filter(t => t.dir === 'in').reduce((s, t) => s + t.amount, 0);
       return { prevStart, prevEnd, prevIn };
     }, [adjustedTx, startDate, endDate]);
@@ -7331,12 +8682,41 @@
       ['pos_daily_csv_cache', 'pos_daily_print_cache', 'pos_print_cache'].forEach(k => {
         try { localStorage.removeItem(k); } catch (e) { }
       });
+      const syncLiveCashState = () => {
+        try {
+          const deps = JSON.parse(localStorage.getItem('pos_cash_deposits') || '[]');
+          if (Array.isArray(deps)) {
+            window.__posDepositsSnapshot = deps;
+            setLiveDepositsList(deps);
+          }
+        } catch (_) {}
+        try {
+          const a = JSON.parse(localStorage.getItem('pos_daily_cash_records') || '[]');
+          const b = JSON.parse(localStorage.getItem('pos_daily_cash_backup') || '[]');
+          const m = new Map();
+          [...(Array.isArray(b) ? b : []), ...(Array.isArray(a) ? a : [])].forEach(r => { if (r && r.id && !r.deleted) m.set(r.id, r); });
+          const nextCash = Array.from(m.values());
+          window.__posDailyCashSnapshot = nextCash;
+          setLiveDailyCashList(nextCash);
+        } catch (_) {}
+      };
       const onDepChange = e => {
         const next = (e && Array.isArray(e.detail)) ? e.detail : (Array.isArray(window.__posDepositsSnapshot) ? window.__posDepositsSnapshot : null);
         if (next) setLiveDepositsList(next);
       };
+      let unsubKit = null;
+      if (window.MalaFinanceKit && typeof window.MalaFinanceKit.onChange === 'function') {
+        unsubKit = window.MalaFinanceKit.onChange((_d, meta) => {
+          if (meta && (meta.reason === 'live-sync' || meta.reason === 'trust-boot' || String(meta.reason || '').startsWith('settings:'))) {
+            syncLiveCashState();
+          }
+        });
+      }
       window.addEventListener('pos-deposits-changed', onDepChange);
-      return () => window.removeEventListener('pos-deposits-changed', onDepChange);
+      return () => {
+        if (typeof unsubKit === 'function') unsubKit();
+        window.removeEventListener('pos-deposits-changed', onDepChange);
+      };
     }, []);
 
     const isWholeMonthRange = (s, e) => {
@@ -7358,83 +8738,48 @@
     const [previewJpgUrl, setPreviewJpgUrl] = useState('');
     const [previewModel, setPreviewModel] = useState(null);
     const [isLoadingCaptureData, setIsLoadingCaptureData] = useState(false);
+    const [captureError, setCaptureError] = useState('');
 
-    const ensureCaptureDependencies = async (sISO, eISO) => {
-      if (!window.__posDepositsLoaded || !window.__posDailyCashLoaded) {
-        let recs = null;
-        let shifts = null;
-        const delSet = new Set();
-        try {
-          const locDel = JSON.parse(localStorage.getItem('pos_deleted_cash_ids') || '[]');
-          if (Array.isArray(locDel)) locDel.forEach(id => delSet.add(String(id)));
-        } catch (_) {}
-        try {
-          const apiBase = window.LARAVEL_VPS_API || '';
-          const [res, delRemote] = await Promise.all([
-            apiBase && typeof fetch === 'function' ? fetch(`${apiBase}/pos/daily-cash`, { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null),
-            typeof window.ckVpsSettingsGet === 'function' ? window.ckVpsSettingsGet('pos_deleted_ids').catch(() => null) : Promise.resolve(null)
+    const ensureCaptureDependencies = async (_sISO, _eISO) => {
+      const delSet = new Set();
+      try {
+        const locDel = JSON.parse(localStorage.getItem('pos_deleted_cash_ids') || '[]');
+        if (Array.isArray(locDel)) locDel.forEach(id => delSet.add(String(id)));
+      } catch (_) {}
+
+      try {
+        if (window.MalaFinanceKit && typeof window.MalaFinanceKit.refreshSyncNow === 'function') {
+          await Promise.race([
+            window.MalaFinanceKit.refreshSyncNow().catch(() => false),
+            new Promise(r => setTimeout(r, 3500))
           ]);
-          if (delRemote && Array.isArray(delRemote.dailyCash)) {
-            delRemote.dailyCash.forEach(id => delSet.add(String(id)));
-            try {
-              const delArr = Array.from(delSet);
-              localStorage.setItem('pos_deleted_cash_ids', JSON.stringify(delArr.slice(-1000)));
-              window.__posDeletedCashIdArray = delArr;
-            } catch (_) {}
-          }
-          if (res && Array.isArray(res.data)) {
-            recs = [];
-            shifts = [];
-            res.data.forEach(raw => {
-              const ex = (raw && raw.extra_data && typeof raw.extra_data === 'object') ? raw.extra_data : {};
-              const norm = {
-                ...raw,
-                ...ex,
-                id: String(raw.id || ex.id || ''),
-                date: ex.date || raw.date || '',
-                branchId: ex.branchId || raw.branchId || raw.branch_id || '',
-                type: ex.type || raw.type || '',
-                status: ex.status || raw.status || '',
-                deleted: Boolean(ex.deleted || raw.deleted || (ex.type || raw.type) === 'deleted' || (ex.status || raw.status) === 'deleted')
-              };
-              if (!norm.id || norm.deleted || delSet.has(norm.id)) return;
-              if (norm.type === 'deposit_transfer') recs.push(norm);
-              else shifts.push(norm);
-            });
-          }
-        } catch (_) {}
-        const fbAvailDep = typeof window.ckIsFirebaseAvailable === 'function' ? window.ckIsFirebaseAvailable() : !!window.firestoreDB;
-        if (!recs && fbAvailDep && window.firestoreDB) {
-          try {
-            const snap = await window.firestoreDB.collection('daily_cash_records').where('type', '==', 'deposit_transfer').get();
-            if (snap && snap.docs) {
-              recs = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(r => !r.deleted && r.type !== 'deleted' && !delSet.has(String(r.id)));
-            }
-          } catch (err) {
-            if (typeof window.ckIsFirebaseCutoffError === 'function' && window.ckIsFirebaseCutoffError(err)) {
-              window.ckTripFirebaseBreaker?.(err, 'pos.ensureCaptureDependencies');
-            }
-            console.warn('Capture deposits load warning:', err);
-          }
         }
-        if (Array.isArray(recs)) {
-          window.__posDepositsSnapshot = recs;
-          window.__posDepositsLoaded = true;
-          setLiveDepositsList(recs);
-          try { localStorage.setItem('pos_cash_deposits', JSON.stringify(recs)); } catch (e) { }
+      } catch (_) {}
+
+      try {
+        const [srvDeps, srvCash, srvDel] = await Promise.all([
+          typeof window.ckVpsSettingsGet === 'function' ? window.ckVpsSettingsGet('pos_cash_deposits').catch(() => null) : Promise.resolve(null),
+          typeof window.ckVpsSettingsGet === 'function' ? window.ckVpsSettingsGet('pos_daily_cash_records').catch(() => null) : Promise.resolve(null),
+          typeof window.ckVpsSettingsGet === 'function' ? window.ckVpsSettingsGet('pos_deleted_cash_ids').catch(() => null) : Promise.resolve(null)
+        ]);
+        if (Array.isArray(srvDel)) {
+          srvDel.forEach(id => delSet.add(String(id)));
         }
-        if (Array.isArray(shifts) && shifts.length > 0) {
-          window.__posDailyCashSnapshot = shifts;
-          window.__posDailyCashLoaded = true;
-          setLiveDailyCashList(shifts);
-          try { localStorage.setItem('pos_daily_cash_records', JSON.stringify(shifts)); } catch (e) { }
-        }
-      }
-      const thirtyDaysAgo = addDaysISO(todayISO(), -30);
-      const hasLocalTx = (effectiveBranch.tx || []).some(t => t.date >= sISO && t.date <= eISO);
-      if (sISO < thirtyDaysAgo && !hasLocalTx && typeof window.fetchAccountingRange === 'function') {
-        await window.fetchAccountingRange(sISO, eISO);
-      }
+        const recs = (Array.isArray(srvDeps) ? srvDeps : (() => {
+          try { return JSON.parse(localStorage.getItem('pos_cash_deposits') || '[]'); } catch (_) { return []; }
+        })()).filter(r => r && r.id && !r.deleted && r.type !== 'deleted' && !delSet.has(String(r.id)));
+        const shifts = (Array.isArray(srvCash) ? srvCash : (() => {
+          try { return JSON.parse(localStorage.getItem('pos_daily_cash_records') || '[]'); } catch (_) { return []; }
+        })()).filter(r => r && r.id && !r.deleted && r.type !== 'deleted' && !delSet.has(String(r.id)));
+
+        window.__posDepositsSnapshot = recs;
+        window.__posDepositsLoaded = true;
+        setLiveDepositsList(recs);
+
+        window.__posDailyCashSnapshot = shifts;
+        window.__posDailyCashLoaded = true;
+        setLiveDailyCashList(shifts);
+      } catch (_) {}
     };
 
     const handleOpenCapturePicker = () => {
@@ -7450,12 +8795,16 @@
     };
 
     const launchCapturePreview = async (sISO, eISO, modeKind) => {
+      setCaptureError('');
+      setPreviewJpgUrl('');
       setIsLoadingCaptureData(true);
       setShowCapturePicker(false);
       setShowCapturePreview(true);
       setCaptureTargetRange({ start: sISO, end: eISO, mode: modeKind });
       try {
         await ensureCaptureDependencies(sISO, eISO);
+      } catch (err) {
+        setCaptureError((err && err.message) || 'โหลดข้อมูลสำหรับสรุปภาพไม่สำเร็จ');
       } finally {
         setIsLoadingCaptureData(false);
       }
@@ -7465,32 +8814,48 @@
       if (!showCapturePreview || !captureTargetRange || isLoadingCaptureData) return;
       let cancelled = false;
       const renderAsync = async () => {
-        try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { }
-        if (cancelled) return;
-        const db = (typeof window.getDB === 'function' ? window.getDB() : null) || {};
-        const branchLabel = reportViewId === 'all'
-          ? 'ทั้งหมดทุกสาขา'
-          : ((branches || []).find(b => b.id === reportViewId)?.name || effectiveBranch.name || reportViewId);
-        const model = buildDailyTreemapModel({
-          startDate: captureTargetRange.start,
-          endDate: captureTargetRange.end,
-          adjustedTx,
-          rawTx: effectiveBranch.tx || [],
-          rentals: effectiveBranch.rentals || [],
-          rawOrders: db.orders || [],
-          equipment: db.equipment || [],
-          depositsList: liveDepositsList,
-          dailyCashList: liveDailyCashList,
-          allData,
-          branches,
-          branchId: reportViewId,
-          branchLabel,
-          recorder: typeof getCurrentUser === 'function' ? getCurrentUser() : null
-        });
-        const jpgUrl = renderTreemapCanvasJPG(model);
-        if (!cancelled) {
-          setPreviewModel(model);
-          setPreviewJpgUrl(jpgUrl);
+        try {
+          if (document.fonts && document.fonts.ready) {
+            await Promise.race([
+              document.fonts.ready.catch(() => {}),
+              new Promise(resolve => setTimeout(resolve, 1500))
+            ]);
+          }
+          if (cancelled) return;
+          const db = (typeof window.getDB === 'function' ? window.getDB() : null) || {};
+          const branchLabel = reportViewId === 'all'
+            ? 'ทั้งหมดทุกสาขา'
+            : ((branches || []).find(b => b.id === reportViewId)?.name || effectiveBranch.name || reportViewId);
+          const model = buildDailyTreemapModel({
+            startDate: captureTargetRange.start,
+            endDate: captureTargetRange.end,
+            adjustedTx,
+            rawTx: effectiveBranch.tx || [],
+            rentals: effectiveBranch.rentals || [],
+            rawOrders: db.orders || [],
+            depositsList: liveDepositsList,
+            dailyCashList: liveDailyCashList,
+            allData,
+            branches,
+            branchId: reportViewId,
+            branchLabel,
+            recorder: typeof getCurrentUser === 'function' ? getCurrentUser() : null
+          });
+          const jpgUrl = renderTreemapCanvasJPG(model);
+          if (!jpgUrl || jpgUrl.length < 32) {
+            throw new Error('เบราว์เซอร์ไม่สามารถสร้างไฟล์ภาพ JPG จาก Canvas ได้');
+          }
+          if (!cancelled) {
+            setCaptureError('');
+            setPreviewModel(model);
+            setPreviewJpgUrl(jpgUrl);
+          }
+        } catch (err) {
+          console.error('Treemap capture render error:', err);
+          if (!cancelled) {
+            setPreviewJpgUrl('');
+            setCaptureError((err && err.message) || 'เกิดข้อผิดพลาดในการสร้างแผนผัง 4:3 JPG');
+          }
         }
       };
       renderAsync();
@@ -7627,8 +8992,8 @@
       d.setDate(d.getDate() - 1);
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }, [todayISOStr]);
-    const todayTx = useMemo(() => adjustedTx.filter(t => !t.excludeFromTotals && !t.isAuditLog && t.date === todayISOStr), [adjustedTx, todayISOStr]);
-    const yesterdayTx = useMemo(() => adjustedTx.filter(t => !t.excludeFromTotals && !t.isAuditLog && t.date === yesterdayISOStr), [adjustedTx, yesterdayISOStr]);
+    const todayTx = useMemo(() => adjustedTx.filter(t => !t.excludeFromTotals && !t.isAuditLog && !_isDailyOrphanDep(t) && !_isDailyInternalDep(t) && t.date === todayISOStr), [adjustedTx, todayISOStr]);
+    const yesterdayTx = useMemo(() => adjustedTx.filter(t => !t.excludeFromTotals && !t.isAuditLog && !_isDailyOrphanDep(t) && !_isDailyInternalDep(t) && t.date === yesterdayISOStr), [adjustedTx, yesterdayISOStr]);
     const todayIn = useMemo(() => todayTx.filter(t => t.dir === 'in').reduce((s, t) => s + t.amount, 0), [todayTx]);
     const todayOut = useMemo(() => todayTx.filter(t => t.dir === 'out').reduce((s, t) => s + t.amount, 0), [todayTx]);
     const yesterdayIn = useMemo(() => yesterdayTx.filter(t => t.dir === 'in').reduce((s, t) => s + t.amount, 0), [yesterdayTx]);
@@ -7870,8 +9235,9 @@
       )));
 
     const outstandingBanner = totalOutstanding > 0 && /*#__PURE__*/React.createElement("button", {
-      onClick: () => { try { window.location.href = 'daily-operations.html'; } catch (e) {} },
-      title: 'เปิดหน้าจัดการคิวและการจองเพื่อดูรายชื่อลูกค้าที่ค้างชำระ',
+      type: "button",
+      onClick: () => { if (typeof setTab === 'function') setTab('tx'); },
+      title: 'เปิดหน้าบันทึกรายการเพื่อดูออร์เดอร์ที่ยังไม่ชำระเงิน',
       className: "no-print",
       style: { background: '#fffbeb', border: '1.5px solid #fde68a', borderRadius: '16px', padding: '14px 18px', marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', width: '100%', cursor: 'pointer', fontFamily: FONT, textAlign: 'left' }
     }, /*#__PURE__*/React.createElement("div", {
@@ -7881,7 +9247,7 @@
       style: { color: '#d97706', fontSize: '16px' }
     }), /*#__PURE__*/React.createElement("span", {
       style: { fontSize: '13px', fontWeight: '700', color: '#92400e' }
-    }, `ยอดค้างชำระของลูกค้า ${outstandingRentals.length} รายการ`), setTab && /*#__PURE__*/React.createElement("i", { className: 'bi bi-chevron-right', style: { color: '#92400e', fontSize: '13px' } })), /*#__PURE__*/React.createElement("span", {
+    }, `ออร์เดอร์รอชำระเงินของลูกค้า ${outstandingRentals.length} รายการ`), setTab && /*#__PURE__*/React.createElement("i", { className: 'bi bi-chevron-right', style: { color: '#92400e', fontSize: '13px' } })), /*#__PURE__*/React.createElement("span", {
       style: { fontSize: '18px', fontWeight: '900', color: '#d97706' }
     }, baht(totalOutstanding)));
 
@@ -8982,16 +10348,25 @@
 
           // 4:3 Preview Body (Monochrome)
           /*#__PURE__*/React.createElement("div", {
-            style: { flex: 1, overflow: 'auto', padding: '16px', background: '#e4e4e7', display: 'flex', alignItems: 'center', justifyContent: 'center' }
+            style: { flex: 1, overflow: 'auto', padding: '16px', background: '#e4e4e7', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '360px' }
           },
-            isLoadingCaptureData ? /*#__PURE__*/React.createElement("div", { style: { padding: '60px 24px', textAlign: 'center', color: '#18181b', fontWeight: '700' } },
+            (isLoadingCaptureData || (!previewJpgUrl && !captureError)) ? /*#__PURE__*/React.createElement("div", { style: { padding: '60px 24px', textAlign: 'center', color: '#18181b', fontWeight: '700' } },
               /*#__PURE__*/React.createElement("i", { className: 'bi bi-arrow-repeat spin', style: { fontSize: '28px', display: 'block', marginBottom: '10px', color: '#09090b' } }),
               "กำลังดึงข้อมูลและจัดเรียงแผนผัง 4:3 ..."
-            ) : (previewJpgUrl && /*#__PURE__*/React.createElement("img", {
+            ) : captureError ? /*#__PURE__*/React.createElement("div", { style: { padding: '40px 24px', textAlign: 'center', color: '#991b1b', background: '#fef2f2', border: '1.5px solid #fecaca', borderRadius: '14px', maxWidth: '460px' } },
+              /*#__PURE__*/React.createElement("i", { className: 'bi bi-exclamation-triangle-fill', style: { fontSize: '26px', display: 'block', marginBottom: '10px', color: '#dc2626' } }),
+              /*#__PURE__*/React.createElement("div", { style: { fontWeight: '800', fontSize: '14px', marginBottom: '6px' } }, "ไม่สามารถสร้างภาพสรุป 4:3 ได้"),
+              /*#__PURE__*/React.createElement("div", { style: { fontSize: '12px', marginBottom: '14px', color: '#7f1d1d' } }, captureError),
+              /*#__PURE__*/React.createElement("button", {
+                type: "button",
+                onClick: () => launchCapturePreview(captureTargetRange.start, captureTargetRange.end, captureTargetRange.mode),
+                style: { padding: '8px 16px', borderRadius: '10px', border: 'none', background: '#09090b', color: '#fff', fontSize: '12.5px', fontWeight: '700', cursor: 'pointer', fontFamily: FONT }
+              }, "ลองสร้างภาพใหม่")
+            ) : /*#__PURE__*/React.createElement("img", {
               src: previewJpgUrl,
               alt: "สรุปยอดบัญชี 4:3 Treemap",
               style: { width: '100%', maxWidth: '940px', aspectRatio: '4 / 3', objectFit: 'contain', borderRadius: '12px', boxShadow: '0 14px 36px rgba(0, 0, 0, 0.24)', background: '#f4f4f5' }
-            }))
+            })
           )
         )
       );
@@ -9236,7 +10611,9 @@
       if (ovHost) ovHost.style.display = nextTab === 'overview' ? 'block' : 'none';
       if (accHost) accHost.style.display = nextTab === 'accounting' ? 'block' : 'none';
       const schedule = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : cb => setTimeout(cb, 0);
-      if (nextTab === 'overview') {
+      if (nextTab === 'daily' && window.MalaFinanceKit && typeof window.MalaFinanceKit.refreshSyncNow === 'function') {
+        window.MalaFinanceKit.refreshSyncNow();
+      } else if (nextTab === 'overview') {
         schedule(() => {
           if (window.OverviewKit && typeof window.OverviewKit.refresh === 'function') {
             window.OverviewKit.refresh();
