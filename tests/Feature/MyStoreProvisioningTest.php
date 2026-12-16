@@ -9,8 +9,10 @@ use App\Models\Expense;
 use App\Models\MyStore;
 use App\Models\MyStoreEmployee;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\RawMaterial;
+use App\Models\Receipt;
 use App\Models\RewardRedemption;
 use App\Models\Setting;
 use App\Models\SocialConversation;
@@ -2136,5 +2138,189 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertStringContainsString('data-cat-confirm-delete', $posJs);
         $this->assertStringContainsString('setTrustBoot', $dataJs);
         $this->assertStringContainsString('ยอดขายและรายรับร้านกาแฟ', $acctJs);
+    }
+
+    public function test_trust_accounting_kit_syncs_pos_online_delivery_orders_expenses_and_persists_manual_entries(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'TRUST.',
+            'short_name' => 'TRUST.',
+            'slug' => 'trust-live-sync',
+            'store_admin_email' => 'owner@trustsync.com',
+            'store_admin_password' => 'TrustPass123!',
+            'business_type' => 'คาเฟ่ & บิสโทร',
+        ])->assertCreated();
+
+        $trust = MyStore::where('slug', 'trust-live-sync')->firstOrFail();
+
+        $product = TenantDatabaseManager::runOnStore($trust, function () {
+            return Product::firstOrFail();
+        });
+
+        // 1. Place a POS Split Order (Cash + Transfer) in Trust
+        $posRes = $this->actingAs($users['root'])->postJson('/pos/order?_sc=' . $trust->slug, [
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 2,
+                'cooking_type' => 'grill',
+                'spiciness_level' => 'none',
+            ]],
+            'cash_amount' => 50,
+            'transfer_amount' => ($product->price_per_stick * 2) - 50,
+            'customer_name' => 'คุณต้น',
+            'fulfillment_mode' => 'pos',
+        ]);
+        $posRes->assertOk()->assertJsonPath('success', true);
+        $posOrderNo = $posRes->json('order.order_no');
+
+        // 2. Place a Customer Online Order (รับที่ร้าน / เงินสด) from /order (Image 3)
+        $onlPaidRes = $this->postJson('/order/submit?_sc=' . $trust->slug, [
+            'customer_name' => 'คุณแพรวออนไลน์',
+            'customer_phone' => '0812223344',
+            'pickup_time' => 'รับที่ร้าน',
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 1,
+            ]],
+            'payment_method' => 'cash',
+        ]);
+        $onlPaidRes->assertOk()->assertJsonPath('success', true);
+        $onlinePaidNo = $onlPaidRes->json('order_no');
+
+        // 3. Place an Awaiting PromptPay Online Order (unpaid -> should sync with isUnpaidPending = true, excludeFromTotals = true)
+        $onlPendingRes = $this->postJson('/order/submit?_sc=' . $trust->slug, [
+            'customer_name' => 'คุณกิ๊บคิวอาร์',
+            'customer_phone' => '0897776655',
+            'pickup_time' => 'สั่งเดลิเวอรี่ (ส่งที่บ้าน)',
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 1,
+            ]],
+            'payment_method' => 'promptpay',
+            'awaiting_payment' => true,
+        ]);
+        $onlPendingRes->assertOk()->assertJsonPath('success', true);
+        $onlinePendingNo = $onlPendingRes->json('order_no');
+
+        // Seed Expense & Receipt inside Trust tenant DB
+        TenantDatabaseManager::runOnStore($trust, function () {
+            Expense::create([
+                'title' => 'ค่าเช่าพื้นที่ร้าน',
+                'type' => 'fixed_cost',
+                'category' => 'rent',
+                'amount' => 3000,
+                'expense_date' => now()->toDateString(),
+            ]);
+            Receipt::create([
+                'receipt_no' => 'RC-001',
+                'vendor_name' => 'Makro Coffee Supply',
+                'purchase_date' => now()->toDateString(),
+                'total_amount' => 950,
+                'status' => 'completed',
+            ]);
+        });
+
+        // 4. Load /admin/accounting -> boot includes real POS, Online, Expense, and Receipt rows (NO mock TX-TRUST-!)
+        $acctPage = $this->actingAs($users['root'])->get('/admin/accounting?_sc=' . $trust->slug);
+        $acctPage->assertOk();
+        preg_match('/window\.__MALA_TRUST_KIT_BOOT__\s*=\s*(\{.*?\});/s', $acctPage->getContent(), $matches);
+        $boot = json_decode($matches[1] ?? '{}', true);
+        $syncData = $boot['syncData'] ?? [];
+
+        $this->assertTrue($syncData['_fromLiveDbSync'] ?? false);
+        $this->assertNotEmpty($boot['syncUrl'] ?? '');
+        $this->assertNotEmpty($boot['saveEntriesUrl'] ?? '');
+        $this->assertNotEmpty($boot['saveCashStateUrl'] ?? '');
+
+        $txById = collect($syncData['accounting'] ?? [])->keyBy('id');
+        $this->assertNull($txById['TX-TRUST-T01'] ?? null);
+
+        $posTx = $txById['TX-POS-' . $posOrderNo] ?? null;
+        $this->assertNotNull($posTx);
+        $this->assertSame('split', $posTx['method']);
+        $this->assertSame('ขายหน้าร้าน POS', $posTx['sourceLabel']);
+        $this->assertFalse($posTx['excludeFromTotals']);
+
+        $onlPaidTx = $txById['TX-ONL-' . $onlinePaidNo] ?? null;
+        $this->assertNotNull($onlPaidTx);
+        $this->assertSame('ยอดขายออนไลน์ (รับหน้าร้าน)', $onlPaidTx['category']);
+        $this->assertSame('online_order', $onlPaidTx['sourceType']);
+        $this->assertFalse($onlPaidTx['excludeFromTotals']);
+
+        $onlPendingTx = $txById['TX-ONL-' . $onlinePendingNo] ?? null;
+        $this->assertNotNull($onlPendingTx);
+        $this->assertTrue($onlPendingTx['isUnpaidPending']);
+        $this->assertTrue($onlPendingTx['excludeFromTotals']);
+
+        $this->assertTrue($txById->keys()->contains(fn ($k) => str_starts_with((string) $k, 'EXP-')));
+        $this->assertTrue($txById->keys()->contains(fn ($k) => str_starts_with((string) $k, 'RCP-')));
+
+        // 5. Polling version check: unchanged returns true, then detects new POS order immediately
+        $v1 = $syncData['version'] ?? '';
+        $this->actingAs($users['root'])
+            ->getJson('/admin/accounting/sync?_sc=' . $trust->slug . '&version=' . urlencode($v1))
+            ->assertOk()
+            ->assertJsonPath('unchanged', true);
+
+        $posRes2 = $this->actingAs($users['root'])->postJson('/pos/order?_sc=' . $trust->slug, [
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 1,
+                'cooking_type' => 'grill',
+                'spiciness_level' => 'none',
+            ]],
+            'payment_method' => 'cash',
+            'customer_name' => 'ลูกค้าคนที่สอง',
+        ]);
+        $posRes2->assertOk();
+        $secondOrderNo = $posRes2->json('order.order_no');
+
+        $pollChanged = $this->actingAs($users['root'])
+            ->getJson('/admin/accounting/sync?_sc=' . $trust->slug . '&version=' . urlencode($v1))
+            ->assertOk()
+            ->assertJsonPath('unchanged', false);
+        $this->assertNotNull(collect($pollChanged->json('syncData.accounting'))->firstWhere('id', 'TX-POS-' . $secondOrderNo));
+
+        // 6. Save manual entry & cash drawer state into Trust DB
+        $this->actingAs($users['root'])->postJson('/admin/accounting/entries?_sc=' . $trust->slug, [
+            'action' => 'upsert',
+            'entry' => [
+                'id' => 'MAN-TEST-1',
+                'date' => now()->toDateString(),
+                'type' => 'expense',
+                'category' => 'ซื้อพาชนะ / บรรจุภัณฑ์ (รวม)',
+                'description' => 'ซื้อหลอดกระดาษ 10 แพ็ค',
+                'amount' => 240,
+                'method' => 'cash',
+            ],
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $this->actingAs($users['root'])->postJson('/admin/accounting/cash-state?_sc=' . $trust->slug, [
+            'key' => 'pos_daily_cash_records',
+            'records' => [[
+                'id' => 'dc_trust_today',
+                'date' => now()->toDateString(),
+                'actualCash' => 1500,
+            ]],
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $freshSync = $this->actingAs($users['root'])
+            ->getJson('/admin/accounting/sync?_sc=' . $trust->slug)
+            ->assertOk();
+        $this->assertNotNull(collect($freshSync->json('syncData.accounting'))->firstWhere('id', 'MAN-TEST-1'));
+        $this->assertCount(1, $freshSync->json('syncData.dailyCash'));
+
+        // 7. Verify single-store UI removed branch selector in รายการล่าสุด & Tab 4 branch tabs
+        $posJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-pos-finance.js'));
+        $acctJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-accounting.js'));
+        $this->assertStringContainsString('(!isSingleStore && branches && branches.length > 1 && setActiveId)', $posJs);
+        $this->assertStringNotContainsString('เช่าหน้าร้าน', $posJs);
+        $this->assertStringNotContainsString('บิลเช่าอุปกรณ์', $posJs);
+        $this->assertStringContainsString("tabsEl.style.display = 'none';", $acctJs);
     }
 }

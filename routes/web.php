@@ -120,6 +120,9 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
 
     // 3.7 ระบบจัดการบัญชี (Standalone 4-Tab Kit เฉพาะร้าน Trust)
     Route::get('/accounting', [AdminAccountingKitController::class, 'index'])->name('accounting.index');
+    Route::get('/accounting/sync', [AdminAccountingKitController::class, 'sync'])->name('accounting.sync');
+    Route::post('/accounting/entries', [AdminAccountingKitController::class, 'saveManualEntries'])->name('accounting.entries.save');
+    Route::post('/accounting/cash-state', [AdminAccountingKitController::class, 'saveCashState'])->name('accounting.cash_state.save');
     Route::post('/accounting/categories', [AdminAccountingKitController::class, 'saveCategories'])->name('accounting.categories.save');
 });
 
@@ -251,6 +254,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnforceDailyEmployee
 
     // 3.7 ระบบจัดการบัญชี (Standalone 4-Tab Kit เฉพาะร้าน Trust)
     Route::get('/accounting', [AdminAccountingKitController::class, 'index'])->name('accounting.index');
+    Route::get('/accounting/sync', [AdminAccountingKitController::class, 'sync'])->name('accounting.sync');
+    Route::post('/accounting/entries', [AdminAccountingKitController::class, 'saveManualEntries'])->name('accounting.entries.save');
+    Route::post('/accounting/cash-state', [AdminAccountingKitController::class, 'saveCashState'])->name('accounting.cash_state.save');
     Route::post('/accounting/categories', [AdminAccountingKitController::class, 'saveCategories'])->name('accounting.categories.save');
 });
 

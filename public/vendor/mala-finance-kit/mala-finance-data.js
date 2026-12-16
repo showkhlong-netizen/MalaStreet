@@ -173,7 +173,7 @@
 
   function orderRevenue(o, accountingList) {
     if (!o) return 0;
-    if (o.excludeFromAccounting) return 0;
+    if (o.excludeFromAccounting || o.paymentStatus === 'unpaid') return 0;
     const CANCELLED = ['rejected', 'cancelled_timeout', 'cancelled', 'cancelled_admin'];
     if (CANCELLED.includes(o.status)) {
       if (o.status === 'cancelled_admin' && o.depositSeized) {
@@ -181,7 +181,7 @@
       }
       return 0;
     }
-    // Check if TX-POS-* or TX-DEP-* / TX-PKP-* already logged in accounting to avoid double-count
+    // Check if TX-POS-* / TX-ONL-* / TX-DLV-* already logged in accounting to avoid double-count
     const acct = Array.isArray(accountingList) ? accountingList : (_db && _db.accounting) || [];
     const oid = o.id;
     let logged = 0;
@@ -189,8 +189,8 @@
       acct.forEach(a => {
         if (!a || a.excludeFromTotals || a.isAuditLog) return;
         const matchOrder = a.orderId === oid || a.docNo === oid ||
-          a.id === 'TX-POS-' + oid || a.id === 'TX-DEP-' + oid ||
-          a.id === 'TX-PKP-' + oid || a.id === 'TX-POS-BAL-' + oid;
+          a.id === 'TX-POS-' + oid || a.id === 'TX-ONL-' + oid || a.id === 'TX-DLV-' + oid ||
+          a.id === 'TX-DEP-' + oid || a.id === 'TX-PKP-' + oid || a.id === 'TX-POS-BAL-' + oid;
         if (matchOrder && a.type === 'income') {
           logged += Number(a.amount) || 0;
         }
@@ -491,7 +491,87 @@
     return dbObj;
   }
 
+  let _liveSyncVersion = (_trustBoot && _trustBoot.syncVersion) ? String(_trustBoot.syncVersion) : '';
+  let _syncTimer = null;
+
+  function _trustFetchHeaders() {
+    const csrf = (_trustBoot && _trustBoot.csrfToken)
+      || (global.parent && global.parent.document?.querySelector('meta[name="csrf-token"]')?.getAttribute('content'))
+      || '';
+    const slug = (_trustBoot && _trustBoot.storeSlug) ? String(_trustBoot.storeSlug) : '';
+    return {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}),
+      ...(slug ? { 'X-MyStore-Slug': slug } : {})
+    };
+  }
+
+  function _syncCashStorageFromServer(dailyCash, cashDeposits) {
+    try {
+      const store = _readSettingsStore();
+      if (Array.isArray(dailyCash)) {
+        store.pos_daily_cash_records = dailyCash;
+        localStorage.setItem('pos_daily_cash', JSON.stringify(dailyCash));
+        localStorage.setItem('pos_daily_cash_records', JSON.stringify(dailyCash));
+        if (dailyCash.length > 0) {
+          localStorage.setItem('pos_daily_cash_backup', JSON.stringify(dailyCash));
+        } else {
+          localStorage.removeItem('pos_daily_cash_backup');
+        }
+      }
+      if (Array.isArray(cashDeposits)) {
+        store.pos_cash_deposits = cashDeposits;
+        localStorage.setItem('pos_cash_deposits', JSON.stringify(cashDeposits));
+        if (cashDeposits.length > 0) {
+          localStorage.setItem('pos_cash_deposits_backup', JSON.stringify(cashDeposits));
+        } else {
+          localStorage.removeItem('pos_cash_deposits_backup');
+        }
+      }
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(store));
+    } catch (_) {}
+  }
+
+  function _buildLiveDBFromSyncPayload(syncData, boot) {
+    const singleBranch = _resolveSingleBranch(boot || _trustBoot);
+    const branches = (Array.isArray(syncData?.branches) && syncData.branches.length > 0)
+      ? syncData.branches
+      : [singleBranch];
+    if (syncData?.version) {
+      _liveSyncVersion = String(syncData.version);
+    }
+    if (Array.isArray(syncData?.dailyCash) || Array.isArray(syncData?.cashDeposits)) {
+      _syncCashStorageFromServer(syncData.dailyCash || [], syncData.cashDeposits || []);
+    }
+    try {
+      localStorage.setItem('pos-active-branch', branches[0].id);
+      sessionStorage.setItem('pos-active-branch', branches[0].id);
+      localStorage.setItem('admin_accounting_branch', branches[0].id);
+    } catch (_) {}
+
+    return {
+      branches,
+      equipment: Array.isArray(syncData?.equipment) ? syncData.equipment : [],
+      orders: Array.isArray(syncData?.orders) ? syncData.orders : [],
+      accounting: Array.isArray(syncData?.accounting) ? syncData.accounting : [],
+      photoBookings: [],
+      users: Array.isArray(syncData?.users) && syncData.users.length > 0
+        ? syncData.users
+        : [{ id: 'admin-1', name: 'แอดมินร้าน', role: 'admin', branchId: branches[0].id }],
+      siteSettings: syncData?.siteSettings || { posSettings: { [branches[0].id]: { finePerDay: 0, shares: {} } } },
+      syncSummary: syncData?.syncSummary || null,
+      _trustSingleStoreV1: true,
+      _fromLiveDbSync: true
+    };
+  }
+
   function loadInitialDB() {
+    if (_trustBoot && _trustBoot.syncData && typeof _trustBoot.syncData === 'object') {
+      const liveDb = _buildLiveDBFromSyncPayload(_trustBoot.syncData, _trustBoot);
+      try { localStorage.setItem(STORAGE_KEYS.db, JSON.stringify(liveDb)); } catch (_) {}
+      return liveDb;
+    }
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.db);
       if (raw) {
@@ -575,15 +655,45 @@
     if (idx >= 0) {
       _db.accounting[idx] = { ..._db.accounting[idx], ...entry };
     } else {
-      _db.accounting.push(entry);
+      _db.accounting.unshift(entry);
     }
     saveDB();
+    if (_trustBoot && _trustBoot.saveEntriesUrl && typeof fetch === 'function') {
+      try {
+        fetch(_trustBoot.saveEntriesUrl, {
+          method: 'POST',
+          headers: _trustFetchHeaders(),
+          credentials: 'same-origin',
+          body: JSON.stringify({ action: 'upsert', entry })
+        })
+          .then(r => r.ok ? r.json() : null)
+          .then(res => {
+            if (res && res.version) _liveSyncVersion = String(res.version);
+          })
+          .catch(() => {});
+      } catch (_) {}
+    }
   }
 
   function deleteAccountingEntry(entryId) {
     if (!entryId || !Array.isArray(_db.accounting)) return;
     _db.accounting = _db.accounting.filter(x => x && x.id !== entryId);
     saveDB();
+    if (_trustBoot && _trustBoot.saveEntriesUrl && typeof fetch === 'function') {
+      try {
+        fetch(_trustBoot.saveEntriesUrl, {
+          method: 'POST',
+          headers: _trustFetchHeaders(),
+          credentials: 'same-origin',
+          body: JSON.stringify({ action: 'delete', entry_id: String(entryId) })
+        })
+          .then(r => r.ok ? r.json() : null)
+          .then(res => {
+            if (res && res.version) _liveSyncVersion = String(res.version);
+          })
+          .catch(() => {});
+      } catch (_) {}
+    }
   }
 
   function _readSettingsStore() {
@@ -628,6 +738,19 @@
         localStorage.setItem('pos_deleted_cash_ids', JSON.stringify(Array.isArray(val) ? val : []));
       }
       _emitChange('settings:' + key);
+      if ((key === 'pos_daily_cash_records' || key === 'pos_cash_deposits') && _trustBoot && _trustBoot.saveCashStateUrl && typeof fetch === 'function') {
+        fetch(_trustBoot.saveCashStateUrl, {
+          method: 'POST',
+          headers: _trustFetchHeaders(),
+          credentials: 'same-origin',
+          body: JSON.stringify({ key, records: Array.isArray(val) ? val : [] })
+        })
+          .then(r => r.ok ? r.json() : null)
+          .then(res => {
+            if (res && res.version) _liveSyncVersion = String(res.version);
+          })
+          .catch(() => {});
+      }
     } catch (_) {}
     return true;
   }
@@ -832,16 +955,9 @@
   function _syncCategoriesToServer(payload) {
     if (!_trustBoot || !_trustBoot.saveCategoriesUrl || typeof fetch !== 'function') return;
     try {
-      const csrf = _trustBoot.csrfToken
-        || (global.parent && global.parent.document?.querySelector('meta[name="csrf-token"]')?.getAttribute('content'))
-        || '';
       fetch(_trustBoot.saveCategoriesUrl, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {})
-        },
+        headers: _trustFetchHeaders(),
         credentials: 'same-origin',
         body: JSON.stringify(payload)
       })
@@ -862,6 +978,71 @@
         })
         .catch(() => {});
     } catch (_) {}
+  }
+
+  let _syncInFlight = false;
+  async function _pollLiveSync(force) {
+    if (!_trustBoot || !_trustBoot.syncUrl || typeof fetch !== 'function' || _syncInFlight) return false;
+    _syncInFlight = true;
+    try {
+      const sep = _trustBoot.syncUrl.includes('?') ? '&' : '?';
+      const url = force || !_liveSyncVersion
+        ? _trustBoot.syncUrl
+        : `${_trustBoot.syncUrl}${sep}version=${encodeURIComponent(_liveSyncVersion)}`;
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: _trustFetchHeaders(),
+        credentials: 'same-origin'
+      });
+      if (!res.ok) return false;
+      const json = await res.json();
+      if (json && json.unchanged === false && json.syncData) {
+        _liveSyncVersion = String(json.version || json.syncData.version || '');
+        _db = _buildLiveDBFromSyncPayload(json.syncData, _trustBoot);
+        try { localStorage.setItem(STORAGE_KEYS.db, JSON.stringify(_db)); } catch (_) {}
+        if (Array.isArray(json.categories) && json.categories.length > 0 && !_trustBoot._dirtyLocalOverrides) {
+          _trustBoot.categories = json.categories;
+          _categories = _buildActiveCategories();
+          _notifyCategoriesChanged();
+        }
+        try {
+          global.dispatchEvent(new CustomEvent('orders-refreshed', { detail: { reason: 'live-sync' } }));
+        } catch (_) {}
+        _emitChange('live-sync');
+        return true;
+      }
+      if (json && json.version) {
+        _liveSyncVersion = String(json.version);
+      }
+    } catch (_) {
+    } finally {
+      _syncInFlight = false;
+    }
+    return false;
+  }
+
+  function _scheduleNextLiveSync() {
+    if (!_trustBoot || !_trustBoot.syncUrl) return;
+    if (_syncTimer) clearTimeout(_syncTimer);
+    const hidden = typeof document !== 'undefined' && document.hidden;
+    const delay = hidden ? 25000 : 4500;
+    _syncTimer = setTimeout(async () => {
+      await _pollLiveSync(false);
+      _scheduleNextLiveSync();
+    }, delay);
+  }
+
+  if (typeof document !== 'undefined' && _trustBoot && _trustBoot.syncUrl) {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        _pollLiveSync(false);
+        _scheduleNextLiveSync();
+      }
+    });
+    if (typeof global.addEventListener === 'function') {
+      global.addEventListener('focus', () => { _pollLiveSync(false); });
+    }
+    _scheduleNextLiveSync();
   }
 
   if (_trustBoot && (Array.isArray(_trustBoot.customCategories) || Array.isArray(_trustBoot.hiddenCategories))) {
@@ -968,10 +1149,23 @@
         });
       }
       _categories = _buildActiveCategories();
-      _db = _normalizeSingleStoreDB(_db, _trustBoot);
+      if (boot.syncData && typeof boot.syncData === 'object') {
+        _db = _buildLiveDBFromSyncPayload(boot.syncData, _trustBoot);
+      } else {
+        _db = _normalizeSingleStoreDB(_db, _trustBoot);
+      }
       try { localStorage.setItem(STORAGE_KEYS.db, JSON.stringify(_db)); } catch (_) {}
       _notifyCategoriesChanged();
       _emitChange('trust-boot');
+      if (boot.syncUrl) {
+        _scheduleNextLiveSync();
+      }
+    },
+    refreshSyncNow: function () {
+      return _pollLiveSync(true);
+    },
+    getSyncSummary: function () {
+      return (_db && _db.syncSummary) ? { ..._db.syncSummary } : null;
     },
     getBootInfo: function () {
       return _trustBoot ? { ..._trustBoot } : { singleStore: true, storeName: (_db.branches && _db.branches[0]?.name) || 'TRUST.' };

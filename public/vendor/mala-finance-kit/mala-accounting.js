@@ -247,7 +247,15 @@ function renderTabs(db) {
   } else if (selectedBranch !== 'all' && !branches.some(b => b.id === selectedBranch)) {
     selectedBranch = branches.length > 1 ? 'all' : (branches[0]?.id || 'all');
   }
-  document.getElementById('branch-tabs').innerHTML = tabs.map(b =>
+  const tabsEl = document.getElementById('branch-tabs');
+  if (!tabsEl) return;
+  if (branches.length <= 1) {
+    tabsEl.style.display = 'none';
+    tabsEl.innerHTML = '';
+    return;
+  }
+  tabsEl.style.display = '';
+  tabsEl.innerHTML = tabs.map(b =>
     `<button class="acc-tab ${selectedBranch === b.id ? 'active' : ''}" onclick="switchBranch('${b.id}')">${b.name}</button>`
   ).join('');
 }

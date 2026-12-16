@@ -663,8 +663,14 @@ class AccessControlService
             'admin.users.loyalty'              => ['key' => 'customers.members.view',  'alt_key' => 'access.users.view', 'label' => 'หน้าสะสมแต้ม'],
             'admin.users.register_member'      => ['key' => 'customers.members.edit',  'alt_key' => 'access.users.edit', 'label' => 'ลงทะเบียนสมาชิกสะสมแต้ม'],
             'pos.accounting.index'             => ['key' => 'finance.daily.view',      'alt_key' => 'dashboard.overview.view', 'label' => 'จัดการบัญชี'],
+            'pos.accounting.sync'              => ['key' => 'finance.daily.view',      'alt_key' => 'dashboard.overview.view', 'label' => 'ซิงค์ข้อมูลบัญชี'],
+            'pos.accounting.entries.save'      => ['key' => 'finance.daily.create',    'alt_keys' => ['finance.daily.edit', 'finance.daily.view', 'dashboard.overview.view'], 'label' => 'บันทึกรายการบัญชี'],
+            'pos.accounting.cash_state.save'   => ['key' => 'finance.daily.create',    'alt_keys' => ['finance.daily.edit', 'finance.daily.view', 'dashboard.overview.view'], 'label' => 'บันทึกยอดเงินสด/ขึ้นเงินโอน'],
             'pos.accounting.categories.save'   => ['key' => 'finance.daily.create',    'alt_keys' => ['finance.daily.edit', 'finance.daily.view', 'dashboard.overview.view'], 'label' => 'เพิ่ม/ลบหมวดหมู่บัญชี'],
             'admin.accounting.index'           => ['key' => 'finance.daily.view',      'alt_key' => 'dashboard.overview.view', 'label' => 'จัดการบัญชี'],
+            'admin.accounting.sync'            => ['key' => 'finance.daily.view',      'alt_key' => 'dashboard.overview.view', 'label' => 'ซิงค์ข้อมูลบัญชี'],
+            'admin.accounting.entries.save'    => ['key' => 'finance.daily.create',    'alt_keys' => ['finance.daily.edit', 'finance.daily.view', 'dashboard.overview.view'], 'label' => 'บันทึกรายการบัญชี'],
+            'admin.accounting.cash_state.save' => ['key' => 'finance.daily.create',    'alt_keys' => ['finance.daily.edit', 'finance.daily.view', 'dashboard.overview.view'], 'label' => 'บันทึกยอดเงินสด/ขึ้นเงินโอน'],
             'admin.accounting.categories.save' => ['key' => 'finance.daily.create',    'alt_keys' => ['finance.daily.edit', 'finance.daily.view', 'dashboard.overview.view'], 'label' => 'เพิ่ม/ลบหมวดหมู่บัญชี'],
 
             // 6. การเงิน, ฟิกคอส & รายรับ-รายจ่าย

@@ -796,80 +796,105 @@
       // Tx (Accounting) - Entries with full provenance
       if (rawDB.accounting) {
         rawDB.accounting.forEach(acc => {
-          if (!state.data[acc.branchId]) return;
+          const targetBid = (acc && acc.branchId && state.data[acc.branchId]) ? acc.branchId : currentActiveId;
+          if (!state.data[targetBid]) return;
           const rawDesc = acc.description || acc.desc || acc.category || '';
 
-          // Detect order linkage
-          let orderId = null;
-          let sourceType = 'manual';
-          let sourceLabel = 'บันทึกมือ';
-          let sourceBadgeCls = 'bg-slate-50 text-slate-700 border-slate-200';
-          let sourceIcon = 'bi-pencil-square';
+          // Detect order / DB linkage
+          let orderId = acc.orderId || acc.order_id || null;
+          let sourceType = acc.sourceType || 'manual';
+          let sourceLabel = acc.sourceLabel || 'บันทึกมือ';
+          let sourceBadgeCls = acc.sourceBadgeCls || 'bg-slate-50 text-slate-700 border-slate-200';
+          let sourceIcon = acc.sourceIcon || 'bi-pencil-square';
 
-          if (acc.id && (acc.id.startsWith('PAYROLL-') || acc.source === 'payroll' || ['ค่าจ้าง - พนง.', 'เงินเดือน', 'KPI', 'OT', 'โบนัส'].includes(acc.category))) {
-            sourceType = 'payroll';
-            sourceLabel = 'เงินเดือน & KPI';
-            sourceBadgeCls = 'bg-slate-100 text-slate-800 border-slate-300';
-            sourceIcon = 'bi-award';
-          } else if (acc.id && acc.id.startsWith('TX-PKP-')) {
-            orderId = acc.id.replace('TX-PKP-', '');
-            sourceType = 'pickup_payment';
-            sourceLabel = 'รับของส่งมอบ';
-            sourceBadgeCls = 'bg-slate-100 text-slate-800 border-slate-300';
-            sourceIcon = 'bi-box-arrow-right';
-          } else if (acc.id && acc.id.startsWith('TX-DEP-')) {
-            orderId = acc.id.replace('TX-DEP-', '');
-            sourceType = 'deposit_payment';
-            sourceLabel = 'มัดจำคิวเช่า';
-            sourceBadgeCls = 'bg-blue-50 text-blue-700 border-blue-200';
-            sourceIcon = 'bi-cash-coin';
-          } else if (acc.id && acc.id.startsWith('TX-DEBT-')) {
-            const mD = acc.id.match(/^TX-DEBT-(ORD-[A-Za-z0-9_-]+?)-\d+$/);
-            orderId = mD ? mD[1] : null;
-            sourceType = 'settle_payment';
-            sourceLabel = 'ชำระยอดค้าง';
-            sourceBadgeCls = 'bg-slate-100 text-slate-800 border-slate-300';
-            sourceIcon = 'bi-receipt-cutoff';
-          } else if (acc.id && acc.id.startsWith('TX-POS-BAL-')) {
-            orderId = acc.id.replace('TX-POS-BAL-', '');
-            sourceType = 'settle_payment';
-            sourceLabel = 'ชำระยอดค้าง';
-            sourceBadgeCls = 'bg-slate-100 text-slate-800 border-slate-300';
-            sourceIcon = 'bi-receipt-cutoff';
-          } else if (acc.id && acc.id.startsWith('TX-ADJ-')) {
-            orderId = acc.id.replace('TX-ADJ-', '');
-            const mOrder = ordersById.get(orderId);
-            if (mOrder) {
-              const realCollected = (typeof receivedAmountFor === 'function')
-                ? receivedAmountFor(mOrder)
-                : ((mOrder.deposit || 0) + (mOrder.amountPaid || 0));
-              const otherTracked = trackedSumByOrder.get(orderId) || 0;
-              if (Math.abs(realCollected - otherTracked) < 1) {
-                _posScheduleAdjCleanup(acc.id);
-                return;
-              }
-            }
-            sourceType = 'price_adjustment';
-            sourceLabel = 'ปรับยอดหลังแก้ไข';
-            sourceBadgeCls = 'bg-amber-50 text-amber-800 border-amber-300';
-            sourceIcon = 'bi-arrow-left-right';
-          } else if (acc.id && acc.id.startsWith('TX-POS-')) {
-            orderId = acc.orderId || acc.order_id ||
-              ((acc.docNo && acc.docNo.startsWith('ORD-')) ? acc.docNo : null) ||
-              ((acc.id.length > 7 && acc.id.slice(7).startsWith('ORD-')) ? acc.id.slice(7) : null) ||
-              ((rawDesc.match(/ORD-[A-Za-z0-9_-]+/) || [null])[0]);
-            sourceType = 'pos_cashier';
-            sourceLabel = 'เช่าหน้าร้าน';
-            sourceBadgeCls = 'bg-sky-50 text-sky-700 border-sky-200';
-            sourceIcon = 'bi-shop';
-          } else {
-            const m = (acc.docNo || rawDesc).match(/ORD-[A-Za-z0-9_-]+/);
-            if (m) {
-              orderId = m[0];
-              sourceType = 'order_linked';
-              sourceLabel = 'บิลเช่าอุปกรณ์';
+          if (!acc.sourceLabel) {
+            if (acc.id && (acc.id.startsWith('PAYROLL-') || acc.source === 'payroll' || ['ค่าจ้าง - พนง.', 'เงินเดือน', 'เงินเดือนพนักงาน', 'KPI', 'OT', 'โบนัส'].includes(acc.category))) {
+              sourceType = 'payroll';
+              sourceLabel = 'เงินเดือน & KPI';
+              sourceBadgeCls = 'bg-slate-100 text-slate-800 border-slate-300';
+              sourceIcon = 'bi-award';
+            } else if (acc.id && acc.id.startsWith('TX-PKP-')) {
+              orderId = orderId || acc.id.replace('TX-PKP-', '');
+              sourceType = 'pickup_payment';
+              sourceLabel = 'รับที่ร้าน';
+              sourceBadgeCls = 'bg-slate-100 text-slate-800 border-slate-300';
+              sourceIcon = 'bi-box-arrow-right';
+            } else if (acc.id && acc.id.startsWith('TX-DEP-')) {
+              orderId = orderId || acc.id.replace('TX-DEP-', '');
+              sourceType = 'deposit_payment';
+              sourceLabel = 'มัดจำออร์เดอร์';
               sourceBadgeCls = 'bg-blue-50 text-blue-700 border-blue-200';
-              sourceIcon = 'bi-camera';
+              sourceIcon = 'bi-cash-coin';
+            } else if (acc.id && acc.id.startsWith('TX-DEBT-')) {
+              const mD = acc.id.match(/^TX-DEBT-(ORD-[A-Za-z0-9_-]+?)-\d+$/);
+              orderId = orderId || (mD ? mD[1] : null);
+              sourceType = 'settle_payment';
+              sourceLabel = 'ชำระยอดค้าง';
+              sourceBadgeCls = 'bg-slate-100 text-slate-800 border-slate-300';
+              sourceIcon = 'bi-receipt-cutoff';
+            } else if (acc.id && acc.id.startsWith('TX-POS-BAL-')) {
+              orderId = orderId || acc.id.replace('TX-POS-BAL-', '');
+              sourceType = 'settle_payment';
+              sourceLabel = 'รับชำระยอด';
+              sourceBadgeCls = 'bg-slate-100 text-slate-800 border-slate-300';
+              sourceIcon = 'bi-receipt-cutoff';
+            } else if (acc.id && acc.id.startsWith('TX-ADJ-')) {
+              orderId = orderId || acc.id.replace('TX-ADJ-', '');
+              const mOrder = ordersById.get(orderId);
+              if (mOrder) {
+                const realCollected = (typeof receivedAmountFor === 'function')
+                  ? receivedAmountFor(mOrder)
+                  : ((mOrder.deposit || 0) + (mOrder.amountPaid || 0));
+                const otherTracked = trackedSumByOrder.get(orderId) || 0;
+                if (Math.abs(realCollected - otherTracked) < 1) {
+                  _posScheduleAdjCleanup(acc.id);
+                  return;
+                }
+              }
+              sourceType = 'price_adjustment';
+              sourceLabel = 'ปรับยอด';
+              sourceBadgeCls = 'bg-amber-50 text-amber-800 border-amber-300';
+              sourceIcon = 'bi-arrow-left-right';
+            } else if (acc.id && acc.id.startsWith('TX-ONL-')) {
+              orderId = orderId || acc.id.slice(7);
+              sourceType = 'online_order';
+              sourceLabel = 'สั่งออนไลน์ (รับที่ร้าน)';
+              sourceBadgeCls = 'bg-violet-50 text-violet-700 border-violet-200';
+              sourceIcon = 'bi-phone';
+            } else if (acc.id && acc.id.startsWith('TX-DLV-')) {
+              orderId = orderId || acc.id.slice(7);
+              sourceType = 'delivery_order';
+              sourceLabel = 'เดลิเวอรี่';
+              sourceBadgeCls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+              sourceIcon = 'bi-bicycle';
+            } else if (acc.id && acc.id.startsWith('TX-POS-')) {
+              orderId = orderId || acc.order_id ||
+                ((acc.docNo && (acc.docNo.startsWith('ORD-') || acc.docNo.startsWith('MS-'))) ? acc.docNo : null) ||
+                ((acc.id.length > 7 && (acc.id.slice(7).startsWith('ORD-') || acc.id.slice(7).startsWith('MS-'))) ? acc.id.slice(7) : null) ||
+                ((rawDesc.match(/(?:ORD|MS)-[A-Za-z0-9_-]+/) || [null])[0]);
+              sourceType = 'pos_cashier';
+              sourceLabel = 'ขายหน้าร้าน POS';
+              sourceBadgeCls = 'bg-sky-50 text-sky-700 border-sky-200';
+              sourceIcon = 'bi-shop';
+            } else if (acc.id && acc.id.startsWith('EXP-')) {
+              sourceType = 'expense_db';
+              sourceLabel = 'รายจ่ายร้าน';
+              sourceBadgeCls = 'bg-rose-50 text-rose-700 border-rose-200';
+              sourceIcon = 'bi-receipt';
+            } else if (acc.id && acc.id.startsWith('RCP-')) {
+              sourceType = 'receipt_db';
+              sourceLabel = 'ใบเสร็จวัตถุดิบ';
+              sourceBadgeCls = 'bg-orange-50 text-orange-700 border-orange-200';
+              sourceIcon = 'bi-file-earmark-text';
+            } else {
+              const m = (acc.docNo || rawDesc).match(/(?:ORD|MS)-[A-Za-z0-9_-]+/);
+              if (m) {
+                orderId = orderId || m[0];
+                sourceType = 'order_linked';
+                sourceLabel = 'ออร์เดอร์ร้าน';
+                sourceBadgeCls = 'bg-blue-50 text-blue-700 border-blue-200';
+                sourceIcon = 'bi-bag-check';
+              }
             }
           }
 
@@ -893,7 +918,7 @@
 
           // ไม่นับเงินเข้าของออเดอร์ที่ถูกยกเลิก/ปฏิเสธ (ที่ไม่ได้ยึดมัดจำ) เป็นรายรับ
           if (matchedOrder && acc.type === 'income') {
-            if (matchedOrder.excludeFromAccounting) return;
+            if (matchedOrder.excludeFromAccounting && !acc.isUnpaidPending) return;
             if (['rejected', 'cancelled_timeout', 'cancelled'].includes(matchedOrder.status)) return;
             if (matchedOrder.status === 'cancelled_admin' && !matchedOrder.depositSeized && !(acc.id || '').startsWith('TX-CANCEL-')) return;
           }
@@ -905,7 +930,7 @@
             (acc.id && (acc.id.startsWith('tx_dep_out_') || acc.id.startsWith('tx_dep_in_')))
           );
 
-          state.data[acc.branchId].tx.push({
+          state.data[targetBid].tx.push({
             id: acc.id,
             orderId: orderId,
             sourceType: sourceType,
@@ -919,9 +944,9 @@
             amount: Number(acc.amount !== undefined && acc.amount !== null ? acc.amount : ((acc.extra_data && acc.extra_data.amount) || 0)),
             splitCash: Number(acc.splitCash !== undefined ? acc.splitCash : ((acc.extra_data && acc.extra_data.splitCash) || 0)),
             splitTransfer: Number(acc.splitTransfer !== undefined ? acc.splitTransfer : ((acc.extra_data && acc.extra_data.splitTransfer) || 0)),
-            dir: (acc.id?.startsWith('INST-TX-') || acc.category === 'ค่างวดผ่อนชำระ' || (acc.id && acc.id.startsWith('PAYROLL-')) || ['ค่าจ้าง - พนง.', 'เงินเดือน', 'KPI', 'OT', 'โบนัส'].includes(acc.category)) ? 'out' : (acc.type === 'income' ? 'in' : 'out'),
+            dir: (acc.id?.startsWith('INST-TX-') || acc.category === 'ค่างวดผ่อนชำระ' || (acc.id && acc.id.startsWith('PAYROLL-')) || ['ค่าจ้าง - พนง.', 'เงินเดือน', 'เงินเดือนพนักงาน', 'KPI', 'OT', 'โบนัส'].includes(acc.category)) ? 'out' : (acc.type === 'income' ? 'in' : 'out'),
             method: acc.method || acc.paymentMethod || acc.payment_method || (acc.extra_data && (acc.extra_data.method || acc.extra_data.paymentMethod)) || (((acc.splitCash || (acc.extra_data && acc.extra_data.splitCash) || 0) > 0 && !((acc.splitTransfer || (acc.extra_data && acc.extra_data.splitTransfer) || 0) > 0)) ? 'cash' : 'transfer'),
-            readonly: !!(orderId && matchedOrder && !['rejected', 'cancelled_timeout', 'cancelled_admin', 'cancelled'].includes(matchedOrder.status)),
+            readonly: acc.readonly !== undefined ? Boolean(acc.readonly) : !!(orderId && matchedOrder && !['rejected', 'cancelled_timeout', 'cancelled_admin', 'cancelled'].includes(matchedOrder.status)),
             createdBy: acc.createdBy || acc.employee || 'เจ้าหน้าที่',
             employee: acc.employee || acc.createdBy || 'เจ้าหน้าที่',
             customer: acc.customer || acc.customerName || '',
@@ -935,6 +960,8 @@
             isDeposit: isDepEntry,
             isInternalTransfer: isDepEntry,
             isAuditLog: !!acc.isAuditLog,
+            isUnpaidPending: !!acc.isUnpaidPending,
+            isOnline: !!acc.isOnline,
             excludeFromTotals: !!acc.excludeFromTotals,
             actualPayDate: acc.actualPayDate || null,
             payrollBreakdown: acc.payrollBreakdown || null
@@ -945,19 +972,20 @@
 
 
 
-      // Orders (Automatic Income with rich source distinction)
+      // Orders (Automatic Income fallback if not already emitted in accounting[])
       if (rawDB.orders) {
         rawDB.orders.forEach(o => {
-          if (!state.data[o.branchId]) return;
+          const targetOrdBid = (o && o.branchId && state.data[o.branchId]) ? o.branchId : currentActiveId;
+          if (!state.data[targetOrdBid]) return;
           const rev = orderRevenue(o, rawDB.accounting);
           if (rev > 0) {
             const isPos = (o.id || '').startsWith('ORD-POS-') || o.source === 'pos' || o.source === 'store';
             const sourceType = isPos ? 'pos_order' : 'online_order';
-            const sourceLabel = isPos ? 'หน้าร้าน POS' : 'ออนไลน์';
-            const sourceBadgeCls = isPos ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-violet-50 text-violet-700 border-violet-200';
-            const sourceIcon = isPos ? 'bi-shop' : 'bi-globe2';
+            const sourceLabel = isPos ? 'หน้าร้าน POS' : 'สั่งออนไลน์ (รับที่ร้าน)';
+            const sourceBadgeCls = isPos ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-violet-50 text-violet-700 border-violet-200';
+            const sourceIcon = isPos ? 'bi-shop' : 'bi-phone';
 
-            state.data[o.branchId].tx.push({
+            state.data[targetOrdBid].tx.push({
               id: 'ord_' + o.id,
               orderId: o.id,
               sourceType: sourceType,
@@ -1571,6 +1599,14 @@
     };
 
     const [dailyCashList, setDailyCashList] = useState(() => getLocalDailyCash());
+    useEffect(() => {
+      if (!window.MalaFinanceKit || typeof window.MalaFinanceKit.onChange !== 'function') return;
+      return window.MalaFinanceKit.onChange((_dbNext, meta) => {
+        if (meta && (meta.reason === 'live-sync' || meta.reason === 'trust-boot')) {
+          try { setDailyCashList(getLocalDailyCash()); } catch (_) {}
+        }
+      });
+    }, []);
     const [showCashHistoryModal, setShowCashHistoryModal] = useState(false);
     const [historyBranchFilter, setHistoryBranchFilter] = useState('all');
     const [historyMonthFilter, setHistoryMonthFilter] = useState('');
@@ -1600,6 +1636,18 @@
       try { window.__posDepositsSnapshot = init; } catch (e) { }
       return init;
     });
+    useEffect(() => {
+      if (!window.MalaFinanceKit || typeof window.MalaFinanceKit.onChange !== 'function') return;
+      return window.MalaFinanceKit.onChange((_dbNext, meta) => {
+        if (meta && (meta.reason === 'live-sync' || meta.reason === 'trust-boot')) {
+          try {
+            const nextDeps = getLocalDeposits();
+            window.__posDepositsSnapshot = nextDeps;
+            setDepositsList(nextDeps);
+          } catch (_) {}
+        }
+      });
+    }, []);
     const [depositCashInput, setDepositCashInput] = useState('');
     const [depositCashNote, setDepositCashNote] = useState('');
     const [isSavingDeposit, setIsSavingDeposit] = useState(false);
@@ -4580,12 +4628,7 @@
                 style: { border: 'none', background: 'transparent', outline: 'none', cursor: 'pointer', fontSize: '13.5px', fontWeight: '800', color: '#0f172a' }
               }, branches.map(b => /*#__PURE__*/React.createElement("option", { key: b.id, value: b.id }, b.name)))
             )
-          : /*#__PURE__*/React.createElement("div", {
-              style: { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '5px 12px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '12.5px', fontWeight: '800', color: '#0f172a' }
-            },
-              /*#__PURE__*/React.createElement("i", { className: "bi bi-shop", style: { color: '#0f172a', fontSize: '13px' } }),
-              singleStoreName
-            )
+          : null
       ), /*#__PURE__*/React.createElement("div", {
         className: "space-y-3 mb-4"
       }, /*#__PURE__*/React.createElement("div", {
@@ -4855,7 +4898,7 @@
         }, "ยังไม่มีรายการธุรกรรมในวันนี้ (" + (typeof formatDateThai === 'function' ? formatDateThai(todayISO()) : todayISO()) + ")"),
           /*#__PURE__*/React.createElement("div", {
           className: "text-xs text-slate-500 max-w-sm"
-        }, `มีประวัติรายการในสาขานี้ทั้งหมด ${branchTxList.length} รายการ (บันทึกในวันอื่นๆ)`),
+        }, `มีประวัติรายการในร้านนี้ทั้งหมด ${branchTxList.length} รายการ (บันทึกในวันอื่นๆ)`),
           /*#__PURE__*/React.createElement("button", {
           type: "button",
           onClick: () => setListDateFilter(''),
@@ -4877,7 +4920,8 @@
         }
       }, recent.map(t => {
         const isIn = t.dir === 'in';
-        const isAudit = !!(t.isAuditLog || t.excludeFromTotals);
+        const isUnpaidPending = Boolean(t.isUnpaidPending && t.excludeFromTotals);
+        const isAudit = Boolean(!isUnpaidPending && (t.isAuditLog || t.excludeFromTotals));
         const hasTime = !!t.createdAt || !!t.timestamp;
         const tDate = t.createdAt ? new Date(t.createdAt) : (t.timestamp ? new Date(t.timestamp) : (t.date ? new Date(t.date + 'T00:00:00') : new Date()));
         const timeStr = hasTime ? (tDate.toLocaleTimeString('th-TH', {
@@ -4897,10 +4941,10 @@
         const dupKey = getBaseDupKey(t);
         const isDup = !t.readonly && !dismissedDuplicateKeys.has(dupKey) && Boolean(duplicateClusterMap.get(dupKey)?.has(t.id));
 
-        const iconBg = isAudit ? '#f8fafc' : (isIn ? '#f0fdf4' : '#fef2f2');
-        const iconBorder = isAudit ? '#cbd5e1' : (isIn ? '#bbf7d0' : '#fecaca');
-        const iconColor = isAudit ? '#94a3b8' : (isIn ? '#16a34a' : '#dc2626');
-        const iconClass = isAudit ? 'bi bi-clock-history' : (isIn ? 'bi bi-arrow-down-left' : 'bi bi-arrow-up-right');
+        const iconBg = isUnpaidPending ? '#fffbeb' : (isAudit ? '#f8fafc' : (isIn ? '#f0fdf4' : '#fef2f2'));
+        const iconBorder = isUnpaidPending ? '#fde68a' : (isAudit ? '#cbd5e1' : (isIn ? '#bbf7d0' : '#fecaca'));
+        const iconColor = isUnpaidPending ? '#d97706' : (isAudit ? '#94a3b8' : (isIn ? '#16a34a' : '#dc2626'));
+        const iconClass = isUnpaidPending ? 'bi bi-hourglass-split' : (isAudit ? 'bi bi-clock-history' : (isIn ? 'bi bi-arrow-down-left' : 'bi bi-arrow-up-right'));
         const isDepBadge = t.sourceType === 'deposit_payment';
         const methodPillStyle = t.method === 'cash'
           ? { background: '#fff7ed', color: '#ea580c', borderColor: '#fdba74' }
@@ -4950,7 +4994,10 @@
             className: "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition cursor-pointer",
             title: "คลิกเพื่อดูสรุปการปรับยอด / รายการที่หักออก"
           }, /*#__PURE__*/React.createElement("i", { className: "bi bi-arrow-left-right text-amber-600", style: { fontSize: '9px' } }), "ปรับยอดหลังแก้ไข"),
-          (t.isAuditLog || t.excludeFromTotals) && /*#__PURE__*/React.createElement("span", {
+          isUnpaidPending && /*#__PURE__*/React.createElement("span", {
+            className: "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-sm"
+          }, /*#__PURE__*/React.createElement("i", { className: "bi bi-hourglass-split text-amber-600", style: { fontSize: '10px' } }), "รอชำระเงิน"),
+          (!isUnpaidPending && (t.isAuditLog || t.excludeFromTotals)) && /*#__PURE__*/React.createElement("span", {
             className: "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold bg-slate-100 text-slate-600 border border-slate-300 shadow-sm"
           }, /*#__PURE__*/React.createElement("i", { className: "bi bi-clock-history text-slate-500", style: { fontSize: '10px' } }), "[บันทึกย้อนหลัง" + (() => {
             const dStr = t.actualPayDate ? (t.actualPayDate.slice(8, 10) + '/' + t.actualPayDate.slice(5, 7) + '/' + (Number(t.actualPayDate.slice(0, 4)) + 543)) : ((t.note || '').match(/วันจริง\s*([0-9\/]+)/) ? (t.note || '').match(/วันจริง\s*([0-9\/]+)/)[1] : '');
@@ -4974,8 +5021,8 @@
         /*#__PURE__*/React.createElement("span", { title: "เงินโอน", style: { color: '#2563eb' } }, `+${(t.splitTransfer || 0).toLocaleString()}`)
         ) : /*#__PURE__*/React.createElement("div", {
           className: "text-[16px] font-extrabold tabular-nums tracking-tight",
-          style: { color: (t.isAuditLog || t.excludeFromTotals) ? '#94a3b8' : (isIn ? '#16a34a' : '#dc2626') }
-        }, (t.isAuditLog || t.excludeFromTotals) ? '-' : (isIn ? '+' : '-'), baht(t.amount)),
+          style: { color: isUnpaidPending ? '#d97706' : ((t.isAuditLog || t.excludeFromTotals) ? '#94a3b8' : (isIn ? '#16a34a' : '#dc2626')) }
+        }, isUnpaidPending ? 'รอชำระ ' : ((t.isAuditLog || t.excludeFromTotals) ? '-' : (isIn ? '+' : '-')), baht(t.amount)),
         (!isIn && t.method === 'split' && (t.splitCash || 0) > 0) && /*#__PURE__*/React.createElement("div", {
           className: "text-[10px] font-bold text-rose-600 mt-0.5"
         }, `ตัดลิ้นชัก -฿${Math.round(t.splitCash || 0).toLocaleString()}`), /*#__PURE__*/React.createElement("div", {
@@ -4990,7 +5037,7 @@
               }
             },
             className: "shrink-0 p-1.5 ml-1 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer",
-            title: "ดูรายละเอียดคิวเช่า / แก้ไขการเช่า (4 หัวข้อ)"
+            title: "ดูรายละเอียดออร์เดอร์"
           }, /*#__PURE__*/React.createElement("i", { className: "bi bi-box-arrow-up-right", style: { fontSize: '13px' } })),
           !t.readonly ? /*#__PURE__*/React.createElement("button", {
             type: "button",
@@ -5007,7 +5054,7 @@
             }
           })) : /*#__PURE__*/React.createElement("span", {
             className: "shrink-0 p-1.5 ml-0.5 text-slate-300 hover:text-slate-500 transition",
-            title: "รายการอัตโนมัติจากใบสั่งจองเช่า (แก้ไขหรือยกเลิกได้ที่หน้าจัดการคิว)",
+            title: "รายการซิงค์อัตโนมัติจากหน้า POS / ออร์เดอร์ออนไลน์",
             style: { cursor: 'help' }
           }, /*#__PURE__*/React.createElement("i", {
             className: "bi bi-shield-lock",
@@ -6404,7 +6451,7 @@
                   React.createElement("div", { style: { minWidth: 0 } },
                     React.createElement("div", { style: { fontSize: '16px', fontWeight: '800', color: '#0f172a', lineHeight: '1.25' } }, "สรุปยอดขึ้นเงินสดก่อนยืนยัน"),
                     React.createElement("div", { style: { fontSize: '13px', color: '#64748b', marginTop: '3px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
-                      "สาขา: ",
+                      isSingleStore ? "ร้าน: " : "สาขา: ",
                       React.createElement("strong", { style: { color: '#0f172a', fontWeight: '700' } }, curBranchLabel),
                       depositModalNote ? ` · ${depositModalNote}` : ''
                     )
@@ -8991,7 +9038,33 @@
         border: "1px solid #e2e8f0",
         whiteSpace: "nowrap"
       }
-    }, branch?.name || (state.branches.find(b => b.id === state.activeId)?.name) || "TRUST.")), /*#__PURE__*/React.createElement("p", {
+    }, branch?.name || (state.branches.find(b => b.id === state.activeId)?.name) || "TRUST."), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => {
+        if (window.MalaFinanceKit && typeof window.MalaFinanceKit.refreshSyncNow === 'function') {
+          window.MalaFinanceKit.refreshSyncNow().then(changed => {
+            if (typeof window.showToast === 'function') {
+              window.showToast(changed ? 'ซิงค์ข้อมูล POS & ออนไลน์ล่าสุดแล้ว' : 'ข้อมูลเป็นปัจจุบันแล้ว', 'success');
+            }
+          });
+        }
+      },
+      title: "ตรวจจับและดึงข้อมูลขายจากหน้า POS และสั่งออนไลน์ล่าสุด",
+      style: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "4px",
+        fontSize: "10.5px",
+        fontWeight: 700,
+        padding: "2px 9px",
+        borderRadius: "999px",
+        background: "#ecfdf5",
+        color: "#047857",
+        border: "1px solid #a7f3d0",
+        cursor: "pointer",
+        whiteSpace: "nowrap"
+      }
+    }, /*#__PURE__*/React.createElement("i", { className: "bi bi-arrow-repeat", style: { fontSize: "11px" } }), "ซิงค์ POS & ออนไลน์สด")), /*#__PURE__*/React.createElement("p", {
       style: {
         margin: 0,
         fontSize: "12px",
@@ -9000,7 +9073,7 @@
         overflow: "hidden",
         textOverflow: "ellipsis"
       }
-    }, "จัดการบันทึกรายรับ-รายจ่ายประจำวัน และสรุปผลประกอบการ"))),
+    }, "เชื่อมต่อออร์เดอร์หน้าร้าน (POS), สั่งออนไลน์ลูกค้า และบันทึกรายรับ-รายจ่ายอัตโนมัติ"))),
     /* 4-Tab Capsule Switcher (exact Screenshot 4 aesthetic) */
     /*#__PURE__*/React.createElement("div", {
       style: {
