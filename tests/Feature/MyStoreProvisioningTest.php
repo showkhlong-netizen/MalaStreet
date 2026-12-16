@@ -1034,11 +1034,12 @@ class MyStoreProvisioningTest extends TestCase
         // Enter TRUST. runtime and visit สต๊อกสินค้า (/admin/price-tracker)
         $this->actingAs($users['root'])->get("/s/{$trust->slug}/enter")->assertRedirect(route('pos.index'));
 
-        // Navbar displays ONLY the unboxed watermark logo + red subtitle (removes framed box & duplicate white name)
+        // Navbar displays ONLY the prominent unboxed watermark logo (removes subtitle text, keeps 2-level compact header scaling)
         $this->get('/admin/price-tracker')
             ->assertOk()
             ->assertSee('id="app-navbar-store-watermark-logo"', false)
-            ->assertSee('id="app-navbar-store-subtitle"', false)
+            ->assertSee('app-nav-compact-2', false)
+            ->assertDontSee('id="app-navbar-store-subtitle"', false)
             ->assertDontSee('id="app-navbar-store-logo"', false)
             ->assertDontSee('id="app-navbar-store-name"', false)
             ->assertSee('1. เมนูในร้าน')

@@ -129,13 +129,17 @@
     }
 
     /* Compact 2-level scaling for all tab content panes & modals while locking exact layout */
-    .pt-tab-compact-2 {
+    .pt-tab-compact-2,
+    #pt-tab-tracker-pane,
+    #pt-tab-ledger-pane {
         zoom: 0.84;
     }
-    .pt-tab-compact-2 .pt-wide-container {
+    .pt-tab-compact-2 .pt-wide-container,
+    #pt-tab-tracker-pane .pt-wide-container,
+    #pt-tab-ledger-pane {
         max-width: calc(1440px / 0.84) !important;
     }
-    .pt-tab-compact-2 #price-sticky-bar {
+    #pt-tab-tracker-pane #price-sticky-bar {
         top: calc(var(--app-header-h, 76px) / 0.84);
     }
     .pt-modal-compact-2 {
@@ -329,7 +333,7 @@
         </div>
     </section>
 
-    <div id="pt-tab-tracker-pane" class="pt-tab-compact-2 {{ $initialWorkspaceTab === 'tracker' ? '' : 'hidden' }}">
+    <div id="pt-tab-tracker-pane" class="{{ $initialWorkspaceTab === 'tracker' ? '' : 'hidden' }}">
     <!-- 2. STICKY HORIZONTAL GROUP PILLS + CATEGORY PILLS + SECTION HEADER & CONTROLS BAR -->
     <div id="price-sticky-bar" class="w-full py-3">
         <div class="pt-wide-container max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5">
@@ -1094,7 +1098,7 @@
     </div> <!-- /#pt-tab-tracker-pane -->
 
     <!-- TAB PANE: LEDGER TABLE (ตารางประวัติทั้งหมด) -->
-    <div id="pt-tab-ledger-pane" class="pt-tab-compact-2 pt-wide-container {{ $initialWorkspaceTab === 'ledger' ? '' : 'hidden' }} max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-2">
+    <div id="pt-tab-ledger-pane" class="{{ $initialWorkspaceTab === 'ledger' ? '' : 'hidden' }} max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-2">
         <!-- 4. COMPLETE PRICE FLUCTUATIONS LEDGER TABLE -->
         <section id="price-ledger-section" class="bg-white rounded-[22px] border border-slate-200/90 shadow-xs overflow-hidden">
             <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">

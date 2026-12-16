@@ -50,10 +50,17 @@
         <style>:root { --app-header-h: 0px !important; }</style>
     @endif
     @if(!$isEmbedMode)
+    <style>
+        /* Compact 2-level top navigation bar scaling while keeping full header bar width & proportions */
+        #app-main-header .app-nav-compact-2 {
+            zoom: 0.84;
+            max-width: calc(80rem / 0.84);
+        }
+    </style>
     <!-- Main Top Navigation (Sleek, Prominent Monochrome Icons, Text Underneath) -->
     <header id="app-main-header" class="bg-slate-950 text-white shadow-lg sticky top-0 z-40 border-b border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-20">
+        <div class="app-nav-compact-2 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-[74px]">
                 <!-- Brand / Logo -->
                 @php
                     $isClonedActiveStore = !empty($activeMyStore) && !$activeMyStore->is_primary;
@@ -70,12 +77,11 @@
                 <div class="flex items-center space-x-3 shrink-0">
                     <a href="{{ $brandHomeUrl }}" class="flex items-center space-x-3 group">
                         @if($isClonedActiveStore && !empty($activeStoreBranding['watermark_logo_url']))
-                            <div class="flex flex-col justify-center leading-tight">
+                            <div class="flex items-center">
                                 <img src="{{ $activeStoreBranding['watermark_logo_url'] }}"
                                      alt="{{ $brandDisplayName }}"
                                      id="app-navbar-store-watermark-logo"
-                                     class="h-8 sm:h-9 w-auto max-w-[160px] object-contain object-left group-hover:scale-105 transition-transform">
-                                <span id="app-navbar-store-subtitle" class="text-[11px] text-rose-400 font-medium block max-w-[180px] truncate mt-0.5">{{ $brandDisplaySub }}</span>
+                                     class="h-12 sm:h-14 w-auto max-w-[210px] object-contain object-left brightness-110 contrast-110 drop-shadow-[0_2px_10px_rgba(255,255,255,0.28)] group-hover:scale-105 transition-transform">
                             </div>
                         @else
                             @if(!empty($activeStoreBranding['logo_url']))
@@ -383,7 +389,7 @@
         </div>
 
         <!-- Mobile sub-navigation bar -->
-        <div class="lg:hidden flex overflow-x-auto py-2 px-3 space-x-2 border-t border-slate-800 bg-slate-950 text-xs scrollbar-none">
+        <div class="app-nav-compact-2 lg:hidden flex overflow-x-auto py-2 px-3 space-x-2 border-t border-slate-800 bg-slate-950 text-xs scrollbar-none mx-auto">
             @if($canNavPos1 ?? true)
                 <a href="{{ route('pos.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.index') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">POS</a>
             @endif
@@ -424,8 +430,8 @@
 
         @if(!empty($isClonedActiveStore))
         <!-- Active Isolated Tenant Store Banner (Clean Context Strip) -->
-        <div id="active-tenant-context-bar" class="bg-slate-900 border-t border-amber-500/30 text-slate-200 px-4 sm:px-6 lg:px-8 py-1.5">
-            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div id="active-tenant-context-bar" class="bg-slate-900 border-t border-amber-500/30 text-slate-200 px-4 sm:px-6 lg:px-8 py-1">
+            <div class="app-nav-compact-2 max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
                     <span class="text-amber-300 mala-font-mid-bold shrink-0">พื้นที่ร้านแยกอิสระ:</span>
@@ -442,6 +448,29 @@
         </div>
         @endif
     </header>
+    <script>
+        (function () {
+            function syncAppHeaderHeight() {
+                if (document.documentElement.classList.contains('is-embedded-pane')) {
+                    document.documentElement.style.setProperty('--app-header-h', '0px');
+                    return;
+                }
+                var hdr = document.getElementById('app-main-header');
+                if (hdr) {
+                    var h = Math.round(hdr.getBoundingClientRect().height);
+                    if (h > 0) {
+                        document.documentElement.style.setProperty('--app-header-h', h + 'px');
+                    }
+                }
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', syncAppHeaderHeight);
+            } else {
+                syncAppHeaderHeight();
+            }
+            window.addEventListener('resize', syncAppHeaderHeight);
+        })();
+    </script>
     @endif
 
     @if(session('access_denied_popup'))
