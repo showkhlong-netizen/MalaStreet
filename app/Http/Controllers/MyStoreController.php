@@ -753,19 +753,14 @@ class MyStoreController extends Controller
 
         $authenticatedIdentity['logged_in_at'] = Carbon::now('Asia/Bangkok')->toIso8601String();
 
-        // Wipe any other store / central SuperAdmin bridge sessions before establishing this store's isolated session
+        // Preserve all other concurrent store sessions (Primary or other cloned stores) in other tabs:
+        // do NOT invalidate CSRF / regenerate session ID when another store session is active.
         if ($request->hasSession()) {
-            if (!$store->is_primary) {
-                Auth::guard('web')->logout();
-                Auth::guard('web')->forgetUser();
+            $hasOtherSessions = $this->hasOtherActiveSessions($request, $store->is_primary ? null : (int) $store->id);
+            if (!$hasOtherSessions) {
+                $request->session()->regenerate();
             }
-            $request->session()->regenerate();
-            $request->session()->forget(['mystore_super_admin_central_user_id', 'is_logged_out']);
-            foreach (array_keys($request->session()->all()) as $sKey) {
-                if (str_starts_with((string) $sKey, 'mystore_auth_') && $sKey !== "mystore_auth_{$store->id}") {
-                    $request->session()->forget($sKey);
-                }
-            }
+            $request->session()->forget(['is_logged_out']);
         }
 
         $request->session()->put("mystore_auth_{$store->id}", $authenticatedIdentity);
@@ -774,9 +769,16 @@ class MyStoreController extends Controller
             $request->session()->put('mystore_active_store_id', $store->id);
             $request->session()->put('mystore_active_store_slug', $store->slug);
         } else {
-            $request->session()->forget(['mystore_active_store_id', 'mystore_active_store_slug']);
+            $request->session()->forget(['mystore_active_store_id', 'mystore_active_store_slug', 'mystore_primary_logged_out']);
             if (isset($centralUser)) {
                 Auth::guard('web')->login($centralUser);
+                $request->session()->put('mystore_primary_auth', [
+                    'user_id' => $centralUser->id,
+                    'email' => strtolower((string) $centralUser->email),
+                    'name' => $centralUser->name,
+                    'is_super_admin' => LoginLandingResolver::isSuperAdmin($centralUser),
+                    'logged_in_at' => Carbon::now('Asia/Bangkok')->toIso8601String(),
+                ]);
             }
         }
 
@@ -798,7 +800,7 @@ class MyStoreController extends Controller
     public function logoutStore(Request $request, string $slug): RedirectResponse
     {
         $store = MyStore::where('slug', $slug)->firstOrFail();
-        $request->session()->forget("mystore_auth_{$store->id}");
+        $request->session()->forget(["mystore_auth_{$store->id}", "mystore_profile_{$store->id}"]);
         if ((int) $request->session()->get('mystore_active_store_id') === (int) $store->id) {
             $request->session()->forget(['mystore_active_store_id', 'mystore_active_store_slug']);
         }
@@ -816,7 +818,8 @@ class MyStoreController extends Controller
         $preferredTab = trim((string) $request->query('tab', '')) ?: null;
 
         $storeSession = $request->session()->get("mystore_auth_{$store->id}");
-        $centralUser = $this->resolveBridgedSuperAdmin($request);
+        $isDirectLaunch = $request->boolean('direct') && is_array($storeSession) && empty($storeSession['via_mystore']);
+        $centralUser = $isDirectLaunch ? null : $this->resolveBridgedSuperAdmin($request);
         $isSuperAdmin = $centralUser && LoginLandingResolver::isSuperAdmin($centralUser);
 
         if (!$storeSession && !$isSuperAdmin) {
@@ -835,7 +838,7 @@ class MyStoreController extends Controller
         // Provision & hydrate live tenant DB on-demand (upgrades pre-existing stores seamlessly!)
         (new MyStoreTenantHydrator())->ensureTenantReadyForRuntime($store);
 
-        if ($isSuperAdmin && $centralUser) {
+        if ($isSuperAdmin && $centralUser && !$isDirectLaunch) {
             $request->session()->put('mystore_super_admin_central_user_id', $centralUser->id);
             $request->session()->put("mystore_auth_{$store->id}", [
                 'store_id' => $store->id,
@@ -953,24 +956,53 @@ class MyStoreController extends Controller
         ]);
     }
 
+    protected function hasOtherActiveSessions(Request $request, ?int $excludeStoreId = null): bool
+    {
+        if (!$request->hasSession()) {
+            return false;
+        }
+        $primaryAuth = $request->session()->get('mystore_primary_auth');
+        if (is_array($primaryAuth) && !empty($primaryAuth['user_id'])) {
+            return true;
+        }
+        if (!empty($request->session()->get('mystore_super_admin_central_user_id'))) {
+            return true;
+        }
+        foreach (array_keys($request->session()->all()) as $sKey) {
+            $k = (string) $sKey;
+            if (str_starts_with($k, 'login_web_') && $excludeStoreId !== null) {
+                return true;
+            }
+            if (str_starts_with($k, 'mystore_auth_') && ($excludeStoreId === null || $k !== "mystore_auth_{$excludeStoreId}") && !empty($request->session()->get($k))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
-     * Resolve Central Super Admin ONLY when session is NOT locked inside a standalone direct store login.
+     * Resolve Central Super Admin ONLY when session genuinely holds Central Primary Auth (never leaked from a standalone direct store login).
      */
     protected function resolveBridgedSuperAdmin(Request $request): ?User
     {
-        if (!$request->hasSession()) {
+        if (!$request->hasSession() || $request->boolean('direct')) {
             return null;
+        }
+
+        $primaryAuth = $request->session()->get('mystore_primary_auth');
+        if (is_array($primaryAuth) && !empty($primaryAuth['user_id'])) {
+            return User::on(TenantDatabaseManager::centralConnectionName())->find($primaryAuth['user_id']);
+        }
+
+        $centralUid = $request->session()->get('mystore_super_admin_central_user_id');
+        if ($centralUid) {
+            return User::on(TenantDatabaseManager::centralConnectionName())->find($centralUid);
         }
 
         $activeStoreId = $request->session()->get('mystore_active_store_id');
-        $centralUid = $request->session()->get('mystore_super_admin_central_user_id');
         $activeStoreAuth = $activeStoreId ? $request->session()->get("mystore_auth_{$activeStoreId}") : null;
-        if (!empty($activeStoreId) && !$centralUid && is_array($activeStoreAuth) && empty($activeStoreAuth['via_mystore'])) {
+        if (!empty($activeStoreId) && is_array($activeStoreAuth) && empty($activeStoreAuth['via_mystore'])) {
             return null;
-        }
-
-        if ($centralUid) {
-            return User::on(TenantDatabaseManager::centralConnectionName())->find($centralUid);
         }
 
         if (Auth::check() && Auth::user()?->getConnectionName() !== TenantDatabaseManager::TENANT_CONNECTION) {

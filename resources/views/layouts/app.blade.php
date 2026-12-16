@@ -4,6 +4,69 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @php
+        $resolvedTabStoreSlug = (!empty($activeMyStore) && !$activeMyStore->is_primary)
+            ? $activeMyStore->slug
+            : 'primary';
+    @endphp
+    <meta name="mystore-tab-slug" content="{{ $resolvedTabStoreSlug }}">
+    <script>
+        (function () {
+            var meta = document.querySelector('meta[name="mystore-tab-slug"]');
+            var slug = meta ? (meta.getAttribute('content') || 'primary') : 'primary';
+            window.__mystoreTabSlug = slug;
+            try { sessionStorage.setItem('mystore_tab_slug', slug); } catch (e) {}
+
+            // Pin this browser tab URL to ?_sc=<slug> so F5 reloads & soft background sync never cross stores
+            try {
+                var p = window.location.pathname || '';
+                var skipStamp = p.startsWith('/order') || p.startsWith('/login') || /^\/s\/[^/]+\/(login|logout|enter)/.test(p);
+                if (!skipStamp && window.history && typeof window.history.replaceState === 'function') {
+                    var curUrl = new URL(window.location.href);
+                    if (curUrl.searchParams.get('_sc') !== slug) {
+                        curUrl.searchParams.set('_sc', slug);
+                        window.history.replaceState(window.history.state, '', curUrl.pathname + curUrl.search + curUrl.hash);
+                    }
+                }
+            } catch (e) {}
+
+            document.addEventListener('click', function (ev) {
+                var link = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+                if (!link) return;
+                var href = link.getAttribute('href');
+                if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
+                try {
+                    var u = new URL(href, window.location.origin);
+                    if (u.origin !== window.location.origin) return;
+                    var p = u.pathname || '';
+                    if (p.startsWith('/order') || p.startsWith('/login') || p.startsWith('/mystore') || /^\/s\/[^/]+/.test(p)) return;
+                    if (!u.searchParams.has('_sc')) {
+                        u.searchParams.set('_sc', window.__mystoreTabSlug || 'primary');
+                        link.setAttribute('href', u.pathname + u.search + u.hash);
+                    }
+                } catch (e) {}
+            }, true);
+
+            document.addEventListener('submit', function (ev) {
+                var form = ev.target;
+                if (!form || form.tagName !== 'FORM') return;
+                try {
+                    var action = form.getAttribute('action') || window.location.pathname;
+                    var u = new URL(action, window.location.origin);
+                    if (u.origin !== window.location.origin) return;
+                    var p = u.pathname || '';
+                    if (p.startsWith('/login') || /^\/s\/[^/]+\/login/.test(p)) return;
+                    if (!form.querySelector('input[name="_sc"]')) {
+                        var inp = document.createElement('input');
+                        inp.type = 'hidden';
+                        inp.name = '_sc';
+                        inp.value = window.__mystoreTabSlug || 'primary';
+                        form.appendChild(inp);
+                    }
+                } catch (e) {}
+            }, true);
+        })();
+    </script>
     <title>{{ $title ?? 'ระบบ POS ร้านหม่าล่าสตรีท - Mala Street' }}</title>
 
     <!-- PWA App Manifest & Mobile App Meta -->
@@ -704,8 +767,8 @@
                 warningCountdown: {{ $warningCountdown ? 'true' : 'false' }},
                 isKitchen: {{ $isKitchen ? 'true' : 'false' }},
                 isCustomer: {{ $isCustomer ? 'true' : 'false' }},
-                logoutUrl: "{{ route('logout', ['reason' => 'timeout']) }}",
-                loginUrl: "{{ route('login', ['reason' => 'timeout']) }}"
+                logoutUrl: "{{ (!empty($activeMyStore) && !$activeMyStore->is_primary) ? route('logout', ['reason' => 'timeout', '_sc' => $activeMyStore->slug]) : route('logout', ['reason' => 'timeout', '_sc' => 'primary']) }}",
+                loginUrl: "{{ (!empty($activeMyStore) && !$activeMyStore->is_primary) ? route('mystore.store.login', $activeMyStore->slug) : route('login', ['reason' => 'timeout']) }}"
             };
 
             if (!config.isLoggedIn || config.timeoutMinutes <= 0) return;
@@ -1092,7 +1155,8 @@
         (function initRealtimeAndFetchEngine() {
             let knownSyncVersion = null;
             let lastSelfMutationMs = 0;
-            const syncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('mala_global_realtime_sync') : null;
+            const tabSyncSlug = window.__mystoreTabSlug || 'primary';
+            const syncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('mala_realtime_sync_' + tabSyncSlug) : null;
 
             function showRealtimeUpdateToast(event) {
                 if (!event) return;
@@ -1185,6 +1249,19 @@
                         init.credentials = 'same-origin';
                     }
 
+                    const activeTabSlug = window.__mystoreTabSlug || 'primary';
+                    try {
+                        const rawTarget = typeof resource === 'string' ? resource : (resource?.url || '');
+                        const targetObj = new URL(rawTarget || window.location.href, window.location.origin);
+                        if (targetObj.origin === window.location.origin) {
+                            if (init.headers instanceof Headers) {
+                                if (!init.headers.has('X-MyStore-Slug')) init.headers.set('X-MyStore-Slug', activeTabSlug);
+                            } else {
+                                init.headers = Object.assign({}, init.headers || {}, { 'X-MyStore-Slug': activeTabSlug });
+                            }
+                        }
+                    } catch (e) {}
+
                     const method = (init.method || 'GET').toUpperCase();
                     const urlStr = typeof resource === 'string' ? resource : (resource?.url || '');
                     const isMutation = (method === 'POST' || method === 'PUT' || method === 'DELETE' || method === 'PATCH')
@@ -1200,9 +1277,13 @@
                         const response = await originalFetch.call(this, resource, init);
                         if (response && response.status === 401) {
                             const path = window.location.pathname;
-                            if (!path.startsWith('/order') && !path.startsWith('/login')) {
+                            if (!path.startsWith('/order') && !path.startsWith('/login') && !/^\/s\/[^/]+\/login/.test(path)) {
                                 alert('เซสชันการเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
-                                window.location.href = "{{ route('login') }}?redirect=" + encodeURIComponent(window.location.pathname + window.location.search);
+                                if (activeTabSlug && activeTabSlug !== 'primary') {
+                                    window.location.href = '/s/' + encodeURIComponent(activeTabSlug) + '/login';
+                                } else {
+                                    window.location.href = "{{ route('login') }}?redirect=" + encodeURIComponent(window.location.pathname + window.location.search);
+                                }
                             }
                         }
 

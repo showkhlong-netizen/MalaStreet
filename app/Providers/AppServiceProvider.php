@@ -59,13 +59,19 @@ class AppServiceProvider extends ServiceProvider
                 return;
             }
 
-            // 3. Resolve current user profile (Synced across Auth, Session Switcher, and Access Control list)
+            // 3. Resolve current user profile (Synced cleanly per active store tab so multi-tab sessions never overwrite)
+            $activeMyStore = TenantDatabaseManager::activeStore();
             $user = Auth::user();
             $profile = null;
             $savedUsers = LoginLandingResolver::getSavedUsersList();
 
-            $isLoggedOut = session('is_logged_out', false);
-            $sessionProfile = session('auth_user_profile');
+            $isLoggedOut = ($activeMyStore && !$activeMyStore->is_primary)
+                ? (empty(session("mystore_auth_{$activeMyStore->id}")) && empty(session('mystore_super_admin_central_user_id')))
+                : (bool) (session('is_logged_out', false) || session('mystore_primary_logged_out', false));
+
+            $sessionProfile = ($activeMyStore && !$activeMyStore->is_primary)
+                ? (session("mystore_profile_{$activeMyStore->id}") ?: session('auth_user_profile'))
+                : (session('mystore_profile_primary') ?: session('auth_user_profile'));
 
             if ($user && !$isLoggedOut) {
                 $profile = LoginLandingResolver::resolveProfile($user, is_array($sessionProfile) ? $sessionProfile : null);
@@ -76,7 +82,6 @@ class AppServiceProvider extends ServiceProvider
             }
 
             // 4. Resolve active store context & auto-logout settings (keyed per store to avoid cross-tenant bleed)
-            $activeMyStore = TenantDatabaseManager::activeStore();
             $autoLogoutCacheKey = $activeMyStore ? ('store_' . $activeMyStore->id) : 'primary';
 
             static $cachedAutoLogoutSettingsByStore = [];
@@ -160,7 +165,8 @@ class AppServiceProvider extends ServiceProvider
                 if ($activeMyStore && !$activeMyStore->is_primary) {
                     $storeAuth = session("mystore_auth_{$activeMyStore->id}");
                     $centralSupId = session('mystore_super_admin_central_user_id');
-                    if (!empty($storeAuth['via_mystore']) && !empty($centralSupId)) {
+                    $primaryAuth = session('mystore_primary_auth');
+                    if (!empty($storeAuth['via_mystore']) && (!empty($centralSupId) || !empty($primaryAuth['user_id']))) {
                         $isSuperAdminViewFlag = LoginLandingResolver::isSuperAdmin($user);
                         $isRootSuperAdminViewFlag = LoginLandingResolver::isRootSuperAdmin($user);
                     }

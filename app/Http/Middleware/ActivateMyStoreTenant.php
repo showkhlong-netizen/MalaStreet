@@ -26,15 +26,19 @@ class ActivateMyStoreTenant
         // Central-only console & store entry/login routes ALWAYS execute on the Central database
         if ($this->isCentralOnlyPath($request)) {
             TenantDatabaseManager::useCentral();
-            if ($this->isInIsolatedDirectStoreSession($request)) {
-                // Direct standalone store login must NEVER carry Central Super Admin / tenant Auth user across Central paths
+            if ($this->isInIsolatedDirectStoreSession($request) && !$this->hasCentralPrimaryAuthInSession($request)) {
+                // Standalone direct store session with NO Primary Central login must NEVER carry tenant Auth user across Central paths
                 if (Auth::hasUser()) {
                     Auth::guard('web')->forgetUser();
                 }
             } elseif ($request->is('mystore', 'mystore/*', 's/*/enter', 's/*/workspace')) {
                 $this->restoreSuperAdminCentralAuthIfNeeded($request);
             } elseif (Auth::hasUser() && Auth::user()?->getConnectionName() === TenantDatabaseManager::TENANT_CONNECTION) {
-                Auth::guard('web')->forgetUser();
+                if ($this->hasCentralPrimaryAuthInSession($request)) {
+                    $this->restoreSuperAdminCentralAuthIfNeeded($request);
+                } else {
+                    Auth::guard('web')->forgetUser();
+                }
             }
             return $next($request);
         }
@@ -52,6 +56,20 @@ class ActivateMyStoreTenant
 
         // Check active status (Super Admin can still inspect suspended/maintenance stores)
         $isSuperAdminSession = $this->isSuperAdminInSession($request, $targetStore);
+        $explicitTabSlug = $this->resolveExplicitTabSlug($request);
+        $storeSessionAuth = $request->hasSession() ? $request->session()->get("mystore_auth_{$targetStore->id}") : null;
+
+        // Require store-specific authentication when switching into a cloned store via explicit tab context
+        if ($explicitTabSlug !== '' && $explicitTabSlug !== 'primary' && !$storeSessionAuth && !$isSuperAdminSession && !$request->is('order', 'order/*', 's/*/order')) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'กรุณาเข้าสู่ระบบสำหรับร้าน ' . $targetStore->name,
+                ], 401);
+            }
+
+            return redirect()->route('mystore.store.login', $targetStore->slug);
+        }
         if ($targetStore->status !== 'ACTIVE' && !$isSuperAdminSession) {
             if ($request->hasSession()) {
                 $request->session()->forget([
@@ -128,6 +146,35 @@ class ActivateMyStoreTenant
         );
     }
 
+    protected function resolveExplicitTabSlug(Request $request): string
+    {
+        $raw = $request->query('_sc')
+            ?: $request->input('_sc')
+            ?: $request->header('X-MyStore-Slug', '');
+
+        return strtolower(trim((string) $raw));
+    }
+
+    protected function hasCentralPrimaryAuthInSession(Request $request): bool
+    {
+        if (!$request->hasSession()) {
+            return false;
+        }
+        $primaryAuth = $request->session()->get('mystore_primary_auth');
+        if (is_array($primaryAuth) && !empty($primaryAuth['user_id'])) {
+            return true;
+        }
+        if (!empty($request->session()->get('mystore_super_admin_central_user_id'))) {
+            return true;
+        }
+        foreach (array_keys($request->session()->all()) as $sKey) {
+            if (str_starts_with((string) $sKey, 'login_web_')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     protected function resolveTargetStore(Request $request): ?MyStore
     {
         // Allow public /order?store=slug customer QR links to resolve store cleanly
@@ -136,6 +183,18 @@ class ActivateMyStoreTenant
             $bySlug = MyStore::where('slug', $querySlug)->first();
             if ($bySlug && !$bySlug->is_primary) {
                 return $bySlug;
+            }
+        }
+
+        // Per-tab isolated store context (_sc query/form param or X-MyStore-Slug fetch header)
+        $explicitSlug = $this->resolveExplicitTabSlug($request);
+        if ($explicitSlug === 'primary') {
+            return null;
+        }
+        if ($explicitSlug !== '') {
+            $byTab = MyStore::where('slug', $explicitSlug)->first();
+            if ($byTab) {
+                return $byTab->is_primary ? null : $byTab;
             }
         }
 
@@ -202,7 +261,11 @@ class ActivateMyStoreTenant
         if (!$request->hasSession()) {
             return;
         }
-        $centralUid = $request->session()->get('mystore_super_admin_central_user_id');
+        $primaryAuth = $request->session()->get('mystore_primary_auth');
+        $centralUid = (is_array($primaryAuth) && !empty($primaryAuth['user_id']))
+            ? $primaryAuth['user_id']
+            : $request->session()->get('mystore_super_admin_central_user_id');
+
         if (!$centralUid) {
             if (Auth::hasUser() && Auth::user()?->getConnectionName() === TenantDatabaseManager::TENANT_CONNECTION) {
                 Auth::guard('web')->forgetUser();
@@ -211,7 +274,7 @@ class ActivateMyStoreTenant
         }
 
         $centralUser = User::on(TenantDatabaseManager::centralConnectionName())->find($centralUid);
-        if ($centralUser && (!Auth::check() || Auth::user()?->getConnectionName() === TenantDatabaseManager::TENANT_CONNECTION)) {
+        if ($centralUser && (!Auth::check() || Auth::user()?->getConnectionName() === TenantDatabaseManager::TENANT_CONNECTION || (int) Auth::id() !== (int) $centralUser->id)) {
             Auth::guard('web')->setUser($centralUser);
         }
     }
@@ -264,7 +327,7 @@ class ActivateMyStoreTenant
 
         Auth::guard('web')->setUser($tenantUser);
 
-        $request->session()->put('auth_user_profile', [
+        $storeProfile = [
             'id' => $storeEmp ? ('emp_t_' . $storeEmp->id) : ('usr_store_' . $tenantUser->id),
             'name' => $tenantUser->name,
             'full_name' => $storeEmp?->full_name ?: $tenantUser->name,
@@ -276,7 +339,9 @@ class ActivateMyStoreTenant
             'branch' => $store->short_name ?: $store->name,
             'initials' => mb_substr((string) $tenantUser->name, 0, 2),
             'color' => $storeEmp?->color ?: 'bg-amber-600',
-        ]);
+        ];
+        $request->session()->put("mystore_profile_{$store->id}", $storeProfile);
+        $request->session()->put('auth_user_profile', $storeProfile);
     }
 
     public static function resolveTabKeyForRequest(Request $request): ?string

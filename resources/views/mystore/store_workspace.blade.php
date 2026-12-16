@@ -67,12 +67,15 @@
                     <div class="text-[11px] text-slate-400 mala-font-thin">{{ $storeSession['role_label'] ?? $storeSession['email'] }}</div>
                 </div>
 
-                <a href="{{ route('mystore.store.enter', $store->slug) }}" id="btn-open-live-store-runtime"
+                @php
+                    $wsDirectParams = empty($storeSession['via_mystore']) ? ['direct' => 1] : [];
+                @endphp
+                <a href="{{ route('mystore.store.enter', array_merge(['slug' => $store->slug], $wsDirectParams)) }}" id="btn-open-live-store-runtime"
                    class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs mala-font-max-bold transition shadow-xs">
                     เปิดระบบ POS เต็มหน้าจอ
                 </a>
 
-                @if(!empty($isGlobalSuperAdmin))
+                @if(!empty($storeSession['via_mystore']) && !empty($isGlobalSuperAdmin))
                     <a href="{{ route('mystore.index') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFD700]/15 border border-[#FFD700]/50 text-xs text-[#FFD700] mala-font-mid-bold hover:bg-[#FFD700]/25 transition">
                         <span>MyStore</span>
                     </a>
@@ -91,7 +94,7 @@
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center gap-1.5 overflow-x-auto">
                 @foreach(\App\Models\MyStore::SYSTEM_TABS as $tabKey => $tabMeta)
                     @if(in_array($tabKey, $enabledTabs, true))
-                        <a href="{{ route('mystore.store.enter', ['slug' => $store->slug, 'tab' => $tabKey]) }}"
+                        <a href="{{ route('mystore.store.enter', array_merge(['slug' => $store->slug, 'tab' => $tabKey], $wsDirectParams)) }}"
                            class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] mala-font-mid-bold {{ $tabKey === 'customer_hub' ? 'bg-white text-slate-950 hover:bg-slate-100' : 'bg-slate-900 text-slate-200 hover:bg-rose-600 hover:text-white border border-slate-800' }} transition">
                             {{ $tabMeta['label'] }}
                         </a>

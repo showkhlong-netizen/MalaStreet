@@ -1452,4 +1452,128 @@ class MyStoreProvisioningTest extends TestCase
         // Super Admin bridged via MyStore CAN access /mystore/exit-tenant back to Primary
         $this->get('/mystore/exit-tenant')->assertRedirect(route('admin.dashboard'));
     }
+
+    public function test_concurrent_multi_store_logins_same_email_never_expire_or_logout_other_tabs(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+
+        // Clone two isolated stores BOTH sharing Super Admin's email (salaemaemunib@gmail.com) with distinct store passwords
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'name' => 'TRUST.',
+            'slug' => 'trust',
+            'store_admin_name' => 'Trust Admin',
+            'store_admin_email' => 'salaemaemunib@gmail.com',
+            'store_admin_password' => 'TrustPassword99!',
+        ])->assertCreated();
+
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'name' => 'Mala Yala',
+            'slug' => 'mala-yala',
+            'store_admin_name' => 'Yala Admin',
+            'store_admin_email' => 'salaemaemunib@gmail.com',
+            'store_admin_password' => 'YalaPassword99!',
+        ])->assertCreated();
+
+        $trust = MyStore::where('slug', 'trust')->firstOrFail();
+        $yala = MyStore::where('slug', 'mala-yala')->firstOrFail();
+
+        // Start cleanly from logged-out browser session
+        $this->post('/logout');
+
+        // Tab 1: Login into Primary Store (Super Admin RootSecret99!)
+        $this->post('/login', [
+            'email' => 'salaemaemunib@gmail.com',
+            'password' => 'RootSecret99!',
+        ])->assertRedirect();
+
+        $csrfBeforeOtherTabs = csrf_token();
+
+        // Tab 2: In the SAME browser without logging out Tab 1, login directly into Trust Store (TrustPassword99!)
+        $this->post('/s/trust/login', [
+            'email' => 'salaemaemunib@gmail.com',
+            'password' => 'TrustPassword99!',
+        ])->assertRedirect('/s/trust/workspace');
+
+        // Tab 3: Without logging out Tab 1 or Tab 2, login directly into Mala Yala Store (YalaPassword99!)
+        $this->post('/s/mala-yala/login', [
+            'email' => 'salaemaemunib@gmail.com',
+            'password' => 'YalaPassword99!',
+        ])->assertRedirect('/s/mala-yala/workspace');
+
+        // CSRF token MUST remain preserved across concurrent logins so open tabs NEVER get 419/401 session expired
+        $this->assertSame($csrfBeforeOtherTabs, csrf_token());
+
+        // Primary password still CANNOT be used on direct store login, preserving credential isolation
+        $this->postJson('/s/trust/login', [
+            'email' => 'salaemaemunib@gmail.com',
+            'password' => 'RootSecret99!',
+        ])->assertStatus(422);
+
+        // Verify ALL THREE stores remain logged in simultaneously & serve their own isolated context via _sc / header
+        $this->get('/pos?_sc=primary')
+            ->assertOk()
+            ->assertSee('หม่าล่าสตรีท')
+            ->assertSee('name="mystore-tab-slug" content="primary"', false)
+            ->assertSee('id="nav-tab-mystore"', false);
+
+        $this->get('/mystore')
+            ->assertOk()
+            ->assertSee('TRUST.')
+            ->assertSee('Mala Yala');
+
+        $this->getJson('/system/sync-state', ['X-MyStore-Slug' => 'primary'])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->get('/pos?_sc=trust')
+            ->assertOk()
+            ->assertSee('TRUST.')
+            ->assertSee('name="mystore-tab-slug" content="trust"', false)
+            ->assertDontSee('id="nav-tab-mystore"', false);
+
+        $this->getJson('/system/sync-state', ['X-MyStore-Slug' => 'trust'])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        // Opening direct store's workspace does NOT leak MyStore bridge button even when Primary Tab 1 is Super Admin
+        $this->get('/s/trust/workspace')
+            ->assertOk()
+            ->assertSee('direct=1', false)
+            ->assertDontSee(route('mystore.index'), false);
+
+        $this->get('/pos?_sc=mala-yala')
+            ->assertOk()
+            ->assertSee('Mala Yala')
+            ->assertSee('name="mystore-tab-slug" content="mala-yala"', false)
+            ->assertDontSee('id="nav-tab-mystore"', false);
+
+        $this->getJson('/system/sync-state', ['X-MyStore-Slug' => 'mala-yala'])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        // Logging out ONLY Tab 2 (Trust) redirects ONLY Trust to /s/trust/login while Tab 1 (Primary) & Tab 3 (Mala Yala) keep working!
+        $this->post('/logout?_sc=trust')
+            ->assertRedirect(route('mystore.store.login', $trust->slug));
+
+        $this->get('/pos?_sc=trust')->assertRedirect(route('mystore.store.login', $trust->slug));
+        $this->getJson('/pos?_sc=trust')->assertUnauthorized();
+
+        $this->get('/pos?_sc=primary')
+            ->assertOk()
+            ->assertSee('id="nav-tab-mystore"', false);
+        $this->get('/mystore')->assertOk();
+        $this->get('/pos?_sc=mala-yala')
+            ->assertOk()
+            ->assertSee('Mala Yala');
+
+        // Logging out ONLY Tab 1 (Primary) logs out Primary while Tab 3 (Mala Yala) stays logged in!
+        $this->post('/logout?_sc=primary')
+            ->assertRedirect(route('login', ['reason' => 'logout']));
+
+        $this->get('/pos?_sc=primary')->assertRedirect(route('login'));
+        $this->get('/pos?_sc=mala-yala')
+            ->assertOk()
+            ->assertSee('Mala Yala');
+    }
 }

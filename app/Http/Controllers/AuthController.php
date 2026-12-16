@@ -20,14 +20,30 @@ class AuthController extends Controller
     public function showLogin(Request $request): Response|RedirectResponse
     {
         $reason = $request->query('reason');
+        $hasPrimaryAuth = $request->hasSession() && (
+            !empty($request->session()->get('mystore_primary_auth.user_id'))
+            || empty($request->session()->get('mystore_active_store_id'))
+        );
 
-        // If reason is timeout or logout, ensure session is logged out
+        // If reason is timeout or logout, ensure only Primary auth is cleared without terminating cloned store tabs
         if ($reason === 'timeout' || $reason === 'logout') {
-            Auth::logout();
-            $request->session()->put('is_logged_out', true);
-        } elseif (Auth::check() && !$request->has('force') && empty($request->session()->get('mystore_active_store_id'))) {
+            Auth::guard('web')->logout();
+            if ($request->hasSession()) {
+                $request->session()->forget(['mystore_primary_auth', 'mystore_super_admin_central_user_id', 'mystore_profile_primary']);
+                if ($this->hasActiveClonedStoreSessions($request)) {
+                    $request->session()->put('mystore_primary_logged_out', true);
+                } else {
+                    $request->session()->put('is_logged_out', true);
+                }
+            }
+        } elseif (
+            Auth::check()
+            && !$request->has('force')
+            && $hasPrimaryAuth
+            && Auth::user()?->getConnectionName() !== \App\Services\TenantDatabaseManager::TENANT_CONNECTION
+        ) {
             $user = Auth::user();
-            $profile = LoginLandingResolver::resolveProfile($user, session('auth_user_profile'));
+            $profile = LoginLandingResolver::resolveProfile($user, session('mystore_profile_primary') ?: session('auth_user_profile'));
             return redirect()->to(LoginLandingResolver::resolveLandingUrl($user, $profile));
         }
 
@@ -36,6 +52,26 @@ class AuthController extends Controller
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
             ->header('Pragma', 'no-cache')
             ->header('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
+    }
+
+    protected function hasActiveClonedStoreSessions(Request $request, ?int $excludeStoreId = null): bool
+    {
+        if (!$request->hasSession()) {
+            return false;
+        }
+        foreach (array_keys($request->session()->all()) as $sKey) {
+            $keyStr = (string) $sKey;
+            if (!str_starts_with($keyStr, 'mystore_auth_')) {
+                continue;
+            }
+            if ($excludeStoreId !== null && $keyStr === "mystore_auth_{$excludeStoreId}") {
+                continue;
+            }
+            if (!empty($request->session()->get($keyStr))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -129,11 +165,16 @@ class AuthController extends Controller
                 ])->onlyInput('email');
             }
             if ($request->hasSession()) {
-                $request->session()->regenerate();
+                // Only regenerate session ID / CSRF when NO other cloned store tab sessions are active
+                if (!$this->hasActiveClonedStoreSessions($request)) {
+                    $request->session()->regenerate();
+                }
                 $request->session()->forget([
                     'is_logged_out',
+                    'mystore_primary_logged_out',
                     'url.intended',
                     'auth_user_profile',
+                    'mystore_profile_primary',
                     'mystore_active_store_id',
                     'mystore_active_store_slug',
                     'mystore_super_admin_central_user_id',
@@ -147,16 +188,19 @@ class AuthController extends Controller
                     'employee_work_hours',
                     'employee_active_emp_id',
                 ]);
-                foreach (array_keys($request->session()->all()) as $sKey) {
-                    if (str_starts_with((string) $sKey, 'mystore_auth_')) {
-                        $request->session()->forget($sKey);
-                    }
-                }
+                $request->session()->put('mystore_primary_auth', [
+                    'user_id' => $authenticatedUser->id,
+                    'email' => $email,
+                    'name' => $authenticatedUser->name,
+                    'is_super_admin' => LoginLandingResolver::isSuperAdmin($authenticatedUser),
+                    'logged_in_at' => now()->toIso8601String(),
+                ]);
             }
 
             // Strictly resolve user profile by authenticated user's email
             $profile = LoginLandingResolver::resolveProfile($authenticatedUser);
             if ($profile && $request->hasSession()) {
+                $request->session()->put('mystore_profile_primary', $profile);
                 $request->session()->put('auth_user_profile', $profile);
             }
 
@@ -195,26 +239,72 @@ class AuthController extends Controller
     }
 
     /**
-     * Handle logout.
+     * Handle logout scoped per active store tab so logging out of one store never terminates other open store tabs.
      */
     public function logout(Request $request): RedirectResponse
     {
         $reason = $request->input('reason', $request->query('reason', 'logout'));
-        $activeTenantSlug = $request->hasSession() ? $request->session()->get('mystore_active_store_slug') : null;
-        $hasActiveTenant = $request->hasSession() && !empty($request->session()->get('mystore_active_store_id')) && !empty($activeTenantSlug);
+        $explicitSlug = strtolower(trim((string) ($request->query('_sc') ?: $request->input('_sc') ?: $request->header('X-MyStore-Slug', ''))));
+
+        $targetStore = null;
+        if ($explicitSlug !== '' && $explicitSlug !== 'primary') {
+            $candidate = \App\Models\MyStore::where('slug', $explicitSlug)->first();
+            if ($candidate && !$candidate->is_primary) {
+                $targetStore = $candidate;
+            }
+        } elseif ($explicitSlug === '' && $request->hasSession()) {
+            $activeTenantId = $request->session()->get('mystore_active_store_id');
+            if (!empty($activeTenantId) && is_numeric($activeTenantId)) {
+                $candidate = \App\Models\MyStore::find((int) $activeTenantId);
+                if ($candidate && !$candidate->is_primary) {
+                    $targetStore = $candidate;
+                }
+            }
+        }
+
+        if ($targetStore) {
+            AuditLog::record('auth', 'logout', $reason === 'timeout' ? 'ออกจากระบบอัตโนมัติ (Timeout)' : 'ออกจากระบบร้านแยก', Auth::user()?->name ?? 'ผู้ใช้งาน');
+
+            if ($request->hasSession()) {
+                $request->session()->forget(["mystore_auth_{$targetStore->id}", "mystore_profile_{$targetStore->id}"]);
+                if ((int) $request->session()->get('mystore_active_store_id') === (int) $targetStore->id) {
+                    $request->session()->forget(['mystore_active_store_id', 'mystore_active_store_slug']);
+                }
+
+                $hasPrimaryOrOther = !empty($request->session()->get('mystore_primary_auth.user_id'))
+                    || $this->hasActiveClonedStoreSessions($request, $targetStore->id);
+
+                if (!$hasPrimaryOrOther) {
+                    Auth::logout();
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+                    $request->session()->put('is_logged_out', true);
+                }
+            }
+
+            return redirect()->route('mystore.store.login', $targetStore->slug)
+                ->with('info', 'ออกจากระบบร้านเรียบร้อยแล้ว');
+        }
 
         AuditLog::record('auth', 'logout', $reason === 'timeout' ? 'ออกจากระบบอัตโนมัติ (Timeout)' : 'ออกจากระบบ', Auth::user()?->name ?? 'ผู้ใช้งาน');
 
-        Auth::logout();
+        Auth::guard('web')->logout();
         if ($request->hasSession()) {
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-            $request->session()->put('is_logged_out', true);
-        }
+            $request->session()->forget([
+                'mystore_primary_auth',
+                'mystore_super_admin_central_user_id',
+                'mystore_profile_primary',
+                'mystore_active_store_id',
+                'mystore_active_store_slug',
+            ]);
 
-        if ($hasActiveTenant) {
-            return redirect()->route('mystore.store.login', $activeTenantSlug)
-                ->with('info', 'ออกจากระบบร้านเรียบร้อยแล้ว');
+            if ($this->hasActiveClonedStoreSessions($request)) {
+                $request->session()->put('mystore_primary_logged_out', true);
+            } else {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                $request->session()->put('is_logged_out', true);
+            }
         }
 
         if ($reason === 'timeout') {
@@ -277,7 +367,11 @@ class AuthController extends Controller
 
             if ($activeStore && !$activeStore->is_primary) {
                 // Keep switched identity strictly scoped inside this cloned store's session without writing login_web_* central guard state
-                $request->session()->regenerate();
+                $hasPrimaryOrOther = !empty($request->session()->get('mystore_primary_auth.user_id'))
+                    || $this->hasActiveClonedStoreSessions($request, $activeStore->id);
+                if (!$hasPrimaryOrOther) {
+                    $request->session()->regenerate();
+                }
                 Auth::guard('web')->setUser($userModel);
                 $request->session()->put("mystore_auth_{$activeStore->id}", [
                     'store_id' => $activeStore->id,
@@ -291,12 +385,24 @@ class AuthController extends Controller
                     'via_mystore' => !empty(($curStoreAuth ?? [])['via_mystore']),
                     'logged_in_at' => now()->toIso8601String(),
                 ]);
+                $request->session()->put("mystore_profile_{$activeStore->id}", $targetUser);
             } else {
                 Auth::login($userModel, true);
-                $request->session()->regenerate();
+                if (!$this->hasActiveClonedStoreSessions($request)) {
+                    $request->session()->regenerate();
+                }
+                $request->session()->put('mystore_primary_auth', [
+                    'user_id' => $userModel->id,
+                    'email' => $email,
+                    'name' => $targetUser['name'] ?? $userModel->name,
+                    'is_super_admin' => LoginLandingResolver::isSuperAdmin($userModel),
+                    'logged_in_at' => now()->toIso8601String(),
+                ]);
+                $request->session()->put('mystore_profile_primary', $targetUser);
             }
             $request->session()->forget([
                 'is_logged_out',
+                'mystore_primary_logged_out',
                 'employee_check_in',
                 'employee_check_out',
                 'employee_check_in_photo',
