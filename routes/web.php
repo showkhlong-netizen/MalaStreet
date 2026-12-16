@@ -71,6 +71,7 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
     Route::post('/settings/promptpay-qr/delete', [PosController::class, 'deletePromptPayQrPreset'])->name('settings.promptpay_qr.delete');
     Route::get('/settings/webhook-status', [PaymentWebhookController::class, 'getWebhookStatusJson'])->name('settings.webhook_status');
     Route::get('/kitchen', [PosController::class, 'kitchen'])->name('kitchen');
+    Route::get('/kitchen/history', [PosController::class, 'kitchenHistory'])->name('kitchen.history');
     Route::post('/orders/{order}/status', [PosController::class, 'updateStatus'])->name('order.status');
     Route::post('/orders/{order}/kitchen-step', [PosController::class, 'updateDeliveryKitchenStep'])->name('order.kitchen_step');
     Route::post('/orders/{order}/items', [PosController::class, 'updateOrderItems'])->name('order.update_items');

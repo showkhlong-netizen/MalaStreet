@@ -42,156 +42,197 @@
             display: none !important;
         }
     }
-    #kitchen-orders-grid[data-cols="4"] .kitchen-card-banner {
+    #kitchen-orders-grid[data-cols="4"] .kitchen-card-banner,
+    #kitchen-history-orders-grid[data-cols="4"] .kitchen-card-banner {
         height: 9rem;
     }
-    #kitchen-orders-grid[data-cols="5"] .kitchen-card-banner {
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-banner,
+    #kitchen-history-orders-grid[data-cols="5"] .kitchen-card-banner {
         height: 8rem;
     }
-    #kitchen-orders-grid[data-cols="5"] .kitchen-card-mascot {
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-mascot,
+    #kitchen-history-orders-grid[data-cols="5"] .kitchen-card-mascot {
         width: 5rem;
         height: 5rem;
     }
-    #kitchen-orders-grid[data-cols="4"] .kitchen-card-sheet {
+    #kitchen-orders-grid[data-cols="4"] .kitchen-card-sheet,
+    #kitchen-history-orders-grid[data-cols="4"] .kitchen-card-sheet {
         padding: 0.5rem 0.85rem 0.8rem;
     }
-    #kitchen-orders-grid[data-cols="5"] .kitchen-card-sheet {
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-sheet,
+    #kitchen-history-orders-grid[data-cols="5"] .kitchen-card-sheet {
         padding: 0.45rem 0.65rem 0.7rem;
     }
-    #kitchen-orders-grid[data-cols="4"] [data-tl-title] {
+    #kitchen-orders-grid[data-cols="4"] [data-tl-title],
+    #kitchen-history-orders-grid[data-cols="4"] [data-tl-title] {
         font-size: 15px !important;
     }
-    #kitchen-orders-grid[data-cols="5"] [data-tl-title] {
+    #kitchen-orders-grid[data-cols="5"] [data-tl-title],
+    #kitchen-history-orders-grid[data-cols="5"] [data-tl-title] {
         font-size: 13.5px !important;
     }
-    #kitchen-orders-grid[data-cols="5"] [data-tl-subtitle] {
+    #kitchen-orders-grid[data-cols="5"] [data-tl-subtitle],
+    #kitchen-history-orders-grid[data-cols="5"] [data-tl-subtitle] {
         font-size: 10px !important;
     }
-    #kitchen-orders-grid[data-cols="5"] .kitchen-card-store-title {
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-store-title,
+    #kitchen-history-orders-grid[data-cols="5"] .kitchen-card-store-title {
         font-size: 12.5px !important;
         margin-bottom: 0.45rem !important;
     }
-    #kitchen-orders-grid[data-cols="5"] .kitchen-card-totals {
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-totals,
+    #kitchen-history-orders-grid[data-cols="5"] .kitchen-card-totals {
         font-size: 11px !important;
     }
-    #kitchen-orders-grid[data-cols="5"] .kitchen-card-footer {
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-footer,
+    #kitchen-history-orders-grid[data-cols="5"] .kitchen-card-footer {
         padding: 0.4rem !important;
         gap: 0.25rem !important;
     }
-    #kitchen-orders-grid[data-cols="5"] .kitchen-card-btn {
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-btn,
+    #kitchen-history-orders-grid[data-cols="5"] .kitchen-card-btn {
         padding-left: 0.35rem !important;
         padding-right: 0.35rem !important;
         font-size: 9.5px !important;
         height: 1.9rem !important;
     }
-    #kitchen-orders-grid[data-cols="5"] .kitchen-card-icon-btn {
+    #kitchen-orders-grid[data-cols="5"] .kitchen-card-icon-btn,
+    #kitchen-history-orders-grid[data-cols="5"] .kitchen-card-icon-btn {
         width: 1.9rem !important;
         height: 1.9rem !important;
         padding: 0 !important;
     }
 
     /* Proportional 1:1.5 compact card silhouette + isolated row height (scaled down 1 level) */
-    #kitchen-orders-grid .kitchen-order-card {
+    #kitchen-orders-grid .kitchen-order-card,
+    #kitchen-history-orders-grid .kitchen-order-card {
         container-type: inline-size;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"],
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] {
         aspect-ratio: 2 / 3;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="true"] {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="true"],
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="true"] {
         aspect-ratio: auto !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="true"] .kitchen-card-items-wrap {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="true"] .kitchen-card-items-wrap,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="true"] .kitchen-card-items-wrap {
         overflow: visible !important;
         flex: none !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="true"] .kitchen-card-fade-mask {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="true"] .kitchen-card-fade-mask,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="true"] .kitchen-card-fade-mask {
         display: none !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner {
         height: clamp(56px, 29.5cqw, 129px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar {
         padding-top: clamp(4.5px, 1.9cqw, 10px) !important;
         padding-left: clamp(5.5px, 2.3cqw, 9px) !important;
         padding-right: clamp(5.5px, 2.3cqw, 9px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar > button {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar > button,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar > button {
         width: clamp(21px, 7.2cqw, 28px) !important;
         height: clamp(21px, 7.2cqw, 28px) !important;
     }
     #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar > div,
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar > div span {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar > div span,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar > div,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-banner-topbar > div span {
         font-size: clamp(9px, 2.85cqw, 11.2px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-mascot-wrap {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-mascot-wrap,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-mascot-wrap {
         margin-top: clamp(-13px, -3.1cqw, -5.5px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-mascot {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-mascot,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-mascot {
         width: clamp(39px, 20.2cqw, 84px) !important;
         height: clamp(39px, 20.2cqw, 84px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-step] svg {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-step] svg,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-step] svg {
         width: clamp(14px, 4.9cqw, 20.5px) !important;
         height: clamp(14px, 4.9cqw, 20.5px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-step="1"] {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-step="1"],
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-step="1"] {
         width: clamp(15px, 5.3cqw, 22px) !important;
         height: clamp(15px, 5.3cqw, 22px) !important;
         font-size: clamp(8.8px, 2.65cqw, 10.5px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-sheet {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-sheet,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-sheet {
         margin-top: clamp(-13px, -3.2cqw, -6.5px) !important;
         padding: clamp(4.5px, 1.75cqw, 9px) clamp(7.5px, 3.1cqw, 14.5px) 0 !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-handle {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-handle,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-handle {
         margin-bottom: clamp(2.5px, 1.3cqw, 7px) !important;
         width: clamp(22px, 9.5cqw, 37px);
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-title] {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-title],
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-title] {
         font-size: clamp(11px, 4.15cqw, 15px) !important;
         line-height: 1.15 !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-subtitle] {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-subtitle],
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] [data-tl-subtitle] {
         font-size: clamp(8.8px, 2.85cqw, 10.8px) !important;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-order-timeline] > div:nth-child(3) {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] [data-order-timeline] > div:nth-child(3),
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] [data-order-timeline] > div:nth-child(3) {
         margin-top: clamp(3px, 1.4cqw, 8px) !important;
         margin-bottom: clamp(3px, 1.3cqw, 7px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-divider {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-divider,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-divider {
         margin-top: clamp(3px, 1.3cqw, 7px) !important;
         margin-bottom: clamp(3px, 1.3cqw, 7px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-store-title {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-store-title,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-store-title {
         font-size: clamp(10px, 3.4cqw, 12.8px) !important;
         margin-bottom: clamp(2px, 0.95cqw, 5.5px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-totals {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-totals,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-totals {
         font-size: clamp(9px, 2.95cqw, 11.2px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-totals > * + * {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-totals > * + *,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-totals > * + * {
         margin-top: clamp(2px, 0.75cqw, 3.8px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-toggle-wrap {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-toggle-wrap,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-toggle-wrap {
         padding-top: clamp(2.5px, 1.1cqw, 5.5px) !important;
         padding-bottom: clamp(3.5px, 1.4cqw, 7px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-more-btn {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-more-btn,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-more-btn {
         padding-top: clamp(2.8px, 1.2cqw, 5.5px) !important;
         padding-bottom: clamp(2.8px, 1.2cqw, 5.5px) !important;
         font-size: clamp(9.5px, 2.95cqw, 11px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-footer {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-footer,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-footer {
         padding: clamp(4.5px, 1.75cqw, 9px) clamp(5.5px, 2.3cqw, 11px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-btn {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-btn,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-btn {
         height: clamp(26px, 8.3cqw, 33px) !important;
         font-size: clamp(9.5px, 2.85cqw, 11px) !important;
     }
-    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-icon-btn {
+    #kitchen-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-icon-btn,
+    #kitchen-history-orders-grid .kitchen-order-card[data-expanded="false"] .kitchen-card-icon-btn {
         width: clamp(26px, 8.3cqw, 33px) !important;
         height: clamp(26px, 8.3cqw, 33px) !important;
     }
@@ -256,6 +297,20 @@
     .kitchen-tab-idle {
         box-shadow: 0 2px 0 rgba(148, 163, 184, 0.32), 0 1px 3px rgba(15, 23, 42, 0.05);
     }
+    @keyframes kdsHistorySlideFromRight {
+        from { opacity: 0.25; transform: translateX(34px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes kdsHistorySlideFromLeft {
+        from { opacity: 0.25; transform: translateX(-34px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+    .kds-history-slide-next {
+        animation: kdsHistorySlideFromRight 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .kds-history-slide-prev {
+        animation: kdsHistorySlideFromLeft 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
 </style>
 <div class="flex-1 bg-slate-100/70 text-slate-800 overflow-x-clip relative">
     <div id="kitchen-layout-shell" class="w-full flex flex-col xl:flex-row items-stretch xl:items-start">
@@ -304,8 +359,17 @@
                     </div>
                 </div>
 
-                <div class="flex items-center gap-1.5 ml-auto shrink-0 self-end lg:self-center">
-                    <div class="flex flex-col gap-1 w-[190px] sm:w-[206px]">
+                <div class="flex items-stretch gap-1.5 ml-auto shrink-0 self-end lg:self-center">
+                    <button type="button" onclick="openKitchenHistoryModal()" id="kitchen-history-open-btn"
+                        class="kitchen-push-btn kitchen-push-btn-dark min-h-[52px] px-3.5 sm:px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[12px] sm:text-[12.5px] font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer shrink-0">
+                        <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span>ประวัติทำรายการ</span>
+                        <span id="tab-count-history" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[13px] font-black leading-none tabular-nums bg-white/20 text-white">{{ $completedCount ?? $completedOrders->count() }}</span>
+                    </button>
+
+                    <div class="flex flex-col justify-between gap-1 w-[190px] sm:w-[206px]">
                         <button type="button" onclick="openExternalDeliveryModal('grabfood')"
                             class="w-full py-1 px-2.5 rounded-lg bg-[#E50914] hover:bg-[#C8102E] text-white text-[10px] font-extrabold shadow-sm shadow-[#E50914]/25 inline-flex items-center justify-center gap-1 transition-all cursor-pointer active:scale-95 whitespace-nowrap">
                             <span class="text-xs leading-none">+</span>
@@ -323,7 +387,7 @@
                     </div>
 
                     <button type="button" onclick="syncKitchenOrdersSilently(true)" id="manual-refresh-btn"
-                        class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 inline-flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
+                        class="w-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 inline-flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
                         title="รีเฟรชออเดอร์ล่าสุด">
                         <svg id="manual-refresh-icon" class="w-3.5 h-3.5 stroke-current transition-transform duration-500 shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -433,13 +497,6 @@
                         <span id="ext-count-lineman" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[13.5px] sm:text-[14px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $externalDeliveryCounts['lineman'] ?? 0 }}</span>
                     </button>
 
-                    <!-- History Tab (Visible in Mode 1) -->
-                    <button type="button" data-channel-tab="history" data-tab-group="history" onclick="setKitchenChannelTab('history')"
-                            class="kitchen-channel-tab shrink-0 px-3.5 py-2 rounded-xl text-[12.5px] sm:text-[13px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:bg-slate-100">
-                        {!! $kitchenTabIconSvg('history', 'w-4 h-4') !!}
-                        <span>ประวัติทำรายการ</span>
-                        <span id="tab-count-history" class="kitchen-tab-count px-2 py-0.5 rounded-full text-[13.5px] sm:text-[14px] font-black leading-none tabular-nums bg-slate-100 text-slate-900">{{ $completedOrders->count() }}</span>
-                    </button>
                 </div>
             </div>
         </div>
@@ -537,9 +594,9 @@
         </section>
 
         <div id="kitchen-orders-sync-container">
-        <!-- 2. Active & Completed History Orders Grid (Light Theme, Luxury Modern Cards) -->
+        <!-- 2. Active Orders Grid (Light Theme, Luxury Modern Cards; Daily History Moved to Popup Modal) -->
         @php
-            $allKitchenOrders = $activeOrders->concat($completedOrders ?? collect());
+            $allKitchenOrders = $activeOrders;
         @endphp
         @if($allKitchenOrders->isEmpty())
             <div class="bg-white border border-slate-200/90 rounded-2xl p-10 text-center text-slate-400 shadow-sm">
@@ -1164,6 +1221,203 @@
     </div>
 </div>
 
+<!-- 5. Daily & Advance Order History Popup Modal (Slides Left/Right across Dates, 3/4/5 Cols) -->
+@php
+    $kdsTodayBangkok = \Carbon\Carbon::today('Asia/Bangkok');
+    $kdsTodayKey = $kdsTodayBangkok->format('Y-m-d');
+    $kdsYesterdayKey = $kdsTodayBangkok->copy()->subDay()->format('Y-m-d');
+    $kdsTomorrowKey = $kdsTodayBangkok->copy()->addDay()->format('Y-m-d');
+    $kdsThaiMonths = [
+        1 => 'ม.ค.', 2 => 'ก.พ.', 3 => 'มี.ค.', 4 => 'เม.ย.',
+        5 => 'พ.ค.', 6 => 'มิ.ย.', 7 => 'ก.ค.', 8 => 'ส.ค.',
+        9 => 'ก.ย.', 10 => 'ต.ค.', 11 => 'พ.ย.', 12 => 'ธ.ค.',
+    ];
+    $kdsTodayDisplay = $kdsTodayBangkok->day . ' ' . ($kdsThaiMonths[$kdsTodayBangkok->month] ?? '') . ' ' . ($kdsTodayBangkok->year + 543);
+@endphp
+<div id="modal-kitchen-history"
+     onclick="if (event.target === this) closeKitchenHistoryModal()"
+     class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-2.5 sm:p-4 lg:p-6">
+    <div class="bg-slate-50 rounded-2xl max-w-[1320px] w-full max-h-[91vh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+        <!-- Modal Top Header & Daily Date Slide Navigator -->
+        <div class="px-3.5 py-2.5 sm:px-4 sm:py-3 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <svg class="w-4.5 h-4.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="text-sm sm:text-[15px] font-black text-slate-900 tracking-tight whitespace-nowrap">ประวัติทำรายการ</h3>
+                        <span class="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-black tabular-nums leading-none">
+                            <span id="history-modal-count-badge">{{ $completedCount ?? $completedOrders->count() }}</span> บิล
+                        </span>
+                        <span id="history-modal-relative-badge" class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[10px] font-bold whitespace-nowrap">วันนี้</span>
+                    </div>
+                    <p class="text-[10px] text-slate-500 font-medium mt-0.5">
+                        อัปเดตประวัติเฉพาะรายวัน (รีเซ็ตอัตโนมัติขึ้นวันใหม่ 00:00 น.) · สไลด์ซ้าย-ขวาเพื่อดูเมื่อวานหรือออเดอร์สั่งล่วงหน้า
+                    </p>
+                </div>
+            </div>
+
+            <!-- Date Picker (วัน เดือน ปี) + Left/Right Slide Arrows + Quick Day Pills -->
+            <div class="flex items-center gap-1.5 flex-wrap ml-auto">
+                <div class="inline-flex items-center bg-slate-100 border border-slate-200 rounded-xl p-0.5 gap-0.5 shadow-2xs">
+                    <button type="button" id="btn-history-prev-day" onclick="slideKitchenHistoryDate(-1)"
+                            class="kitchen-push-btn w-8 h-8 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 flex items-center justify-center cursor-pointer transition-all"
+                            title="สไลด์ดูวันก่อนหน้า">
+                        <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                    </button>
+
+                    <label for="history-date-picker" id="history-date-picker-trigger"
+                           class="relative h-8 px-3 rounded-lg bg-white hover:bg-slate-50 border border-slate-200/80 inline-flex items-center gap-1.5 cursor-pointer select-none transition-colors"
+                           title="เลือกวัน เดือน ปี">
+                        <svg class="w-3.5 h-3.5 text-slate-700 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                            <rect x="3" y="4" width="18" height="18" rx="2"/>
+                            <path stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18"/>
+                        </svg>
+                        <span id="history-date-display-text" class="text-[11.5px] sm:text-xs font-black text-slate-900 tabular-nums whitespace-nowrap">{{ $kdsTodayDisplay }}</span>
+                        <input type="date" id="history-date-picker" value="{{ $kdsTodayKey }}"
+                               onchange="jumpKitchenHistoryToDate(this.value)"
+                               class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                    </label>
+
+                    <button type="button" id="btn-history-next-day" onclick="slideKitchenHistoryDate(1)"
+                            class="kitchen-push-btn w-8 h-8 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 flex items-center justify-center cursor-pointer transition-all"
+                            title="สไลด์ดูวันถัดไป (สั่งล่วงหน้า)">
+                        <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="hidden md:inline-flex items-center bg-white border border-slate-200 rounded-xl p-0.5 gap-0.5 text-[10.5px] font-bold">
+                    <button type="button" id="btn-history-jump-yesterday" data-target-date="{{ $kdsYesterdayKey }}"
+                            onclick="jumpKitchenHistoryToDate('{{ $kdsYesterdayKey }}')"
+                            class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors">เมื่อวาน</button>
+                    <button type="button" id="btn-history-jump-today" data-target-date="{{ $kdsTodayKey }}"
+                            onclick="jumpKitchenHistoryToDate('{{ $kdsTodayKey }}')"
+                            class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white cursor-pointer transition-colors">วันนี้</button>
+                    <button type="button" id="btn-history-jump-tomorrow" data-target-date="{{ $kdsTomorrowKey }}"
+                            onclick="jumpKitchenHistoryToDate('{{ $kdsTomorrowKey }}')"
+                            class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors">พรุ่งนี้</button>
+                </div>
+
+                <button type="button" onclick="closeKitchenHistoryModal()"
+                        class="w-8 h-8 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                        title="ปิดหน้าต่างประวัติ">
+                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Popup Inner Toolbar matching Image 3 Style (Title + Search + 3/4/5 Row Toggle + Sort) -->
+        <div class="px-3.5 pt-3 pb-2 shrink-0">
+            <div id="history-modal-toolbar" class="bg-white rounded-xl border border-slate-200/90 shadow-xs px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 whitespace-nowrap shrink-0">
+                    <span class="w-1 h-4 rounded-full bg-[#E50914] block shrink-0"></span>
+                    <h4 class="text-[13.5px] font-black text-slate-900 tracking-tight whitespace-nowrap">รายการประวัติทำรายการ</h4>
+                    <span class="text-[11px] font-medium text-slate-500 whitespace-nowrap">(<span id="history-visible-count">{{ $completedOrders->count() }}</span> บิล)</span>
+                </div>
+
+                <div class="flex items-center gap-1.5 w-full sm:w-auto justify-end flex-nowrap overflow-x-auto no-scrollbar">
+                    <!-- Quick Search Input -->
+                    <div class="relative flex-1 sm:w-48 sm:flex-initial">
+                        <input type="text" id="history-search-input"
+                               oninput="applyHistoryModalFiltersAndLayout()"
+                               placeholder="ค้นหาคิว ชื่อ เบอร์ หรือเมนู..."
+                               class="w-full pl-7 pr-2.5 py-1 bg-white border border-slate-200/90 rounded-full text-[10.5px] font-medium text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-[#E50914] shadow-2xs">
+                        <svg class="w-3 h-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </div>
+
+                    <!-- 3 / 4 / 5 Items per Row Toggle -->
+                    <div class="flex items-center bg-white border border-slate-200/90 rounded-full p-0.5 shadow-2xs shrink-0" title="เลือกการแสดงผลจำนวนรายการต่อแถว (3 / 4 / 5)">
+                        <button type="button" onclick="setHistoryGridColumns(3)" id="btn-history-grid-3"
+                                class="history-grid-toggle-btn px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
+                                title="แสดง 3 รายการต่อแถว">
+                            <svg class="w-3 h-3 fill-current" viewBox="0 0 20 20">
+                                <rect x="2" y="7" width="4" height="6" rx="1"/>
+                                <rect x="8" y="7" width="4" height="6" rx="1"/>
+                                <rect x="14" y="7" width="4" height="6" rx="1"/>
+                            </svg>
+                            <span class="text-[9.5px] leading-none">3</span>
+                        </button>
+
+                        <button type="button" onclick="setHistoryGridColumns(4)" id="btn-history-grid-4"
+                                class="history-grid-toggle-btn px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all bg-[#E50914] text-white shadow-2xs cursor-pointer"
+                                title="แสดง 4 รายการต่อแถว">
+                            <svg class="w-3 h-3 fill-current" viewBox="0 0 20 20">
+                                <rect x="1.5" y="7" width="3.2" height="6" rx="0.8"/>
+                                <rect x="6.1" y="7" width="3.2" height="6" rx="0.8"/>
+                                <rect x="10.7" y="7" width="3.2" height="6" rx="0.8"/>
+                                <rect x="15.3" y="7" width="3.2" height="6" rx="0.8"/>
+                            </svg>
+                            <span class="text-[9.5px] leading-none">4</span>
+                        </button>
+
+                        <button type="button" onclick="setHistoryGridColumns(5)" id="btn-history-grid-5"
+                                class="history-grid-toggle-btn px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
+                                title="แสดง 5 รายการต่อแถว">
+                            <svg class="w-3.5 h-3 fill-current" viewBox="0 0 24 20">
+                                <rect x="1" y="7" width="3" height="6" rx="0.8"/>
+                                <rect x="5.75" y="7" width="3" height="6" rx="0.8"/>
+                                <rect x="10.5" y="7" width="3" height="6" rx="0.8"/>
+                                <rect x="15.25" y="7" width="3" height="6" rx="0.8"/>
+                                <rect x="20" y="7" width="3" height="6" rx="0.8"/>
+                            </svg>
+                            <span class="text-[9.5px] leading-none">5</span>
+                        </button>
+                    </div>
+
+                    <!-- Sort Dropdown -->
+                    <div class="relative shrink-0">
+                        <select id="history-sort-select" onchange="applyHistoryModalFiltersAndLayout()"
+                                class="appearance-none bg-white border border-slate-200/90 hover:border-slate-300 rounded-full pl-2.5 pr-6 py-1 text-[10.5px] font-bold text-slate-700 shadow-2xs focus:outline-none focus:border-[#E50914] cursor-pointer">
+                            <option value="newest">เรียงตาม : ล่าสุดก่อน</option>
+                            <option value="oldest">เรียงตาม : คิวมาก่อน (FIFO)</option>
+                            <option value="highest_total">ยอดรวม : สูงสุดก่อน</option>
+                        </select>
+                        <svg class="w-3 h-3 text-slate-500 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scrollable Slide Viewport -->
+        <div id="kitchen-history-slide-stage" class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3.5 pb-4 pt-1">
+            <div id="kitchen-history-loading" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-600 flex items-center justify-center gap-2">
+                <svg class="w-3.5 h-3.5 animate-spin stroke-current" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                </svg>
+                <span>กำลังสไลด์โหลดรายการ...</span>
+            </div>
+
+            <div id="kitchen-history-orders-grid" data-cols="4" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start">
+                @include('pos.partials.kitchen-history-cards', [
+                    'orders' => $completedOrders,
+                    'storeCtx' => $storeCtx ?? null,
+                    'targetDate' => $kdsTodayKey,
+                    'todayDate' => $kdsTodayKey,
+                    'isFutureDate' => false,
+                ])
+            </div>
+
+            <div id="kitchen-history-filter-empty" class="hidden bg-white border border-slate-200/90 rounded-2xl p-8 text-center text-slate-400 shadow-2xs mt-2">
+                <p class="text-xs font-black text-slate-700">ไม่พบประวัติออเดอร์ที่ตรงกับคำค้นหาในวันนี้</p>
+            </div>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
 @php
     $allKitchenOrdersMap = $activeOrders->concat($completedOrders ?? collect())->keyBy('id');
@@ -1172,11 +1426,20 @@
 @json($allKitchenOrdersMap)
 </script>
 <script>
-    // All active & completed orders data for modal preview
+    // All active & completed orders data for modal preview (+ date-slided history lookup)
     let activeOrdersMap = @json($allKitchenOrdersMap);
+    let historyOrdersMap = {};
+    let kitchenDailyHistoryCount = {{ (int) ($completedCount ?? $completedOrders->count()) }};
+
+    function setKitchenHistoryBadgeCount(count) {
+        const safeCount = Math.max(0, Number(count) || 0);
+        kitchenDailyHistoryCount = safeCount;
+        const tabBadge = document.getElementById('tab-count-history');
+        if (tabBadge) tabBadge.textContent = String(safeCount);
+    }
 
     function openOrderModal(orderId) {
-        const order = activeOrdersMap[orderId];
+        const order = activeOrdersMap[orderId] || historyOrdersMap[orderId];
         if (!order) return;
 
         document.getElementById('modal-queue-tag').innerText = order.queue_number;
@@ -1577,7 +1840,10 @@
         if (markPaid) optimisticPatch.payment_status = 'paid';
 
         closeOrderModal();
-        if (nextStatus === 'completed' && card && kitchenChannelTab !== 'history') {
+        if (nextStatus === 'completed' && card) {
+            if (snapshot?.status !== 'completed') {
+                setKitchenHistoryBadgeCount(kitchenDailyHistoryCount + 1);
+            }
             card.style.transition = 'opacity 180ms ease, transform 180ms ease';
             card.style.opacity = '0';
             card.style.transform = 'scale(0.96)';
@@ -1607,8 +1873,14 @@
                 if (activeOrdersMap[orderId]) {
                     activeOrdersMap[orderId].status = data.status || nextStatus;
                 }
+                if (nextStatus === 'completed' && typeof refreshOpenKitchenHistoryToday === 'function') {
+                    refreshOpenKitchenHistoryToday();
+                }
                 scheduleQuietKitchenPostMutationSync();
             } else {
+                if (nextStatus === 'completed' && snapshot?.status !== 'completed') {
+                    setKitchenHistoryBadgeCount(kitchenDailyHistoryCount - 1);
+                }
                 if (snapshot) {
                     applyOptimisticKitchenCardState(orderId, snapshot);
                     applyKitchenOrderFiltersAndLayout();
@@ -1617,6 +1889,9 @@
             }
         } catch (err) {
             console.error(err);
+            if (nextStatus === 'completed' && snapshot?.status !== 'completed') {
+                setKitchenHistoryBadgeCount(kitchenDailyHistoryCount - 1);
+            }
             if (snapshot) {
                 applyOptimisticKitchenCardState(orderId, snapshot);
                 applyKitchenOrderFiltersAndLayout();
@@ -1760,6 +2035,18 @@
                 reapplyKitchenExpandedCards();
             }
 
+            // 1.5 Sync daily History button badge count & open popup if showing today
+            const newHistoryBadge = doc.getElementById('tab-count-history');
+            if (newHistoryBadge) {
+                const nextCount = Number(newHistoryBadge.textContent || 0);
+                if (nextCount !== kitchenDailyHistoryCount) {
+                    setKitchenHistoryBadgeCount(nextCount);
+                    if (typeof refreshOpenKitchenHistoryToday === 'function') {
+                        refreshOpenKitchenHistoryToday();
+                    }
+                }
+            }
+
             // 2. Update activeOrdersMap JSON in memory
             const newScript = doc.getElementById('kitchen-data-script');
             if (newScript) {
@@ -1802,7 +2089,6 @@
         grabfood: 'bg-[#00B14F] text-white shadow-xs',
         shopeefood: 'bg-[#EE4D2D] text-white shadow-xs',
         lineman: 'bg-[#00B900] text-white shadow-xs',
-        history: 'bg-slate-900 text-white shadow-xs',
     };
     let kitchenAllCycleCountsCache = {
         all: {{ $kitchenAllCountSSR }},
@@ -1872,9 +2158,6 @@
         if (KITCHEN_ALL_CYCLE_MODES.includes(next)) {
             kitchenAllCycleMode = next;
             localStorage.setItem('kitchen_all_cycle_mode', kitchenAllCycleMode);
-        } else if (next === 'history') {
-            kitchenAllCycleMode = 'all';
-            localStorage.setItem('kitchen_all_cycle_mode', 'all');
         }
         localStorage.setItem('kitchen_channel_tab', kitchenChannelTab);
         renderKitchenChannelTabsUI();
@@ -1947,30 +2230,35 @@
         });
     }
 
-    function setKitchenGridColumns(cols) {
+    function applyGridColumnLayout(gridId, btnPrefix, activeBtnClass, cols) {
         const parsed = Number(cols);
-        kitchenGridColumns = [3, 4, 5].includes(parsed) ? parsed : 4;
-        localStorage.setItem('kitchen_grid_columns', String(kitchenGridColumns));
+        const normalized = [3, 4, 5].includes(parsed) ? parsed : 4;
 
-        const activeCls = 'kitchen-grid-toggle-btn px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all bg-[#E50914] text-white shadow-2xs cursor-pointer';
-        const inactiveCls = 'kitchen-grid-toggle-btn px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer';
+        const activeCls = `${activeBtnClass} px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all bg-[#E50914] text-white shadow-2xs cursor-pointer`;
+        const inactiveCls = `${activeBtnClass} px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer`;
 
         [3, 4, 5].forEach((n) => {
-            const btn = document.getElementById(`btn-kitchen-grid-${n}`);
-            if (btn) btn.className = kitchenGridColumns === n ? activeCls : inactiveCls;
+            const btn = document.getElementById(`${btnPrefix}${n}`);
+            if (btn) btn.className = normalized === n ? activeCls : inactiveCls;
         });
 
-        const grid = document.getElementById('kitchen-orders-grid');
+        const grid = document.getElementById(gridId);
         if (grid) {
-            grid.dataset.cols = String(kitchenGridColumns);
-            if (kitchenGridColumns === 5) {
+            grid.dataset.cols = String(normalized);
+            if (normalized === 5) {
                 grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5 items-start';
-            } else if (kitchenGridColumns === 4) {
+            } else if (normalized === 4) {
                 grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start';
             } else {
                 grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start';
             }
         }
+        return normalized;
+    }
+
+    function setKitchenGridColumns(cols) {
+        kitchenGridColumns = applyGridColumnLayout('kitchen-orders-grid', 'btn-kitchen-grid-', 'kitchen-grid-toggle-btn', cols);
+        localStorage.setItem('kitchen_grid_columns', String(kitchenGridColumns));
     }
 
     function onKitchenSortChange(mode) {
@@ -2024,7 +2312,7 @@
             rider: counts.rider,
         };
 
-        ['online_pickup', 'delivery', 'pos', 'history'].forEach((key) => {
+        ['online_pickup', 'delivery', 'pos'].forEach((key) => {
             const el = document.getElementById(`tab-count-${key}`);
             if (el) el.textContent = String(counts[key]);
         });
@@ -2109,9 +2397,7 @@
             let show = false;
             const matchesQuery = !query || haystack.includes(query);
 
-            if (kitchenChannelTab === 'history') {
-                show = isHistory && matchesQuery;
-            } else if (!isHistory) {
+            if (!isHistory) {
                 const isRiderOrder = ['grabfood', 'shopeefood', 'lineman'].includes(extPlatform);
                 let matchesChannelTab = true;
                 if (kitchenChannelTab === 'all') {
@@ -2142,12 +2428,14 @@
     }
 
     const expandedKitchenCards = new Set();
+    const expandedHistoryCards = new Set();
 
-    function applyKitchenCardExpandState(orderId, expanded) {
-        const card = document.getElementById(`order-card-${orderId}`);
-        const summary = document.getElementById(`kitchen-order-extra-summary-${orderId}`);
-        const label = document.getElementById(`toggle-kitchen-more-label-${orderId}`);
-        const icon = document.getElementById(`toggle-kitchen-more-icon-${orderId}`);
+    function applyKitchenCardExpandState(orderId, expanded, inHistory = false) {
+        const prefix = inHistory ? 'history-' : '';
+        const card = document.getElementById(`${prefix}order-card-${orderId}`);
+        const summary = document.getElementById(`${prefix}kitchen-order-extra-summary-${orderId}`);
+        const label = document.getElementById(`${prefix}toggle-kitchen-more-label-${orderId}`);
+        const icon = document.getElementById(`${prefix}toggle-kitchen-more-icon-${orderId}`);
         if (card) card.setAttribute('data-expanded', expanded ? 'true' : 'false');
         if (summary) summary.classList.toggle('hidden', !expanded);
         if (!label || !icon) return;
@@ -2161,20 +2449,215 @@
         }
     }
 
-    function toggleKitchenCardMoreItems(orderId) {
-        const isExpanded = expandedKitchenCards.has(orderId);
+    function toggleKitchenCardMoreItems(orderId, inHistory = false) {
+        const targetSet = inHistory ? expandedHistoryCards : expandedKitchenCards;
+        const isExpanded = targetSet.has(orderId);
         if (isExpanded) {
-            expandedKitchenCards.delete(orderId);
-            applyKitchenCardExpandState(orderId, false);
+            targetSet.delete(orderId);
+            applyKitchenCardExpandState(orderId, false, inHistory);
         } else {
-            expandedKitchenCards.add(orderId);
-            applyKitchenCardExpandState(orderId, true);
+            targetSet.add(orderId);
+            applyKitchenCardExpandState(orderId, true, inHistory);
         }
     }
 
     function reapplyKitchenExpandedCards() {
-        expandedKitchenCards.forEach((oid) => applyKitchenCardExpandState(oid, true));
+        expandedKitchenCards.forEach((oid) => applyKitchenCardExpandState(oid, true, false));
+        expandedHistoryCards.forEach((oid) => applyKitchenCardExpandState(oid, true, true));
     }
+
+    // === Daily & Advance Order History Popup Modal + Slide Across Dates (3 / 4 / 5 Cols) ===
+    const savedHistoryGridCols = Number(localStorage.getItem('kitchen_history_grid_columns') || kitchenGridColumns || 4);
+    const kitchenHistoryState = {
+        currentDate: '{{ $kdsTodayKey }}',
+        todayKey: '{{ $kdsTodayKey }}',
+        yesterdayKey: '{{ $kdsYesterdayKey }}',
+        tomorrowKey: '{{ $kdsTomorrowKey }}',
+        cols: [3, 4, 5].includes(savedHistoryGridCols) ? savedHistoryGridCols : 4,
+        reqSeq: 0,
+    };
+
+    function shiftIsoDateKey(dateKey, deltaDays) {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateKey || '').trim());
+        const base = match
+            ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+            : new Date();
+        base.setUTCDate(base.getUTCDate() + Number(deltaDays || 0));
+        return base.toISOString().slice(0, 10);
+    }
+
+    function setHistoryGridColumns(cols) {
+        kitchenHistoryState.cols = applyGridColumnLayout('kitchen-history-orders-grid', 'btn-history-grid-', 'history-grid-toggle-btn', cols);
+        localStorage.setItem('kitchen_history_grid_columns', String(kitchenHistoryState.cols));
+    }
+
+    function updateHistoryQuickDayPills() {
+        const map = [
+            { id: 'btn-history-jump-yesterday', key: kitchenHistoryState.yesterdayKey },
+            { id: 'btn-history-jump-today', key: kitchenHistoryState.todayKey },
+            { id: 'btn-history-jump-tomorrow', key: kitchenHistoryState.tomorrowKey },
+        ];
+        map.forEach(({ id, key }) => {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            const active = (kitchenHistoryState.currentDate === key);
+            btn.className = active
+                ? 'px-2.5 py-1.5 rounded-lg bg-slate-900 text-white cursor-pointer transition-colors'
+                : 'px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors';
+        });
+    }
+
+    function triggerHistorySlideAnimation(slideDir) {
+        const grid = document.getElementById('kitchen-history-orders-grid');
+        if (!grid || !slideDir) return;
+        grid.classList.remove('kds-history-slide-next', 'kds-history-slide-prev');
+        void grid.offsetWidth;
+        grid.classList.add(slideDir === 'next' ? 'kds-history-slide-next' : 'kds-history-slide-prev');
+    }
+
+    function applyHistoryModalFiltersAndLayout() {
+        setHistoryGridColumns(kitchenHistoryState.cols);
+
+        const grid = document.getElementById('kitchen-history-orders-grid');
+        const countEl = document.getElementById('history-visible-count');
+        const emptyEl = document.getElementById('kitchen-history-filter-empty');
+        if (!grid) return;
+
+        const cards = Array.from(grid.querySelectorAll('.kitchen-order-card'));
+        const query = (document.getElementById('history-search-input')?.value || '').trim().toLowerCase();
+        const sortMode = document.getElementById('history-sort-select')?.value || 'newest';
+
+        cards.sort((a, b) => {
+            const tsA = Number(a.dataset.createdTs || 0);
+            const tsB = Number(b.dataset.createdTs || 0);
+            const idA = Number(a.dataset.orderId || 0);
+            const idB = Number(b.dataset.orderId || 0);
+            if (sortMode === 'oldest') {
+                return (tsA - tsB) || (idA - idB);
+            }
+            if (sortMode === 'highest_total') {
+                const totA = Number(a.dataset.totalAmount || 0);
+                const totB = Number(b.dataset.totalAmount || 0);
+                if (totB !== totA) return totB - totA;
+            }
+            return (tsB - tsA) || (idB - idA);
+        });
+
+        let visibleCount = 0;
+        cards.forEach((card) => {
+            grid.appendChild(card);
+            const haystack = card.dataset.search || '';
+            const show = !query || haystack.includes(query);
+            card.classList.toggle('hidden', !show);
+            if (show) visibleCount++;
+        });
+
+        if (countEl) countEl.textContent = String(visibleCount);
+        if (emptyEl) emptyEl.classList.toggle('hidden', cards.length === 0 || visibleCount > 0);
+    }
+
+    async function loadKitchenHistoryForDate(dateKey, slideDir = null, silent = false) {
+        const cleanDate = /^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || '').trim())
+            ? String(dateKey).trim()
+            : kitchenHistoryState.todayKey;
+
+        const reqId = ++kitchenHistoryState.reqSeq;
+        const loadingEl = document.getElementById('kitchen-history-loading');
+        if (!silent && loadingEl) loadingEl.classList.remove('hidden');
+
+        try {
+            const res = await fetch(`/pos/kitchen/history?date=${encodeURIComponent(cleanDate)}`, {
+                cache: 'no-store',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (!data || !data.success || reqId !== kitchenHistoryState.reqSeq) return;
+
+            kitchenHistoryState.currentDate = data.date || cleanDate;
+            const picker = document.getElementById('history-date-picker');
+            if (picker) picker.value = kitchenHistoryState.currentDate;
+
+            const displayEl = document.getElementById('history-date-display-text');
+            if (displayEl && data.date_display) displayEl.textContent = data.date_display;
+
+            const relBadge = document.getElementById('history-modal-relative-badge');
+            if (relBadge && data.relative_label) {
+                relBadge.textContent = data.relative_label;
+                relBadge.className = data.is_future
+                    ? 'px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold whitespace-nowrap'
+                    : 'px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[10px] font-bold whitespace-nowrap';
+            }
+
+            const badgeEl = document.getElementById('history-modal-count-badge');
+            if (badgeEl) badgeEl.textContent = String(Number(data.count || 0));
+
+            if (data.is_today) {
+                kitchenHistoryState.todayKey = kitchenHistoryState.currentDate;
+                setKitchenHistoryBadgeCount(Number(data.count || 0));
+            }
+
+            if (data.orders_map && typeof data.orders_map === 'object') {
+                Object.assign(historyOrdersMap, data.orders_map);
+            }
+
+            const grid = document.getElementById('kitchen-history-orders-grid');
+            if (grid && typeof data.html === 'string') {
+                grid.innerHTML = data.html;
+                triggerHistorySlideAnimation(slideDir);
+                applyHistoryModalFiltersAndLayout();
+                expandedHistoryCards.forEach((oid) => applyKitchenCardExpandState(oid, true, true));
+            }
+            updateHistoryQuickDayPills();
+        } catch (err) {
+            console.error(err);
+        } finally {
+            if (loadingEl && reqId === kitchenHistoryState.reqSeq) {
+                loadingEl.classList.add('hidden');
+            }
+        }
+    }
+
+    function slideKitchenHistoryDate(deltaDays) {
+        const target = shiftIsoDateKey(kitchenHistoryState.currentDate, deltaDays);
+        loadKitchenHistoryForDate(target, deltaDays >= 0 ? 'next' : 'prev');
+    }
+
+    function jumpKitchenHistoryToDate(dateStr) {
+        const clean = String(dateStr || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return;
+        const dir = clean === kitchenHistoryState.currentDate
+            ? null
+            : (clean > kitchenHistoryState.currentDate ? 'next' : 'prev');
+        loadKitchenHistoryForDate(clean, dir);
+    }
+
+    function openKitchenHistoryModal() {
+        const modal = document.getElementById('modal-kitchen-history');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        updateHistoryQuickDayPills();
+        applyHistoryModalFiltersAndLayout();
+        loadKitchenHistoryForDate(kitchenHistoryState.currentDate || kitchenHistoryState.todayKey, null, true);
+    }
+
+    function closeKitchenHistoryModal() {
+        document.getElementById('modal-kitchen-history')?.classList.add('hidden');
+    }
+
+    function refreshOpenKitchenHistoryToday() {
+        const modal = document.getElementById('modal-kitchen-history');
+        if (!modal || modal.classList.contains('hidden')) return;
+        if (kitchenHistoryState.currentDate === kitchenHistoryState.todayKey) {
+            loadKitchenHistoryForDate(kitchenHistoryState.todayKey, null, true);
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeKitchenHistoryModal();
+        }
+    });
 
     document.addEventListener('DOMContentLoaded', () => {
         syncKitchenRightPanelUi();

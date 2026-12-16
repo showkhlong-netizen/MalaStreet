@@ -14,9 +14,11 @@ use App\Models\Setting;
 use App\Models\SocialConversation;
 use App\Services\MyStoreTenantHydrator;
 use App\Services\TenantDatabaseManager;
+use App\Support\StorefrontHelper;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
@@ -422,21 +424,17 @@ class PosController extends Controller
      */
     public function kitchen(): View
     {
-        $today = Carbon::today();
+        $today = Carbon::today('Asia/Bangkok');
+        $storeCtx = StorefrontHelper::resolveContext();
         $activeOrders = Order::with('items')
             ->whereIn('status', ['pending', 'confirmed', 'cooking', 'ready'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();
 
-        $completedOrders = Order::with('items')
-            ->where('status', 'completed')
-            ->orderByDesc('updated_at')
-            ->orderByDesc('id')
-            ->limit(60)
-            ->get();
-
-        $completedCount = Order::whereDate('created_at', $today)->where('status', 'completed')->count();
+        // Daily-only completed history for today (automatically resets to 0 on next day)
+        $completedOrders = $this->getKitchenHistoryOrdersForDate($today, $today);
+        $completedCount = $completedOrders->count();
         $unreadChatCount = ChatMessage::where('sender', 'customer')->where('is_read', false)->count();
         $activeProducts = Product::where('is_available', true)
             ->orderBy('sort_order')
@@ -460,8 +458,128 @@ class PosController extends Controller
             'activeProducts',
             'externalDeliveryCounts',
             'channelUnreadCounts',
-            'integrationStatus'
+            'integrationStatus',
+            'storeCtx'
         ));
+    }
+
+    /**
+     * Fetch daily transaction history / advance scheduled orders for a specific date (Asia/Bangkok).
+     */
+    public function kitchenHistory(Request $request): JsonResponse
+    {
+        $todayBangkok = Carbon::today('Asia/Bangkok');
+        $rawDate = trim((string) $request->query('date', ''));
+
+        try {
+            $targetDate = $rawDate !== ''
+                ? Carbon::createFromFormat('Y-m-d', $rawDate, 'Asia/Bangkok')->startOfDay()
+                : $todayBangkok->copy();
+        } catch (\Throwable $e) {
+            $targetDate = $todayBangkok->copy();
+        }
+
+        $targetKey = $targetDate->format('Y-m-d');
+        $todayKey = $todayBangkok->format('Y-m-d');
+        $orders = $this->getKitchenHistoryOrdersForDate($targetDate, $todayBangkok);
+        $storeCtx = StorefrontHelper::resolveContext();
+
+        $thaiMonths = [
+            1 => 'ม.ค.', 2 => 'ก.พ.', 3 => 'มี.ค.', 4 => 'เม.ย.',
+            5 => 'พ.ค.', 6 => 'มิ.ย.', 7 => 'ก.ค.', 8 => 'ส.ค.',
+            9 => 'ก.ย.', 10 => 'ต.ค.', 11 => 'พ.ย.', 12 => 'ธ.ค.',
+        ];
+        $dateDisplay = $targetDate->day . ' ' . ($thaiMonths[$targetDate->month] ?? '') . ' ' . ($targetDate->year + 543);
+
+        $yesterdayKey = $todayBangkok->copy()->subDay()->format('Y-m-d');
+        $tomorrowKey = $todayBangkok->copy()->addDay()->format('Y-m-d');
+        $relativeLabel = match (true) {
+            $targetKey === $todayKey => 'วันนี้',
+            $targetKey === $yesterdayKey => 'เมื่อวาน',
+            $targetKey === $tomorrowKey => 'พรุ่งนี้ (สั่งล่วงหน้า)',
+            $targetKey > $todayKey => 'สั่งล่วงหน้า',
+            default => 'ย้อนหลัง',
+        };
+
+        $html = view('pos.partials.kitchen-history-cards', [
+            'orders' => $orders,
+            'storeCtx' => $storeCtx,
+            'targetDate' => $targetKey,
+            'todayDate' => $todayKey,
+            'isFutureDate' => $targetKey > $todayKey,
+        ])->render();
+
+        return response()->json([
+            'success' => true,
+            'date' => $targetKey,
+            'prev_date' => $targetDate->copy()->subDay()->format('Y-m-d'),
+            'next_date' => $targetDate->copy()->addDay()->format('Y-m-d'),
+            'date_display' => $dateDisplay,
+            'relative_label' => $relativeLabel,
+            'is_today' => $targetKey === $todayKey,
+            'is_future' => $targetKey > $todayKey,
+            'count' => $orders->count(),
+            'orders_map' => $orders->keyBy('id'),
+            'html' => $html,
+        ]);
+    }
+
+    /**
+     * Query daily completed transactions (today/past) or scheduled pre-orders (future dates).
+     */
+    protected function getKitchenHistoryOrdersForDate(Carbon $targetDate, Carbon $todayBangkok): Collection
+    {
+        $targetKey = $targetDate->format('Y-m-d');
+        $todayKey = $todayBangkok->format('Y-m-d');
+        $isFuture = $targetKey > $todayKey;
+
+        $candidates = Order::with('items')
+            ->when(
+                $isFuture,
+                fn ($q) => $q->whereIn('status', ['pending', 'confirmed', 'cooking', 'ready', 'completed']),
+                fn ($q) => $q->where('status', 'completed')
+            )
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->limit(250)
+            ->get();
+
+        return $candidates->filter(function (Order $order) use ($targetKey, $isFuture) {
+            $scheduledKey = $this->resolveOrderScheduledDateKey($order);
+            if ($isFuture) {
+                return $scheduledKey === $targetKey;
+            }
+            if ($scheduledKey !== null) {
+                return $scheduledKey === $targetKey;
+            }
+            $refTs = $order->updated_at ?? $order->created_at;
+            return $refTs && $refTs->timezone('Asia/Bangkok')->format('Y-m-d') === $targetKey;
+        })->values();
+    }
+
+    /**
+     * Extract explicit scheduled date (ISO YYYY-MM-DD, Thai dd/mm/YYYY, or relative พรุ่งนี้) from pickup_time/notes.
+     */
+    protected function resolveOrderScheduledDateKey(Order $order): ?string
+    {
+        $haystack = trim(($order->pickup_time ?? '') . ' ' . ($order->notes ?? ''));
+        if ($haystack === '') {
+            return null;
+        }
+        if (preg_match('/(\d{4})-(\d{2})-(\d{2})/', $haystack, $m)) {
+            return "{$m[1]}-{$m[2]}-{$m[3]}";
+        }
+        if (preg_match('/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/', $haystack, $m)) {
+            $yr = (int) $m[3];
+            if ($yr >= 2500) {
+                $yr -= 543;
+            }
+            return sprintf('%04d-%02d-%02d', $yr, (int) $m[2], (int) $m[1]);
+        }
+        if (str_contains($haystack, 'พรุ่งนี้') && $order->created_at) {
+            return $order->created_at->timezone('Asia/Bangkok')->copy()->addDay()->format('Y-m-d');
+        }
+        return null;
     }
 
     /**

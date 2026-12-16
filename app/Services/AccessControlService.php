@@ -613,6 +613,7 @@ class AccessControlService
 
             // 3. จอคิวครัว (KDS)
             'pos.kitchen'                      => ['key' => 'kitchen.queue.view',      'label' => 'จอครัว (KDS)'],
+            'pos.kitchen.history'              => ['key' => 'kitchen.queue.view',      'alt_key' => 'pos.orders.view', 'label' => 'ประวัติทำรายการรายวัน (KDS)'],
             'pos.kitchen.chat'                 => ['key' => 'kitchen.queue.view',      'alt_key' => 'pos.orders.view', 'label' => 'แชทครัว & หน้าร้าน'],
             'pos.kitchen.chat.send'            => ['key' => 'kitchen.queue.view',      'alt_key' => 'pos.orders.view', 'label' => 'ส่งข้อความแชทครัว'],
             'pos.kitchen.chat.messages'        => ['key' => 'kitchen.queue.view',      'alt_key' => 'pos.orders.view', 'label' => 'ข้อความแชทครัว'],
