@@ -74,7 +74,7 @@
     <meta name="theme-color" content="#020617">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="หม่าล่าสตรีท">
+    <meta name="apple-mobile-web-app-title" content="{{ !empty($activeMyStore) && !$activeMyStore->is_primary ? ($activeStoreBranding['short_name'] ?? ($activeStoreBranding['name'] ?? 'POS Store')) : 'หม่าล่าสตรีท' }}">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <script>
         window.__pwaDeferredPrompt = null;
@@ -698,7 +698,11 @@
     <footer id="app-main-footer" class="bg-slate-950 border-t border-slate-900 text-slate-400 text-xs py-4 text-center">
         <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-2">
             <div>
-                © พ.ศ. {{ (int)date('Y') + 543 }} ร้านหม่าล่าสตรีท (Mala Street POS). ระบบย่าง ทา/จุ่ม ต้มน้ำซุป 3 สไตล์ สแกนบิลคำนวณต้นทุนต่อไม้
+                @if($isClonedActiveStore ?? false)
+                    © พ.ศ. {{ (int)date('Y') + 543 }} {{ $brandDisplayName ?? 'POS Store' }} ({{ $brandDisplaySub ?? 'POS & Cloud' }}).
+                @else
+                    © พ.ศ. {{ (int)date('Y') + 543 }} ร้านหม่าล่าสตรีท (Mala Street POS). ระบบย่าง ทา/จุ่ม ต้มน้ำซุป 3 สไตล์ สแกนบิลคำนวณต้นทุนต่อไม้
+                @endif
             </div>
             <div class="flex items-center space-x-3 text-slate-400">
                 <span>เวลาไทยมาตรฐาน (Asia/Bangkok • พ.ศ.)</span>

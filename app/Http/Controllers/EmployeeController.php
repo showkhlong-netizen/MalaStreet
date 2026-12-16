@@ -6,6 +6,7 @@ use App\Models\AttendancePhoto;
 use App\Models\AuditLog;
 use App\Models\Setting;
 use App\Services\AccessControlService;
+use App\Support\StorefrontHelper;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -91,6 +92,15 @@ class EmployeeController extends Controller
      */
     protected function buildSyncedPayload(?string $selectedEmployeeId = null, ?string $selectedMonth = null, ?string $overviewDate = null): array
     {
+        $storeCtx = StorefrontHelper::resolveContext();
+        $isClonedStore = !empty($storeCtx['is_cloned']);
+        $storeCoordsPrefix = $isClonedStore
+            ? ('พิกัด' . ($storeCtx['short_name'] ?: $storeCtx['name']))
+            : 'พิกัดร้านหม่าล่า';
+        $defaultStoreLabel = $isClonedStore
+            ? $storeCtx['name']
+            : 'ร้านหม่าล่าสตรีท (Mala Street)';
+
         $nowBangkok = Carbon::now('Asia/Bangkok');
         $todayDateKey = $nowBangkok->format('Y-m-d');
         $currentMonthKey = $nowBangkok->format('Y-m');
@@ -180,7 +190,7 @@ class EmployeeController extends Controller
             'color' => $activeEmployee['color'] ?? 'bg-blue-600',
             'email' => $activeEmployee['email'] ?? '',
             'phone' => $activeEmployee['phone'] ?? '',
-            'store_name' => 'ร้านหม่าล่าสตรีท (Mala Street)',
+            'store_name' => $defaultStoreLabel,
         ];
 
         // Store Location Definition (ดึงจาก Settings หรือ Default)
@@ -188,7 +198,10 @@ class EmployeeController extends Controller
         $storeLng = (float) Setting::get('store_longitude', 101.2944);
         $storeRadius = (int) Setting::get('store_radius_meters', 150);
         $storeAllowMock = filter_var(Setting::get('store_allow_mock_location', '0'), FILTER_VALIDATE_BOOLEAN);
-        $storeName = Setting::get('store_location_name', 'ร้านหม่าล่าสตรีท (Mala Street สาขาหลัก)');
+        $storeName = Setting::get('store_location_name', $isClonedStore ? $storeCtx['name'] : 'ร้านหม่าล่าสตรีท (Mala Street สาขาหลัก)');
+        if ($isClonedStore && str_contains((string) $storeName, 'หม่าล่า')) {
+            $storeName = $storeCtx['name'];
+        }
 
         $storeLocation = [
             'name' => $storeName,
@@ -233,8 +246,8 @@ class EmployeeController extends Controller
             'geofence_status' => session('employee_geofence_status', 'อยู่ในเขตร้าน (ยืนยันแล้ว)'),
             'check_in_photo' => $this->normalizeAvatarUrl($checkInPhoto),
             'check_out_photo' => $this->normalizeAvatarUrl($checkOutPhoto),
-            'check_in_location' => $savedToday['check_in_location'] ?? session('employee_check_in_location', 'พิกัดร้านหม่าล่า: 6.5500, 101.2944 • ห่าง 0 ม. (อยู่ในเขตร้าน)'),
-            'check_out_location' => $savedToday['check_out_location'] ?? session('employee_check_out_location', 'พิกัดร้านหม่าล่า: 6.5500, 101.2944 • ห่าง 0 ม. (อยู่ในเขตร้าน)'),
+            'check_in_location' => $savedToday['check_in_location'] ?? session('employee_check_in_location', "{$storeCoordsPrefix}: 6.5500, 101.2944 • ห่าง 0 ม. (อยู่ในเขตร้าน)"),
+            'check_out_location' => $savedToday['check_out_location'] ?? session('employee_check_out_location', "{$storeCoordsPrefix}: 6.5500, 101.2944 • ห่าง 0 ม. (อยู่ในเขตร้าน)"),
         ];
 
         // Load Access Control extended data & real attendance logs once
@@ -321,7 +334,8 @@ class EmployeeController extends Controller
             'allAttendanceLogs',
             'overviewStats',
             'monthlyAttendanceSummary',
-            'employeeUiPermissions'
+            'employeeUiPermissions',
+            'storeCtx'
         );
     }
 
@@ -579,8 +593,9 @@ class EmployeeController extends Controller
         imageline($image, 40, 210, $width - 40, 210, $red);
 
         // Header Banner
+        $storeBannerTitle = strtoupper((string) (StorefrontHelper::resolveContext()['short_name'] ?? 'MALA STREET')) . ' - FACE ATTENDANCE';
         imagefilledrectangle($image, 20, 20, $width - 20, 65, $accent);
-        imagestring($image, 4, 30, 28, "MALA STREET - FACE ATTENDANCE", $white);
+        imagestring($image, 4, 30, 28, $storeBannerTitle, $white);
         imagestring($image, 3, 30, 46, "EMP: EMP-004 (Somchai) | STATUS: VERIFIED", $white);
 
         // Footer Banner
@@ -652,7 +667,9 @@ class EmployeeController extends Controller
         $lng = (float) $request->input('longitude');
         $radius = (int) $request->input('radius_meters', 150);
         $allowMock = $request->boolean('allow_mock', false);
-        $name = $request->input('store_name', 'ร้านหม่าล่าสตรีท (Mala Street สาขาหลัก)');
+        $storeCtx = StorefrontHelper::resolveContext();
+        $defaultLocName = !empty($storeCtx['is_cloned']) ? $storeCtx['name'] : 'ร้านหม่าล่าสตรีท (Mala Street สาขาหลัก)';
+        $name = $request->input('store_name', $defaultLocName);
 
         Setting::set('store_latitude', (string) $lat, 'geofence');
         Setting::set('store_longitude', (string) $lng, 'geofence');
@@ -1049,8 +1066,12 @@ class EmployeeController extends Controller
                     ? 'เข้าสาย'
                     : ($st === 'ออกงานแล้ว' ? 'ออกงานแล้ว' : ($st === 'เข้างานแล้ว' ? 'เช็คอินตรงเวลา' : 'ยังไม่เข้างาน'));
                 $statusBadge = $isLate
-                    ? 'สาย 🟡'
-                    : ($st === 'ออกงานแล้ว' ? 'ออกงานแล้ว 🟢' : ($st === 'เข้างานแล้ว' ? 'ปกติ 🟢' : 'ยังไม่เข้างาน ⚪'));
+                    ? 'สาย'
+                    : ($st === 'ออกงานแล้ว' ? 'ออกงานแล้ว' : ($st === 'เข้างานแล้ว' ? 'ปกติ' : 'ยังไม่เข้างาน'));
+
+                $ctxCoordsPrefix = !empty(StorefrontHelper::resolveContext()['is_cloned'])
+                    ? ('พิกัด' . (StorefrontHelper::resolveContext()['short_name'] ?: StorefrontHelper::resolveContext()['name']))
+                    : 'พิกัดร้านหม่าล่า';
 
                 $logs[] = [
                     'id' => 'att_' . str_replace('-', '', $dateKey) . '_' . $recEmpId,
@@ -1061,8 +1082,8 @@ class EmployeeController extends Controller
                     'roles' => [
                         [
                             'label' => $roleLabel,
-                            'color' => $isAdmin ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-blue-50 text-blue-700 border-blue-200',
-                            'icon' => $isAdmin ? '🛡️' : '💼'
+                            'color' => $isAdmin ? 'bg-slate-900 text-white border-slate-900' : 'bg-blue-50 text-blue-700 border-blue-200',
+                            'icon' => ''
                         ]
                     ],
                     'branch' => $branch,
@@ -1072,11 +1093,11 @@ class EmployeeController extends Controller
                     'check_in_time' => $checkIn,
                     'check_in_photo' => $this->normalizeAvatarUrl($data['check_in_photo'] ?? null),
                     'check_in_distance' => '0ม.',
-                    'check_in_location' => $data['check_in_location'] ?? 'พิกัดร้านหม่าล่า: 6.5500, 101.2944 • ห่าง 0 ม. (อยู่ในเขตร้าน)',
+                    'check_in_location' => $data['check_in_location'] ?? "{$ctxCoordsPrefix}: 6.5500, 101.2944 • ห่าง 0 ม. (อยู่ในเขตร้าน)",
                     'check_out_time' => $checkOut,
                     'check_out_photo' => $this->normalizeAvatarUrl($data['check_out_photo'] ?? null),
                     'check_out_distance' => ($checkOut !== '—') ? '0ม.' : null,
-                    'check_out_location' => $data['check_out_location'] ?? 'พิกัดร้านหม่าล่า: 6.5500, 101.2944 • ห่าง 0 ม. (อยู่ในเขตร้าน)',
+                    'check_out_location' => $data['check_out_location'] ?? "{$ctxCoordsPrefix}: 6.5500, 101.2944 • ห่าง 0 ม. (อยู่ในเขตร้าน)",
                     'total_hours' => $hours,
                     'status' => $rowStatus,
                     'ot_start' => $otStart,
@@ -1112,14 +1133,14 @@ class EmployeeController extends Controller
                 'roles' => [
                     [
                         'label' => $roleLabel,
-                        'color' => $isAdmin ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-blue-50 text-blue-700 border-blue-200',
-                        'icon' => $isAdmin ? '🛡️' : '💼'
+                        'color' => $isAdmin ? 'bg-slate-900 text-white border-slate-900' : 'bg-blue-50 text-blue-700 border-blue-200',
+                        'icon' => ''
                     ]
                 ],
                 'branch' => $emp['branch'] ?? 'ทุกสาขา',
                 'is_offday' => !$isScheduledToday,
                 'status_label' => $isScheduledToday ? 'ยังไม่เข้างาน' : 'วันหยุดประจำสัปดาห์',
-                'status_badge' => $isScheduledToday ? 'ยังไม่เข้างาน ⚪' : 'วันหยุด ⚪',
+                'status_badge' => $isScheduledToday ? 'ยังไม่เข้างาน' : 'วันหยุด',
                 'check_in_time' => '—',
                 'check_in_photo' => null,
                 'check_in_distance' => null,
@@ -1501,8 +1522,8 @@ class EmployeeController extends Controller
             $roleBadgeText = $isAdmin
                 ? 'Admin'
                 : ($savedData['profile']['position'] ?? $emp['position'] ?? 'พนักงานร้าน');
-            $roleBadgeIcon = $isAdmin ? '🛡️' : '💼';
-            $roleBadgeClass = $isAdmin ? 'bg-blue-50 text-blue-700' : 'bg-emerald-50 text-emerald-700';
+            $roleBadgeIcon = '';
+            $roleBadgeClass = $isAdmin ? 'bg-slate-100 text-slate-800 border border-slate-200' : 'bg-blue-50 text-blue-700 border border-blue-200';
 
             $expectedDays = $metrics['expected_elapsed_days'] > 0
                 ? $metrics['expected_elapsed_days']

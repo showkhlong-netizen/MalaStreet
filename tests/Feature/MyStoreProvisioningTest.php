@@ -1937,4 +1937,51 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertStringContainsString('zoom: 0.85;', $kitCss);
         $this->assertStringContainsString('padding: 14px 5% 32px !important;', $kitCss);
     }
+
+    public function test_trust_employees_page_uses_50_50_split_monochrome_theme_compact_5pct_margins_and_cafe_copy(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'TAWARUT',
+            'short_name' => 'TRUST.',
+            'slug' => 'trust-emp-layout',
+            'tagline' => 'Specialty Coffee & Bistro',
+            'store_admin_email' => 'owner@trustemp.com',
+            'store_admin_password' => 'TrustPass123!',
+            'business_type' => 'คาเฟ่ & บิสโทร',
+        ])->assertCreated();
+
+        $trust = MyStore::where('slug', 'trust-emp-layout')->firstOrFail();
+
+        $res = $this->get('/admin/employees?_sc=' . $trust->slug);
+        $res->assertOk()
+            ->assertSee('emp-page-outer')
+            ->assertSee('emp-page-inner')
+            ->assertSee('emp-modal-scale')
+            ->assertSee('padding: 14px 5% 32px;', false)
+            ->assertSee('zoom: 0.85;', false)
+            ->assertSee('ระบบจัดการพนักงาน • TAWARUT')
+            ->assertSee('พิกัดTRUST.:')
+            ->assertSee('เช็คอินได้เฉพาะในเขตร้าน')
+            ->assertSee('ภาพถ่ายสแกนหน้าบันทึกเวลา')
+            ->assertSee('ภาพรวมพนักงาน')
+            ->assertSee('สรุปยอดเงินเดือน')
+            ->assertDontSee('ร้านหม่าล่าสตรีท')
+            ->assertDontSee('Mala Restaurant')
+            ->assertDontSee('พิกัดร้านหม่าล่า:');
+
+        // Verify left-half order: เช็คอินได้เฉพาะในเขตร้าน -> ภาพถ่ายสแกนหน้าบันทึกเวลา -> Right Half ภาพรวมพนักงาน
+        $html = $res->getContent();
+        $geofencePos = strpos($html, 'เช็คอินได้เฉพาะในเขตร้าน');
+        $photosPos = strpos($html, 'ภาพถ่ายสแกนหน้าบันทึกเวลา');
+        $overviewPos = strpos($html, 'id="tab-pane-overview"');
+        $this->assertNotFalse($geofencePos);
+        $this->assertNotFalse($photosPos);
+        $this->assertNotFalse($overviewPos);
+        $this->assertTrue($geofencePos < $photosPos && $photosPos < $overviewPos);
+    }
 }
