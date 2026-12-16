@@ -137,61 +137,95 @@
             </div>
 
             <!-- ============================================================= -->
-            <!-- 3. UNLIMITED FLEXIBLE LOYALTY CARD (1 PT = 5 THB DEFAULT)     -->
+            <!-- 3. ONLINE MEMBERSHIP LOYALTY CARD (1 PT = 5 THB DEFAULT)     -->
             <!-- ============================================================= -->
+            @php
+                $cardPrefix = !empty($ctx['is_cloned'])
+                    ? (strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', (string) ($ctx['short_name'] ?? 'MB')), 0, 2)) ?: 'MB')
+                    : 'MS';
+                $cardSeq = str_pad((string) ($reward->id ?? 1), 4, '0', STR_PAD_LEFT);
+                $cleanCardPhone = preg_replace('/[^0-9]/', '', (string) $reward->customer_phone);
+                $cardLast4 = $cleanCardPhone !== '' ? str_pad(substr($cleanCardPhone, -4), 4, '0', STR_PAD_LEFT) : '0000';
+                $onlineCardNumber = $cardPrefix . '-' . $cardSeq . '-' . $cardLast4;
+            @endphp
             <section class="relative rounded-3xl overflow-hidden p-4 text-white shadow-xl bg-gradient-to-br {{ $ctx['theme']['card_gradient'] }} border {{ $ctx['theme']['card_border'] }}">
-                <!-- Background Glow -->
-                <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-amber-400/15 rounded-full blur-2xl pointer-events-none"></div>
+                <!-- Background Decorative Glow & Card Shimmer -->
+                <div class="absolute -right-10 -top-10 w-36 h-36 bg-amber-400/15 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="absolute -left-10 -bottom-10 w-36 h-36 bg-white/5 rounded-full blur-2xl pointer-events-none"></div>
 
-                <!-- Header -->
-                <div class="flex items-center justify-between gap-2">
+                <!-- Card Top: Card Name + Available Points -->
+                <div class="relative flex items-start justify-between gap-3">
                     <div class="min-w-0">
-                        <div class="text-[10px] {{ $ctx['theme']['card_subtext'] }} uppercase tracking-widest font-bold truncate">{{ $ctx['theme']['card_eyebrow'] }}</div>
-                        <h2 class="text-base font-black tracking-tight text-white mt-0.5 truncate">{{ $ctx['copy']['rating_default_title'] }}</h2>
+                        <div class="flex items-center gap-1.5">
+                            <span class="inline-flex items-center justify-center w-6 h-4 rounded-[4px] bg-gradient-to-br from-amber-300 via-amber-400 to-amber-500 border border-amber-200/70 shadow-2xs shrink-0" aria-hidden="true">
+                                <span class="w-3.5 h-2 border border-amber-900/35 rounded-[2px] block"></span>
+                            </span>
+                            <span class="text-[9.5px] {{ $ctx['theme']['card_subtext'] }} uppercase tracking-widest font-bold truncate">{{ $ctx['theme']['card_eyebrow'] }}</span>
+                        </div>
+                        <h2 class="text-base font-black tracking-tight text-white mt-1.5 truncate">{{ $ctx['copy']['rating_default_title'] }}</h2>
+                        <div class="text-[10px] text-white/65 font-medium mt-0.5">บัตรสมาชิกออนไลน์ • {{ $ctx['name'] }}</div>
                     </div>
-                    <div class="text-right shrink-0">
-                        <div class="text-[9px] {{ $ctx['theme']['card_subtext'] }}">แต้มสะสมพร้อมใช้</div>
-                        <div id="live-points-count" class="text-2xl font-black text-amber-300 font-mono leading-none">
+
+                    <div class="text-right shrink-0 bg-black/20 border border-white/10 rounded-2xl px-3 py-1.5">
+                        <div class="text-[9px] {{ $ctx['theme']['card_subtext'] }} font-semibold">แต้มพร้อมใช้</div>
+                        <div id="live-points-count" class="text-2xl font-black text-amber-300 font-mono leading-tight">
                             {{ $reward->points }}
                         </div>
-                        <div class="text-[9.5px] text-emerald-300 font-bold mt-0.5">
+                        <div class="text-[9.5px] text-emerald-300 font-bold">
                             = ส่วนลด ฿{{ number_format($worthBaht, 0) }}
                         </div>
                     </div>
                 </div>
 
-                <!-- Dynamic Unlimited Rule Badge -->
-                <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/10 backdrop-blur-xs text-[10px] text-amber-200 font-bold border border-amber-400/30">
-                        ✨ สะสมได้เรื่อยๆ ไม่จำกัดเพดาน • 1 แต้ม = ฿{{ number_format($pointValue, 0) }}
-                    </span>
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 text-[9.5px] text-white/85 font-semibold border border-white/15">
-                        @if($maxLimit > 0)
-                            แลกสูงสุด {{ $maxLimit }} แต้ม/ครั้ง
-                        @else
-                            แลกตั้งแต่ {{ $minRedeem }} แต้มขึ้นไป
-                        @endif
-                    </span>
+                <!-- Card Identity Strip: Cardholder Name & Card Number -->
+                <div class="relative mt-3 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/15 px-3.5 py-2.5 grid grid-cols-2 gap-3 items-center">
+                    <div class="min-w-0">
+                        <div class="text-[9px] uppercase tracking-wider text-white/60 font-semibold">ชื่อผู้รับแต้ม</div>
+                        <div class="text-[13px] font-black text-white truncate mt-0.5">
+                            {{ $reward->customer_name ?: 'ลูกค้าสมาชิก' }}
+                        </div>
+                    </div>
+                    <div class="min-w-0 text-right border-l border-white/15 pl-3">
+                        <div class="text-[9px] uppercase tracking-wider text-white/60 font-semibold">เลขบัตรสมาชิก</div>
+                        <div class="text-[12.5px] font-black font-mono tracking-wider text-amber-300 truncate mt-0.5 select-all">
+                            {{ $onlineCardNumber }}
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Lifetime Metrics Row -->
-                <div class="mt-3 pt-2.5 border-t border-white/15 grid grid-cols-3 gap-2 text-center">
-                    <div class="bg-white/8 rounded-2xl py-2 px-1 border border-white/10">
-                        <div class="text-[9.5px] text-white/70">ได้รับต่อบิล</div>
-                        <div class="text-xs font-black text-white mt-0.5">+{{ (int) ($loy['points_per_order'] ?? 1) }} แต้ม</div>
+                <!-- General Card Info (Clean, Readable Row) -->
+                <div class="relative mt-2.5 rounded-2xl bg-black/20 border border-white/10 p-2.5 space-y-2">
+                    <div class="flex items-center justify-between gap-2 text-[10px] pb-2 border-b border-white/10">
+                        <span class="text-amber-200 font-bold truncate">
+                            ✨ สะสมได้เรื่อยๆ ไม่จำกัดเพดาน • 1 แต้ม = ฿{{ number_format($pointValue, 0) }}
+                        </span>
+                        <span class="shrink-0 px-2 py-0.5 rounded-full bg-white/10 text-white/85 font-semibold border border-white/10 text-[9.5px]">
+                            @if($maxLimit > 0)
+                                สูงสุด {{ $maxLimit }} แต้ม/ครั้ง
+                            @else
+                                แลกตั้งแต่ {{ $minRedeem }} แต้มขึ้นไป
+                            @endif
+                        </span>
                     </div>
-                    <div class="bg-white/8 rounded-2xl py-2 px-1 border border-white/10">
-                        <div class="text-[9.5px] text-white/70">สะสมตลอดกาล</div>
-                        <div class="text-xs font-black text-amber-300 mt-0.5">{{ number_format($reward->total_stamps) }} แต้ม</div>
-                    </div>
-                    <div class="bg-white/8 rounded-2xl py-2 px-1 border border-white/10">
-                        <div class="text-[9.5px] text-white/70">ใช้สิทธิ์แล้ว</div>
-                        <div class="text-xs font-black text-emerald-300 mt-0.5">{{ number_format($reward->free_skewers_redeemed) }} ครั้ง</div>
+
+                    <div class="grid grid-cols-3 divide-x divide-white/10 text-center">
+                        <div class="px-1">
+                            <div class="text-[9.5px] text-white/65">ได้รับต่อบิล</div>
+                            <div class="text-xs font-black text-white mt-0.5">+{{ (int) ($loy['points_per_order'] ?? 1) }} แต้ม</div>
+                        </div>
+                        <div class="px-1">
+                            <div class="text-[9.5px] text-white/65">สะสมตลอดกาล</div>
+                            <div class="text-xs font-black text-amber-300 mt-0.5">{{ number_format($reward->total_stamps) }} แต้ม</div>
+                        </div>
+                        <div class="px-1">
+                            <div class="text-[9.5px] text-white/65">แลกสิทธิ์แล้ว</div>
+                            <div class="text-xs font-black text-emerald-300 mt-0.5">{{ number_format($reward->free_skewers_redeemed) }} ครั้ง</div>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Flexible Stepper & Redeem Button -->
-                <div class="mt-3.5">
+                <div class="relative mt-3">
                     @if(empty($loy['enabled']))
                         <div class="w-full py-2.5 px-4 rounded-2xl bg-white/15 text-white/75 font-bold text-xs text-center border border-white/15">
                             ขณะนี้ระบบแลกแต้มปิดใช้งานชั่วคราว
