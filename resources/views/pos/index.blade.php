@@ -24,52 +24,56 @@
     ];
 
     // Pre-build initial cart matching Image 1 so the screen renders 100% identical to Image 1 on load
+    // On Trust (or cloned non-Mala cafe stores), start with a clean empty cart without Mala skewers
+    $isTrustPosMode = !empty($isTrustStore);
     $itemBeef = $allProducts->firstWhere('name', 'เนื้อโคขุนพรีเมียม') ?? $allProducts->first();
     $itemPorkEnoki = $allProducts->firstWhere('name', 'หมูสามชั้นสไลซ์พันเห็ดเข็มทอง') ?? $allProducts->skip(1)->first();
     $itemBalls = $allProducts->firstWhere('name', 'ลูกชิ้นรวม') ?? $allProducts->skip(2)->first();
 
     $initialCartSeed = [];
-    if ($itemBeef) {
-        $initialCartSeed[] = [
-            'product_id' => $itemBeef->id,
-            'name' => $itemBeef->display_name ?: $itemBeef->name,
-            'unit_price' => (float) $itemBeef->price_per_stick,
-            'quantity' => 2,
-            'image' => $itemBeef->display_image ?: asset('assets/menu/beef-premium.png'),
-            'cooking_type' => 'grill',
-            'grill_style' => 'brush',
-            'soup_style' => null,
-            'spiciness_level' => 'medium',
-            'special_instructions' => '',
-        ];
-    }
-    if ($itemPorkEnoki) {
-        $initialCartSeed[] = [
-            'product_id' => $itemPorkEnoki->id,
-            'name' => $itemPorkEnoki->display_name ?: $itemPorkEnoki->name,
-            'unit_price' => (float) $itemPorkEnoki->price_per_stick,
-            'quantity' => 1,
-            'image' => $itemPorkEnoki->display_image ?: asset('assets/menu/pork-raw.png'),
-            'cooking_type' => 'grill',
-            'grill_style' => 'brush',
-            'soup_style' => null,
-            'spiciness_level' => 'medium',
-            'special_instructions' => '',
-        ];
-    }
-    if ($itemBalls) {
-        $initialCartSeed[] = [
-            'product_id' => $itemBalls->id,
-            'name' => $itemBalls->display_name ?: $itemBalls->name,
-            'unit_price' => (float) $itemBalls->price_per_stick,
-            'quantity' => 2,
-            'image' => $itemBalls->display_image ?: asset('assets/menu/meatball-assorted.png'),
-            'cooking_type' => 'grill',
-            'grill_style' => 'brush',
-            'soup_style' => null,
-            'spiciness_level' => 'medium',
-            'special_instructions' => '',
-        ];
+    if (!$isTrustPosMode) {
+        if ($itemBeef) {
+            $initialCartSeed[] = [
+                'product_id' => $itemBeef->id,
+                'name' => $itemBeef->display_name ?: $itemBeef->name,
+                'unit_price' => (float) $itemBeef->price_per_stick,
+                'quantity' => 2,
+                'image' => $itemBeef->display_image ?: asset('assets/menu/beef-premium.png'),
+                'cooking_type' => 'grill',
+                'grill_style' => 'brush',
+                'soup_style' => null,
+                'spiciness_level' => 'medium',
+                'special_instructions' => '',
+            ];
+        }
+        if ($itemPorkEnoki) {
+            $initialCartSeed[] = [
+                'product_id' => $itemPorkEnoki->id,
+                'name' => $itemPorkEnoki->display_name ?: $itemPorkEnoki->name,
+                'unit_price' => (float) $itemPorkEnoki->price_per_stick,
+                'quantity' => 1,
+                'image' => $itemPorkEnoki->display_image ?: asset('assets/menu/pork-raw.png'),
+                'cooking_type' => 'grill',
+                'grill_style' => 'brush',
+                'soup_style' => null,
+                'spiciness_level' => 'medium',
+                'special_instructions' => '',
+            ];
+        }
+        if ($itemBalls) {
+            $initialCartSeed[] = [
+                'product_id' => $itemBalls->id,
+                'name' => $itemBalls->display_name ?: $itemBalls->name,
+                'unit_price' => (float) $itemBalls->price_per_stick,
+                'quantity' => 2,
+                'image' => $itemBalls->display_image ?: asset('assets/menu/meatball-assorted.png'),
+                'cooking_type' => 'grill',
+                'grill_style' => 'brush',
+                'soup_style' => null,
+                'spiciness_level' => 'medium',
+                'special_instructions' => '',
+            ];
+        }
     }
 @endphp
 
@@ -195,6 +199,7 @@
                         </div>
                     </div>
 
+                    @if(!$isTrustPosMode)
                     <!-- RIGHT FLOATING CARD: รูปแบบการปรุงอาหาร (แบบย่าง -> ความเผ็ด / น้ำซุป -> ประเภทซุป) -->
                     <div class="w-full lg:w-[445px] xl:w-[485px] shrink-0">
                         <div id="pos-top-cooking-card" class="relative bg-white/98 rounded-[18px] p-3.5 shadow-lg border border-white space-y-3">
@@ -321,6 +326,7 @@
                             </div>
                         </div>
                     </div>
+                    @endif
                 </div>
             </section>
 
@@ -380,7 +386,7 @@
                     <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
                         <!-- Quick Search Input -->
                         <div class="relative flex-1 sm:w-48 sm:flex-initial">
-                            <input type="text" id="search-input" placeholder="ค้นหาเมนูหม่าล่า..."
+                            <input type="text" id="search-input" placeholder="{{ $isTrustPosMode ? 'ค้นหาเมนูร้าน...' : 'ค้นหาเมนูหม่าล่า...' }}"
                                    class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200/90 rounded-full text-[12.5px] mala-font-thin text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-[#E50914] shadow-2xs">
                             <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -441,6 +447,8 @@
                             $displayName = $product->display_name ?: $product->name;
                             $badge = $badgeMetaMap[$displayName] ?? ($badgeMetaMap[$product->name] ?? null);
                             $displayImg = $product->display_image ?: asset($product->image_url ?: 'assets/menu/beef-premium.png');
+                            $productUnitLabel = $isTrustPosMode ? 'รายการ' : 'ไม้';
+                            $productOptions = $isTrustPosMode ? $product->resolved_trust_options : [];
                         @endphp
                         <div class="product-card bg-white rounded-[18px] overflow-hidden border border-slate-200/85 shadow-xs hover:shadow-md hover:border-[#E50914]/50 active:scale-[0.98] transition-all duration-150 flex flex-col justify-between cursor-pointer select-none touch-manipulation group"
                              data-category="{{ $catSlug }}"
@@ -455,6 +463,9 @@
                              data-grill="{{ $product->supports_grill ? '1' : '0' }}"
                              data-soup="{{ $product->supports_soup ? '1' : '0' }}"
                              onclick="quickAddFromCard(this)">
+                            @if($isTrustPosMode)
+                                <script type="application/json" id="pos-prod-options-{{ $product->id }}">@json($productOptions)</script>
+                            @endif
 
                             <!-- Top 16:9 Food Photo on Black Plate -->
                             <div class="relative aspect-[16/9] w-full bg-[#140D0B] overflow-hidden">
@@ -473,8 +484,8 @@
                                     </div>
                                 @else
                                     <div class="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/70 backdrop-blur-xs text-white text-[10.5px] mala-font-mid-bold">
-                                        <span>🔥</span>
-                                        <span data-role="top-stock-text">{{ $product->stock_sticks > 0 ? 'เหลือ ' . $product->stock_sticks . ' ไม้' : 'หมดชั่วคราว' }}</span>
+                                        <span>{{ $isTrustPosMode ? '★' : '🔥' }}</span>
+                                        <span data-role="top-stock-text">{{ $product->stock_sticks > 0 ? 'เหลือ ' . $product->stock_sticks . ' ' . $productUnitLabel : 'หมดชั่วคราว' }}</span>
                                     </div>
                                 @endif
                             </div>
@@ -486,7 +497,7 @@
                                         {{ $displayName }}
                                     </h3>
                                     <p class="text-[12px] mala-font-thin text-slate-500 mt-0.5 line-clamp-1">
-                                        {{ $product->description ?: 'ย่างซอสหม่าล่าเสฉวนหอมชา หรือต้มน้ำซุปเข้มข้น' }}
+                                        {{ $product->description ?: ($isTrustPosMode ? 'กดเลือกรูปแบบและระดับความหวานได้ตามชอบ' : 'ย่างซอสหม่าล่าเสฉวนหอมชา หรือต้มน้ำซุปเข้มข้น') }}
                                     </p>
                                 </div>
 
@@ -494,7 +505,7 @@
                                     <div class="flex items-center flex-wrap gap-x-2 gap-y-1 min-w-0">
                                         <div class="flex items-baseline gap-1 shrink-0">
                                             <span data-role="product-price" class="text-[18.5px] mala-font-bold text-[#E50914] leading-none">฿{{ number_format($product->price_per_stick, 0) }}</span>
-                                            <span class="text-[12px] mala-font-thin text-slate-500">/ไม้</span>
+                                            <span class="text-[12px] mala-font-thin text-slate-500">/{{ $productUnitLabel }}</span>
                                         </div>
 
                                         @php
@@ -507,7 +518,7 @@
                                         @endphp
                                         <span data-role="stock-badge"
                                               class="inline-flex items-center px-2 py-0.5 rounded-full border text-[10.5px] mala-font-mid-bold leading-tight whitespace-nowrap shrink-0 {{ $stockBadgeClass }}">
-                                            {{ $stockQty > 0 ? 'เหลือ ' . $stockQty . ' ไม้' : 'หมดชั่วคราว' }}
+                                            {{ $stockQty > 0 ? 'เหลือ ' . $stockQty . ' ' . $productUnitLabel : 'หมดชั่วคราว' }}
                                         </span>
                                     </div>
 
@@ -515,7 +526,7 @@
                                     <button type="button"
                                             onclick="event.stopPropagation(); quickAddFromCard(this.closest('.product-card'))"
                                             class="w-8 h-8 rounded-full bg-[#E50914] hover:bg-[#C8102E] text-white flex items-center justify-center shadow-sm hover:scale-105 active:scale-95 transition-all cursor-pointer shrink-0"
-                                            title="เพิ่ม {{ $displayName }} ลงบิลทันที">
+                                            title="เพิ่ม {{ $displayName }} ลงบิล">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14"/>
                                         </svg>
@@ -597,7 +608,7 @@
                         รายการที่เลือก (<span id="cart-items-count">0</span> รายการ)
                     </div>
                     <span class="text-[11.5px] mala-font-thin text-slate-400">
-                        รวม <span id="cart-sticks-count" class="mala-font-bold text-[#E50914]">0</span> ไม้
+                        รวม <span id="cart-sticks-count" class="mala-font-bold text-[#E50914]">0</span> {{ $isTrustPosMode ? 'รายการ' : 'ไม้' }}
                     </span>
                 </div>
 
@@ -628,11 +639,11 @@
                 <!-- 6. Order Summary Breakdown -->
                 <div class="px-4 py-2.5 space-y-1.5 text-[13.5px] border-t border-slate-100">
                     <div class="flex justify-between items-center text-slate-700">
-                        <span class="mala-font-thin">ยอดรวมค่าสินค้า (<span id="summary-sticks">0</span> ไม้)</span>
+                        <span class="mala-font-thin">ยอดรวมค่าสินค้า (<span id="summary-sticks">0</span> {{ $isTrustPosMode ? 'รายการ' : 'ไม้' }})</span>
                         <span class="mala-font-mid-bold text-slate-900" id="summary-subtotal">฿0.00</span>
                     </div>
 
-                    <div class="flex justify-between items-center text-slate-700">
+                    <div class="flex justify-between items-center text-slate-700 {{ $isTrustPosMode ? 'hidden' : '' }}">
                         <span class="mala-font-thin">ค่าน้ำซุปหม่าล่า <span id="summary-soup-hint" class="text-[11px] text-slate-400">(ขั้นต่ำ ฿45 ฟรี)</span></span>
                         <span class="mala-font-mid-bold text-slate-900" id="summary-soup-fee">฿0.00</span>
                     </div>
@@ -1420,6 +1431,76 @@
     </div>
 </div>
 
+@if($isTrustPosMode)
+<!-- Trust Store Item Options Selection Modal (Coffee / Cafe Style) -->
+<div id="trust-pos-item-option-modal"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
+     onclick="if(event.target === this) closeTrustItemOptionsModal()">
+    <div class="bg-white rounded-[24px] max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+        <!-- Modal Header with Photo & Price -->
+        <div class="p-4 sm:p-5 bg-slate-900 text-white flex items-center gap-3.5">
+            <img id="trust-pos-modal-img"
+                 src="{{ asset('assets/menu/food-fallback.svg') }}"
+                 alt=""
+                 class="w-16 h-16 rounded-2xl object-cover bg-slate-800 border border-white/15 shrink-0">
+            <div class="min-w-0 flex-1">
+                <h3 id="trust-pos-modal-name" class="text-[16px] font-bold leading-snug truncate">ชื่อเมนู</h3>
+                <div class="flex items-center gap-2 mt-1">
+                    <span id="trust-pos-modal-price" class="text-[15px] font-extrabold text-amber-300">฿0</span>
+                    <span class="text-[11px] text-slate-300">/ รายการ</span>
+                    <span id="trust-pos-modal-stock" class="px-2 py-0.5 rounded-full bg-white/10 text-slate-200 text-[10px] font-semibold">พร้อมขาย</span>
+                </div>
+            </div>
+            <button type="button"
+                    onclick="closeTrustItemOptionsModal()"
+                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer shrink-0 transition"
+                    aria-label="ปิดหน้าต่างเลือกตัวเลือก">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Option Groups Body -->
+        <div class="p-4 sm:p-5 space-y-4 max-h-[62vh] overflow-y-auto bg-[#F8F9FB]">
+            <div id="trust-pos-option-groups-body" class="space-y-4"></div>
+
+            <!-- Extra Customer Note -->
+            <div class="bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xs">
+                <label for="trust-pos-modal-note" class="block text-xs font-bold text-slate-800 mb-1.5">
+                    หมายเหตุเพิ่มเติม <span class="text-[10.5px] font-normal text-slate-400">(ถ้ามี)</span>
+                </label>
+                <input type="text"
+                       id="trust-pos-modal-note"
+                       placeholder="เช่น น้ำแข็งน้อย, แยกน้ำแข็ง, ไม่รับหลอด..."
+                       class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-normal text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-900">
+            </div>
+        </div>
+
+        <!-- Footer: Quantity & Confirm Add -->
+        <div class="p-4 sm:p-5 bg-white border-t border-slate-200 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 bg-slate-100 rounded-2xl p-1 border border-slate-200">
+                <button type="button"
+                        onclick="changeTrustModalQty(-1)"
+                        class="w-8 h-8 rounded-xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-base shadow-2xs flex items-center justify-center cursor-pointer transition active:scale-95">−</button>
+                <span id="trust-pos-modal-qty" class="w-7 text-center text-sm font-extrabold text-slate-900">1</span>
+                <button type="button"
+                        onclick="changeTrustModalQty(1)"
+                        class="w-8 h-8 rounded-xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-base shadow-2xs flex items-center justify-center cursor-pointer transition active:scale-95">+</button>
+            </div>
+
+            <button type="button"
+                    id="trust-pos-modal-confirm-btn"
+                    onclick="confirmTrustItemOptionsToCart()"
+                    class="flex-1 py-2.5 px-4 rounded-2xl bg-[#E50914] hover:bg-[#C8102E] active:scale-[0.98] text-white text-sm font-bold shadow-md flex items-center justify-center gap-2 cursor-pointer transition">
+                <span>เพิ่มลงบิล</span>
+                <span id="trust-pos-modal-total" class="px-2 py-0.5 rounded-lg bg-white/15 text-xs font-extrabold">฿0.00</span>
+            </button>
+        </div>
+    </div>
+</div>
+@endif
+
 <!-- Floating Real-time Sync Toast -->
 <div id="pos-sync-toast" class="fixed bottom-6 left-6 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900/95 text-white text-[12.5px] mala-font-mid-bold shadow-2xl border border-slate-700/80 backdrop-blur-sm pointer-events-none transition-all">
     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
@@ -1429,12 +1510,14 @@
 @push('scripts')
 <script>
     // Initial Cart State (Seeded with the 3 items from Image 1 so visual state matches 100% immediately)
+    const IS_TRUST_POS = @json($isTrustPosMode);
+    const POS_UNIT_LABEL = IS_TRUST_POS ? 'รายการ' : 'ไม้';
     let cart = @json($initialCartSeed);
     let currentItem = null;
     let currentPaymentMethod = 'cash';
     let currentQueue = 'A02';
     let fulfillmentMode = 'pos'; // In-store POS only
-    let activeCoupon = 'DISC10';      // Matches Image 1's -฿10.00 discount
+    let activeCoupon = IS_TRUST_POS ? null : 'DISC10';      // Matches Image 1's -฿10.00 discount
     let claimedCoupons = { DISC10: true, DISC20: false, FREESHIP: false };
     let isFavoriteStore = true;
     let currentGridCols = 3;
@@ -1745,7 +1828,7 @@
         if (!popup || !countEl || !textEl) return;
 
         countEl.textContent = `x${qty}`;
-        textEl.textContent = `${productName} • เพิ่ม ${qty} ไม้`;
+        textEl.textContent = `${productName} • เพิ่ม ${qty} ${POS_UNIT_LABEL}`;
 
         popup.classList.remove('hidden', 'scale-105');
         void popup.offsetWidth;
@@ -1758,9 +1841,268 @@
         }, 1400);
     }
 
-    // Fast 1-Click / Rapid-Tap Add from Card Image or (+) Button
+    // Fast 1-Click / Rapid-Tap Add from Card Image or (+) Button (or Trust Cafe Item Options Modal)
+    let trustPosActiveModalState = null;
+
+    function readPosProductOptions(card) {
+        const prodId = card?.dataset?.id;
+        const scriptEl = prodId ? document.getElementById(`pos-prod-options-${prodId}`) : null;
+        if (scriptEl) {
+            try {
+                const parsed = JSON.parse(scriptEl.textContent || '[]');
+                if (Array.isArray(parsed)) return parsed;
+            } catch (e) {}
+        }
+        return [
+            {
+                key: 'drink_style',
+                label: 'รูปแบบเครื่องดื่ม',
+                subtitle: 'เลือกอย่างใดอย่างหนึ่ง',
+                required: true,
+                type: 'single',
+                choices: [
+                    { key: 'iced', label: 'เย็น (Iced)', is_default: true, price_delta: 0 },
+                    { key: 'hot', label: 'ร้อน (Hot)', is_default: false, price_delta: 0 },
+                    { key: 'frappe', label: 'ปั่น (Frappe)', is_default: false, price_delta: 0 },
+                ],
+            },
+            {
+                key: 'sweetness',
+                label: 'ระดับความหวาน',
+                subtitle: 'ปรับความหวานแบบคาเฟ่',
+                required: true,
+                type: 'single',
+                choices: [
+                    { key: 'no_sugar', label: 'ไม่หวาน (0%)', is_default: false, price_delta: 0 },
+                    { key: 'less_sweet', label: 'หวานน้อย (50%)', is_default: false, price_delta: 0 },
+                    { key: 'normal_sweet', label: 'หวานปกติ (100%)', is_default: true, price_delta: 0 },
+                    { key: 'extra_sweet', label: 'หวานมาก (125%)', is_default: false, price_delta: 0 },
+                ],
+            },
+        ];
+    }
+
+    function getTrustChoiceIconSvg(groupKey, choiceLabel) {
+        const text = `${groupKey || ''} ${choiceLabel || ''}`.toLowerCase();
+        if (text.includes('ร้อน') || text.includes('hot')) {
+            return `<svg class="w-4.5 h-4.5 text-[#14171F] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>`;
+        }
+        if (text.includes('ปั่น') || text.includes('frappe')) {
+            return `<svg class="w-4.5 h-4.5 text-[#14171F] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8l1 4H7l1-4z"/><path d="M6 6h12l-1.5 14a2 2 0 0 1-2 1.8h-5a2 2 0 0 1-2-1.8L6 6z"/><path d="M9 11h6"/></svg>`;
+        }
+        if (text.includes('เย็น') || text.includes('iced') || text.includes('น้ำแข็ง')) {
+            return `<svg class="w-4.5 h-4.5 text-[#14171F] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1.2 13a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7z"/><path d="M10 3l2 4"/><path d="M5 7h14"/><rect x="9" y="11" width="6" height="5" rx="1"/></svg>`;
+        }
+        if (text.includes('หวาน') || text.includes('sugar') || text.includes('%')) {
+            return `<svg class="w-4.5 h-4.5 text-[#14171F] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`;
+        }
+        return `<svg class="w-4 h-4 text-[#14171F] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    }
+
+    function openTrustItemOptionsModal(card) {
+        if (!card) return;
+        const id = parseInt(card.dataset.id, 10);
+        const name = card.dataset.name || '';
+        const price = parseFloat(card.dataset.price || '0');
+        const stock = parseInt(card.dataset.stock || '0', 10);
+        const image = card.dataset.image || '{{ asset('assets/menu/food-fallback.svg') }}';
+        const groups = readPosProductOptions(card);
+
+        const selections = {};
+        groups.forEach((group, gIdx) => {
+            const selectedIndices = [];
+            (group.choices || []).forEach((ch, cIdx) => {
+                if (ch.is_default) selectedIndices.push(cIdx);
+            });
+            if (group.type !== 'multi' && selectedIndices.length === 0 && (group.choices || []).length > 0) {
+                selectedIndices.push(0);
+            }
+            selections[gIdx] = selectedIndices;
+        });
+
+        trustPosActiveModalState = {
+            product_id: id,
+            name,
+            unit_price: price,
+            stock,
+            image,
+            groups,
+            selections,
+            quantity: 1,
+        };
+
+        document.getElementById('trust-pos-modal-img').src = image;
+        document.getElementById('trust-pos-modal-name').textContent = name;
+        document.getElementById('trust-pos-modal-price').textContent = `฿${price.toFixed(0)}`;
+        document.getElementById('trust-pos-modal-stock').textContent = stock > 0 ? `เหลือ ${stock} ${POS_UNIT_LABEL}` : 'หมดชั่วคราว';
+        document.getElementById('trust-pos-modal-note').value = '';
+        document.getElementById('trust-pos-modal-qty').textContent = '1';
+
+        renderTrustItemOptionGroups();
+        updateTrustModalTotalPrice();
+
+        const modal = document.getElementById('trust-pos-item-option-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+
+    function closeTrustItemOptionsModal() {
+        const modal = document.getElementById('trust-pos-item-option-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    function renderTrustItemOptionGroups() {
+        const container = document.getElementById('trust-pos-option-groups-body');
+        if (!container || !trustPosActiveModalState) return;
+        const { groups, selections } = trustPosActiveModalState;
+
+        if (!groups.length) {
+            container.innerHTML = `<div class="bg-white rounded-2xl p-3 border border-slate-200 text-xs text-slate-500 text-center">กด "เพิ่มลงบิล" เพื่อเพิ่มรายการนี้</div>`;
+            return;
+        }
+
+        container.innerHTML = groups.map((group, gIdx) => {
+            const isMulti = group.type === 'multi';
+            const selectedSet = new Set(selections[gIdx] || []);
+            const choices = group.choices || [];
+            const colsCls = choices.length >= 4 ? 'grid-cols-2 sm:grid-cols-4' : (choices.length === 3 ? 'grid-cols-3' : 'grid-cols-2');
+
+            const choicesHtml = choices.map((ch, cIdx) => {
+                const isSelected = selectedSet.has(cIdx);
+                const btnCls = isSelected
+                    ? 'border-[#D90012] bg-[#FFF0F1] shadow-[0_3px_0_0_rgba(217,0,18,0.22)]'
+                    : 'border-slate-200 bg-white hover:border-slate-300 shadow-[0_3px_0_0_rgba(15,23,42,0.08)]';
+                const radioCls = isSelected
+                    ? 'border-blue-600'
+                    : 'border-slate-400';
+                const radioDot = isSelected
+                    ? (isMulti
+                        ? `<svg class="w-2.5 h-2.5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><polyline points="20 6 9 17 4 12"/></svg>`
+                        : `<div class="w-2 h-2 rounded-full bg-blue-600"></div>`)
+                    : '';
+
+                return `
+                    <button type="button"
+                            onclick="selectTrustModalOption(${gIdx}, ${cIdx})"
+                            class="p-2.5 rounded-2xl border-2 text-left transition-all duration-100 active:translate-y-[2px] active:scale-[0.97] flex items-center gap-2 cursor-pointer select-none ${btnCls}">
+                        <div class="w-4 h-4 ${isMulti ? 'rounded-md' : 'rounded-full'} border-2 ${radioCls} flex items-center justify-center shrink-0 p-0.5">${radioDot}</div>
+                        <div class="w-7 h-7 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center shrink-0">
+                            ${getTrustChoiceIconSvg(group.key, ch.label)}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="font-bold text-[11.5px] leading-tight ${isSelected ? 'text-[#D90012]' : 'text-slate-900'} break-words">${ch.label}</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            return `
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-2xs space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-900">
+                            ${group.label} ${group.required ? '<span class="text-[#D90012]">*</span>' : ''}
+                        </span>
+                        <span class="text-[10.5px] text-slate-400 font-normal">${group.subtitle || (isMulti ? 'เลือกได้หลายรายการ' : 'เลือกอย่างใดอย่างหนึ่ง')}</span>
+                    </div>
+                    <div class="grid ${colsCls} gap-2">
+                        ${choicesHtml}
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function selectTrustModalOption(gIdx, cIdx) {
+        if (!trustPosActiveModalState) return;
+        const group = trustPosActiveModalState.groups[gIdx];
+        if (!group) return;
+
+        if (group.type === 'multi') {
+            const current = new Set(trustPosActiveModalState.selections[gIdx] || []);
+            if (current.has(cIdx)) current.delete(cIdx);
+            else current.add(cIdx);
+            trustPosActiveModalState.selections[gIdx] = Array.from(current).sort((a, b) => a - b);
+        } else {
+            trustPosActiveModalState.selections[gIdx] = [cIdx];
+        }
+        renderTrustItemOptionGroups();
+        updateTrustModalTotalPrice();
+    }
+
+    function changeTrustModalQty(delta) {
+        if (!trustPosActiveModalState) return;
+        trustPosActiveModalState.quantity = Math.max(1, trustPosActiveModalState.quantity + delta);
+        const qtyEl = document.getElementById('trust-pos-modal-qty');
+        if (qtyEl) qtyEl.textContent = String(trustPosActiveModalState.quantity);
+        updateTrustModalTotalPrice();
+    }
+
+    function updateTrustModalTotalPrice() {
+        if (!trustPosActiveModalState) return;
+        const total = trustPosActiveModalState.unit_price * trustPosActiveModalState.quantity;
+        const totalEl = document.getElementById('trust-pos-modal-total');
+        if (totalEl) totalEl.textContent = `฿${total.toFixed(2)}`;
+    }
+
+    function confirmTrustItemOptionsToCart() {
+        if (!trustPosActiveModalState) return;
+        const { product_id, name, unit_price, image, groups, selections, quantity } = trustPosActiveModalState;
+        const chosenParts = [];
+        groups.forEach((group, gIdx) => {
+            const picked = (selections[gIdx] || [])
+                .map(cIdx => group.choices?.[cIdx]?.label)
+                .filter(Boolean);
+            if (picked.length) {
+                chosenParts.push(`${group.label}: ${picked.join(', ')}`);
+            }
+        });
+        const extraNote = (document.getElementById('trust-pos-modal-note')?.value || '').trim();
+        if (extraNote) {
+            chosenParts.push(`หมายเหตุ: ${extraNote}`);
+        }
+        const summaryNote = chosenParts.join(' • ').slice(0, 490);
+
+        const existingIndex = cart.findIndex(i =>
+            parseInt(i.product_id, 10) === product_id &&
+            (i.special_instructions || '') === summaryNote
+        );
+
+        let newQty = quantity;
+        if (existingIndex > -1) {
+            cart[existingIndex].quantity += quantity;
+            newQty = cart[existingIndex].quantity;
+        } else {
+            cart.push({
+                set_id: 1,
+                product_id,
+                name,
+                unit_price,
+                quantity,
+                image,
+                cooking_type: 'grill',
+                grill_style: 'brush',
+                soup_style: null,
+                spiciness_level: 'none',
+                special_instructions: summaryNote,
+            });
+        }
+
+        closeTrustItemOptionsModal();
+        renderCart();
+        showRapidAddPopup(name, newQty);
+    }
+
     function quickAddFromCard(card) {
         if (!card) return;
+        if (IS_TRUST_POS) {
+            openTrustItemOptionsModal(card);
+            return;
+        }
         const id = parseInt(card.dataset.id, 10);
         const name = card.dataset.name;
         const price = parseFloat(card.dataset.price);
@@ -1971,11 +2313,15 @@
                 ? (item.soup_style || 'tomyum_rich')
                 : (item.spiciness_level || 'medium');
             const setId = item.set_id || 1;
-            const groupKey = `set_${setId}_${isSoup ? 'soup' : 'grill'}_${optionKey}`;
-            const typeLabel = isSoup ? 'น้ำซุป' : 'หม่าล่าย่าง';
-            const detailLabel = isSoup
-                ? (soupLabels[optionKey] || 'ซุปหม่าล่า-น้ำข้น')
-                : (spiceLabels[optionKey] || 'เผ็ดกลาง');
+            const groupKey = IS_TRUST_POS
+                ? 'trust_store_order'
+                : `set_${setId}_${isSoup ? 'soup' : 'grill'}_${optionKey}`;
+            const typeLabel = IS_TRUST_POS
+                ? 'รายการสั่งทำ'
+                : (isSoup ? 'น้ำซุป' : 'หม่าล่าย่าง');
+            const detailLabel = IS_TRUST_POS
+                ? 'ตัวเลือกตามรายการ'
+                : (isSoup ? (soupLabels[optionKey] || 'ซุปหม่าล่า-น้ำข้น') : (spiceLabels[optionKey] || 'เผ็ดกลาง'));
 
             if (!groupsMap.has(groupKey)) {
                 groupsMap.set(groupKey, {
@@ -2003,7 +2349,7 @@
                 ? `${group.groupSubtotal}฿`
                 : `${group.groupSubtotal.toFixed(2)}฿`;
             const isCollapsed = posCollapsedCartGroups.has(group.key);
-            const deleteLabel = `${setNo} ${group.typeLabel} • ${group.detailLabel} (${group.totalSticks} ไม้ • ${priceText})`.replace(/'/g, "\\'");
+            const deleteLabel = `${setNo} ${group.typeLabel} • ${group.detailLabel} (${group.totalSticks} ${POS_UNIT_LABEL} • ${priceText})`.replace(/'/g, "\\'");
 
             html += `
                 <div class="mt-2.5 first:mt-0 mb-1 px-2 py-1.5 rounded-xl bg-gradient-to-r from-[#B80B18] via-[#E50914] to-[#C8102E] border border-[#B00C1B]/40 shadow-xs flex items-center justify-between gap-1.5 text-[12px] mala-font-bold text-white">
@@ -2021,7 +2367,7 @@
                     <span class="w-px h-3.5 bg-white/35 shrink-0"></span>
                     <span class="text-white truncate">${group.detailLabel}</span>
                     <span class="w-px h-3.5 bg-white/35 shrink-0"></span>
-                    <span class="text-white whitespace-nowrap shrink-0">${group.totalSticks}ไม้</span>
+                    <span class="text-white whitespace-nowrap shrink-0">${group.totalSticks}${POS_UNIT_LABEL}</span>
                     <span class="w-px h-3.5 bg-white/35 shrink-0"></span>
                     <div class="flex items-center gap-1.5 shrink-0">
                         <span class="text-white whitespace-nowrap">${priceText}</span>
@@ -2050,8 +2396,13 @@
                                 <div class="min-w-0 flex-1">
                                     <h4 class="text-[13.5px] mala-font-bold text-slate-900 leading-snug truncate">${item.name}</h4>
                                     <div class="text-[11.5px] mala-font-thin text-slate-500 mt-0.5">
-                                        ฿${item.unit_price.toFixed(0)} /ไม้
+                                        ฿${item.unit_price.toFixed(0)} /${POS_UNIT_LABEL}
                                     </div>
+                                    ${item.special_instructions ? `
+                                        <div class="flex flex-wrap gap-1 mt-1">
+                                            ${String(item.special_instructions).split(' • ').map(tag => `<span class="inline-block px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[10px] font-medium text-slate-700">${tag}</span>`).join('')}
+                                        </div>
+                                    ` : ''}
                                 </div>
                             </div>
 
@@ -3370,12 +3721,12 @@
 
         const topStockTextEl = card.querySelector('[data-role="top-stock-text"]');
         if (topStockTextEl) {
-            topStockTextEl.textContent = qty > 0 ? `เหลือ ${qty} ไม้` : 'หมดชั่วคราว';
+            topStockTextEl.textContent = qty > 0 ? `เหลือ ${qty} ${POS_UNIT_LABEL}` : 'หมดชั่วคราว';
         }
 
         const stockBadgeEl = card.querySelector('[data-role="stock-badge"]');
         if (stockBadgeEl) {
-            stockBadgeEl.textContent = qty > 0 ? `เหลือ ${qty} ไม้` : 'หมดชั่วคราว';
+            stockBadgeEl.textContent = qty > 0 ? `เหลือ ${qty} ${POS_UNIT_LABEL}` : 'หมดชั่วคราว';
             stockBadgeEl.className = 'inline-flex items-center px-2 py-0.5 rounded-full border text-[10.5px] mala-font-mid-bold leading-tight whitespace-nowrap shrink-0 ' + (
                 qty <= 0
                     ? 'bg-rose-50 text-rose-700 border-rose-200'
@@ -3467,6 +3818,12 @@
                         if (p.category_slug && card.getAttribute('data-category') !== p.category_slug) {
                             card.setAttribute('data-category', p.category_slug);
                             categoryChanged = true;
+                        }
+                        if (IS_TRUST_POS && Array.isArray(p.options)) {
+                            const optEl = document.getElementById(`pos-prod-options-${p.id}`);
+                            if (optEl) {
+                                optEl.textContent = JSON.stringify(p.options);
+                            }
                         }
                     }
                 });

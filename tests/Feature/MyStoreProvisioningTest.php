@@ -1100,4 +1100,130 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('4. พาชนะและทั่วไป')
             ->assertDontSee('id="trust-store-menu-grid"', false);
     }
+
+    public function test_trust_store_menu_edit_and_pos_item_options_workflow(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'TRUST Cafe',
+            'slug' => 'trust-cafe-opts',
+            'tagline' => 'Trust Cafe POS',
+            'store_admin_email' => 'cafe@trustcoffee.com',
+            'store_admin_password' => 'TrustPass123!',
+            'include_catalog_menu' => true,
+            'include_raw_materials' => true,
+            'include_history_finance_inventory' => false,
+        ])->assertCreated();
+
+        $trust = MyStore::where('slug', 'trust-cafe-opts')->firstOrFail();
+
+        // Enter Trust store runtime
+        $this->actingAs($users['root'])->get("/s/{$trust->slug}/enter")->assertRedirect(route('pos.index'));
+
+        // Both POS and POS 2 hide Mala static cooking-style card and render per-item Cafe option modal + units
+        foreach (['/pos', '/pos/2'] as $posUrl) {
+            $this->get($posUrl)
+                ->assertOk()
+                ->assertDontSee('id="pos-top-cooking-card"', false)
+                ->assertSee('id="trust-pos-item-option-modal"', false)
+                ->assertSee('รูปแบบเครื่องดื่ม')
+                ->assertSee('ระดับความหวาน')
+                ->assertSee('ไม่หวาน (0%)')
+                ->assertSee('/รายการ');
+        }
+
+        // Stock page exposes the horizontal 3-lines (☰) button and edit modal for store menus
+        $this->get('/admin/price-tracker')
+            ->assertOk()
+            ->assertSee('class="trust-menu-edit-btn', false)
+            ->assertSee('id="trust-menu-edit-modal"', false);
+
+        // Pick first seeded coffee product inside tenant DB and update via Store Menu Edit API
+        $targetProduct = null;
+        $altCategory = null;
+        TenantDatabaseManager::runOnStore($trust, function () use (&$targetProduct, &$altCategory) {
+            $targetProduct = Product::with('category')->orderBy('id')->firstOrFail();
+            $altCategory = Category::orderBy('id')->firstOrFail();
+        });
+
+        $customOptions = [
+            [
+                'key' => 'sweetness',
+                'label' => 'ระดับความหวาน',
+                'type' => 'single',
+                'required' => true,
+                'choices' => [
+                    ['key' => 'no_sugar', 'label' => 'ไม่หวาน (0%)', 'is_default' => false],
+                    ['key' => 'less_sweet', 'label' => 'หวานน้อย (50%)', 'is_default' => true],
+                    ['key' => 'normal_sweet', 'label' => 'หวานปกติ (100%)', 'is_default' => false],
+                ],
+            ],
+            [
+                'key' => 'milk_type',
+                'label' => 'ชนิดนม',
+                'type' => 'single',
+                'required' => true,
+                'choices' => [
+                    ['key' => 'fresh', 'label' => 'นมสดปกติ', 'is_default' => true],
+                    ['key' => 'oat', 'label' => 'นมโอ๊ต (Oat Milk)', 'is_default' => false],
+                ],
+            ],
+        ];
+
+        $this->postJson("/admin/price-tracker/store-menu/{$targetProduct->id}", [
+            'name' => 'อเมริกาโน่คั่วเข้ม TRUST',
+            'price_per_stick' => 85,
+            'category_id' => $altCategory->id,
+            'stock_sticks' => 77,
+            'is_available' => 1,
+            'description' => 'ปรับความหวานและเลือกชนิดนมได้',
+            'options_json' => $customOptions,
+        ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('product.name', 'อเมริกาโน่คั่วเข้ม TRUST')
+            ->assertJsonPath('product.price_per_stick', 85)
+            ->assertJsonPath('product.stock_sticks', 77)
+            ->assertJsonPath('product.options.1.label', 'ชนิดนม');
+
+        // Verify POS JSON endpoint exposes the updated name, price, and custom options
+        $this->getJson('/pos?json=1')
+            ->assertOk()
+            ->assertJsonPath('is_trust_store', true)
+            ->assertJsonPath('products.0.name', 'อเมริกาโน่คั่วเข้ม TRUST')
+            ->assertJsonPath('products.0.options.1.label', 'ชนิดนม')
+            ->assertJsonPath('products.0.options.1.choices.1.label', 'นมโอ๊ต (Oat Milk)');
+
+        // Verify submitting a POS order with selected cafe options persists cleanly
+        $this->postJson('/pos/order', [
+            'items' => [
+                [
+                    'product_id' => $targetProduct->id,
+                    'quantity' => 2,
+                    'cooking_type' => 'grill',
+                    'grill_style' => 'brush',
+                    'soup_style' => null,
+                    'spiciness_level' => 'none',
+                    'special_instructions' => 'ระดับความหวาน: ไม่หวาน (0%) • ชนิดนม: นมโอ๊ต (Oat Milk)',
+                ],
+            ],
+            'payment_method' => 'cash',
+            'cash_amount' => 170,
+            'transfer_amount' => 0,
+            'fulfillment_mode' => 'pos',
+        ])
+            ->assertSuccessful()
+            ->assertJsonPath('success', true);
+
+        // Exiting Trust returns Primary POS to its original Mala inline selector untouched
+        $this->get('/mystore/exit-tenant')->assertRedirect(route('admin.dashboard'));
+        $this->get('/pos')
+            ->assertOk()
+            ->assertSee('id="pos-top-cooking-card"', false)
+            ->assertDontSee('id="trust-pos-item-option-modal"', false);
+    }
 }

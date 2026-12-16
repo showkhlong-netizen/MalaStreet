@@ -740,6 +740,22 @@
                         $pCatName = $prod->category?->name ?: 'เมนูร้าน';
                         $pImg = $prod->display_image ?: asset('assets/menu/food-fallback.svg');
                         $pLinkedCost = $prod->rawMaterial ? (float) $prod->rawMaterial->cost_per_stick : 0.0;
+                        $pOptions = $prod->resolved_trust_options;
+                        $pPayload = [
+                            'id' => $prod->id,
+                            'name' => $prod->display_name,
+                            'description' => (string) ($prod->description ?? ''),
+                            'price_per_stick' => (float) $prod->price_per_stick,
+                            'category_id' => (int) $prod->category_id,
+                            'category_slug' => $pCatSlug,
+                            'category_name' => $pCatName,
+                            'stock_sticks' => (int) $prod->stock_sticks,
+                            'is_available' => (bool) $prod->is_available,
+                            'image_url' => (string) ($prod->image_url ?? ''),
+                            'display_image' => $pImg,
+                            'linked_cost' => $pLinkedCost,
+                            'options' => $pOptions,
+                        ];
                     @endphp
                     <article
                         id="trust-menu-card-{{ $prod->id }}"
@@ -748,10 +764,12 @@
                         data-cats="{{ $pCatSlug }}"
                         data-price="{{ (float) $prod->price_per_stick }}"
                         data-order="{{ $pIndex }}"
-                        class="trust-menu-card group bg-white rounded-[20px] p-3.5 sm:p-4 border {{ $prod->is_available ? 'border-slate-200/90 hover:border-slate-900/40' : 'border-slate-200/70 opacity-85' }} shadow-xs hover:shadow-md transition-all flex items-center gap-3.5"
+                        onclick="openTrustMenuEditModal({{ $prod->id }}, event)"
+                        class="trust-menu-card group bg-white rounded-[20px] p-3.5 sm:p-4 border {{ $prod->is_available ? 'border-slate-200/90 hover:border-slate-900/50' : 'border-slate-200/70 opacity-85' }} shadow-xs hover:shadow-md transition-all flex items-center gap-3.5 cursor-pointer"
                     >
+                        <script type="application/json" id="trust-menu-json-{{ $prod->id }}">@json($pPayload)</script>
                         <div class="w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-[16px] overflow-hidden shrink-0 bg-slate-100 border border-slate-200/70">
-                            <img src="{{ $pImg }}" alt="{{ $prod->display_name }}" loading="lazy"
+                            <img data-role="menu-img" src="{{ $pImg }}" alt="{{ $prod->display_name }}" loading="lazy"
                                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                  onerror="this.onerror=null;this.src='{{ asset('assets/menu/food-fallback.svg') }}';">
                         </div>
@@ -759,24 +777,50 @@
                         <div class="min-w-0 flex-1 space-y-1.5">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
-                                    <h3 class="font-bold text-[15px] text-[#14171F] leading-snug truncate" title="{{ $prod->display_name }}">{{ $prod->display_name }}</h3>
-                                    <span class="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/70 text-[10px] font-semibold">{{ $pCatName }}</span>
+                                    <h3 data-role="menu-name" class="font-bold text-[15px] text-[#14171F] leading-snug truncate" title="{{ $prod->display_name }}">{{ $prod->display_name }}</h3>
+                                    <span data-role="menu-cat-badge" class="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/70 text-[10px] font-semibold">{{ $pCatName }}</span>
                                 </div>
-                                <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $prod->is_available ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }}">
-                                    {{ $prod->is_available ? 'พร้อมขาย' : 'หมดชั่วคราว' }}
-                                </span>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span data-role="menu-avail-badge" class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $prod->is_available ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }}">
+                                        {{ $prod->is_available ? 'พร้อมขาย' : 'หมดชั่วคราว' }}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onclick="event.stopPropagation(); openTrustMenuEditModal({{ $prod->id }}, event)"
+                                        class="trust-menu-edit-btn w-8 h-8 rounded-full border border-slate-300 hover:border-[#E50914] bg-white hover:bg-rose-50 text-slate-700 hover:text-[#E50914] flex items-center justify-center shrink-0 transition-all cursor-pointer shadow-2xs active:scale-95"
+                                        title="แก้ไขเมนู ราคา รูปภาพ และประเภทตัวเลือก (☰)"
+                                        aria-label="แก้ไขเมนู {{ $prod->display_name }}"
+                                    >
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+                                            <line x1="4" y1="7" x2="20" y2="7"></line>
+                                            <line x1="4" y1="12" x2="20" y2="12"></line>
+                                            <line x1="4" y1="17" x2="20" y2="17"></line>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div data-role="menu-option-chips" class="flex flex-wrap items-center gap-1">
+                                @foreach(array_slice($pOptions, 0, 3) as $optGroup)
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200/80 text-[9.5px] font-medium text-slate-600">
+                                        {{ $optGroup['label'] }}
+                                    </span>
+                                @endforeach
+                                @if(count($pOptions) > 3)
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-[9.5px] font-semibold text-slate-600">+{{ count($pOptions) - 3 }}</span>
+                                @endif
                             </div>
 
                             <div class="flex items-baseline justify-between gap-2 pt-1 border-t border-slate-100">
                                 <div>
                                     <span class="text-[11px] text-slate-500">ราคาขาย</span>
-                                    <span class="text-base font-extrabold text-slate-900 ml-1">฿{{ number_format((float) $prod->price_per_stick, 2) }}</span>
+                                    <span data-role="menu-price" class="text-base font-extrabold text-slate-900 ml-1">฿{{ number_format((float) $prod->price_per_stick, 2) }}</span>
                                 </div>
                                 <div class="text-right text-[11px] text-slate-500">
                                     @if($pLinkedCost > 0)
                                         <span>ทุนวัตถุดิบ ฿{{ number_format($pLinkedCost, 2) }} · </span>
                                     @endif
-                                    <span class="font-semibold text-slate-700">สต็อก {{ (int) $prod->stock_sticks }}</span>
+                                    <span data-role="menu-stock" class="font-semibold text-slate-700">สต็อก {{ (int) $prod->stock_sticks }}</span>
                                 </div>
                             </div>
                         </div>
@@ -2536,6 +2580,201 @@
                 <span>ยืนยันลบรายการ</span>
             </button>
         </div>
+    </div>
+</div>
+
+<!-- Trust Store Menu Edit Modal (☰) -->
+<div
+    id="trust-menu-edit-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
+    onclick="if(event.target === this) closeTrustMenuEditModal()"
+>
+    <div class="bg-white rounded-[24px] max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+        <!-- Dark Slate Header -->
+        <div class="bg-slate-900 px-5 py-4 text-white flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 6h16M4 12h16M4 18h10"/>
+                        <circle cx="18" cy="18" r="2"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h3 id="trust-menu-edit-modal-title" class="text-[16px] font-bold leading-snug truncate">แก้ไขรายละเอียดเมนู & ประเภทตัวเลือก</h3>
+                    <p class="text-[11.5px] text-slate-300 font-normal truncate">ปรับชื่อเมนู ราคา สต็อก รูปภาพ และตัวเลือกประจำเมนู (เช่น ความหวาน / ชนิดนม / รูปแบบ)</p>
+                </div>
+            </div>
+            <button
+                type="button"
+                onclick="closeTrustMenuEditModal()"
+                class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer shrink-0 transition"
+                aria-label="ปิดหน้าต่างแก้ไขเมนู"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <form id="trust-menu-edit-form" onsubmit="submitTrustMenuEditForm(event)" class="p-5 space-y-5 max-h-[82vh] overflow-y-auto">
+            <input type="hidden" id="trust-menu-edit-id" value="">
+
+            <!-- 1. Image + Core Fields -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+                <!-- Left: Photo & Upload -->
+                <div class="sm:col-span-4 space-y-2">
+                    <div class="relative aspect-square w-full max-w-[168px] mx-auto rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shadow-2xs">
+                        <img
+                            id="trust-menu-edit-img-preview"
+                            src="{{ asset('assets/menu/food-fallback.svg') }}"
+                            alt="ตัวอย่างรูปเมนู"
+                            class="w-full h-full object-cover"
+                            onerror="this.onerror=null;this.src='{{ asset('assets/menu/food-fallback.svg') }}';"
+                        >
+                    </div>
+                    <label class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 hover:border-slate-900 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        <span>อัปโหลดรูปภาพใหม่</span>
+                        <input type="file" id="trust-menu-edit-img-file" accept="image/*" class="hidden" onchange="handleTrustMenuImageFileSelect(this)">
+                    </label>
+                    <input
+                        type="text"
+                        id="trust-menu-edit-img-url"
+                        placeholder="หรือวาง URL รูปภาพ..."
+                        oninput="onTrustMenuImageUrlInput(this.value)"
+                        class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-[11px] font-normal text-slate-700 focus:outline-none focus:border-slate-900"
+                    >
+                </div>
+
+                <!-- Right: Main Menu Info -->
+                <div class="sm:col-span-8 space-y-3">
+                    <div>
+                        <label for="trust-menu-edit-name" class="block text-xs font-semibold text-slate-700 mb-1">
+                            ชื่อเมนู <span class="text-[#E50914]">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="trust-menu-edit-name"
+                            required
+                            placeholder="ระบุชื่อเมนู..."
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:border-slate-900"
+                        >
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="trust-menu-edit-price" class="block text-xs font-semibold text-slate-700 mb-1">
+                                ราคาขาย (บาท) <span class="text-[#E50914]">*</span>
+                            </label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                id="trust-menu-edit-price"
+                                required
+                                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-slate-900"
+                            >
+                        </div>
+                        <div>
+                            <label for="trust-menu-edit-stock" class="block text-xs font-semibold text-slate-700 mb-1">
+                                สต็อกคงเหลือ
+                            </label>
+                            <input
+                                type="number"
+                                min="0"
+                                id="trust-menu-edit-stock"
+                                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:border-slate-900"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                        <div>
+                            <label for="trust-menu-edit-category" class="block text-xs font-semibold text-slate-700 mb-1">
+                                หมวดหมู่เมนู <span class="text-[#E50914]">*</span>
+                            </label>
+                            <select
+                                id="trust-menu-edit-category"
+                                required
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-slate-900"
+                            >
+                                @foreach($categories as $cOpt)
+                                    <option value="{{ $cOpt->id }}">{{ $cOpt->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <label class="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer select-none">
+                            <span class="text-xs font-semibold text-slate-700">เปิดขายบน POS</span>
+                            <input type="checkbox" id="trust-menu-edit-available" checked class="w-4 h-4 accent-emerald-600 rounded">
+                        </label>
+                    </div>
+
+                    <div>
+                        <label for="trust-menu-edit-description" class="block text-xs font-semibold text-slate-700 mb-1">
+                            รายละเอียด / คำอธิบายเมนู
+                        </label>
+                        <textarea
+                            id="trust-menu-edit-description"
+                            rows="2"
+                            placeholder="คำอธิบายสั้นๆ ของเมนู..."
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-normal text-slate-800 focus:outline-none focus:border-slate-900"
+                        ></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Dynamic Custom Option Groups Section -->
+            <div class="pt-3 border-t border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <svg class="w-4 h-4 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="3"/>
+                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                            </svg>
+                            <span>ประเภทตัวเลือกประจำเมนู (แสดงป๊อปอัปเมื่อกดรายการใน POS)</span>
+                        </h4>
+                        <p class="text-[11px] text-slate-500 font-normal">แก้ไข เพิ่ม หรือลบหัวข้อตัวเลือกได้อิสระ เช่น ระดับความหวาน รูปแบบเครื่องดื่ม ชนิดนม ท็อปปิ้ง</p>
+                    </div>
+                    <button
+                        type="button"
+                        onclick="addTrustMenuOptionGroup()"
+                        class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition shrink-0 shadow-2xs"
+                    >
+                        <span>+ เพิ่มประเภทตัวเลือกใหม่</span>
+                    </button>
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span class="text-slate-400 font-medium mr-1">เพิ่มเร็ว:</span>
+                    <button type="button" onclick="addTrustPresetOptionGroup('sweetness')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer transition">+ ระดับความหวาน</button>
+                    <button type="button" onclick="addTrustPresetOptionGroup('milk')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer transition">+ ชนิดนม</button>
+                    <button type="button" onclick="addTrustPresetOptionGroup('toppings')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer transition">+ ท็อปปิ้ง / ช็อต</button>
+                    <button type="button" onclick="addTrustPresetOptionGroup('size')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer transition">+ ขนาดแก้ว</button>
+                </div>
+
+                <div id="trust-menu-options-container" class="space-y-3"></div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                <button
+                    type="button"
+                    onclick="closeTrustMenuEditModal()"
+                    class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition"
+                >ยกเลิก</button>
+                <button
+                    type="submit"
+                    id="trust-menu-edit-submit-btn"
+                    class="px-5 py-2 rounded-xl bg-[#E50914] hover:bg-[#C8102E] text-white text-xs font-bold shadow-sm cursor-pointer transition"
+                >บันทึกการแก้ไขเมนู</button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -5706,5 +5945,393 @@
             }
         });
     });
+
+    // =========================================================================
+    // TRUST STORE MENU EDIT MODAL (☰ Button & Card Click + Option Groups)
+    // =========================================================================
+    let trustMenuOptionGroupsDraft = [];
+    let trustMenuPendingBase64 = '';
+
+    function readTrustMenuPayload(prodId) {
+        const scriptEl = document.getElementById(`trust-menu-json-${prodId}`);
+        if (!scriptEl) return null;
+        try {
+            return JSON.parse(scriptEl.textContent || '{}');
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function openTrustMenuEditModal(prodId, evt) {
+        if (evt) {
+            evt.stopPropagation();
+        }
+        const data = readTrustMenuPayload(prodId);
+        if (!data) return;
+
+        trustMenuPendingBase64 = '';
+        document.getElementById('trust-menu-edit-id').value = String(data.id);
+        document.getElementById('trust-menu-edit-name').value = data.name || '';
+        document.getElementById('trust-menu-edit-price').value = Number(data.price_per_stick || 0).toFixed(2);
+        document.getElementById('trust-menu-edit-stock').value = String(data.stock_sticks ?? 0);
+        document.getElementById('trust-menu-edit-category').value = String(data.category_id || '');
+        document.getElementById('trust-menu-edit-available').checked = Boolean(data.is_available);
+        document.getElementById('trust-menu-edit-description').value = data.description || '';
+        document.getElementById('trust-menu-edit-img-url').value = data.image_url || '';
+        document.getElementById('trust-menu-edit-img-preview').src = data.display_image || '{{ asset('assets/menu/food-fallback.svg') }}';
+        const fileInput = document.getElementById('trust-menu-edit-img-file');
+        if (fileInput) fileInput.value = '';
+
+        trustMenuOptionGroupsDraft = Array.isArray(data.options)
+            ? JSON.parse(JSON.stringify(data.options))
+            : [];
+        renderTrustMenuOptionGroupsBuilder();
+
+        const modal = document.getElementById('trust-menu-edit-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+
+    function closeTrustMenuEditModal() {
+        const modal = document.getElementById('trust-menu-edit-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    function handleTrustMenuImageFileSelect(input) {
+        const file = input?.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const dataUrl = String(e.target?.result || '');
+            if (!dataUrl) return;
+            trustMenuPendingBase64 = dataUrl;
+            const preview = document.getElementById('trust-menu-edit-img-preview');
+            if (preview) preview.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function onTrustMenuImageUrlInput(val) {
+        const url = String(val || '').trim();
+        if (!url) return;
+        trustMenuPendingBase64 = '';
+        const preview = document.getElementById('trust-menu-edit-img-preview');
+        if (preview) preview.src = url.startsWith('http') || url.startsWith('/') ? url : '/' + url.replace(/^\/+/, '');
+    }
+
+    function renderTrustMenuOptionGroupsBuilder() {
+        const container = document.getElementById('trust-menu-options-container');
+        if (!container) return;
+
+        if (!trustMenuOptionGroupsDraft.length) {
+            container.innerHTML = `
+                <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-4 text-center text-xs text-slate-500">
+                    ยังไม่มีตัวเลือกเสริมสำหรับเมนูนี้ กดปุ่ม "+ เพิ่มประเภทตัวเลือกใหม่" ด้านบนเพื่อสร้างตัวเลือกสำหรับหน้า POS
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = trustMenuOptionGroupsDraft.map((group, gIdx) => {
+            const choicesHtml = (group.choices || []).map((ch, cIdx) => {
+                const escapedLabel = String(ch.label || '').replace(/"/g, '&quot;');
+                return `
+                    <div class="flex items-center gap-2">
+                        <label class="flex items-center gap-1 text-[11px] text-slate-600 shrink-0 cursor-pointer" title="ตั้งเป็นค่าเริ่มต้น">
+                            <input
+                                type="${group.type === 'multi' ? 'checkbox' : 'radio'}"
+                                name="trust_opt_default_${gIdx}"
+                                ${ch.is_default ? 'checked' : ''}
+                                onchange="setTrustOptionChoiceDefault(${gIdx}, ${cIdx}, this.checked)"
+                                class="w-3.5 h-3.5 accent-slate-900"
+                            >
+                            <span class="hidden sm:inline">เริ่มต้น</span>
+                        </label>
+                        <input
+                            type="text"
+                            value="${escapedLabel}"
+                            oninput="updateTrustOptionChoiceLabel(${gIdx}, ${cIdx}, this.value)"
+                            placeholder="ชื่อตัวเลือก เช่น หวานน้อย (50%)"
+                            class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-900 bg-white"
+                        >
+                        <button
+                            type="button"
+                            onclick="removeTrustOptionChoice(${gIdx}, ${cIdx})"
+                            class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-[#E50914] flex items-center justify-center text-sm font-bold cursor-pointer shrink-0 transition"
+                            title="ลบตัวเลือกนี้"
+                        >&times;</button>
+                    </div>
+                `;
+            }).join('');
+
+            const escapedGroupLabel = String(group.label || '').replace(/"/g, '&quot;');
+            return `
+                <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-2.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input
+                            type="text"
+                            value="${escapedGroupLabel}"
+                            oninput="updateTrustOptionGroupField(${gIdx}, 'label', this.value)"
+                            placeholder="หัวข้อตัวเลือก เช่น ระดับความหวาน"
+                            class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-900"
+                        >
+                        <select
+                            onchange="updateTrustOptionGroupField(${gIdx}, 'type', this.value)"
+                            class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-slate-900"
+                        >
+                            <option value="single" ${group.type !== 'multi' ? 'selected' : ''}>เลือกได้ 1 อย่าง</option>
+                            <option value="multi" ${group.type === 'multi' ? 'selected' : ''}>เลือกได้หลายอย่าง</option>
+                        </select>
+                        <button
+                            type="button"
+                            onclick="removeTrustOptionGroup(${gIdx})"
+                            class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-[11px] font-semibold text-rose-600 cursor-pointer transition"
+                        >ลบประเภท</button>
+                    </div>
+                    <div class="space-y-1.5 pl-1">
+                        ${choicesHtml}
+                    </div>
+                    <div>
+                        <button
+                            type="button"
+                            onclick="addTrustOptionChoice(${gIdx})"
+                            class="px-2.5 py-1 rounded-lg border border-dashed border-slate-300 hover:border-slate-900 bg-white text-[11px] font-semibold text-slate-700 cursor-pointer transition"
+                        >+ เพิ่มตัวเลือกย่อย</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function addTrustMenuOptionGroup() {
+        trustMenuOptionGroupsDraft.push({
+            key: `group_${Date.now()}`,
+            label: 'ตัวเลือกเพิ่มเติม',
+            type: 'single',
+            required: false,
+            choices: [
+                { key: `c_${Date.now()}_1`, label: 'ตัวเลือกที่ 1', is_default: true, price_delta: 0 },
+                { key: `c_${Date.now()}_2`, label: 'ตัวเลือกที่ 2', is_default: false, price_delta: 0 },
+            ],
+        });
+        renderTrustMenuOptionGroupsBuilder();
+    }
+
+    function addTrustPresetOptionGroup(presetKey) {
+        const presets = {
+            sweetness: {
+                key: 'sweetness',
+                label: 'ระดับความหวาน',
+                type: 'single',
+                required: true,
+                choices: [
+                    { key: 'no_sugar', label: 'ไม่หวาน (0%)', is_default: false, price_delta: 0 },
+                    { key: 'less_sweet', label: 'หวานน้อย (50%)', is_default: false, price_delta: 0 },
+                    { key: 'normal_sweet', label: 'หวานปกติ (100%)', is_default: true, price_delta: 0 },
+                    { key: 'extra_sweet', label: 'หวานมาก (125%)', is_default: false, price_delta: 0 },
+                ],
+            },
+            milk: {
+                key: 'milk_type',
+                label: 'ชนิดนม',
+                type: 'single',
+                required: true,
+                choices: [
+                    { key: 'fresh_milk', label: 'นมสดปกติ', is_default: true, price_delta: 0 },
+                    { key: 'oat_milk', label: 'นมโอ๊ต (Oat Milk)', is_default: false, price_delta: 0 },
+                    { key: 'low_fat', label: 'นมไขมันต่ำ / ถั่วเหลือง', is_default: false, price_delta: 0 },
+                ],
+            },
+            toppings: {
+                key: 'toppings',
+                label: 'ท็อปปิ้ง / เพิ่มช็อต',
+                type: 'multi',
+                required: false,
+                choices: [
+                    { key: 'extra_shot', label: 'เพิ่มช็อตกาแฟ', is_default: false, price_delta: 0 },
+                    { key: 'whip_cream', label: 'วิปปิ้งครีม', is_default: false, price_delta: 0 },
+                    { key: 'less_ice', label: 'น้ำแข็งน้อย', is_default: false, price_delta: 0 },
+                ],
+            },
+            size: {
+                key: 'cup_size',
+                label: 'ขนาดแก้ว',
+                type: 'single',
+                required: true,
+                choices: [
+                    { key: 'regular_16', label: 'แก้วปกติ (16 oz)', is_default: true, price_delta: 0 },
+                    { key: 'large_22', label: 'แก้วใหญ่ (22 oz)', is_default: false, price_delta: 0 },
+                ],
+            },
+        };
+        const template = presets[presetKey];
+        if (!template) return;
+        trustMenuOptionGroupsDraft.push(JSON.parse(JSON.stringify(template)));
+        renderTrustMenuOptionGroupsBuilder();
+    }
+
+    function removeTrustOptionGroup(gIdx) {
+        trustMenuOptionGroupsDraft.splice(gIdx, 1);
+        renderTrustMenuOptionGroupsBuilder();
+    }
+
+    function updateTrustOptionGroupField(gIdx, field, val) {
+        if (!trustMenuOptionGroupsDraft[gIdx]) return;
+        trustMenuOptionGroupsDraft[gIdx][field] = val;
+        if (field === 'type') {
+            renderTrustMenuOptionGroupsBuilder();
+        }
+    }
+
+    function addTrustOptionChoice(gIdx) {
+        if (!trustMenuOptionGroupsDraft[gIdx]) return;
+        if (!Array.isArray(trustMenuOptionGroupsDraft[gIdx].choices)) {
+            trustMenuOptionGroupsDraft[gIdx].choices = [];
+        }
+        trustMenuOptionGroupsDraft[gIdx].choices.push({
+            key: `choice_${Date.now()}`,
+            label: 'ตัวเลือกใหม่',
+            is_default: false,
+            price_delta: 0,
+        });
+        renderTrustMenuOptionGroupsBuilder();
+    }
+
+    function removeTrustOptionChoice(gIdx, cIdx) {
+        if (!trustMenuOptionGroupsDraft[gIdx]?.choices) return;
+        trustMenuOptionGroupsDraft[gIdx].choices.splice(cIdx, 1);
+        renderTrustMenuOptionGroupsBuilder();
+    }
+
+    function updateTrustOptionChoiceLabel(gIdx, cIdx, val) {
+        if (!trustMenuOptionGroupsDraft[gIdx]?.choices?.[cIdx]) return;
+        trustMenuOptionGroupsDraft[gIdx].choices[cIdx].label = val;
+    }
+
+    function setTrustOptionChoiceDefault(gIdx, cIdx, checked) {
+        const group = trustMenuOptionGroupsDraft[gIdx];
+        if (!group?.choices?.[cIdx]) return;
+        if (group.type !== 'multi') {
+            group.choices.forEach((c, idx) => {
+                c.is_default = idx === cIdx;
+            });
+        } else {
+            group.choices[cIdx].is_default = Boolean(checked);
+        }
+    }
+
+    async function submitTrustMenuEditForm(evt) {
+        evt.preventDefault();
+        const prodId = document.getElementById('trust-menu-edit-id').value;
+        if (!prodId) return;
+
+        const submitBtn = document.getElementById('trust-menu-edit-submit-btn');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'กำลังบันทึก...';
+        }
+
+        const payload = {
+            name: document.getElementById('trust-menu-edit-name').value.trim(),
+            price_per_stick: Number(document.getElementById('trust-menu-edit-price').value || 0),
+            category_id: Number(document.getElementById('trust-menu-edit-category').value),
+            stock_sticks: Number(document.getElementById('trust-menu-edit-stock').value || 0),
+            is_available: document.getElementById('trust-menu-edit-available').checked ? 1 : 0,
+            description: document.getElementById('trust-menu-edit-description').value.trim(),
+            image_url: document.getElementById('trust-menu-edit-img-url').value.trim(),
+            options_json: trustMenuOptionGroupsDraft,
+        };
+        if (trustMenuPendingBase64) {
+            payload.image_base64 = trustMenuPendingBase64;
+        }
+
+        try {
+            const url = `{{ url('/admin/price-tracker/store-menu') }}/${prodId}`;
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'ไม่สามารถบันทึกการแก้ไขเมนูได้');
+            }
+
+            if (data.product) {
+                syncTrustMenuCardDom(data.product);
+            }
+            closeTrustMenuEditModal();
+            showPriceToast(data.message || 'บันทึกการแก้ไขเมนูและตัวเลือกเรียบร้อยแล้ว');
+        } catch (err) {
+            alert(err?.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'บันทึกการแก้ไขเมนู';
+            }
+        }
+    }
+
+    function syncTrustMenuCardDom(prod) {
+        const card = document.getElementById(`trust-menu-card-${prod.id}`);
+        if (!card) return;
+
+        const scriptEl = document.getElementById(`trust-menu-json-${prod.id}`);
+        if (scriptEl) {
+            scriptEl.textContent = JSON.stringify(prod);
+        }
+
+        card.setAttribute('data-name', `${(prod.name || '').toLowerCase()} ${(prod.category_name || '').toLowerCase()}`);
+        card.setAttribute('data-cats', prod.category_slug || 'all');
+        card.setAttribute('data-price', String(prod.price_per_stick || 0));
+
+        const nameEl = card.querySelector('[data-role="menu-name"]');
+        if (nameEl) {
+            nameEl.textContent = prod.name;
+            nameEl.title = prod.name;
+        }
+        const catEl = card.querySelector('[data-role="menu-cat-badge"]');
+        if (catEl) catEl.textContent = prod.category_name || 'เมนูร้าน';
+
+        const priceEl = card.querySelector('[data-role="menu-price"]');
+        if (priceEl) priceEl.textContent = `฿${Number(prod.price_per_stick || 0).toFixed(2)}`;
+
+        const stockEl = card.querySelector('[data-role="menu-stock"]');
+        if (stockEl) stockEl.textContent = `สต็อก ${Number(prod.stock_sticks || 0)}`;
+
+        const availEl = card.querySelector('[data-role="menu-avail-badge"]');
+        if (availEl) {
+            availEl.textContent = prod.is_available ? 'พร้อมขาย' : 'หมดชั่วคราว';
+            availEl.className = 'shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold ' + (
+                prod.is_available
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-slate-100 text-slate-500 border border-slate-200'
+            );
+        }
+
+        const imgEl = card.querySelector('[data-role="menu-img"]');
+        if (imgEl && prod.display_image) imgEl.src = prod.display_image;
+
+        const chipsEl = card.querySelector('[data-role="menu-option-chips"]');
+        if (chipsEl) {
+            const opts = Array.isArray(prod.options) ? prod.options : [];
+            const sliced = opts.slice(0, 3).map(o =>
+                `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200/80 text-[9.5px] font-medium text-slate-600">${o.label}</span>`
+            ).join('');
+            const more = opts.length > 3
+                ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-[9.5px] font-semibold text-slate-600">+${opts.length - 3}</span>`
+                : '';
+            chipsEl.innerHTML = sliced + more;
+        }
+    }
 </script>
 @endsection

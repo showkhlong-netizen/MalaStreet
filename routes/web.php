@@ -191,6 +191,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnforceDailyEmployee
     Route::post('/price-tracker/materials/{rawMaterial}/toggle-recommended', [ReceiptController::class, 'toggleMaterialRecommended'])->name('receipts.price_tracker.toggle_material_recommended');
     Route::post('/price-tracker/upload-image', [ReceiptController::class, 'uploadMaterialImage'])->name('receipts.price_tracker.upload_image');
     Route::post('/price-tracker/hero-banner', [ReceiptController::class, 'updatePriceTrackerHero'])->name('receipts.price_tracker.update_hero');
+    Route::post('/price-tracker/store-menu', [ReceiptController::class, 'storeStoreMenuProduct'])->name('receipts.store_menu.store');
+    Route::post('/price-tracker/store-menu/{product}', [ReceiptController::class, 'updateStoreMenuProduct'])->name('receipts.store_menu.update');
     Route::post('/price-tracker/sync-today', [ReceiptController::class, 'syncTodayReceipts'])->name('receipts.price_tracker.sync_today');
     Route::post('/categories', [ReceiptController::class, 'storeCategory'])->name('categories.store');
     Route::post('/categories/{category}/update', [ReceiptController::class, 'updateCategory'])->name('categories.update');

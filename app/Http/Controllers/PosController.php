@@ -12,6 +12,8 @@ use App\Models\PriceHistory;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\SocialConversation;
+use App\Services\MyStoreTenantHydrator;
+use App\Services\TenantDatabaseManager;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -63,6 +65,13 @@ class PosController extends Controller
      */
     protected function buildCashierScreenResponse(Request $request, string $view): View|JsonResponse
     {
+        $activeStore = TenantDatabaseManager::activeStore();
+        $hydrator = new MyStoreTenantHydrator();
+        $isTrustStore = $hydrator->isTrustStoreModel($activeStore);
+        if ($isTrustStore) {
+            $hydrator->ensureTrustCafeCategoriesAndMockMenuInCurrentTenant();
+        }
+
         $categories = Category::with(['products' => function ($query) {
             $query->with('rawMaterial')->where('is_available', true)->orderBy('sort_order');
         }])->where('is_active', true)->orderBy('sort_order')->get();
@@ -71,15 +80,18 @@ class PosController extends Controller
             $allProducts = $categories->flatMap(fn ($c) => $c->products)->sortBy('sort_order')->values();
             return response()->json([
                 'success' => true,
+                'is_trust_store' => $isTrustStore,
                 'products' => $allProducts->map(fn ($p) => [
                     'id' => $p->id,
                     'name' => $p->display_name,
                     'original_name' => $p->name,
+                    'description' => $p->description,
                     'image_url' => $p->display_image,
                     'price_per_stick' => (float) $p->price_per_stick,
                     'stock_sticks' => (int) $p->stock_sticks,
                     'raw_material_id' => $p->raw_material_id,
                     'category_slug' => $p->category->slug ?? 'all',
+                    'options' => $isTrustStore ? $p->resolved_trust_options : [],
                 ])->values(),
                 // Active categories (name/icon) so the cashier pills stay in sync with the stock page
                 'categories' => $categories->map(fn ($c) => [
@@ -135,7 +147,9 @@ class PosController extends Controller
             'posHeroBannerPosition',
             'posHeroBannerHistory',
             'promptPaySettings',
-            'webhookConfig'
+            'webhookConfig',
+            'isTrustStore',
+            'activeStore'
         ));
     }
 
@@ -218,7 +232,7 @@ class PosController extends Controller
             'items.*.grill_style' => 'nullable|in:brush,dip',
             'items.*.soup_style' => 'nullable|in:mala_rich,tomyum_rich,black_soup',
             'items.*.spiciness_level' => 'required|in:none,mild,medium,hot',
-            'items.*.special_instructions' => 'nullable|string|max:255',
+            'items.*.special_instructions' => 'nullable|string|max:500',
             'payment_method' => 'nullable|in:cash,promptpay',
             'cash_received' => 'nullable|numeric|min:0',
             'cash_amount' => 'nullable|numeric|min:0',
@@ -354,7 +368,7 @@ class PosController extends Controller
                 'order_no' => $orderNo,
                 'queue_number' => $queueNumber,
                 'order_type' => 'pos',
-                'customer_name' => $validated['customer_name'] ?: 'ลูกค้าหน้าร้าน',
+                'customer_name' => ($validated['customer_name'] ?? null) ?: 'ลูกค้าหน้าร้าน',
                 'customer_phone' => $validated['customer_phone'] ?? null,
                 'pickup_time' => $fulfillmentMode === 'delivery' ? 'เดลิเวอรี่ (ส่งที่บ้าน)' : ($fulfillmentMode === 'pickup' ? 'รับที่ร้าน' : 'บริการหน้าร้าน'),
                 'status' => 'cooking', // POS orders immediately start cooking

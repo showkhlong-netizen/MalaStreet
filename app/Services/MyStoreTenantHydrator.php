@@ -544,7 +544,7 @@ class MyStoreTenantHydrator
             ]);
 
             foreach ($catSpec['items'] as $item) {
-                Product::create([
+                $payload = [
                     'category_id' => $cat->id,
                     'raw_material_id' => null,
                     'name' => $item['name'],
@@ -556,7 +556,11 @@ class MyStoreTenantHydrator
                     'supports_grill' => false,
                     'supports_soup' => false,
                     'sort_order' => $prodSort++,
-                ]);
+                ];
+                if (Schema::hasColumn('products', 'options_json')) {
+                    $payload['options_json'] = Product::defaultTrustOptionsForCategory($catSpec['slug'], $item['name']);
+                }
+                Product::create($payload);
             }
         }
 
@@ -1052,7 +1056,14 @@ class MyStoreTenantHydrator
             $this->columnCache[$cacheKey] = Schema::getColumnListing($table);
         }
 
-        return array_intersect_key($row, array_flip($this->columnCache[$cacheKey]));
+        $filtered = array_intersect_key($row, array_flip($this->columnCache[$cacheKey]));
+        foreach ($filtered as $k => $v) {
+            if (is_array($v)) {
+                $filtered[$k] = json_encode($v, JSON_UNESCAPED_UNICODE);
+            }
+        }
+
+        return $filtered;
     }
 
     protected function isCredentialKey(string $key): bool

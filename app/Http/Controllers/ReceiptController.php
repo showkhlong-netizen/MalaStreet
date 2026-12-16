@@ -2573,4 +2573,126 @@ class ReceiptController extends Controller
 
         return 'ingredients';
     }
+
+    /**
+     * Create a new Store Menu product (e.g. from Trust Stock page).
+     */
+    public function storeStoreMenuProduct(Request $request): JsonResponse
+    {
+        $product = new Product();
+        $this->persistStoreMenuProduct($product, $request, true);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'เพิ่มเมนูร้านเรียบร้อยแล้ว',
+            'product' => $this->formatStoreMenuProductResponse($product->fresh(['category', 'rawMaterial'])),
+        ], 201);
+    }
+
+    /**
+     * Update Store Menu product details, availability, image, and custom POS option groups.
+     */
+    public function updateStoreMenuProduct(Product $product, Request $request): JsonResponse
+    {
+        $this->persistStoreMenuProduct($product, $request, false);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'บันทึกการแก้ไขเมนูและตัวเลือกเรียบร้อยแล้ว',
+            'product' => $this->formatStoreMenuProductResponse($product->fresh(['category', 'rawMaterial'])),
+        ]);
+    }
+
+    /**
+     * Validate and persist store menu product attributes and custom option groups.
+     */
+    protected function persistStoreMenuProduct(Product $product, Request $request, bool $isCreate): void
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'price_per_stick' => 'required|numeric|min:0|max:999999',
+            'category_id' => 'required|exists:categories,id',
+            'stock_sticks' => 'nullable|integer|min:0|max:999999',
+            'is_available' => 'nullable|boolean',
+            'description' => 'nullable|string|max:1000',
+            'image_url' => 'nullable|string|max:1000',
+            'image_base64' => 'nullable|string',
+            'options_json' => 'nullable',
+        ]);
+
+        $imageUrl = $product->image_url;
+        if ($request->filled('image_base64')) {
+            $stored = UploadedMedia::storeBase64('store_menu', (string) $request->input('image_base64'), 'menu');
+            if ($stored) {
+                $imageUrl = $stored;
+            }
+        } elseif ($request->hasFile('image_file') && $request->file('image_file')->isValid()) {
+            $file = $request->file('image_file');
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $filename = 'menu_' . time() . '_' . Str::random(6) . '.' . $ext;
+            $imageUrl = UploadedMedia::storeUploadedFile('store_menu/' . $filename, $file);
+        } elseif (array_key_exists('image_url', $validated)) {
+            $cleanUrl = trim((string) ($validated['image_url'] ?? ''));
+            if ($cleanUrl !== '') {
+                $sanitized = self::sanitizeImageUrl($cleanUrl);
+                $imageUrl = $sanitized ?: ltrim(preg_replace('#^https?://[^/]+/#', '', $cleanUrl), '/');
+            }
+        }
+
+        $product->name = trim((string) $validated['name']);
+        $product->price_per_stick = (float) $validated['price_per_stick'];
+        $product->category_id = (int) $validated['category_id'];
+        $product->stock_sticks = array_key_exists('stock_sticks', $validated) && $validated['stock_sticks'] !== null
+            ? (int) $validated['stock_sticks']
+            : ($isCreate ? 50 : (int) $product->stock_sticks);
+        $product->is_available = $request->has('is_available')
+            ? $request->boolean('is_available')
+            : ($isCreate ? true : (bool) $product->is_available);
+        $product->description = trim((string) ($validated['description'] ?? ''));
+        $product->image_url = $imageUrl ?: ($isCreate ? 'assets/menu/food-fallback.svg' : $product->image_url);
+
+        if ($isCreate) {
+            $product->supports_grill = false;
+            $product->supports_soup = false;
+            $product->sort_order = ((int) Product::max('sort_order')) + 1;
+        }
+
+        if (Schema::hasColumn('products', 'options_json') && $request->has('options_json')) {
+            $product->options_json = Product::sanitizeCustomOptions($request->input('options_json'));
+        }
+
+        $product->save();
+
+        AuditLog::record(
+            'price_tracker',
+            $isCreate ? 'create' : 'update',
+            ($isCreate ? 'เพิ่มเมนูร้าน: ' : 'แก้ไขเมนูร้าน: ') . $product->name,
+            "ราคา ฿{$product->price_per_stick} | สต็อก {$product->stock_sticks}",
+            'product',
+            (string) $product->id
+        );
+    }
+
+    /**
+     * Format Store Menu product JSON payload for instant UI sync.
+     */
+    protected function formatStoreMenuProductResponse(Product $prod): array
+    {
+        return [
+            'id' => $prod->id,
+            'name' => $prod->display_name,
+            'original_name' => $prod->name,
+            'description' => (string) ($prod->description ?? ''),
+            'price_per_stick' => (float) $prod->price_per_stick,
+            'category_id' => (int) $prod->category_id,
+            'category_slug' => $prod->category?->slug ?: 'all',
+            'category_name' => $prod->category?->name ?: 'เมนูร้าน',
+            'stock_sticks' => (int) $prod->stock_sticks,
+            'is_available' => (bool) $prod->is_available,
+            'image_url' => (string) ($prod->image_url ?? ''),
+            'display_image' => $prod->display_image ?: asset('assets/menu/food-fallback.svg'),
+            'linked_cost' => $prod->rawMaterial ? (float) $prod->rawMaterial->cost_per_stick : 0.0,
+            'options' => $prod->resolved_trust_options,
+        ];
+    }
 }
