@@ -2706,9 +2706,77 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertStringContainsString('saveAccountingEntriesBatch', $dataJs);
         $this->assertStringContainsString('deleteAccountingEntriesBatch', $dataJs);
         $this->assertStringContainsString('_mutationEpoch', $dataJs);
-        $this->assertStringContainsString('?v=20261217_4', $indexHtml);
+        $this->assertStringContainsString('?v=20261217_5', $indexHtml);
 
         $this->assertNotSame($primary->slug, $trust->slug);
         $this->actingAs($users['root'])->get('/admin/accounting?_sc=' . $primary->slug)->assertForbidden();
+    }
+
+    public function test_trust_overview_uses_cafe_theme_sequence_and_reconciles_with_ledger(): void
+    {
+        $blade = file_get_contents(resource_path('views/admin/accounting/index.blade.php'));
+        $indexHtml = file_get_contents(public_path('vendor/mala-finance-kit/index.html'));
+        $overviewJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-overview.js'));
+        $dataJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-finance-data.js'));
+        $posJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-pos-finance.js'));
+        $css = file_get_contents(public_path('vendor/mala-finance-kit/mala-finance.css'));
+
+        // 1. Accounting wrapper hashes index.html so overview HTML updates bust cache immediately
+        $this->assertStringContainsString("vendor/mala-finance-kit/index.html", $blade);
+
+        // 2. Reconciliation bar & audit modal triggers exist
+        $this->assertStringContainsString('id="ov-sync-reconcile-bar"', $indexHtml);
+        $this->assertStringContainsString('openOvSyncAuditModal()', $indexHtml);
+        $this->assertStringContainsString('runManualOverviewSync()', $indexHtml);
+        $this->assertStringContainsString('reconcileOverviewWithLedger', $dataJs);
+        $this->assertStringContainsString('reconcileOverviewWithLedger', $overviewJs);
+        $this->assertStringContainsString('updateOvReconciliationUI', $overviewJs);
+        $this->assertStringContainsString('_resolveActiveBranchFilter', $overviewJs);
+        $this->assertStringContainsString('OverviewKit.refresh', $posJs);
+
+        // 3. Exact 4-card color sequence in BOTH rows: Black -> Gray -> White -> Cream
+        $rankPos = strpos($indexHtml, 'id="pastel-rankings-section"');
+        $summaryPos = strpos($indexHtml, 'id="pastel-summary-section"');
+        $this->assertNotFalse($rankPos);
+        $this->assertNotFalse($summaryPos);
+
+        $row2Html = substr($indexHtml, $rankPos, $summaryPos - $rankPos);
+        $row3Html = substr($indexHtml, $summaryPos);
+
+        foreach ([$row2Html, $row3Html] as $rowHtml) {
+            $blackPos = strpos($rowHtml, 'ov-theme-black');
+            $grayPos = strpos($rowHtml, 'ov-theme-gray');
+            $whitePos = strpos($rowHtml, 'ov-theme-white');
+            $creamPos = strpos($rowHtml, 'ov-theme-cream');
+            $this->assertNotFalse($blackPos);
+            $this->assertNotFalse($grayPos);
+            $this->assertNotFalse($whitePos);
+            $this->assertNotFalse($creamPos);
+            $this->assertLessThan($grayPos, $blackPos);
+            $this->assertLessThan($whitePos, $grayPos);
+            $this->assertLessThan($creamPos, $whitePos);
+        }
+
+        foreach (['.ov-theme-black', '.ov-theme-gray', '.ov-theme-white', '.ov-theme-cream', '.ov-reconcile-bar'] as $cssClass) {
+            $this->assertStringContainsString($cssClass, $css);
+        }
+
+        // 4. Semantic accents (Red expense/negative, Green profit/sync, Blue average) & Trust Café terminology
+        $this->assertStringContainsString('#dc2626', $overviewJs);
+        $this->assertStringContainsString('#16a34a', $overviewJs);
+        $this->assertStringContainsString('#0284c7', $overviewJs);
+        $this->assertStringContainsString('ยอดขายหน้าร้าน POS', $indexHtml);
+        $this->assertStringContainsString('สัดส่วนยอดขายร้านกาแฟและอาหารตามช่วงข้อมูล', $indexHtml);
+        $this->assertStringContainsString('สัดส่วนหมวดหมู่เมนูร้านกาแฟ', $overviewJs);
+        $this->assertStringContainsString('1. เมนูกาแฟ (Coffee)', $indexHtml);
+        $this->assertStringContainsString('2. เมนูชา & มัทฉะ (Tea)', $indexHtml);
+        $this->assertStringContainsString('3. โซดา & นอนกาแฟ', $indexHtml);
+        $this->assertStringContainsString('4. ขนม/โทสต์ & อาหาร', $indexHtml);
+
+        // 5. No lingering camera rental copy in Overview UI/JS
+        foreach (['Sony', 'Canon', 'Cameras', 'Lenses', 'ไฟ-Softbox', 'ถ่ายรูปหน้าตรง', 'สัดส่วนหมวดหมู่อุปกรณ์', 'ไม่มีรายการเช่า', 'รายการเช่าและบริการ', 'ค่าเช่ากล้อง'] as $staleCopy) {
+            $this->assertStringNotContainsString($staleCopy, $indexHtml);
+            $this->assertStringNotContainsString($staleCopy, $overviewJs);
+        }
     }
 }

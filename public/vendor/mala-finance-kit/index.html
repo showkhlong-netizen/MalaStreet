@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="./mala-finance.css?v=20261216_2">
+  <link rel="stylesheet" href="./mala-finance.css?v=20261217_5">
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -98,6 +98,25 @@
       </div>
     </div>
 
+    <!-- Cross-Tab Data Reconciliation Strip (รายรับ-จ่าย / สรุปรายวัน / ภาพรวม) -->
+    <div class="ov-reconcile-bar is-synced" id="ov-sync-reconcile-bar">
+      <div class="ov-reconcile-left">
+        <span class="ov-reconcile-dot" id="ov-reconcile-dot"></span>
+        <div class="ov-reconcile-text-wrap">
+          <div class="ov-reconcile-title" id="ov-reconcile-title">กำลังตรวจสอบความตรงกันของข้อมูลกับหน้ารายรับ-จ่าย และสรุปรายวัน...</div>
+          <div class="ov-reconcile-sub" id="ov-reconcile-sub">ระบบใช้ฐานข้อมูลชุดเดียวกันแบบเรียลไทม์ (POS · ออนไลน์ · รายรับ-จ่าย)</div>
+        </div>
+      </div>
+      <div class="ov-reconcile-actions">
+        <button type="button" class="ov-reconcile-btn" id="ov-reconcile-inspect-btn" onclick="openOvSyncAuditModal()" title="ดูผลเปรียบเทียบ 3 หน้าและรายการตกหล่น">
+          <i class="bi bi-shield-check"></i> <span id="ov-reconcile-btn-lbl">ดูผลเทียบ 3 หน้า</span>
+        </button>
+        <button type="button" class="ov-reconcile-btn is-primary" id="ov-reconcile-sync-btn" onclick="runManualOverviewSync()" title="ดึงข้อมูลสดจากฐานข้อมูลและตรวจเช็กใหม่">
+          <i class="bi bi-arrow-repeat"></i> ซิงค์ & ตรวจใหม่
+        </button>
+      </div>
+    </div>
+
     <div class="overview-hero-wrapper" id="overview-hero-section">
 
       <!-- Row 1: Dual Spline Line Chart (67%) + Donut Chart (33%) -->
@@ -126,8 +145,8 @@
                 <span class="ov-time-pill" onclick="setOverviewRange(365, this)">YEARLY</span>
               </div>
               <div class="ov-legend-bar">
-                <span><span class="ov-legend-dot" style="background:#8b5cf6"></span> ขายหน้าร้าน POS</span>
-                <span><span class="ov-legend-dot" style="background:#ec4899"></span> ออนไลน์ & เดลิเวอรี่</span>
+                <span><span class="ov-legend-dot" style="background:#0f172a"></span> ขายหน้าร้าน POS</span>
+                <span><span class="ov-legend-dot" style="background:#71717a"></span> ออนไลน์ & เดลิเวอรี่</span>
               </div>
             </div>
           </div>
@@ -140,31 +159,31 @@
           <!-- 4 Sub-stat pills inside card -->
           <div class="ov-substats-row">
             <div class="ov-substat-box">
-              <div class="ov-substat-icon" style="background:#fdf2f8;color:#db2777"><i class="bi bi-wallet2"></i></div>
+              <div class="ov-substat-icon" style="background:#f1f5f9;color:#0f172a"><i class="bi bi-shop"></i></div>
               <div>
                 <div class="ov-substat-lbl">ยอดขายหน้าร้าน POS</div>
                 <div class="ov-substat-val" id="ov-sub-rental">฿0</div>
               </div>
             </div>
             <div class="ov-substat-box">
-              <div class="ov-substat-icon" style="background:#ede9fe;color:#7c3aed"><i class="bi bi-shop"></i></div>
+              <div class="ov-substat-icon" style="background:#f4f4f5;color:#52525b"><i class="bi bi-phone"></i></div>
               <div>
                 <div class="ov-substat-lbl">ออนไลน์ & เดลิเวอรี่</div>
                 <div class="ov-substat-val" id="ov-sub-service">฿0</div>
               </div>
             </div>
-            <div class="ov-substat-box">
+            <div class="ov-substat-box is-avg">
               <div class="ov-substat-icon" style="background:#e0f2fe;color:#0284c7"><i class="bi bi-receipt"></i></div>
               <div>
-                <div class="ov-substat-lbl">เฉลี่ยต่อออร์เดอร์</div>
-                <div class="ov-substat-val" id="ov-sub-avg">฿0</div>
+                <div class="ov-substat-lbl" style="color:#0284c7">เฉลี่ยต่อออร์เดอร์</div>
+                <div class="ov-substat-val" id="ov-sub-avg" style="color:#0284c7">฿0</div>
               </div>
             </div>
-            <div class="ov-substat-box">
-              <div class="ov-substat-icon" style="background:#fef3c7;color:#d97706"><i class="bi bi-graph-up-arrow"></i></div>
+            <div class="ov-substat-box is-profit">
+              <div class="ov-substat-icon" id="ov-sub-net-ico" style="background:#dcfce7;color:#16a34a"><i class="bi bi-graph-up-arrow"></i></div>
               <div>
                 <div class="ov-substat-lbl" id="ov-sub-net-lbl">กำไรสุทธิ (รับ-จ่าย)</div>
-                <div class="ov-substat-val" id="ov-sub-net">฿0</div>
+                <div class="ov-substat-val" id="ov-sub-net" style="color:#16a34a">฿0</div>
               </div>
             </div>
           </div>
@@ -188,31 +207,31 @@
           <!-- Percentage badges below donut -->
           <div class="ov-donut-legend-row">
             <div class="ov-donut-legend-item">
-              <div class="ov-donut-pct" id="donut-pct-camera" style="color:#ec4899">0%</div>
-              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#ec4899"></span> กาแฟ</div>
+              <div class="ov-donut-pct" id="donut-pct-camera" style="color:#09090b">0%</div>
+              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#09090b"></span> กาแฟ</div>
             </div>
             <div class="ov-donut-legend-item">
-              <div class="ov-donut-pct" id="donut-pct-lens" style="color:#8b5cf6">0%</div>
-              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#8b5cf6"></span> ชา & มัทฉะ</div>
+              <div class="ov-donut-pct" id="donut-pct-lens" style="color:#52525b">0%</div>
+              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#52525b"></span> ชา & มัทฉะ</div>
             </div>
             <div class="ov-donut-legend-item">
-              <div class="ov-donut-pct" id="donut-pct-acc" style="color:#0ea5e9">0%</div>
-              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#0ea5e9"></span> โซดา & อื่นๆ</div>
+              <div class="ov-donut-pct" id="donut-pct-acc" style="color:#64748b">0%</div>
+              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#cbd5e1;border:1px solid #94a3b8"></span> โซดา & อื่นๆ</div>
             </div>
             <div class="ov-donut-legend-item">
-              <div class="ov-donut-pct" id="donut-pct-photo" style="color:#f43f5e">0%</div>
-              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#f43f5e"></span> ขนม & อาหาร</div>
+              <div class="ov-donut-pct" id="donut-pct-photo" style="color:#786b59">0%</div>
+              <div class="ov-donut-lbl"><span class="ov-legend-dot" style="background:#d6be9b;border:1px solid #b89b72"></span> ขนม & อาหาร</div>
             </div>
           </div>
         </div>
 
       </div>
 
-      <!-- Row 2: 4 Pastel Gradient Cards (เมนูกาแฟ, เมนูชา & มัทฉะ, เมนูโซดา & นอนกาแฟ, ขนม/โทสต์ & อาหาร) -->
+      <!-- Row 2: 4 Cards (สีดำ -> สีเทา -> สีขาว -> สีครีม) -->
       <div class="pastel-cards-grid" id="pastel-rankings-section">
 
-        <!-- Card 1: สีชมพูพาสเทล — เมนูกาแฟยอดนิยม -->
-        <div class="pastel-card pastel-pink">
+        <!-- Card 1: สีดำ — เมนูกาแฟยอดนิยม -->
+        <div class="pastel-card ov-theme-black">
           <div class="pastel-card-top">
             <div>
               <h4 class="pastel-card-title">1. เมนูกาแฟ (Coffee)</h4>
@@ -239,8 +258,8 @@
           </div>
         </div>
 
-        <!-- Card 2: สีม่วงพาสเทล — เมนูชา & มัทฉะยอดนิยม -->
-        <div class="pastel-card pastel-purple">
+        <!-- Card 2: สีเทา — เมนูชา & มัทฉะยอดนิยม -->
+        <div class="pastel-card ov-theme-gray">
           <div class="pastel-card-top">
             <div>
               <h4 class="pastel-card-title">2. เมนูชา & มัทฉะ (Tea)</h4>
@@ -264,8 +283,8 @@
           </div>
         </div>
 
-        <!-- Card 3: สีฟ้าพาสเทล — เมนูโซดา & นอนกาแฟ -->
-        <div class="pastel-card pastel-blue">
+        <!-- Card 3: สีขาว — เมนูโซดา & นอนกาแฟ -->
+        <div class="pastel-card ov-theme-white">
           <div class="pastel-card-top">
             <div>
               <h4 class="pastel-card-title">3. โซดา & นอนกาแฟ</h4>
@@ -282,18 +301,18 @@
             <div class="pastel-bottom-metric">รวมยอดเครื่องดื่มอื่น: <span id="acc-total-val">฿0</span></div>
             <div class="pastel-spark-container">
               <svg viewBox="0 0 80 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
-                <path d="M4 22 L 22 14 L 42 20 L 62 8 L 76 12" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="22" cy="14" r="2.5" fill="#ffffff"/>
-                <circle cx="42" cy="20" r="2.5" fill="#ffffff"/>
-                <circle cx="62" cy="8" r="3" fill="#ffffff"/>
-                <circle cx="76" cy="12" r="2.5" fill="#ffffff"/>
+                <path d="M4 22 L 22 14 L 42 20 L 62 8 L 76 12" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="22" cy="14" r="2.5" fill="#0f172a"/>
+                <circle cx="42" cy="20" r="2.5" fill="#0f172a"/>
+                <circle cx="62" cy="8" r="3" fill="#0f172a"/>
+                <circle cx="76" cy="12" r="2.5" fill="#0f172a"/>
               </svg>
             </div>
           </div>
         </div>
 
-        <!-- Card 4: สีส้มพาสเทล — เมนูขนม / โทสต์ & อาหาร -->
-        <div class="pastel-card pastel-amber">
+        <!-- Card 4: สีครีม — เมนูขนม / โทสต์ & อาหาร -->
+        <div class="pastel-card ov-theme-cream">
           <div class="pastel-card-top">
             <div>
               <h4 class="pastel-card-title">4. ขนม/โทสต์ & อาหาร</h4>
@@ -310,11 +329,11 @@
             <div class="pastel-bottom-metric">รวมขนม & อาหาร: <span id="softbox-total-val">฿0</span></div>
             <div class="pastel-spark-container">
               <svg viewBox="0 0 80 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
-                <rect x="4" y="12" width="8" height="16" rx="2" fill="rgba(255,255,255,0.4)"/>
-                <rect x="18" y="8" width="8" height="20" rx="2" fill="rgba(255,255,255,0.55)"/>
-                <rect x="32" y="14" width="8" height="14" rx="2" fill="rgba(255,255,255,0.45)"/>
-                <rect x="46" y="4" width="8" height="24" rx="2" fill="#ffffff"/>
-                <rect x="60" y="9" width="8" height="19" rx="2" fill="rgba(255,255,255,0.75)"/>
+                <rect x="4" y="12" width="8" height="16" rx="2" fill="rgba(28,25,23,0.25)"/>
+                <rect x="18" y="8" width="8" height="20" rx="2" fill="rgba(28,25,23,0.45)"/>
+                <rect x="32" y="14" width="8" height="14" rx="2" fill="rgba(28,25,23,0.35)"/>
+                <rect x="46" y="4" width="8" height="24" rx="2" fill="#1c1917"/>
+                <rect x="60" y="9" width="8" height="19" rx="2" fill="rgba(28,25,23,0.65)"/>
               </svg>
             </div>
           </div>
@@ -322,11 +341,11 @@
 
       </div>
 
-      <!-- Row 3: 4 Pastel Summary Cards (สรุป 7 วันสำหรับ เมนูกาแฟ, เมนูชา, โซดา/นอนกาแฟ, ขนม & อาหาร) -->
+      <!-- Row 3: 4 Summary Cards (สีดำ -> สีเทา -> สีขาว -> สีครีม) -->
       <div class="pastel-cards-grid" id="pastel-summary-section">
 
-        <!-- Summary Card 1: เมนูกาแฟ & สถิติ 7 วัน -->
-        <div class="pastel-card pastel-pink">
+        <!-- Summary Card 1: สีดำ — เมนูกาแฟ & สถิติ 7 วัน -->
+        <div class="pastel-card ov-theme-black">
           <div class="pastel-card-top">
             <div>
               <h4 class="pastel-card-title">1. เมนูกาแฟ & สถิติ 7 วัน</h4>
@@ -355,8 +374,8 @@
           </div>
         </div>
 
-        <!-- Summary Card 2: เมนูชา & สถิติ 7 วัน -->
-        <div class="pastel-card pastel-purple">
+        <!-- Summary Card 2: สีเทา — เมนูชา & สถิติ 7 วัน -->
+        <div class="pastel-card ov-theme-gray">
           <div class="pastel-card-top">
             <div>
               <h4 class="pastel-card-title">2. เมนูชา & สถิติ 7 วัน</h4>
@@ -385,8 +404,8 @@
           </div>
         </div>
 
-        <!-- Summary Card 3: โซดา & เครื่องดื่มอื่น & สถิติ 7 วัน -->
-        <div class="pastel-card pastel-blue">
+        <!-- Summary Card 3: สีขาว — โซดา & นอนกาแฟ & สถิติ 7 วัน -->
+        <div class="pastel-card ov-theme-white">
           <div class="pastel-card-top">
             <div style="min-width:0">
               <select id="acc-summary-cat-select" class="pastel-title-select" onchange="onAccSummaryCatChange(this.value)" title="เลือกหมวดเมนูเครื่องดื่ม">
@@ -417,8 +436,8 @@
           </div>
         </div>
 
-        <!-- Summary Card 4: ขนม/โทสต์ & เมนูอาหาร & สถิติ 7 วัน -->
-        <div class="pastel-card pastel-red">
+        <!-- Summary Card 4: สีครีม — ขนม/โทสต์ & เมนูอาหาร & สถิติ 7 วัน -->
+        <div class="pastel-card ov-theme-cream">
           <div class="pastel-card-top">
             <div>
               <h4 class="pastel-card-title">4. ขนม/โทสต์ & อาหาร (7 วัน)</h4>
@@ -427,7 +446,6 @@
             <div class="pastel-card-icon"><i class="bi bi-cake2"></i></div>
           </div>
 
-          <!-- Section 1: ขนม/โทสต์ & อาหาร -->
           <div class="photo-hero-highlight">
             <div class="photo-hero-val">
               <span>ขนม โทสต์ & อาหาร</span>
@@ -436,7 +454,6 @@
             <div class="photo-hero-sub" id="photo-sub-pkg">ทำรายการยอดนิยมในหมวดเบเกอรี่และอาหาร</div>
           </div>
 
-          <!-- Section 2: All 7 days of the week -->
           <div class="seven-day-list" id="seven-day-list">
             <div class="seven-day-item"><span>กำลังโหลดสถิติ 7 วัน...</span><span>0 รายการ</span></div>
           </div>
@@ -444,15 +461,14 @@
           <div class="pastel-card-bottom">
             <div class="pastel-bottom-metric">วนลูป 7 วันประจำสัปดาห์</div>
             <div class="pastel-spark-container">
-              <!-- 7-bar mini chart for Mon-Sun -->
               <svg viewBox="0 0 77 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%" id="sparkline-7days-svg">
-                <rect x="2"  y="12" width="7" height="12" rx="1.5" fill="rgba(255,255,255,0.4)"/>
-                <rect x="13" y="10" width="7" height="14" rx="1.5" fill="rgba(255,255,255,0.4)"/>
-                <rect x="24" y="16" width="7" height="8"  rx="1.5" fill="rgba(255,255,255,0.3)"/>
-                <rect x="35" y="11" width="7" height="13" rx="1.5" fill="rgba(255,255,255,0.4)"/>
-                <rect x="46" y="8"  width="7" height="16" rx="1.5" fill="rgba(255,255,255,0.6)"/>
-                <rect x="57" y="2"  width="7" height="22" rx="1.5" fill="#ffffff"/>
-                <rect x="68" y="5"  width="7" height="19" rx="1.5" fill="rgba(255,255,255,0.85)"/>
+                <rect x="2"  y="12" width="7" height="12" rx="1.5" fill="rgba(28,25,23,0.35)"/>
+                <rect x="13" y="10" width="7" height="14" rx="1.5" fill="rgba(28,25,23,0.4)"/>
+                <rect x="24" y="16" width="7" height="8"  rx="1.5" fill="rgba(28,25,23,0.28)"/>
+                <rect x="35" y="11" width="7" height="13" rx="1.5" fill="rgba(28,25,23,0.4)"/>
+                <rect x="46" y="8"  width="7" height="16" rx="1.5" fill="rgba(28,25,23,0.6)"/>
+                <rect x="57" y="2"  width="7" height="22" rx="1.5" fill="#1c1917"/>
+                <rect x="68" y="5"  width="7" height="19" rx="1.5" fill="rgba(28,25,23,0.8)"/>
               </svg>
             </div>
           </div>
@@ -604,18 +620,18 @@
           <div class="rev-spline-footer">
             <div class="rev-legend-item" id="rev-leg-net" onclick="toggleSplineSeries(1)" title="คลิกเพื่อแสดง/ซ่อนเส้นกำไรสุทธิ">
               <div class="rev-legend-top"><span class="rev-legend-sq dot-indigo"></span> กำไรสุทธิรวม</div>
-              <div class="rev-legend-val" id="rev-ft-net">฿0</div>
-              <div class="rev-legend-avg" id="rev-ft-net-avg">เฉลี่ย ฿0/วัน</div>
+              <div class="rev-legend-val" id="rev-ft-net" style="color:#16a34a">฿0</div>
+              <div class="rev-legend-avg" id="rev-ft-net-avg" style="color:#0284c7">เฉลี่ย ฿0/วัน</div>
             </div>
             <div class="rev-legend-item" id="rev-leg-exp" onclick="toggleSplineSeries(2)" title="คลิกเพื่อแสดง/ซ่อนเส้นรายจ่าย">
               <div class="rev-legend-top"><span class="rev-legend-sq dot-pink"></span> รายจ่ายรวม</div>
-              <div class="rev-legend-val" id="rev-ft-exp">฿0</div>
-              <div class="rev-legend-avg" id="rev-ft-exp-avg">เฉลี่ย ฿0/วัน</div>
+              <div class="rev-legend-val" id="rev-ft-exp" style="color:#dc2626">฿0</div>
+              <div class="rev-legend-avg" id="rev-ft-exp-avg" style="color:#0284c7">เฉลี่ย ฿0/วัน</div>
             </div>
             <div class="rev-legend-item" id="rev-leg-inc" onclick="toggleSplineSeries(0)" title="คลิกเพื่อแสดง/ซ่อนเส้นรายรับ">
               <div class="rev-legend-top"><span class="rev-legend-sq dot-cyan"></span> รายรับรวม</div>
-              <div class="rev-legend-val" id="rev-ft-inc">฿0</div>
-              <div class="rev-legend-avg" id="rev-ft-inc-avg">เฉลี่ย ฿0/วัน</div>
+              <div class="rev-legend-val" id="rev-ft-inc" style="color:#0f172a">฿0</div>
+              <div class="rev-legend-avg" id="rev-ft-inc-avg" style="color:#0284c7">เฉลี่ย ฿0/วัน</div>
             </div>
           </div>
         </div>
@@ -720,12 +736,12 @@
   </div>
 
   <!-- Shared Store & Standalone Data Engine -->
-  <script src="./mala-finance-data.js?v=20261217_4"></script>
+  <script src="./mala-finance-data.js?v=20261217_5"></script>
   <!-- Overview Module -->
-  <script src="./mala-overview.js?v=20261217_4"></script>
+  <script src="./mala-overview.js?v=20261217_5"></script>
   <!-- Accounting Upper Dashboard Module -->
-  <script src="./mala-accounting.js?v=20261217_4"></script>
+  <script src="./mala-accounting.js?v=20261217_5"></script>
   <!-- POS Transactions + DailySummary + 4-Tab Hub -->
-  <script src="./mala-pos-finance.js?v=20261217_4"></script>
+  <script src="./mala-pos-finance.js?v=20261217_5"></script>
 </body>
 </html>

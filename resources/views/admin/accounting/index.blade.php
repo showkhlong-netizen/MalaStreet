@@ -3,12 +3,13 @@
 @section('content')
 @php
     $kitAssetVersion = max(
+        (int) @filemtime(public_path('vendor/mala-finance-kit/index.html')),
         (int) @filemtime(public_path('vendor/mala-finance-kit/mala-finance.css')),
         (int) @filemtime(public_path('vendor/mala-finance-kit/mala-finance-data.js')),
         (int) @filemtime(public_path('vendor/mala-finance-kit/mala-pos-finance.js')),
         (int) @filemtime(public_path('vendor/mala-finance-kit/mala-accounting.js')),
         (int) @filemtime(public_path('vendor/mala-finance-kit/mala-overview.js'))
-    ) ?: '3';
+    ) ?: '5';
 @endphp
 <div class="w-full bg-[#f4f6fb]">
     <iframe

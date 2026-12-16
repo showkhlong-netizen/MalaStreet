@@ -483,6 +483,7 @@
         localStorage.setItem('pos-active-branch', singleBranch.id);
         sessionStorage.setItem('pos-active-branch', singleBranch.id);
         localStorage.setItem('admin_accounting_branch', singleBranch.id);
+        localStorage.removeItem('overview_kit_branch');
       } catch (_) {}
     } else {
       dbObj.branches = [singleBranch];
@@ -600,6 +601,9 @@
       localStorage.setItem('pos-active-branch', branches[0].id);
       sessionStorage.setItem('pos-active-branch', branches[0].id);
       localStorage.setItem('admin_accounting_branch', branches[0].id);
+      if (branches.length <= 1) {
+        localStorage.removeItem('overview_kit_branch');
+      }
     } catch (_) {}
 
     return {
@@ -1295,6 +1299,186 @@
     },
     refreshSyncNow: function () {
       return _pollLiveSync(true);
+    },
+    reconcileOverviewWithLedger: function (startCE, endCE, branchId, overviewSummary) {
+      const db = _db || {};
+      const allAcc = Array.isArray(db.accounting) ? db.accounting : [];
+      const allOrders = Array.isArray(db.orders) ? db.orders : [];
+      const branches = Array.isArray(db.branches) ? db.branches : [];
+      const activeSingleBid = branches.length <= 1 ? (branches[0]?.id || '') : '';
+      const effectiveBid = activeSingleBid ? '' : (branchId || '');
+
+      let delIds = [];
+      try {
+        const loc = JSON.parse(localStorage.getItem('pos_deleted_cash_ids') || '[]');
+        if (Array.isArray(loc)) delIds = loc.map(String);
+      } catch (_) {}
+      const delDepTs = delIds
+        .map(did => {
+          const m = did.match(/^dep_[^_]+_(\d+)(?:_|$)/);
+          return m ? Number(m[1]) : null;
+        })
+        .filter(n => Number.isFinite(n));
+
+      const isOrphanDep = row => {
+        if (!row || !delDepTs.length) return false;
+        const m = String(row.id || '').match(/^tx_dep_(?:out|in|fee)_(\d+)/);
+        return !!(m && delDepTs.some(dts => Math.abs(Number(m[1]) - dts) <= 10));
+      };
+      const isInternalDep = row => {
+        if (!row) return false;
+        const id = String(row.id || '');
+        return Boolean(
+          row.isDeposit ||
+          row.isInternalTransfer ||
+          row.category === 'ขึ้นเงินโอน' ||
+          id.startsWith('tx_dep_out_') ||
+          id.startsWith('tx_dep_in_')
+        );
+      };
+
+      let ledgerIn = 0;
+      let ledgerOut = 0;
+      let ledgerCount = 0;
+      let unpaidPendingCount = 0;
+      let unpaidPendingTotal = 0;
+      let internalTransferCount = 0;
+      let internalTransferTotal = 0;
+      const loggedOrderIds = new Set();
+      const missingDateRows = [];
+      const branchMismatchRows = [];
+
+      allAcc.forEach(a => {
+        if (!a) return;
+        const rawDate = a.date || a.createdAt || '';
+        const ceDate = ensureCE(rawDate);
+        if (!ceDate || !/^\d{4}-\d{2}-\d{2}$/.test(ceDate)) {
+          missingDateRows.push({
+            id: a.id || '-',
+            reason: 'วันที่ไม่สมบูรณ์ (' + String(rawDate || 'ว่าง') + ')',
+            amount: Number(a.amount) || 0,
+            desc: a.description || a.item || a.category || ''
+          });
+          return;
+        }
+        if (startCE && endCE && (ceDate < startCE || ceDate > endCE)) return;
+        if (effectiveBid && a.branchId !== effectiveBid) {
+          branchMismatchRows.push({
+            id: a.id || '-',
+            reason: `รหัสร้าน/สาขาต่าง (${a.branchId || 'ว่าง'} ≠ ${effectiveBid})`,
+            amount: Number(a.amount) || 0,
+            desc: a.description || a.item || a.category || ''
+          });
+          return;
+        }
+        if (isOrphanDep(a)) return;
+        if (isInternalDep(a)) {
+          internalTransferCount += 1;
+          internalTransferTotal += Number(a.amount) || 0;
+          return;
+        }
+        if (a.isUnpaidPending && !a.isCancelledOrder) {
+          unpaidPendingCount += 1;
+          unpaidPendingTotal += Number(a.amount) || 0;
+          return;
+        }
+        if (a.isAuditLog || a.excludeFromTotals) return;
+
+        const amt = Number(a.amount) || 0;
+        const isOut = a.type === 'expense' || a.dir === 'out';
+        if (isOut) ledgerOut += amt;
+        else {
+          ledgerIn += amt;
+          if (a.orderId) loggedOrderIds.add(String(a.orderId));
+          if (a.docNo) loggedOrderIds.add(String(a.docNo));
+        }
+        ledgerCount += 1;
+      });
+
+      const missingOrdersInAccounting = [];
+      allOrders.forEach(o => {
+        if (!o || o.excludeFromAccounting) return;
+        const ce = ensureCE(o.createdAt || o.startDate || '');
+        if (!ce || (startCE && endCE && (ce < startCE || ce > endCE))) return;
+        if (effectiveBid && o.branchId !== effectiveBid) return;
+        const st = String(o.status || '').toLowerCase();
+        const ps = String(o.paymentStatus || '').toLowerCase();
+        if (['rejected', 'cancelled_timeout', 'cancelled_admin', 'cancelled'].includes(st)) return;
+        if (ps === 'unpaid' || ps === 'refunded') return;
+        if (loggedOrderIds.has(String(o.id))) return;
+        const rev = orderRevenue(o, allAcc);
+        if (rev > 0) {
+          ledgerIn += rev;
+          ledgerCount += 1;
+          missingOrdersInAccounting.push({
+            id: o.id,
+            reason: 'ออร์เดอร์ที่ชำระแล้วในตาราง Order ยังไม่สร้าง TX-* คู่ในบัญชี (ระบบดึงชดเชยให้อัตโนมัติ)',
+            amount: rev,
+            desc: o.customerName || o.id
+          });
+        }
+      });
+
+      const ov = overviewSummary && typeof overviewSummary === 'object' ? overviewSummary : {};
+      const overviewIn = Math.round(Number(ov.totalRevAll != null ? ov.totalRevAll : ledgerIn));
+      const overviewOut = Math.round(Number(ov.totalExpense != null ? ov.totalExpense : ledgerOut));
+      const overviewNet = Math.round(Number(ov.totalNetProfit != null ? ov.totalNetProfit : (ledgerIn - ledgerOut)));
+
+      const roundLedgerIn = Math.round(ledgerIn);
+      const roundLedgerOut = Math.round(ledgerOut);
+      const roundLedgerNet = roundLedgerIn - roundLedgerOut;
+
+      const diffIn = overviewIn - roundLedgerIn;
+      const diffOut = overviewOut - roundLedgerOut;
+      const diffNet = overviewNet - roundLedgerNet;
+
+      const anomalies = [];
+      if (Math.abs(diffIn) >= 1) {
+        anomalies.push({
+          type: 'diff_income',
+          title: 'ยอดรายรับรวมไม่ตรงกัน',
+          detail: `หน้ารายรับ-จ่าย & สรุปรายวัน = ฿${roundLedgerIn.toLocaleString('th-TH')} · หน้าภาพรวม = ฿${overviewIn.toLocaleString('th-TH')} (ต่าง ${diffIn > 0 ? '+' : ''}฿${diffIn.toLocaleString('th-TH')})`
+        });
+      }
+      if (Math.abs(diffOut) >= 1) {
+        anomalies.push({
+          type: 'diff_expense',
+          title: 'ยอดรายจ่ายรวมไม่ตรงกัน',
+          detail: `หน้ารายรับ-จ่าย & สรุปรายวัน = ฿${roundLedgerOut.toLocaleString('th-TH')} · หน้าภาพรวม = ฿${overviewOut.toLocaleString('th-TH')} (ต่าง ${diffOut > 0 ? '+' : ''}฿${diffOut.toLocaleString('th-TH')})`
+        });
+      }
+      if (Math.abs(diffNet) >= 1 && anomalies.length === 0) {
+        anomalies.push({
+          type: 'diff_net',
+          title: 'ยอดกำไรสุทธิไม่ตรงกัน',
+          detail: `รายรับ-จ่าย = ฿${roundLedgerNet.toLocaleString('th-TH')} · ภาพรวม = ฿${overviewNet.toLocaleString('th-TH')}`
+        });
+      }
+      missingOrdersInAccounting.forEach(m => anomalies.push({ type: 'missing_tx', title: `ออร์เดอร์ ${m.id}`, detail: `${m.reason} (฿${m.amount.toLocaleString('th-TH')})` }));
+      missingDateRows.forEach(m => anomalies.push({ type: 'bad_date', title: `รายการ ${m.id}`, detail: `${m.reason} — ${m.desc}` }));
+      branchMismatchRows.forEach(m => anomalies.push({ type: 'branch_mismatch', title: `รายการ ${m.id}`, detail: m.reason }));
+
+      const matched = anomalies.length === 0 && Math.abs(diffIn) < 1 && Math.abs(diffOut) < 1 && Math.abs(diffNet) < 1;
+
+      return {
+        matched,
+        ledgerIn: roundLedgerIn,
+        ledgerOut: roundLedgerOut,
+        ledgerNet: roundLedgerNet,
+        ledgerCount,
+        overviewIn,
+        overviewOut,
+        overviewNet,
+        diffIn,
+        diffOut,
+        diffNet,
+        unpaidPendingCount,
+        unpaidPendingTotal: Math.round(unpaidPendingTotal),
+        internalTransferCount,
+        internalTransferTotal: Math.round(internalTransferTotal),
+        anomalies,
+        checkedAt: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      };
     },
     getSyncSummary: function () {
       return (_db && _db.syncSummary) ? { ..._db.syncSummary } : null;

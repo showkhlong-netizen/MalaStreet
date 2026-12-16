@@ -10619,6 +10619,9 @@
             window.OverviewKit.refresh();
           }
         });
+        if (window.MalaFinanceKit && typeof window.MalaFinanceKit.refreshSyncNow === 'function') {
+          window.MalaFinanceKit.refreshSyncNow();
+        }
       } else if (nextTab === 'accounting') {
         schedule(() => {
           if (window.MalaAccounting && typeof window.MalaAccounting.render === 'function') {
