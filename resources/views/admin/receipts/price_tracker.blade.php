@@ -128,6 +128,21 @@
         border-bottom: 1px solid rgba(226, 232, 240, 0.95);
     }
 
+    /* Compact 2-level scaling for all tab content panes & modals while locking exact layout */
+    .pt-tab-compact-2 {
+        zoom: 0.84;
+    }
+    .pt-tab-compact-2 .pt-wide-container {
+        max-width: calc(1440px / 0.84) !important;
+    }
+    .pt-tab-compact-2 #price-sticky-bar {
+        top: calc(var(--app-header-h, 76px) / 0.84);
+    }
+    .pt-modal-compact-2 {
+        zoom: 0.84;
+        max-height: calc(90vh / 0.84);
+    }
+
     /* Hide scrollbar for category pills */
     .no-scrollbar::-webkit-scrollbar {
         display: none;
@@ -314,10 +329,10 @@
         </div>
     </section>
 
-    <div id="pt-tab-tracker-pane" class="{{ $initialWorkspaceTab === 'tracker' ? '' : 'hidden' }}">
+    <div id="pt-tab-tracker-pane" class="pt-tab-compact-2 {{ $initialWorkspaceTab === 'tracker' ? '' : 'hidden' }}">
     <!-- 2. STICKY HORIZONTAL GROUP PILLS + CATEGORY PILLS + SECTION HEADER & CONTROLS BAR -->
     <div id="price-sticky-bar" class="w-full py-3">
-        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5">
+        <div class="pt-wide-container max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5">
             @php
                 $isTrustStoreView = !empty($isTrustStore);
                 $storeProductsList = $storeProducts ?? collect();
@@ -692,7 +707,7 @@
     </div>
 
     <!-- 3. INGREDIENT PRICE MONITORING CARDS GRID (Default: 3 items per row on Desktop, switchable to 4) -->
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 space-y-6">
+    <div class="pt-wide-container max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 space-y-6">
         @if(!empty($isTrustStore))
             <div id="trust-store-menu-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 transition-all">
                 @foreach($storeProductsList as $pIndex => $prod)
@@ -1091,7 +1106,7 @@
     </div> <!-- /#pt-tab-tracker-pane -->
 
     <!-- TAB PANE: LEDGER TABLE (ตารางประวัติทั้งหมด) -->
-    <div id="pt-tab-ledger-pane" class="{{ $initialWorkspaceTab === 'ledger' ? '' : 'hidden' }} max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-2">
+    <div id="pt-tab-ledger-pane" class="pt-tab-compact-2 pt-wide-container {{ $initialWorkspaceTab === 'ledger' ? '' : 'hidden' }} max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-2">
         <!-- 4. COMPLETE PRICE FLUCTUATIONS LEDGER TABLE -->
         <section id="price-ledger-section" class="bg-white rounded-[22px] border border-slate-200/90 shadow-xs overflow-hidden">
             <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
@@ -1201,7 +1216,7 @@
     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
     onclick="if(event.target === this) closeMaterialDetailModal()"
 >
-    <div class="bg-white rounded-[24px] max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden">
+    <div class="pt-modal-compact-2 bg-white rounded-[24px] max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden">
         <!-- Modal Header -->
         <div class="p-5 bg-gradient-to-r from-[#4A0408] via-[#8B0912] to-[#4A0408] text-white flex items-center justify-between gap-3">
             <div class="flex items-center gap-3.5 min-w-0">
@@ -1368,7 +1383,7 @@
     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4 overflow-y-auto"
     onclick="if(event.target === this) closeMaterialEditModal()"
 >
-    <div class="bg-white rounded-[24px] max-w-2xl w-full shadow-2xl border border-slate-100 overflow-hidden my-auto">
+    <div class="pt-modal-compact-2 bg-white rounded-[24px] max-w-2xl w-full shadow-2xl border border-slate-100 overflow-hidden my-auto">
         <!-- Modal Header -->
         <div class="px-6 py-4 bg-gradient-to-r from-[#3E0206] via-[#8B0912] to-[#3E0206] text-white flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
@@ -1800,7 +1815,7 @@
     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4 overflow-y-auto"
     onclick="if(event.target === this) closeHeroEditModal()"
 >
-    <div class="bg-white rounded-[24px] max-w-xl w-full shadow-2xl border border-slate-100 overflow-hidden my-auto">
+    <div class="pt-modal-compact-2 bg-white rounded-[24px] max-w-xl w-full shadow-2xl border border-slate-100 overflow-hidden my-auto">
         <!-- Modal Header -->
         <div class="px-6 py-4 bg-gradient-to-r from-[#3E0206] via-[#8B0912] to-[#3E0206] text-white flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
@@ -1936,7 +1951,7 @@
     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4 overflow-y-auto"
     onclick="if(event.target === this) closeCreateCategoryModal()"
 >
-    <div class="bg-white rounded-[24px] max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
+    <div class="pt-modal-compact-2 bg-white rounded-[24px] max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
         <!-- Header -->
         <div class="px-6 py-4 bg-gradient-to-r from-[#8B0912] via-[#B91C1C] to-[#E50914] text-white flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
@@ -2108,7 +2123,7 @@
     class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4"
     onclick="if(event.target === this) closeCategoryDeleteConfirmModal()"
 >
-    <div class="bg-white rounded-[22px] max-w-sm w-full shadow-2xl border border-slate-100 overflow-hidden p-5 space-y-4">
+    <div class="pt-modal-compact-2 bg-white rounded-[22px] max-w-sm w-full shadow-2xl border border-slate-100 overflow-hidden p-5 space-y-4">
         <div class="flex items-start gap-3">
             <div class="w-10 h-10 rounded-xl bg-rose-100 text-[#E50914] flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -2148,7 +2163,7 @@
     class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4 overflow-y-auto"
     onclick="if(event.target === this) closeEditCategoryModal()"
 >
-    <div class="bg-white rounded-[24px] max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
+    <div class="pt-modal-compact-2 bg-white rounded-[24px] max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
         <!-- Header -->
         <div class="px-6 py-4 bg-gradient-to-r from-[#8B0912] via-[#B91C1C] to-[#E50914] text-white flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
@@ -2473,7 +2488,7 @@
     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4 overflow-y-auto"
     onclick="if(event.target === this) closeDeleteConfirmModal()"
 >
-    <div class="bg-white rounded-[24px] max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
+    <div class="pt-modal-compact-2 bg-white rounded-[24px] max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
         <!-- Header -->
         <div class="px-6 py-4 bg-gradient-to-r from-[#5A060C] via-[#8B0912] to-[#5A060C] text-white flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
@@ -2550,7 +2565,7 @@
     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
     onclick="if(event.target === this) closeTrustMenuEditModal()"
 >
-    <div class="bg-white rounded-[24px] max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+    <div class="pt-modal-compact-2 bg-white rounded-[24px] max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
         <!-- Dark Slate Header -->
         <div class="bg-slate-900 px-5 py-4 text-white flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">

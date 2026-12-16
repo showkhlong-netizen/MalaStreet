@@ -5,7 +5,18 @@
     $isEmbedMode = request()->boolean('embed');
 @endphp
 
-<div class="min-h-screen bg-[#F7F8FB] {{ $isEmbedMode ? 'pb-6' : 'pb-14' }}">
+@if($isEmbedMode)
+<style>
+    .pt-embed-compact-2 {
+        zoom: 0.84;
+    }
+    .pt-embed-compact-2 .mx-auto {
+        max-width: calc(1440px / 0.84) !important;
+    }
+</style>
+@endif
+
+<div class="min-h-screen bg-[#F7F8FB] {{ $isEmbedMode ? 'pb-6 pt-embed-compact-2' : 'pb-14' }}">
     @if(!$isEmbedMode)
     <!-- 1. HERO BANNER — RECEIPT SCANNER & YIELD CONVERSION -->
     <section class="relative w-full overflow-hidden bg-gradient-to-r from-[#430000] via-[#790000] to-[#3B0000] border-b border-[#5A060C] pt-5 pb-11 sm:pt-6 sm:pb-12">

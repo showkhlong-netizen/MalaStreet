@@ -50,7 +50,18 @@
     })->values();
 @endphp
 
-<div class="min-h-screen bg-[#F7F9FC] {{ $isEmbedMode ? 'pb-6' : 'pb-14' }}">
+@if($isEmbedMode)
+<style>
+    .pt-embed-compact-2 {
+        zoom: 0.84;
+    }
+    .pt-embed-compact-2 .mx-auto {
+        max-width: calc(1440px / 0.84) !important;
+    }
+</style>
+@endif
+
+<div class="min-h-screen bg-[#F7F9FC] {{ $isEmbedMode ? 'pb-6 pt-embed-compact-2' : 'pb-14' }}">
     @if(!$isEmbedMode)
     <!-- 1. INVENTORY HERO BANNER (Matching Reference Image 2) -->
     <section class="relative w-full overflow-hidden bg-gradient-to-r from-[#340000] via-[#650000] to-[#340000] border-b border-[#520000] pt-5 pb-11 sm:pt-6 sm:pb-12">

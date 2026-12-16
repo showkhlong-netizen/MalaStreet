@@ -1136,13 +1136,23 @@ class MyStoreProvisioningTest extends TestCase
                 ->assertSee('/รายการ');
         }
 
-        // Stock page exposes the horizontal 3-lines (☰) button and edit modal for store menus (and omits redundant header banner text)
+        // Stock page exposes the horizontal 3-lines (☰) button, edit modal, and 2-level compact tab scaling (without redundant header text)
         $this->get('/admin/price-tracker')
             ->assertOk()
             ->assertDontSee('id="hero-info-title"', false)
             ->assertDontSee('id="hero-info-subtitle"', false)
+            ->assertSee('pt-tab-compact-2', false)
+            ->assertSee('pt-modal-compact-2', false)
             ->assertSee('class="trust-menu-edit-btn', false)
             ->assertSee('id="trust-menu-edit-modal"', false);
+
+        $this->get('/admin/receipts?embed=1')
+            ->assertOk()
+            ->assertSee('pt-embed-compact-2', false);
+
+        $this->get('/admin/inventory?embed=1')
+            ->assertOk()
+            ->assertSee('pt-embed-compact-2', false);
 
         // Pick first seeded coffee product inside tenant DB and update via Store Menu Edit API
         $targetProduct = null;
