@@ -7,6 +7,7 @@
         : 'bg-[#D90012] hover:bg-[#B8000F] text-white';
     $shopBorder = !empty($ctx['is_cloned']) ? 'border-slate-200' : 'border-rose-200';
     $shopText = !empty($ctx['is_cloned']) ? 'text-slate-900' : 'text-rose-600';
+    $shopLogoCls = !empty($ctx['is_cloned']) ? 'object-contain bg-black p-0.5' : 'object-cover';
 @endphp
 <!DOCTYPE html>
 <html lang="th" class="h-full">
@@ -88,7 +89,7 @@
                     <div class="relative shrink-0">
                         <img src="{{ $ctx['logo_url'] }}"
                              alt="{{ $ctx['name'] }}"
-                             class="w-9 h-9 rounded-full object-cover border {{ $shopBorder }} shadow-2xs">
+                             class="w-9 h-9 rounded-full {{ $shopLogoCls }} border {{ $shopBorder }} shadow-2xs">
                         <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white"></span>
                     </div>
 
@@ -230,7 +231,7 @@
                         <div class="flex items-start gap-2 max-w-[85%]" data-msg-id="{{ $msg->id }}">
                             <img src="{{ $ctx['logo_url'] }}"
                                  alt="{{ $ctx['short_name'] }}"
-                                 class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 border {{ $shopBorder }}">
+                                 class="w-7 h-7 rounded-full {{ $shopLogoCls }} shrink-0 mt-0.5 border {{ $shopBorder }}">
                             <div class="relative bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/80 bubble-tail-left text-[12.5px] leading-relaxed">
                                 <div class="text-[10px] font-bold {{ $shopText }} mb-0.5">{{ $ctx['short_name'] }} (ร้านค้า)</div>
                                 <div class="whitespace-pre-line">{!! nl2br(e($msg->message)) !!}</div>
@@ -463,8 +464,8 @@
                     @if(!empty($ctx['is_cloned']))
                         <!-- Minimalist Cafe / Store Emblem -->
                         <div class="relative z-10 flex justify-center mt-2">
-                            <div class="w-20 h-20 rounded-3xl bg-slate-900 border-4 border-white shadow-xl overflow-hidden flex items-center justify-center">
-                                <img src="{{ $ctx['logo_url'] }}" alt="{{ $ctx['name'] }}" class="w-full h-full object-cover">
+                            <div class="w-20 h-20 rounded-3xl {{ !empty($ctx['is_cloned']) ? 'bg-black' : 'bg-slate-900' }} border-4 border-white shadow-xl overflow-hidden flex items-center justify-center">
+                                <img src="{{ $ctx['logo_url'] }}" alt="{{ $ctx['name'] }}" class="w-full h-full {{ !empty($ctx['is_cloned']) ? 'object-contain p-1' : 'object-cover' }}">
                             </div>
                         </div>
                     @else
@@ -888,7 +889,7 @@
                 <div class="flex items-start gap-2 max-w-[85%] animate-in fade-in slide-in-from-bottom-2 duration-150"${idAttr}>
                     <img src="${STORE_LOGO_URL}"
                          alt="${escapeHtml(STORE_SHORT_NAME)}"
-                         class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 border ${SHOP_BORDER_CLS}">
+                         class="w-7 h-7 rounded-full ${STORE_IS_CLONED ? 'object-contain bg-black p-0.5' : 'object-cover'} shrink-0 mt-0.5 border ${SHOP_BORDER_CLS}">
                     <div class="relative bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/80 bubble-tail-left text-[12.5px] leading-relaxed">
                         <div class="text-[10px] font-bold ${SHOP_TEXT_CLS} mb-0.5">${escapeHtml(STORE_SHORT_NAME)} (ร้านค้า)</div>
                         <div class="whitespace-pre-line">${escapeHtml(text)}</div>

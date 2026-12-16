@@ -249,7 +249,7 @@
                                 <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border overflow-hidden"
                                      style="background-color: {{ $themeHex }}15; border-color: {{ $themeHex }}35; color: {{ $themeHex }};">
                                     @if(!empty($store->logo_url))
-                                        <img src="{{ $store->logo_url }}" alt="{{ $store->name }}" class="w-full h-full object-cover">
+                                        <img src="{{ $store->logo_url }}" alt="{{ $store->name }}" class="w-full h-full {{ !$store->is_primary ? 'object-contain bg-black p-0.5' : 'object-cover' }}">
                                     @else
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPaths[$iconKey] }}" />

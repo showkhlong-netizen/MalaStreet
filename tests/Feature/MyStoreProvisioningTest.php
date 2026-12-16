@@ -2364,4 +2364,50 @@ class MyStoreProvisioningTest extends TestCase
             $this->assertStringContainsString('positionPosMasterSettingsMenu()', $trustHtml);
         }
     }
+
+    public function test_trust_online_storefront_logo_not_clipped_and_metrics_row_centered(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'TRUST.',
+            'short_name' => 'TRUST.',
+            'slug' => 'trust-storefront-ui',
+            'store_admin_email' => 'owner@truststorefront.com',
+            'store_admin_password' => 'TrustPass123!',
+            'business_type' => 'คาเฟ่ & บิสโทร',
+            'logo_url' => 'https://example.com/trust-logo.png',
+        ])->assertCreated();
+
+        $trust = MyStore::where('slug', 'trust-storefront-ui')->firstOrFail();
+
+        // 1. Trust storefront removes overflow-hidden on header section, uses bg-black + object-contain on logo, and centers metrics row
+        $trustOrderHtml = $this->get('/order?_sc=' . $trust->slug)->assertOk()->getContent();
+        $this->assertStringContainsString('<section class="relative z-10 -mt-6 bg-white rounded-t-[28px] px-3.5 pt-3 pb-2.5 shadow-sm">', $trustOrderHtml);
+        $this->assertStringContainsString('class="relative z-20 w-[78px] h-[78px] rounded-[20px] border-[3px] border-white shadow-md overflow-hidden shrink-0 -mt-5 bg-black"', $trustOrderHtml);
+        $this->assertStringContainsString('class="w-full h-full object-contain p-1 transition-all duration-150"', $trustOrderHtml);
+        $this->assertStringContainsString('id="online-store-metrics-row"', $trustOrderHtml);
+        $this->assertStringContainsString('w-full flex items-center justify-center flex-wrap', $trustOrderHtml);
+        $this->assertStringContainsString('(รีวิวร้าน)', $trustOrderHtml);
+        $this->assertStringContainsString('ส่งเร็ว ~15–20 นาที', $trustOrderHtml);
+        $this->assertStringContainsString('ข้อมูลร้าน', $trustOrderHtml);
+
+        // 2. Primary storefront also removes overflow-hidden clipping and keeps object-cover on #900000 badge
+        $primaryOrderHtml = $this->get('/order')->assertOk()->getContent();
+        $this->assertStringContainsString('<section class="relative z-10 -mt-6 bg-white rounded-t-[28px] px-3.5 pt-3 pb-2.5 shadow-sm">', $primaryOrderHtml);
+        $this->assertStringContainsString('class="relative z-20 w-[78px] h-[78px] rounded-[20px] border-[3px] border-white shadow-md overflow-hidden shrink-0 -mt-5 bg-[#900000]"', $primaryOrderHtml);
+        $this->assertStringContainsString('class="w-full h-full object-cover transition-all duration-150"', $primaryOrderHtml);
+        $this->assertStringContainsString('id="online-store-metrics-row"', $primaryOrderHtml);
+
+        // 3. Navbar & Store Login use object-contain for Trust logo_url
+        $loginHtml = $this->get('/s/' . $trust->slug . '/login')->assertOk()->getContent();
+        $this->assertStringContainsString('object-contain bg-black p-1', $loginHtml);
+
+        $dashboardHtml = $this->actingAs($users['root'])->get('/admin?_sc=' . $trust->slug)->assertOk()->getContent();
+        $this->assertStringContainsString('id="app-navbar-store-logo"', $dashboardHtml);
+        $this->assertStringContainsString('object-contain p-0.5', $dashboardHtml);
+    }
 }

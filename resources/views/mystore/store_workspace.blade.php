@@ -43,7 +43,7 @@
                 <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border overflow-hidden"
                      style="background-color: {{ $themeHex }}22; border-color: {{ $themeHex }}66; color: {{ $themeHex }};">
                     @if(!empty($store->logo_url))
-                        <img src="{{ $store->logo_url }}" alt="{{ $store->name }}" class="w-full h-full object-cover">
+                        <img src="{{ $store->logo_url }}" alt="{{ $store->name }}" class="w-full h-full {{ !$store->is_primary ? 'object-contain bg-black p-0.5' : 'object-cover' }}">
                     @else
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}" />
@@ -116,7 +116,7 @@
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/15 to-transparent flex items-end p-5">
                     <div class="flex items-center gap-3 text-white">
                         @if(!empty($store->logo_url))
-                            <img src="{{ $store->logo_url }}" alt="{{ $store->name }}" class="w-11 h-11 rounded-2xl object-cover border border-white/30 bg-white/10">
+                            <img src="{{ $store->logo_url }}" alt="{{ $store->name }}" class="w-11 h-11 rounded-2xl {{ !$store->is_primary ? 'object-contain bg-black p-0.5' : 'object-cover bg-white/10' }} border border-white/30">
                         @endif
                         <div>
                             <div class="text-base sm:text-lg mala-font-max-bold leading-tight">{{ $store->name }}</div>

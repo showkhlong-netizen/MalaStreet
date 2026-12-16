@@ -148,8 +148,8 @@
                             </div>
                         @else
                             @if(!empty($activeStoreBranding['logo_url']))
-                                <div id="app-navbar-store-logo" class="w-11 h-11 rounded-2xl overflow-hidden shadow-lg shadow-slate-950/40 ring-1 ring-white/15 group-hover:scale-105 transition-transform bg-white/5 shrink-0">
-                                    <img src="{{ $activeStoreBranding['logo_url'] }}" alt="{{ $brandDisplayName }}" class="w-full h-full object-cover">
+                                <div id="app-navbar-store-logo" class="w-11 h-11 rounded-2xl overflow-hidden shadow-lg shadow-slate-950/40 ring-1 ring-white/15 group-hover:scale-105 transition-transform {{ $isClonedActiveStore ? 'bg-black' : 'bg-white/5' }} shrink-0">
+                                    <img src="{{ $activeStoreBranding['logo_url'] }}" alt="{{ $brandDisplayName }}" class="w-full h-full {{ $isClonedActiveStore ? 'object-contain p-0.5' : 'object-cover' }}">
                                 </div>
                             @else
                                 <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-rose-600 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-900/40 group-hover:scale-105 transition-transform text-white">

@@ -393,83 +393,86 @@
         <!-- ===================================================================== -->
         <!-- 2. RESTAURANT INFORMATION CARD (Overlaps Banner by -24px)             -->
         <!-- ===================================================================== -->
-        <section class="relative z-10 -mt-6 bg-white rounded-t-[28px] px-3.5 pt-3 pb-2.5 shadow-sm overflow-hidden">
+        <section class="relative z-10 -mt-6 bg-white rounded-t-[28px] px-3.5 pt-3 pb-2.5 shadow-sm">
             @if(!empty($watermarkLogoImage))
-                <img src="{{ $watermarkLogoImage }}" alt="" aria-hidden="true"
-                     class="pointer-events-none select-none absolute -right-4 -bottom-4 w-32 h-32 object-contain opacity-[0.06] z-0">
+                <div class="absolute inset-0 rounded-t-[28px] overflow-hidden pointer-events-none z-0">
+                    <img src="{{ $watermarkLogoImage }}" alt="" aria-hidden="true"
+                         class="select-none absolute -right-4 -bottom-4 w-32 h-32 object-contain opacity-[0.06]">
+                </div>
             @endif
             <div class="flex items-start gap-3 relative z-10">
                 <!-- Left: Rounded Logo Card with White Border -->
-                <div class="w-[78px] h-[78px] rounded-[20px] border-[3px] border-white shadow-md overflow-hidden shrink-0 -mt-5 {{ $isClonedStore ? 'bg-[#0F172A]' : 'bg-[#900000]' }}">
+                <div class="relative z-20 w-[78px] h-[78px] rounded-[20px] border-[3px] border-white shadow-md overflow-hidden shrink-0 -mt-5 {{ $isClonedStore ? 'bg-black' : 'bg-[#900000]' }}">
                     <img id="online-profile-logo-img"
                          src="{{ $profileLogoImage ?? asset('assets/brand/logo-card.png') }}"
                          alt="โลโก้ {{ $ctx['name'] }}"
-                         class="w-full h-full object-cover transition-all duration-150"
+                         class="w-full h-full {{ $isClonedStore ? 'object-contain p-1' : 'object-cover' }} transition-all duration-150"
                          style="object-position: {{ $profileLogoPosition['x'] ?? 50 }}% {{ $profileLogoPosition['y'] ?? 50 }}%; transform: scale({{ $profileLogoPosition['scale'] ?? 1 }});">
                 </div>
 
-                <!-- Right: Crown Badge, Title, Subtitle, Ratings & Metrics -->
-                <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-1">
+                <!-- Right: Status, Chat Button, Store Name & Tagline -->
+                <div class="min-w-0 flex-1 pt-0.5">
+                    <div class="flex items-center justify-between gap-2">
                         <!-- สถานะร้าน -->
-                        <span class="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-[#101114]">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-[#101114] whitespace-nowrap">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
                             <span>เปิดรับออร์เดอร์</span>
                         </span>
 
                         <!-- Chat Button -->
                         <a href="{{ route('online.chat', $storeParams) }}"
                            id="btn-chat-with-shop"
-                           class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-slate-100 via-[#FFFBEB] to-[#FFEDD5] border-2 border-white shadow-xs animate-soft-glow transition-all duration-200 cursor-pointer select-none group text-[#101114] hover:brightness-105 active:scale-95"
+                           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-slate-100 via-[#FFFBEB] to-[#FFEDD5] border-2 border-white shadow-xs animate-soft-glow transition-all duration-200 cursor-pointer select-none group text-[#101114] hover:brightness-105 active:scale-95 shrink-0"
                            title="แชทสอบถามร้านค้า">
                             <svg class="w-3.5 h-3.5 text-[#101114] shrink-0 transition-transform group-hover:scale-110" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                             </svg>
-                            <span class="text-[11px] font-extrabold text-[#101114] tracking-tight">แชทกับร้าน</span>
-                            <span class="chat-dot w-2 h-2 rounded-full animate-status-switch"></span>
+                            <span class="text-[11px] font-extrabold text-[#101114] tracking-tight whitespace-nowrap">แชทกับร้าน</span>
+                            <span class="chat-dot w-2 h-2 rounded-full animate-status-switch shrink-0"></span>
                         </a>
                     </div>
 
-                    <h1 class="text-[16.5px] font-extrabold text-[#101114] leading-tight tracking-tight mt-1 truncate">
+                    <h1 class="text-[17px] font-extrabold text-[#101114] leading-snug tracking-tight mt-0.5 truncate">
                         {{ $ctx['name'] }}
                     </h1>
-                    <p class="text-[11px] text-[#596272] mt-0.5 truncate">
+                    <p class="text-[11px] font-normal text-[#596272] leading-snug mt-0.5 truncate">
                         {{ $ctx['tagline'] }}
                     </p>
-
-                    <!-- Store Metrics Row -->
-                    <div class="flex items-center gap-1.5 text-[11px] text-[#374151] mt-1.5 whitespace-nowrap overflow-x-auto scrollbar-none">
-                        <button type="button" onclick="openReviewsModal()" class="inline-flex items-center gap-1 hover:{{ $accentPriceCls }} cursor-pointer" title="รีวิวลูกค้า">
-                            <svg class="w-3.5 h-3.5 text-[#F59E0B] fill-current shrink-0" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.37 2.448a1 1 0 00-.364 1.118l1.287 3.957c.3.921-.755 1.688-1.54 1.118l-3.37-2.448a1 1 0 00-1.175 0l-3.37 2.448c-.784.57-1.838-.197-1.539-1.118l1.287-3.957a1 1 0 00-.364-1.118L2.063 9.384c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.286-3.957z"/>
-                            </svg>
-                            <span class="font-extrabold {{ $isClonedStore ? 'text-amber-700' : 'text-[#D90012]' }}">4.9</span>
-                            <span class="text-[#6B7280]">(รีวิวร้าน)</span>
-                        </button>
-                        <span class="text-slate-300">|</span>
-                        <span class="inline-flex items-center gap-1 text-[#101114] font-medium">
-                            <svg class="w-4 h-3.5 {{ $accentPriceCls }} shrink-0" viewBox="0 0 100 85" fill="currentColor">
-                                <rect x="18" y="29" width="27" height="9" rx="4.5" />
-                                <path d="M22 38 C14 39 6 46 6 57 C6 64 12 65 19 65 C20 62 21 59 23 57 C27 52 35 52 39 57 C41 59 42 62 43 65 L48 65 C55 65 60 55 60 52 L50 52 C45 52 43 45 44 41 C44 38 30 38 22 38 Z" />
-                                <path d="M36 53 C37.5 56 37.5 58 36.5 61" stroke="white" stroke-width="2" stroke-linecap="round" fill="none" />
-                                <path d="M51 16 H68 C71 16 73 18 73 21 C73 24 70 26 66 26 L63 26 L67 52 L61 54 L57 26 C54 26 51 23 51 19 Z" />
-                                <path d="M64 45 C73 42 86 46 90 53 C85 58 74 61 64 56 Z" />
-                                <circle cx="24" cy="63" r="11" />
-                                <circle cx="24" cy="63" r="5" fill="white" />
-                                <circle cx="78" cy="63" r="11" />
-                                <circle cx="78" cy="63" r="5" fill="white" />
-                            </svg>
-                            <span>ส่งเร็ว ~15–20 นาที</span>
-                        </span>
-                        <span class="text-slate-300">|</span>
-                        <button type="button" onclick="openStoreInfoModal()" class="inline-flex items-center gap-1 text-[#101114] hover:{{ $accentPriceCls }} cursor-pointer" title="ข้อมูลร้านและที่อยู่">
-                            <svg class="w-3.5 h-3.5 {{ $accentPriceCls }} shrink-0" viewBox="0 0 24 28" fill="currentColor">
-                                <path d="M12 1.5 C6.75 1.5 2.5 5.75 2.5 11 C2.5 17.2 11.1 25.8 11.5 26.2 C11.8 26.5 12.2 26.5 12.5 26.2 C12.9 25.8 21.5 17.2 21.5 11 C21.5 5.75 17.25 1.5 12 1.5 Z M12 15 C9.8 15 8 13.2 8 11 C8 8.8 9.8 7 12 7 C14.2 7 16 8.8 16 11 C16 13.2 14.2 15 12 15 Z" />
-                            </svg>
-                            <span>ข้อมูลร้าน</span>
-                        </button>
-                    </div>
                 </div>
+            </div>
+
+            <!-- Store Metrics Row (Centered Across Full Window Width) -->
+            <div id="online-store-metrics-row"
+                 class="relative z-10 w-full flex items-center justify-center flex-wrap gap-x-2 sm:gap-x-3 gap-y-1 text-[11px] text-[#374151] mt-2.5 pt-2 border-t border-slate-100 whitespace-nowrap">
+                <button type="button" onclick="openReviewsModal()" class="inline-flex items-center gap-1 hover:{{ $accentPriceCls }} cursor-pointer whitespace-nowrap" title="รีวิวลูกค้า">
+                    <svg class="w-3.5 h-3.5 text-[#F59E0B] fill-current shrink-0" viewBox="0 0 20 20">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.37 2.448a1 1 0 00-.364 1.118l1.287 3.957c.3.921-.755 1.688-1.54 1.118l-3.37-2.448a1 1 0 00-1.175 0l-3.37 2.448c-.784.57-1.838-.197-1.539-1.118l1.287-3.957a1 1 0 00-.364-1.118L2.063 9.384c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.286-3.957z"/>
+                    </svg>
+                    <span class="font-extrabold {{ $isClonedStore ? 'text-amber-700' : 'text-[#D90012]' }}">4.9</span>
+                    <span class="text-[#6B7280]">(รีวิวร้าน)</span>
+                </button>
+                <span class="text-slate-300">|</span>
+                <span class="inline-flex items-center gap-1 text-[#101114] font-medium whitespace-nowrap">
+                    <svg class="w-4 h-3.5 {{ $accentPriceCls }} shrink-0" viewBox="0 0 100 85" fill="currentColor">
+                        <rect x="18" y="29" width="27" height="9" rx="4.5" />
+                        <path d="M22 38 C14 39 6 46 6 57 C6 64 12 65 19 65 C20 62 21 59 23 57 C27 52 35 52 39 57 C41 59 42 62 43 65 L48 65 C55 65 60 55 60 52 L50 52 C45 52 43 45 44 41 C44 38 30 38 22 38 Z" />
+                        <path d="M36 53 C37.5 56 37.5 58 36.5 61" stroke="white" stroke-width="2" stroke-linecap="round" fill="none" />
+                        <path d="M51 16 H68 C71 16 73 18 73 21 C73 24 70 26 66 26 L63 26 L67 52 L61 54 L57 26 C54 26 51 23 51 19 Z" />
+                        <path d="M64 45 C73 42 86 46 90 53 C85 58 74 61 64 56 Z" />
+                        <circle cx="24" cy="63" r="11" />
+                        <circle cx="24" cy="63" r="5" fill="white" />
+                        <circle cx="78" cy="63" r="11" />
+                        <circle cx="78" cy="63" r="5" fill="white" />
+                    </svg>
+                    <span>ส่งเร็ว ~15–20 นาที</span>
+                </span>
+                <span class="text-slate-300">|</span>
+                <button type="button" onclick="openStoreInfoModal()" class="inline-flex items-center gap-1 text-[#101114] hover:{{ $accentPriceCls }} cursor-pointer whitespace-nowrap" title="ข้อมูลร้านและที่อยู่">
+                    <svg class="w-3.5 h-3.5 {{ $accentPriceCls }} shrink-0" viewBox="0 0 24 28" fill="currentColor">
+                        <path d="M12 1.5 C6.75 1.5 2.5 5.75 2.5 11 C2.5 17.2 11.1 25.8 11.5 26.2 C11.8 26.5 12.2 26.5 12.5 26.2 C12.9 25.8 21.5 17.2 21.5 11 C21.5 5.75 17.25 1.5 12 1.5 Z M12 15 C9.8 15 8 13.2 8 11 C8 8.8 9.8 7 12 7 C14.2 7 16 8.8 16 11 C16 13.2 14.2 15 12 15 Z" />
+                    </svg>
+                    <span>ข้อมูลร้าน</span>
+                </button>
             </div>
 
             <!-- ================================================================= -->
@@ -1688,11 +1691,11 @@
                     </div>
 
                     <div class="p-4 bg-slate-100/80 rounded-2xl border border-slate-200/80 flex flex-col items-center justify-center">
-                        <div class="relative w-32 h-32 rounded-[24px] border-[4px] border-white shadow-xl overflow-hidden bg-[#900000] select-none">
+                        <div class="relative w-32 h-32 rounded-[24px] border-[4px] border-white shadow-xl overflow-hidden {{ $isClonedStore ? 'bg-black' : 'bg-[#900000]' }} select-none">
                             <img id="modal-logo-preview-img"
                                  src="{{ $profileLogoImage ?? asset('assets/brand/logo-card.png') }}"
                                  alt="พรีวิวโลโก้ร้าน"
-                                 class="w-full h-full object-cover transition-all duration-75 pointer-events-none"
+                                 class="w-full h-full {{ $isClonedStore ? 'object-contain p-1.5' : 'object-cover' }} transition-all duration-75 pointer-events-none"
                                  style="object-position: {{ $profileLogoPosition['x'] ?? 50 }}% {{ $profileLogoPosition['y'] ?? 50 }}%; transform: scale({{ $profileLogoPosition['scale'] ?? 1 }});">
                         </div>
                         <div class="mt-2 text-center text-[10.5px] font-bold text-slate-600">
@@ -3976,8 +3979,8 @@
                 const safeUrl = String(url).replace(/'/g, "\\'");
 
                 return `
-                    <div class="relative group rounded-xl overflow-visible aspect-square border-2 ${isSelected ? 'border-[#900000] ring-2 ring-rose-200' : 'border-slate-200 hover:border-slate-300'} bg-[#900000] cursor-pointer transition select-none flex items-center justify-center p-0.5" onclick="selectProfileLogoHistoryImage('${safeUrl}')">
-                        <img src="${url}" alt="ภาพโปรไฟล์ประวัติ" class="w-full h-full object-cover rounded-[10px]">
+                    <div class="relative group rounded-xl overflow-visible aspect-square border-2 ${isSelected ? (STORE_IS_CLONED ? 'border-slate-900 ring-2 ring-slate-300' : 'border-[#900000] ring-2 ring-rose-200') : 'border-slate-200 hover:border-slate-300'} ${STORE_IS_CLONED ? 'bg-black' : 'bg-[#900000]'} cursor-pointer transition select-none flex items-center justify-center p-0.5" onclick="selectProfileLogoHistoryImage('${safeUrl}')">
+                        <img src="${url}" alt="ภาพโปรไฟล์ประวัติ" class="w-full h-full ${STORE_IS_CLONED ? 'object-contain p-1' : 'object-cover'} rounded-[10px]">
                         ${isSelected ? '<span class="absolute bottom-1 left-1 px-1 py-0.2 rounded bg-[#900000] text-white text-[8px] font-bold">เลือกอยู่</span>' : ''}
                         ${isDefault ? '' : `
                             <button type="button"
