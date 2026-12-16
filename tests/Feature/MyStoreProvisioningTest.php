@@ -1172,7 +1172,9 @@ class MyStoreProvisioningTest extends TestCase
             ->assertDontSee('เปิดขายบน POS')
             ->assertSee('id="trust-menu-edit-avail-dot"', false)
             ->assertSee('onchange="syncTrustMenuAvailableSwitchUi()" class="sr-only peer"', false)
-            ->assertSee('<span>พร้อมขาย</span>', false);
+            ->assertSee('<span>พร้อมขาย</span>', false)
+            ->assertSee('id="btn-cat-approval-toggle"', false)
+            ->assertSee('<span>พร้อมขายทั้งหมวด</span>', false);
 
         $this->get('/admin/receipts?embed=1')
             ->assertOk()

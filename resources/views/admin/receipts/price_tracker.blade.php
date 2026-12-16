@@ -758,10 +758,11 @@
                         type="button"
                         id="btn-cat-approval-toggle"
                         onclick="toggleActiveCategoryApproval()"
-                        class="hidden shrink-0 w-8 h-8 rounded-xl transition-all shadow-2xs items-center justify-center cursor-pointer ml-1 select-none"
+                        class="hidden shrink-0 h-8 px-3 rounded-full transition-all shadow-2xs items-center justify-center gap-1.5 text-[11.5px] font-bold whitespace-nowrap cursor-pointer ml-1 select-none"
                         title="อนุมัติทุกรายการในแถบนี้ (สั่งออนไลน์ & แคชเชียร์)"
                     >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <span>พร้อมขายทั้งหมวด</span>
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
                         </svg>
                     </button>
@@ -3670,11 +3671,12 @@
     function updateCategoryApprovalButtonUI(isActive) {
         const btn = document.getElementById('btn-cat-approval-toggle');
         if (!btn) return;
+        const baseCls = 'shrink-0 h-8 px-3 rounded-full transition-all shadow-2xs inline-flex items-center justify-center gap-1.5 text-[11.5px] font-bold whitespace-nowrap cursor-pointer ml-1 select-none active:scale-95';
         if (isActive) {
-            btn.className = 'shrink-0 w-8 h-8 rounded-xl transition-all shadow-2xs inline-flex items-center justify-center cursor-pointer ml-1 select-none bg-emerald-600 hover:bg-emerald-700 text-white';
+            btn.className = `${baseCls} bg-emerald-600 hover:bg-emerald-700 text-white`;
             btn.title = 'อนุมัติทุกรายการในแถบนี้แล้ว (คลิกเพื่อปิดการแสดงผลในหน้าสั่งออนไลน์และแคชเชียร์)';
         } else {
-            btn.className = 'shrink-0 w-8 h-8 rounded-xl transition-all shadow-2xs inline-flex items-center justify-center cursor-pointer ml-1 select-none bg-white hover:bg-emerald-50 text-emerald-600 border border-emerald-400 hover:border-emerald-600';
+            btn.className = `${baseCls} bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-400 hover:border-emerald-600`;
             btn.title = 'คลิกเพื่ออนุมัติทุกรายการในแถบนี้ (สั่งออนไลน์ & แคชเชียร์)';
         }
     }
