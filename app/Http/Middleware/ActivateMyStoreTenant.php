@@ -26,7 +26,16 @@ class ActivateMyStoreTenant
         // Central-only console & store entry/login routes ALWAYS execute on the Central database
         if ($this->isCentralOnlyPath($request)) {
             TenantDatabaseManager::useCentral();
-            $this->restoreSuperAdminCentralAuthIfNeeded($request);
+            if ($this->isInIsolatedDirectStoreSession($request)) {
+                // Direct standalone store login must NEVER carry Central Super Admin / tenant Auth user across Central paths
+                if (Auth::hasUser()) {
+                    Auth::guard('web')->forgetUser();
+                }
+            } elseif ($request->is('mystore', 'mystore/*', 's/*/enter', 's/*/workspace')) {
+                $this->restoreSuperAdminCentralAuthIfNeeded($request);
+            } elseif (Auth::hasUser() && Auth::user()?->getConnectionName() === TenantDatabaseManager::TENANT_CONNECTION) {
+                Auth::guard('web')->forgetUser();
+            }
             return $next($request);
         }
 
@@ -34,6 +43,9 @@ class ActivateMyStoreTenant
 
         if (!$targetStore || $targetStore->is_primary) {
             TenantDatabaseManager::useCentral();
+            if (Auth::hasUser() && Auth::user()?->getConnectionName() === TenantDatabaseManager::TENANT_CONNECTION) {
+                Auth::guard('web')->forgetUser();
+            }
             $this->restoreSuperAdminCentralAuthIfNeeded($request);
             return $next($request);
         }
@@ -145,6 +157,12 @@ class ActivateMyStoreTenant
             return false;
         }
 
+        $storeAuth = $request->session()->get("mystore_auth_{$store->id}");
+        if (is_array($storeAuth) && array_key_exists('via_mystore', $storeAuth) && !$storeAuth['via_mystore']) {
+            // Direct /s/{slug}/login sessions NEVER escalate to MyStore Super Admin
+            return false;
+        }
+
         $centralUid = $request->session()->get('mystore_super_admin_central_user_id');
         if ($centralUid) {
             $centralUser = User::on(TenantDatabaseManager::centralConnectionName())->find($centralUid);
@@ -153,13 +171,30 @@ class ActivateMyStoreTenant
             }
         }
 
-        $storeAuth = $request->session()->get("mystore_auth_{$store->id}");
-        if (is_array($storeAuth) && !empty($storeAuth['email'])) {
-            return LoginLandingResolver::isSuperAdminEmail((string) $storeAuth['email']);
+        if ($storeAuth === null) {
+            $current = Auth::user();
+            return $current
+                && $current->getConnectionName() !== TenantDatabaseManager::TENANT_CONNECTION
+                && LoginLandingResolver::isSuperAdmin($current);
         }
 
-        $current = Auth::user();
-        return $current ? LoginLandingResolver::isSuperAdmin($current) : false;
+        return false;
+    }
+
+    protected function isInIsolatedDirectStoreSession(Request $request): bool
+    {
+        if (!$request->hasSession()) {
+            return false;
+        }
+        $activeId = $request->session()->get('mystore_active_store_id');
+        if (empty($activeId) || !is_numeric($activeId)) {
+            return false;
+        }
+        if (!empty($request->session()->get('mystore_super_admin_central_user_id'))) {
+            return false;
+        }
+        $storeAuth = $request->session()->get("mystore_auth_{$activeId}");
+        return is_array($storeAuth) && empty($storeAuth['via_mystore']);
     }
 
     protected function restoreSuperAdminCentralAuthIfNeeded(Request $request): void
@@ -169,6 +204,9 @@ class ActivateMyStoreTenant
         }
         $centralUid = $request->session()->get('mystore_super_admin_central_user_id');
         if (!$centralUid) {
+            if (Auth::hasUser() && Auth::user()?->getConnectionName() === TenantDatabaseManager::TENANT_CONNECTION) {
+                Auth::guard('web')->forgetUser();
+            }
             return;
         }
 
@@ -212,12 +250,15 @@ class ActivateMyStoreTenant
             ? MyStoreEmployee::where('store_id', $store->id)->where('id', $empId)->first()
             : MyStoreEmployee::where('store_id', $store->id)->whereRaw('LOWER(email) = ?', [$email])->first();
 
+        $isViaMyStoreSuperAdmin = $isSuperAdminSession
+            && (!is_array($storeAuth) || !empty($storeAuth['via_mystore']));
+
         $tenantUser = $hydrator->ensureRuntimeUserInCurrentTenant(
             $store,
             $email,
             $name ?: null,
             $role,
-            $isSuperAdminSession || LoginLandingResolver::isSuperAdminEmail($email),
+            $isViaMyStoreSuperAdmin,
             $storeEmp
         );
 
@@ -228,10 +269,10 @@ class ActivateMyStoreTenant
             'name' => $tenantUser->name,
             'full_name' => $storeEmp?->full_name ?: $tenantUser->name,
             'email' => $email,
-            'role' => $isSuperAdminSession ? 'Admin' : ($storeEmp?->role ?: $role),
+            'role' => $isViaMyStoreSuperAdmin ? 'Admin' : ($storeEmp?->role ?: $role),
             'role_label' => is_array($storeAuth) && !empty($storeAuth['role_label'])
                 ? $storeAuth['role_label']
-                : ($isSuperAdminSession ? 'Super Admin' : ($storeEmp?->role_label ?: 'ผู้ดูแลร้าน')),
+                : ($isViaMyStoreSuperAdmin ? 'Super Admin' : ($storeEmp?->role_label ?: 'ผู้ดูแลร้าน')),
             'branch' => $store->short_name ?: $store->name,
             'initials' => mb_substr((string) $tenantUser->name, 0, 2),
             'color' => $storeEmp?->color ?: 'bg-amber-600',

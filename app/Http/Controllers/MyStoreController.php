@@ -631,69 +631,119 @@ class MyStoreController extends Controller
 
         $email = strtolower(trim((string) $request->input('email')));
         $password = (string) $request->input('password');
-        $isSuperAdminAccount = LoginLandingResolver::isSuperAdminEmail($email);
+        $isPrimaryStore = (bool) $store->is_primary;
 
-        if ($store->status !== 'ACTIVE' && !$isSuperAdminAccount) {
+        if ($store->status !== 'ACTIVE') {
             return $this->storeLoginFailed($request, 'ระบบร้านนี้ถูกระงับหรือปิดปรับปรุงชั่วคราว กรุณาติดต่อผู้ดูแลหลัก');
         }
 
         $authenticatedIdentity = null;
+        $storeAdminEmail = strtolower(trim((string) $store->store_admin_email));
 
-        // 1. Check dedicated Store Admin credentials
-        if (
-            !empty($store->store_admin_email)
-            && strtolower(trim((string) $store->store_admin_email)) === $email
-            && !empty($store->store_admin_password_hash)
-            && Hash::check($password, (string) $store->store_admin_password_hash)
-        ) {
-            $authenticatedIdentity = [
-                'store_id' => $store->id,
-                'store_slug' => $store->slug,
-                'email' => $email,
-                'name' => $store->store_admin_name ?: 'ผู้ดูแลร้าน',
-                'role' => 'Admin',
-                'role_label' => 'ผู้ดูแลร้านหลัก (Store Admin)',
-                'is_store_admin' => true,
-                'employee_id' => null,
-            ];
-        }
-
-        // 2. Check active isolated MyStoreEmployee belonging strictly to THIS store
-        if (!$authenticatedIdentity) {
-            /** @var MyStoreEmployee|null $emp */
-            $emp = $store->employees()
+        if ($isPrimaryStore) {
+            // Primary store (/s/malastreet/login) strictly authenticates against Central Primary users ONLY
+            $centralUser = User::on(\App\Services\TenantDatabaseManager::centralConnectionName())
                 ->whereRaw('LOWER(email) = ?', [$email])
-                ->where('is_active', true)
                 ->first();
-
-            if ($emp && !empty($emp->password_hash) && Hash::check($password, (string) $emp->password_hash)) {
+            if ($centralUser && Hash::check($password, (string) $centralUser->password)) {
+                $staffProfile = \Illuminate\Support\Facades\Schema::connection(\App\Services\TenantDatabaseManager::centralConnectionName())->hasTable('staff_profiles')
+                    ? $centralUser->staffProfile
+                    : null;
+                if ($staffProfile && !$staffProfile->is_active) {
+                    return $this->storeLoginFailed($request, 'บัญชีของคุณถูกระงับการใช้งานในร้านหลัก');
+                }
+                $profile = LoginLandingResolver::resolveProfile($centralUser);
                 $authenticatedIdentity = [
                     'store_id' => $store->id,
                     'store_slug' => $store->slug,
                     'email' => $email,
-                    'name' => $emp->name,
-                    'role' => $emp->role,
-                    'role_label' => $emp->role_label ?: $emp->role,
-                    'is_store_admin' => strtolower((string) $emp->role) === 'admin',
-                    'employee_id' => $emp->id,
+                    'name' => $profile['name'] ?? $centralUser->name,
+                    'role' => $profile['role'] ?? 'Admin',
+                    'role_label' => $profile['role_label'] ?? 'ผู้ดูแลระบบ',
+                    'is_store_admin' => LoginLandingResolver::isAdmin($centralUser, $profile),
+                    'employee_id' => null,
+                    'via_mystore' => false,
                 ];
             }
-        }
+        } else {
+            // Cloned isolated store: strictly verify ONLY against THIS store's own isolated credentials.
+            // Never fall back to Primary/Central users even when sharing the same email address.
+            if ($storeAdminEmail !== '' && $email === $storeAdminEmail && !empty($store->store_admin_password_hash)) {
+                if (Hash::check($password, (string) $store->store_admin_password_hash)) {
+                    $authenticatedIdentity = [
+                        'store_id' => $store->id,
+                        'store_slug' => $store->slug,
+                        'email' => $email,
+                        'name' => $store->store_admin_name ?: 'ผู้ดูแลร้าน',
+                        'role' => 'Admin',
+                        'role_label' => 'ผู้ดูแลร้านหลัก (Store Admin)',
+                        'is_store_admin' => true,
+                        'employee_id' => null,
+                        'via_mystore' => false,
+                    ];
+                } else {
+                    return $this->storeLoginFailed($request, 'รหัสผ่านไม่ตรงกับบัญชีร้าน ' . $store->name . ' (ไม่เชื่อมรหัสผ่านกับร้านอื่น)');
+                }
+            }
 
-        // 3. Super Admin emergency access into any store
-        if (!$authenticatedIdentity && $isSuperAdminAccount) {
-            $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
-            if ($user && Hash::check($password, (string) $user->password)) {
-                $authenticatedIdentity = [
-                    'store_id' => $store->id,
-                    'store_slug' => $store->slug,
-                    'email' => $email,
-                    'name' => $user->name,
-                    'role' => 'SuperAdmin',
-                    'role_label' => 'Super Admin (ผู้ดูแลทุกสาขา/ระบบ)',
-                    'is_store_admin' => true,
-                    'employee_id' => null,
-                ];
+            // 2. Check active isolated MyStoreEmployee belonging strictly to THIS store
+            if (!$authenticatedIdentity) {
+                /** @var MyStoreEmployee|null $emp */
+                $emp = $store->employees()
+                    ->whereRaw('LOWER(email) = ?', [$email])
+                    ->where('is_active', true)
+                    ->first();
+
+                if ($emp && !empty($emp->password_hash) && Hash::check($password, (string) $emp->password_hash)) {
+                    $authenticatedIdentity = [
+                        'store_id' => $store->id,
+                        'store_slug' => $store->slug,
+                        'email' => $email,
+                        'name' => $emp->name,
+                        'role' => $emp->role,
+                        'role_label' => $emp->role_label ?: $emp->role,
+                        'is_store_admin' => strtolower((string) $emp->role) === 'admin',
+                        'employee_id' => $emp->id,
+                        'via_mystore' => false,
+                    ];
+                }
+            }
+
+            // 3. Check users created/updated strictly inside THIS store's own isolated tenant DB
+            if (!$authenticatedIdentity && \App\Services\TenantDatabaseManager::isTenantProvisioned($store)) {
+                $tenantAuthResult = \App\Services\TenantDatabaseManager::runOnStore($store, function () use ($store, $email, $password) {
+                    if (!\Illuminate\Support\Facades\Schema::hasTable('users')) {
+                        return null;
+                    }
+                    $tUser = User::whereRaw('LOWER(email) = ?', [$email])->first();
+                    if (!$tUser || !Hash::check($password, (string) $tUser->password)) {
+                        return null;
+                    }
+                    $tProfile = \Illuminate\Support\Facades\Schema::hasTable('staff_profiles') ? $tUser->staffProfile : null;
+                    if ($tProfile && !$tProfile->is_active) {
+                        return ['suspended' => true];
+                    }
+                    $isAdmin = str_contains(strtolower((string) ($tProfile?->position ?? '')), 'admin')
+                        || str_contains((string) ($tProfile?->position ?? ''), 'ผู้ดูแล');
+                    return [
+                        'store_id' => $store->id,
+                        'store_slug' => $store->slug,
+                        'email' => $email,
+                        'name' => $tUser->name,
+                        'role' => $isAdmin ? 'Admin' : 'Employee',
+                        'role_label' => $tProfile?->position ?: ($isAdmin ? 'ผู้ดูแลร้าน' : 'พนักงานร้าน'),
+                        'is_store_admin' => $isAdmin,
+                        'employee_id' => null,
+                        'via_mystore' => false,
+                    ];
+                });
+
+                if (is_array($tenantAuthResult) && !empty($tenantAuthResult['suspended'])) {
+                    return $this->storeLoginFailed($request, 'บัญชีของคุณถูกระงับการใช้งานในร้าน ' . $store->name);
+                }
+                if (is_array($tenantAuthResult)) {
+                    $authenticatedIdentity = $tenantAuthResult;
+                }
             }
         }
 
@@ -702,6 +752,22 @@ class MyStoreController extends Controller
         }
 
         $authenticatedIdentity['logged_in_at'] = Carbon::now('Asia/Bangkok')->toIso8601String();
+
+        // Wipe any other store / central SuperAdmin bridge sessions before establishing this store's isolated session
+        if ($request->hasSession()) {
+            if (!$store->is_primary) {
+                Auth::guard('web')->logout();
+                Auth::guard('web')->forgetUser();
+            }
+            $request->session()->regenerate();
+            $request->session()->forget(['mystore_super_admin_central_user_id', 'is_logged_out']);
+            foreach (array_keys($request->session()->all()) as $sKey) {
+                if (str_starts_with((string) $sKey, 'mystore_auth_') && $sKey !== "mystore_auth_{$store->id}") {
+                    $request->session()->forget($sKey);
+                }
+            }
+        }
+
         $request->session()->put("mystore_auth_{$store->id}", $authenticatedIdentity);
         if (!$store->is_primary) {
             (new MyStoreTenantHydrator())->ensureTenantReadyForRuntime($store);
@@ -709,6 +775,9 @@ class MyStoreController extends Controller
             $request->session()->put('mystore_active_store_slug', $store->slug);
         } else {
             $request->session()->forget(['mystore_active_store_id', 'mystore_active_store_slug']);
+            if (isset($centralUser)) {
+                Auth::guard('web')->login($centralUser);
+            }
         }
 
         $targetUrl = route('mystore.store.workspace', $store->slug);
@@ -747,7 +816,7 @@ class MyStoreController extends Controller
         $preferredTab = trim((string) $request->query('tab', '')) ?: null;
 
         $storeSession = $request->session()->get("mystore_auth_{$store->id}");
-        $centralUser = Auth::user();
+        $centralUser = $this->resolveBridgedSuperAdmin($request);
         $isSuperAdmin = $centralUser && LoginLandingResolver::isSuperAdmin($centralUser);
 
         if (!$storeSession && !$isSuperAdmin) {
@@ -768,19 +837,18 @@ class MyStoreController extends Controller
 
         if ($isSuperAdmin && $centralUser) {
             $request->session()->put('mystore_super_admin_central_user_id', $centralUser->id);
-            if (!$storeSession) {
-                $request->session()->put("mystore_auth_{$store->id}", [
-                    'store_id' => $store->id,
-                    'store_slug' => $store->slug,
-                    'email' => strtolower((string) $centralUser->email),
-                    'name' => $centralUser->name,
-                    'role' => 'SuperAdmin',
-                    'role_label' => 'Super Admin',
-                    'is_store_admin' => true,
-                    'employee_id' => null,
-                    'logged_in_at' => Carbon::now('Asia/Bangkok')->toIso8601String(),
-                ]);
-            }
+            $request->session()->put("mystore_auth_{$store->id}", [
+                'store_id' => $store->id,
+                'store_slug' => $store->slug,
+                'email' => strtolower((string) $centralUser->email),
+                'name' => $centralUser->name,
+                'role' => 'SuperAdmin',
+                'role_label' => 'Super Admin',
+                'is_store_admin' => true,
+                'employee_id' => null,
+                'via_mystore' => true,
+                'logged_in_at' => Carbon::now('Asia/Bangkok')->toIso8601String(),
+            ]);
         }
 
         $request->session()->put('mystore_active_store_id', $store->id);
@@ -819,8 +887,9 @@ class MyStoreController extends Controller
     public function storeWorkspace(Request $request, string $slug): View|RedirectResponse
     {
         $store = MyStore::where('slug', $slug)->firstOrFail();
-        $storeSession = session("mystore_auth_{$store->id}");
-        $globalSuperAdmin = Auth::check() && LoginLandingResolver::isSuperAdmin(Auth::user());
+        $storeSession = $request->session()->get("mystore_auth_{$store->id}");
+        $centralUser = $this->resolveBridgedSuperAdmin($request);
+        $globalSuperAdmin = $centralUser && LoginLandingResolver::isSuperAdmin($centralUser);
 
         if (!$storeSession && !$globalSuperAdmin) {
             return redirect()->route('mystore.store.login', $store->slug)
@@ -828,7 +897,7 @@ class MyStoreController extends Controller
         }
 
         if (!$storeSession && $globalSuperAdmin) {
-            $u = Auth::user();
+            $u = $centralUser;
             $storeSession = [
                 'store_id' => $store->id,
                 'store_slug' => $store->slug,
@@ -838,6 +907,7 @@ class MyStoreController extends Controller
                 'role_label' => 'เข้าดูโดย Super Admin',
                 'is_store_admin' => true,
                 'employee_id' => null,
+                'via_mystore' => true,
             ];
         }
 
@@ -881,6 +951,33 @@ class MyStoreController extends Controller
             'isGlobalSuperAdmin' => $globalSuperAdmin,
             'allPermKeysCount' => count(AccessControlService::getAllPermissionKeys()),
         ]);
+    }
+
+    /**
+     * Resolve Central Super Admin ONLY when session is NOT locked inside a standalone direct store login.
+     */
+    protected function resolveBridgedSuperAdmin(Request $request): ?User
+    {
+        if (!$request->hasSession()) {
+            return null;
+        }
+
+        $activeStoreId = $request->session()->get('mystore_active_store_id');
+        $centralUid = $request->session()->get('mystore_super_admin_central_user_id');
+        $activeStoreAuth = $activeStoreId ? $request->session()->get("mystore_auth_{$activeStoreId}") : null;
+        if (!empty($activeStoreId) && !$centralUid && is_array($activeStoreAuth) && empty($activeStoreAuth['via_mystore'])) {
+            return null;
+        }
+
+        if ($centralUid) {
+            return User::on(TenantDatabaseManager::centralConnectionName())->find($centralUid);
+        }
+
+        if (Auth::check() && Auth::user()?->getConnectionName() !== TenantDatabaseManager::TENANT_CONNECTION) {
+            return Auth::user();
+        }
+
+        return null;
     }
 
     protected function storeLoginFailed(Request $request, string $message): RedirectResponse|JsonResponse

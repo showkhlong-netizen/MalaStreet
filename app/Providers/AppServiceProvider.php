@@ -154,10 +154,26 @@ class AppServiceProvider extends ServiceProvider
             } catch (\Throwable $e) {
             }
 
+            $isSuperAdminViewFlag = false;
+            $isRootSuperAdminViewFlag = false;
+            if (!$isLoggedOut && $user) {
+                if ($activeMyStore && !$activeMyStore->is_primary) {
+                    $storeAuth = session("mystore_auth_{$activeMyStore->id}");
+                    $centralSupId = session('mystore_super_admin_central_user_id');
+                    if (!empty($storeAuth['via_mystore']) && !empty($centralSupId)) {
+                        $isSuperAdminViewFlag = LoginLandingResolver::isSuperAdmin($user);
+                        $isRootSuperAdminViewFlag = LoginLandingResolver::isRootSuperAdmin($user);
+                    }
+                } else {
+                    $isSuperAdminViewFlag = LoginLandingResolver::isSuperAdmin($user);
+                    $isRootSuperAdminViewFlag = LoginLandingResolver::isRootSuperAdmin($user);
+                }
+            }
+
             $view->with('currentUser', $profile);
             $view->with('currentUserPermissions', $currentUserPermissions);
-            $view->with('isSuperAdmin', (!$isLoggedOut && $user) ? LoginLandingResolver::isSuperAdmin($user) : false);
-            $view->with('isRootSuperAdmin', (!$isLoggedOut && $user) ? LoginLandingResolver::isRootSuperAdmin($user) : false);
+            $view->with('isSuperAdmin', $isSuperAdminViewFlag);
+            $view->with('isRootSuperAdmin', $isRootSuperAdminViewFlag);
             $view->with('activeMyStore', $activeMyStore);
             $view->with('activeStoreEnabledTabs', $activeStoreEnabledTabs);
             $view->with('activeStoreBranding', $activeStoreBranding);

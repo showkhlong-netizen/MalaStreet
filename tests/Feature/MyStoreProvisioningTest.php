@@ -910,7 +910,10 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('id="nav-tab-pos2"', false)
             ->assertSee('id="nav-tab-kitchen"', false)
             ->assertSee('id="nav-tab-chat"', false)
-            ->assertSee('id="active-tenant-context-bar"', false);
+            ->assertDontSee('id="active-tenant-context-bar"', false)
+            ->assertDontSee('พื้นที่ร้านแยกอิสระ')
+            ->assertDontSee('ข้อมูลสรุปร้าน')
+            ->assertDontSee('กลับร้านหลัก');
 
         // Return to Primary/MyStore cleanly
         $this->get('/mystore/exit-tenant')->assertRedirect(route('admin.dashboard'));
@@ -1152,7 +1155,15 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('pt-tab-compact-2', false)
             ->assertSee('pt-modal-compact-2', false)
             ->assertSee('class="trust-menu-edit-btn', false)
-            ->assertSee('id="trust-menu-edit-modal"', false);
+            ->assertSee('id="trust-menu-edit-modal"', false)
+            ->assertSee('id="btn-grid-3"', false)
+            ->assertSee('id="btn-grid-4"', false)
+            ->assertSee('id="btn-grid-5"', false)
+            ->assertSee('onclick="setPriceGridColumns(5)"', false)
+            ->assertSee('id="trust-store-menu-grid"', false)
+            ->assertSee('class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 grid-cols-3-mode gap-4 transition-all"', false)
+            ->assertSee('#trust-store-menu-grid.grid-cols-5-mode', false)
+            ->assertSee('.trust-menu-header', false);
 
         $this->get('/admin/receipts?embed=1')
             ->assertOk()
@@ -1264,5 +1275,176 @@ class MyStoreProvisioningTest extends TestCase
             ->assertOk()
             ->assertSee('id="pos-top-cooking-card"', false)
             ->assertDontSee('id="trust-pos-item-option-modal"', false);
+    }
+
+    public function test_strict_cross_store_login_isolation_and_share_web_qr_link_modal(): void
+    {
+        $users = $this->seedCoreUsers();
+        $this->actingAs($users['root'])->get('/mystore')->assertOk();
+        $primary = MyStore::where('is_primary', true)->firstOrFail();
+
+        // Clone Trust Store with the SAME email (salaemaemunib@gmail.com) as Root Super Admin
+        // but a DIFFERENT dedicated store password ('TrustPassword99!'), while also copying
+        // usr_root + emp_copy into selected_employees.
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'TRUST.',
+            'slug' => 'trust',
+            'tagline' => 'Trust Cafe POS',
+            'store_admin_name' => 'Munib Trust Admin',
+            'store_admin_email' => 'salaemaemunib@gmail.com',
+            'store_admin_password' => 'TrustPassword99!',
+            'include_employees' => true,
+            'emp_include_profile_permissions' => true,
+            'selected_employees' => [
+                ['key' => 'usr_root', 'mode' => 'copy'],
+                ['key' => 'emp_copy', 'mode' => 'copy'],
+            ],
+        ])->assertCreated();
+
+        $trust = MyStore::where('slug', 'trust')->firstOrFail();
+
+        // Verify employee clone did NOT overwrite Trust's admin password hash with Primary RootSecret99!
+        $trust->refresh();
+        $this->assertTrue(Hash::check('TrustPassword99!', (string) $trust->store_admin_password_hash));
+        $this->assertFalse(Hash::check('RootSecret99!', (string) $trust->store_admin_password_hash));
+
+        // Clone a second store (Mala Yala) to test cross-store isolation
+        $this->actingAs($users['root'])->postJson('/mystore/stores', [
+            'source_store_id' => $primary->id,
+            'name' => 'Mala Yala',
+            'slug' => 'mala-yala',
+            'store_admin_name' => 'Yala Boss',
+            'store_admin_email' => 'yala@malayala.com',
+            'store_admin_password' => 'YalaPassword99!',
+        ])->assertCreated();
+
+        $yala = MyStore::where('slug', 'mala-yala')->firstOrFail();
+
+        // Check /mystore page renders Share Web buttons + modal pointing ONLY to each store's login URL
+        $primaryLoginUrl = route('login');
+        $trustLoginUrl = route('mystore.store.login', $trust->slug);
+        $yalaLoginUrl = route('mystore.store.login', $yala->slug);
+
+        $this->actingAs($users['root'])
+            ->get('/mystore')
+            ->assertOk()
+            ->assertSee('id="btn-share-store-' . $primary->id . '"', false)
+            ->assertSee('id="btn-share-store-' . $trust->id . '"', false)
+            ->assertSee('id="btn-share-store-' . $yala->id . '"', false)
+            ->assertSee('แชร์เว็บ')
+            ->assertSee('id="mystore-share-modal"', false)
+            ->assertSee('id="share-mode-btn-qr"', false)
+            ->assertSee('id="share-mode-btn-link"', false)
+            ->assertSee('id="share-qr-image"', false)
+            ->assertSee('id="share-store-url-input"', false)
+            ->assertSee('id="btn-download-share-qr"', false)
+            ->assertSee('id="btn-copy-share-link"', false)
+            ->assertSee('QR Code')
+            ->assertSee('แชร์เป็นลิงก์')
+            ->assertSee($primaryLoginUrl, false)
+            ->assertSee($trustLoginUrl, false)
+            ->assertSee($yalaLoginUrl, false);
+
+        // Store login screen must NOT expose a backlink to MyStore Control Center
+        $this->get('/s/trust/login')
+            ->assertOk()
+            ->assertSee('TRUST.')
+            ->assertDontSee('MyStore Control Center');
+
+        // Logout Central session completely
+        $this->post('/logout');
+
+        // 1. Primary password ('RootSecret99!') MUST fail on Trust login even for the same email
+        $this->postJson('/s/trust/login', [
+            'email' => 'salaemaemunib@gmail.com',
+            'password' => 'RootSecret99!',
+        ])->assertStatus(422);
+
+        // 2. Trust password ('TrustPassword99!') MUST fail on Primary login
+        $this->post('/login', [
+            'email' => 'salaemaemunib@gmail.com',
+            'password' => 'TrustPassword99!',
+        ])->assertRedirect();
+        $this->assertGuest();
+
+        // 3. Trust password MUST fail on Mala Yala store login
+        $this->postJson('/s/mala-yala/login', [
+            'email' => 'salaemaemunib@gmail.com',
+            'password' => 'TrustPassword99!',
+        ])->assertStatus(422);
+
+        // 4. Direct login into Trust with TrustPassword99! succeeds cleanly in isolated mode
+        $this->post('/s/trust/login', [
+            'email' => 'salaemaemunib@gmail.com',
+            'password' => 'TrustPassword99!',
+        ])->assertRedirect('/s/trust/workspace');
+
+        // Visiting live /pos inside direct Trust session MUST hide MyStore bridge and duplicate context sub-banner
+        $this->get('/pos')
+            ->assertOk()
+            ->assertSee('TRUST.')
+            ->assertDontSee('id="nav-tab-mystore"', false)
+            ->assertDontSee('id="active-tenant-context-bar"', false)
+            ->assertDontSee('id="btn-exit-tenant-to-primary"', false)
+            ->assertDontSee('พื้นที่ร้านแยกอิสระ')
+            ->assertDontSee('ข้อมูลสรุปร้าน')
+            ->assertDontSee('กลับร้านหลัก');
+
+        // Accessing /mystore or /mystore/exit-tenant directly while in standalone store session MUST NOT authenticate or allow access
+        $this->get('/mystore')->assertRedirect('/login');
+        $this->get('/mystore/exit-tenant')->assertRedirect('/login');
+        $this->getJson("/mystore/stores/{$trust->id}")->assertUnauthorized();
+
+        // Cannot jump to Mala Yala via /s/mala-yala/enter without Central Super Admin MyStore session
+        $this->get('/s/mala-yala/enter')->assertRedirect('/s/mala-yala/login');
+
+        // Switch user inside Trust remains scoped strictly to Trust without logging into Central guard
+        $somchaiTrustEmp = MyStoreEmployee::where('store_id', $trust->id)
+            ->where('email', 'somchai@malastreet.com')
+            ->firstOrFail();
+        $this->post('/switch-user/emp_t_' . $somchaiTrustEmp->id)->assertRedirect();
+        $this->get('/pos')->assertRedirect(route('admin.employees.index'));
+        $this->get('/admin/employees')
+            ->assertOk()
+            ->assertSee('Somchai Copy')
+            ->assertDontSee('id="nav-tab-mystore"', false);
+
+        // Logout inside direct Trust session redirects strictly back to /s/trust/login
+        $this->post('/logout')->assertRedirect(route('mystore.store.login', $trust->slug));
+
+        // 5. Re-login into Trust, then submit Primary /login while holding active Trust session keys:
+        // Primary /login MUST wipe cloned store session keys and keep user inside Primary store.
+        $this->post('/s/trust/login', [
+            'email' => 'salaemaemunib@gmail.com',
+            'password' => 'TrustPassword99!',
+        ])->assertRedirect('/s/trust/workspace');
+
+        $this->get('/login')->assertOk(); // /login must NOT auto-redirect to Trust while Trust session exists
+        $this->post('/login', [
+            'email' => 'salaemaemunib@gmail.com',
+            'password' => 'RootSecret99!',
+        ])->assertRedirect();
+
+        $this->get('/pos')
+            ->assertOk()
+            ->assertSee('id="nav-tab-mystore"', false)
+            ->assertDontSee('id="btn-exit-tenant-to-primary"', false);
+
+        // 6. ONLY the MyStore button (/s/trust/enter) bridges Super Admin from Primary into Trust,
+        // and duplicate tenant context sub-banner remains completely removed
+        $this->get('/s/trust/enter')->assertRedirect(route('pos.index'));
+        $this->get('/pos')
+            ->assertOk()
+            ->assertSee('TRUST.')
+            ->assertSee('id="nav-tab-mystore"', false)
+            ->assertDontSee('id="active-tenant-context-bar"', false)
+            ->assertDontSee('id="btn-exit-tenant-to-primary"', false)
+            ->assertDontSee('พื้นที่ร้านแยกอิสระ')
+            ->assertDontSee('ข้อมูลสรุปร้าน')
+            ->assertDontSee('กลับร้านหลัก');
+
+        // Super Admin bridged via MyStore CAN access /mystore/exit-tenant back to Primary
+        $this->get('/mystore/exit-tenant')->assertRedirect(route('admin.dashboard'));
     }
 }

@@ -276,4 +276,56 @@ class PriceTrackerCategorySyncTest extends TestCase
         $this->assertStringContainsString('<input type="hidden" name="embed" value="1">', $embedInventoryHtml);
         $this->assertStringContainsString('ระบบสรุปยอดไม้คงเหลือของทุกรายการ (Inventory)', $embedInventoryHtml);
     }
+
+    public function test_price_tracker_grid_columns_switcher_supports_3_4_and_5_with_anti_scatter_classes(): void
+    {
+        $admin = User::create([
+            'name' => 'Grid Switcher Admin',
+            'email' => 'grid-admin@malastreet.com',
+            'password' => Hash::make('password123'),
+        ]);
+
+        $mat = RawMaterial::create([
+            'name' => 'ไส้เป็ดแช่แข็งพรีเมียมคัดเกรด',
+            'category_slug' => 'pork-chicken',
+            'default_vendor' => 'แม็คโคร สาขาหลัก',
+            'purchase_unit' => 'กิโลกรัม',
+            'yield_sticks_per_unit' => 50,
+            'latest_cost_price' => 180.00,
+            'cost_per_stick' => 3.60,
+            'current_stock_sticks' => 120,
+        ]);
+
+        PriceHistory::create([
+            'raw_material_id' => $mat->id,
+            'vendor_name' => 'แม็คโคร สาขาหลัก',
+            'purchase_unit_price' => 180.00,
+            'purchase_unit' => 'กิโลกรัม',
+            'yield_sticks_per_unit' => 50,
+            'cost_per_stick' => 3.60,
+            'recorded_at' => Carbon::today(),
+        ]);
+
+        $res = $this->actingAs($admin)->get('/admin/price-tracker');
+        $res->assertOk();
+
+        // 3, 4, and 5 per row buttons exist and toggle both #materials-grid and #trust-store-menu-grid
+        $res->assertSee('id="btn-grid-3"', false)
+            ->assertSee('id="btn-grid-4"', false)
+            ->assertSee('id="btn-grid-5"', false)
+            ->assertSee('onclick="setPriceGridColumns(3)"', false)
+            ->assertSee('onclick="setPriceGridColumns(4)"', false)
+            ->assertSee('onclick="setPriceGridColumns(5)"', false)
+            ->assertSee("document.getElementById('materials-grid')", false)
+            ->assertSee("document.getElementById('trust-store-menu-grid')", false)
+            ->assertSee('#materials-grid.grid-cols-3-mode', false)
+            ->assertSee('#materials-grid.grid-cols-4-mode', false)
+            ->assertSee('#materials-grid.grid-cols-5-mode', false)
+            ->assertSee('@media (min-width: 768px)', false)
+            ->assertSee("if (raw === '4' || raw === '5') savedCols = Number(raw);", false)
+            ->assertSee('class="mat-top-row flex items-start justify-between gap-2"', false)
+            ->assertSee('class="mat-price-box grid grid-cols-2 gap-2', false)
+            ->assertSee('class="mat-history-block space-y-0.5', false)
+            ->assertSee('class="mat-action-col flex flex-col items-center gap-1.5 shrink-0"', false);
+    }
 }

@@ -217,24 +217,276 @@
         transform: translateY(-1px);
     }
 
-    /* Compact adjustments when 4 columns per row is selected on desktop */
-    @media (min-width: 1280px) {
-        #materials-grid.grid-cols-4-mode {
+    /* Responsive 3 / 4 / 5 Items-Per-Row Layout Modes on BOTH #materials-grid & #trust-store-menu-grid */
+    #materials-grid .mat-avail-badge,
+    #materials-grid [data-role="status-badge"] > span,
+    #trust-store-menu-grid [data-role="menu-avail-badge"],
+    #trust-store-menu-grid [data-role="menu-cat-badge"] {
+        white-space: nowrap;
+    }
+    #materials-grid .mat-card,
+    #trust-store-menu-grid .trust-menu-card {
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+        #materials-grid.grid-cols-3-mode,
+        #trust-store-menu-grid.grid-cols-3-mode {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 14px !important;
+        }
+        #trust-store-menu-grid.grid-cols-3-mode [data-role="menu-option-chips"] {
+            flex-wrap: nowrap !important;
+            overflow: hidden !important;
+        }
+        #trust-store-menu-grid.grid-cols-3-mode [data-role="menu-option-chips"] > span,
+        #materials-grid.grid-cols-3-mode .mat-unit-row {
+            white-space: nowrap;
+        }
+        #trust-store-menu-grid.grid-cols-3-mode [data-role="menu-option-chips"] > span {
+            flex-shrink: 0;
+        }
+
+        /* 4 Columns Per Row */
+        #materials-grid.grid-cols-4-mode,
+        #trust-store-menu-grid.grid-cols-4-mode {
             grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            gap: 12px !important;
         }
-        #materials-grid.grid-cols-4-mode .mat-thumb {
-            width: 82px !important;
-            height: 82px !important;
+        #materials-grid.grid-cols-4-mode .mat-card,
+        #trust-store-menu-grid.grid-cols-4-mode .trust-menu-card {
+            padding: 10px 11px !important;
+            gap: 9px !important;
+            border-radius: 16px !important;
         }
-        #materials-grid.grid-cols-4-mode .mat-card {
-            padding: 11px 12px !important;
+        #materials-grid.grid-cols-4-mode .mat-thumb,
+        #trust-store-menu-grid.grid-cols-4-mode .trust-menu-thumb {
+            width: 74px !important;
+            height: 74px !important;
+            border-radius: 12px !important;
+        }
+        #materials-grid.grid-cols-4-mode .mat-title,
+        #trust-store-menu-grid.grid-cols-4-mode [data-role="menu-name"] {
+            font-size: 13.5px !important;
+            line-height: 1.25 !important;
+        }
+        #materials-grid.grid-cols-4-mode .mat-unit-row {
+            font-size: 10.5px !important;
+            flex-wrap: nowrap !important;
+            overflow: hidden !important;
+        }
+        #materials-grid.grid-cols-4-mode [data-role="status-badge"] {
+            gap: 3px !important;
+        }
+        #materials-grid.grid-cols-4-mode [data-role="status-badge"] > span,
+        #trust-store-menu-grid.grid-cols-4-mode [data-role="menu-cat-badge"],
+        #trust-store-menu-grid.grid-cols-4-mode [data-role="menu-avail-badge"] {
+            font-size: 9.5px !important;
+            padding: 1.5px 6px !important;
+        }
+        #materials-grid.grid-cols-4-mode .mat-price-box {
+            padding: 5px 8px !important;
+            margin: 5px 0 !important;
+            gap: 6px !important;
+            border-radius: 10px !important;
+        }
+        #materials-grid.grid-cols-4-mode .mat-price-val,
+        #trust-store-menu-grid.grid-cols-4-mode [data-role="menu-price"] {
+            font-size: 13px !important;
+        }
+        #materials-grid.grid-cols-4-mode [data-role="latest-unit-suffix"],
+        #materials-grid.grid-cols-4-mode [data-role="yield-suffix"] {
+            font-size: 9.5px !important;
+        }
+        #materials-grid.grid-cols-4-mode .mat-history-block {
+            font-size: 10.5px !important;
+            line-height: 1.3 !important;
+        }
+        #materials-grid.grid-cols-4-mode .mat-chevron-btn {
+            width: 24px !important;
+            height: 24px !important;
+        }
+        #trust-store-menu-grid.grid-cols-4-mode .trust-menu-edit-btn {
+            width: 26px !important;
+            height: 26px !important;
+        }
+        #trust-store-menu-grid.grid-cols-4-mode [data-role="menu-option-chips"] {
+            flex-wrap: nowrap !important;
+            overflow: hidden !important;
+        }
+        #trust-store-menu-grid.grid-cols-4-mode [data-role="menu-option-chips"] > span {
+            font-size: 9px !important;
+            padding: 1px 5px !important;
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
+        }
+        #trust-store-menu-grid.grid-cols-4-mode .trust-menu-linked-cost {
+            display: none !important;
+        }
+        #trust-store-menu-grid.grid-cols-4-mode .trust-menu-footer {
+            white-space: nowrap !important;
+            font-size: 10.5px !important;
+        }
+
+        /* 5 Columns Per Row (Crisp Anti-Scatter Stacked Metadata Row + Full-Width Title) */
+        #materials-grid.grid-cols-5-mode,
+        #trust-store-menu-grid.grid-cols-5-mode {
+            grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
             gap: 10px !important;
         }
-        #materials-grid.grid-cols-4-mode .mat-title {
-            font-size: 14px !important;
+        #materials-grid.grid-cols-5-mode .mat-card,
+        #trust-store-menu-grid.grid-cols-5-mode .trust-menu-card {
+            position: relative !important;
+            padding: 9px 10px !important;
+            gap: 8px !important;
+            border-radius: 14px !important;
+            align-items: flex-start !important;
         }
-        #materials-grid.grid-cols-4-mode .mat-price-val {
-            font-size: 13px !important;
+        #materials-grid.grid-cols-5-mode .mat-thumb,
+        #trust-store-menu-grid.grid-cols-5-mode .trust-menu-thumb {
+            width: 54px !important;
+            height: 54px !important;
+            border-radius: 11px !important;
+        }
+        #materials-grid.grid-cols-5-mode .mat-action-col {
+            position: absolute !important;
+            top: 8px !important;
+            right: 8px !important;
+            flex-direction: row !important;
+            gap: 4px !important;
+            z-index: 10;
+        }
+        #materials-grid.grid-cols-5-mode .mat-chevron-btn {
+            width: 22px !important;
+            height: 22px !important;
+        }
+        #materials-grid.grid-cols-5-mode .mat-chevron-btn svg {
+            width: 12px !important;
+            height: 12px !important;
+        }
+        #materials-grid.grid-cols-5-mode .mat-top-row {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 3px !important;
+            padding-right: 26px !important;
+        }
+        #materials-grid.grid-cols-5-mode .mat-title,
+        #trust-store-menu-grid.grid-cols-5-mode [data-role="menu-name"] {
+            font-size: 12.5px !important;
+            line-height: 1.25 !important;
+        }
+        #materials-grid.grid-cols-5-mode .mat-unit-row {
+            font-size: 10px !important;
+            flex-wrap: nowrap !important;
+            overflow: hidden !important;
+        }
+        #materials-grid.grid-cols-5-mode [data-role="status-badge"] {
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            gap: 4px !important;
+            overflow: hidden !important;
+        }
+        #materials-grid.grid-cols-5-mode [data-role="status-badge"] > span,
+        #trust-store-menu-grid.grid-cols-5-mode [data-role="menu-cat-badge"],
+        #trust-store-menu-grid.grid-cols-5-mode [data-role="menu-avail-badge"] {
+            font-size: 9px !important;
+            padding: 1.5px 5.5px !important;
+            line-height: 1.2 !important;
+        }
+        #materials-grid.grid-cols-5-mode .mat-price-box {
+            padding: 4px 7px !important;
+            margin: 5px 0 !important;
+            gap: 5px !important;
+            border-radius: 9px !important;
+        }
+        #materials-grid.grid-cols-5-mode .mat-price-box > div:nth-child(2) {
+            padding-left: 6px !important;
+        }
+        #materials-grid.grid-cols-5-mode .mat-price-label {
+            font-size: 9px !important;
+        }
+        #materials-grid.grid-cols-5-mode .mat-price-val {
+            font-size: 12px !important;
+        }
+        #trust-store-menu-grid.grid-cols-5-mode [data-role="menu-price"] {
+            font-size: 12.5px !important;
+            margin-left: 0 !important;
+        }
+        #materials-grid.grid-cols-5-mode [data-role="latest-unit-suffix"],
+        #materials-grid.grid-cols-5-mode [data-role="yield-suffix"] {
+            font-size: 8.5px !important;
+        }
+        #materials-grid.grid-cols-5-mode .mat-history-block {
+            font-size: 9.5px !important;
+            line-height: 1.3 !important;
+        }
+        #materials-grid.grid-cols-5-mode [data-role="vendor-label"],
+        #materials-grid.grid-cols-5-mode [data-role="history-label"],
+        #materials-grid.grid-cols-5-mode .mat-invoice-inline {
+            display: none !important;
+        }
+        #trust-store-menu-grid.grid-cols-5-mode .trust-menu-header {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) auto !important;
+            align-items: center !important;
+            column-gap: 4px !important;
+            row-gap: 3px !important;
+            padding-right: 26px !important;
+        }
+        #trust-store-menu-grid.grid-cols-5-mode .trust-menu-title-col,
+        #trust-store-menu-grid.grid-cols-5-mode .trust-menu-actions {
+            display: contents !important;
+        }
+        #trust-store-menu-grid.grid-cols-5-mode [data-role="menu-name"] {
+            grid-column: 1 / -1 !important;
+            grid-row: 1 !important;
+        }
+        #trust-store-menu-grid.grid-cols-5-mode [data-role="menu-cat-badge"] {
+            grid-column: 1 !important;
+            grid-row: 2 !important;
+            margin-top: 0 !important;
+            justify-self: start !important;
+            max-width: 100% !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+        }
+        #trust-store-menu-grid.grid-cols-5-mode [data-role="menu-avail-badge"] {
+            grid-column: 2 !important;
+            grid-row: 2 !important;
+            justify-self: end !important;
+        }
+        #trust-store-menu-grid.grid-cols-5-mode .trust-menu-edit-btn {
+            position: absolute !important;
+            top: 8px !important;
+            right: 8px !important;
+            width: 22px !important;
+            height: 22px !important;
+        }
+        #trust-store-menu-grid.grid-cols-5-mode .trust-menu-edit-btn svg {
+            width: 12px !important;
+            height: 12px !important;
+        }
+        #trust-store-menu-grid.grid-cols-5-mode [data-role="menu-option-chips"] {
+            flex-wrap: nowrap !important;
+            overflow: hidden !important;
+        }
+        #trust-store-menu-grid.grid-cols-5-mode [data-role="menu-option-chips"] > span {
+            font-size: 8.5px !important;
+            padding: 1px 4.5px !important;
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
+        }
+        #trust-store-menu-grid.grid-cols-5-mode .trust-menu-footer {
+            white-space: nowrap !important;
+            font-size: 10px !important;
+            padding-top: 4px !important;
+        }
+        #trust-store-menu-grid.grid-cols-5-mode .trust-menu-price-label,
+        #trust-store-menu-grid.grid-cols-5-mode .trust-menu-linked-cost {
+            display: none !important;
         }
     }
 </style>
@@ -583,7 +835,7 @@
                     </span>
                 </div>
 
-                <!-- Right Controls Bar (Guaranteed Single Line: Search + [3|4] + Sort + [Today/All] + [☰]) -->
+                <!-- Right Controls Bar (Guaranteed Single Line: Search + [3|4|5] + Sort + [Today/All] + [☰]) -->
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-nowrap">
                     <!-- 1. Search Input -->
                     <div class="relative shrink-0">
@@ -596,11 +848,11 @@
                             id="mat-search-input"
                             oninput="applyMaterialFilters()"
                             placeholder="ค้นหาวัตถุดิบ / ร้านค้า..."
-                            class="w-36 sm:w-44 md:w-48 pl-8 pr-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-[12px] font-normal text-slate-700 placeholder-slate-400 focus:outline-none focus:border-[#E50914] shadow-2xs"
+                            class="w-32 sm:w-40 md:w-44 pl-8 pr-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-[12px] font-normal text-slate-700 placeholder-slate-400 focus:outline-none focus:border-[#E50914] shadow-2xs"
                         >
                     </div>
 
-                    <!-- 2. 3 vs 4 Items-Per-Row Grid Switcher Pill (Default = 3 items per row) -->
+                    <!-- 2. 3 vs 4 vs 5 Items-Per-Row Grid Switcher Pill (Default = 3 items per row) -->
                     <div class="inline-flex items-center bg-white border border-slate-200/90 rounded-full p-0.5 shadow-2xs select-none shrink-0" role="group" aria-label="จำนวนรายการต่อแถว">
                         <button
                             type="button"
@@ -631,6 +883,23 @@
                                 <span class="w-[3.5px] h-[3.5px] rounded-[1px] bg-current"></span>
                             </span>
                             <span>4</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            id="btn-grid-5"
+                            onclick="setPriceGridColumns(5)"
+                            title="แสดง 5 รายการต่อ 1 แถว"
+                            class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer text-slate-600 hover:text-slate-900"
+                        >
+                            <span class="inline-flex items-center gap-[1.5px]" aria-hidden="true">
+                                <span class="w-[3px] h-[3px] rounded-[1px] bg-current"></span>
+                                <span class="w-[3px] h-[3px] rounded-[1px] bg-current"></span>
+                                <span class="w-[3px] h-[3px] rounded-[1px] bg-current"></span>
+                                <span class="w-[3px] h-[3px] rounded-[1px] bg-current"></span>
+                                <span class="w-[3px] h-[3px] rounded-[1px] bg-current"></span>
+                            </span>
+                            <span>5</span>
                         </button>
                     </div>
 
@@ -701,7 +970,7 @@
     <!-- 3. INGREDIENT PRICE MONITORING CARDS GRID (Default: 3 items per row on Desktop, switchable to 4) -->
     <div class="pt-wide-container max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 space-y-6">
         @if(!empty($isTrustStore))
-            <div id="trust-store-menu-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 transition-all">
+            <div id="trust-store-menu-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 grid-cols-3-mode gap-4 transition-all">
                 @foreach($storeProductsList as $pIndex => $prod)
                     @php
                         $pCatSlug = $prod->category?->slug ?: 'all';
@@ -736,20 +1005,20 @@
                         class="trust-menu-card group bg-white rounded-[20px] p-3.5 sm:p-4 border {{ $prod->is_available ? 'border-slate-200/90 hover:border-slate-900/50' : 'border-slate-200/70 opacity-85' }} shadow-xs hover:shadow-md transition-all flex items-center gap-3.5 cursor-pointer"
                     >
                         <script type="application/json" id="trust-menu-json-{{ $prod->id }}">@json($pPayload)</script>
-                        <div class="w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-[16px] overflow-hidden shrink-0 bg-slate-100 border border-slate-200/70">
+                        <div class="trust-menu-thumb w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-[16px] overflow-hidden shrink-0 bg-slate-100 border border-slate-200/70">
                             <img data-role="menu-img" src="{{ $pImg }}" alt="{{ $prod->display_name }}" loading="lazy"
                                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                  onerror="this.onerror=null;this.src='{{ asset('assets/menu/food-fallback.svg') }}';">
                         </div>
 
-                        <div class="min-w-0 flex-1 space-y-1.5">
-                            <div class="flex items-start justify-between gap-2">
-                                <div class="min-w-0">
+                        <div class="trust-menu-body min-w-0 flex-1 space-y-1.5">
+                            <div class="trust-menu-header flex items-start justify-between gap-2">
+                                <div class="trust-menu-title-col min-w-0 flex-1">
                                     <h3 data-role="menu-name" class="font-bold text-[15px] text-[#14171F] leading-snug truncate" title="{{ $prod->display_name }}">{{ $prod->display_name }}</h3>
-                                    <span data-role="menu-cat-badge" class="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/70 text-[10px] font-semibold">{{ $pCatName }}</span>
+                                    <span data-role="menu-cat-badge" class="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/70 text-[10px] font-semibold whitespace-nowrap">{{ $pCatName }}</span>
                                 </div>
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                    <span data-role="menu-avail-badge" class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $prod->is_available ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }}">
+                                <div class="trust-menu-actions flex items-center gap-1.5 shrink-0">
+                                    <span data-role="menu-avail-badge" class="shrink-0 whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $prod->is_available ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }}">
                                         {{ $prod->is_available ? 'พร้อมขาย' : 'หมดชั่วคราว' }}
                                     </span>
                                     <button
@@ -770,23 +1039,23 @@
 
                             <div data-role="menu-option-chips" class="flex flex-wrap items-center gap-1">
                                 @foreach(array_slice($pOptions, 0, 3) as $optGroup)
-                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200/80 text-[9.5px] font-medium text-slate-600">
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200/80 text-[9.5px] font-medium text-slate-600 whitespace-nowrap">
                                         {{ $optGroup['label'] }}
                                     </span>
                                 @endforeach
                                 @if(count($pOptions) > 3)
-                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-[9.5px] font-semibold text-slate-600">+{{ count($pOptions) - 3 }}</span>
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-[9.5px] font-semibold text-slate-600 whitespace-nowrap">+{{ count($pOptions) - 3 }}</span>
                                 @endif
                             </div>
 
-                            <div class="flex items-baseline justify-between gap-2 pt-1 border-t border-slate-100">
-                                <div>
-                                    <span class="text-[11px] text-slate-500">ราคาขาย</span>
+                            <div class="trust-menu-footer flex items-baseline justify-between gap-2 pt-1 border-t border-slate-100">
+                                <div class="min-w-0 truncate">
+                                    <span class="trust-menu-price-label text-[11px] text-slate-500">ราคาขาย</span>
                                     <span data-role="menu-price" class="text-base font-extrabold text-slate-900 ml-1">฿{{ number_format((float) $prod->price_per_stick, 2) }}</span>
                                 </div>
-                                <div class="text-right text-[11px] text-slate-500">
+                                <div class="text-right text-[11px] text-slate-500 shrink-0 whitespace-nowrap">
                                     @if($pLinkedCost > 0)
-                                        <span>ทุนวัตถุดิบ ฿{{ number_format($pLinkedCost, 2) }} · </span>
+                                        <span class="trust-menu-linked-cost">ทุนวัตถุดิบ ฿{{ number_format($pLinkedCost, 2) }} · </span>
                                     @endif
                                     <span data-role="menu-stock" class="font-semibold text-slate-700">สต็อก {{ (int) $prod->stock_sticks }}</span>
                                 </div>
@@ -796,7 +1065,7 @@
                 @endforeach
             </div>
         @endif
-        <div id="materials-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 transition-all">
+        <div id="materials-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 grid-cols-3-mode gap-4 transition-all">
             @foreach($rawMaterials as $index => $mat)
                 @php
                     $meta = $resolveMaterialMeta($mat);
@@ -929,17 +1198,17 @@
                     <!-- B–G. Middle Information & Price Comparison Content -->
                     <div class="min-w-0 flex-1 flex flex-col justify-between">
                         <!-- Top Row: Ingredient Name + Unit & Status Badges Column -->
-                        <div class="flex items-start justify-between gap-2">
+                        <div class="mat-top-row flex items-start justify-between gap-2">
                             <div class="min-w-0 flex-1">
                                 <h3 class="mat-title font-bold text-[15px] sm:text-[15.5px] text-[#14171F] leading-snug truncate" data-role="mat-name" title="{{ $mat->name }}">
                                     {{ $mat->name }}
                                 </h3>
-                                <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
+                                <div class="mat-unit-row flex items-center gap-1.5 mt-0.5 min-w-0">
                                     <span class="text-[11.5px] text-[#687082] font-normal leading-tight truncate" data-role="mat-unit">
                                         หน่วยซื้อ: {{ $mat->purchase_unit }}
                                     </span>
                                     @if(!empty($meta['primary_cat_name']))
-                                        <span class="shrink-0 px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/70 text-[10px] font-semibold leading-none" data-role="mat-category-badge">{{ $meta['primary_cat_name'] }}</span>
+                                        <span class="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/70 text-[10px] font-semibold leading-none" data-role="mat-category-badge">{{ $meta['primary_cat_name'] }}</span>
                                     @endif
                                 </div>
                             </div>
@@ -988,16 +1257,16 @@
                         </div>
 
                         <!-- E. Two-Column Grey Price Comparison Box -->
-                        <div class="grid grid-cols-2 gap-2 my-2 px-3 py-1.5 bg-[#F4F6F9] rounded-[12px] border border-slate-200/60">
+                        <div class="mat-price-box grid grid-cols-2 gap-2 my-2 px-3 py-1.5 bg-[#F4F6F9] rounded-[12px] border border-slate-200/60">
                             <div class="min-w-0">
-                                <span class="text-[10.5px] text-[#687082] font-medium block leading-tight">ราคาซื้อล่าสุด:</span>
+                                <span class="mat-price-label text-[10.5px] text-[#687082] font-medium block leading-tight">ราคาซื้อล่าสุด:</span>
                                 <div class="truncate mt-0.5">
                                     <span class="mat-price-val text-[14.5px] font-bold text-[#14171F]" data-role="latest-price">฿{{ $formatLatestPrice($mat->latest_cost_price) }}</span>
                                     <span class="text-[10.5px] text-[#687082] font-normal" data-role="latest-unit-suffix">/{{ $mat->purchase_unit }}</span>
                                 </div>
                             </div>
                             <div class="min-w-0 border-l border-slate-200/80 pl-2.5">
-                                <span class="text-[10.5px] text-[#687082] font-medium block leading-tight">ต้นทุนต่อไม้:</span>
+                                <span class="mat-price-label text-[10.5px] text-[#687082] font-medium block leading-tight">ต้นทุนต่อไม้:</span>
                                 <div class="truncate mt-0.5">
                                     <span class="mat-price-val text-[14.5px] font-bold text-[#E60023]" data-role="stick-cost">฿{{ number_format($mat->cost_per_stick, 2) }}</span>
                                     <span class="text-[10.5px] text-[#687082] font-normal" data-role="yield-suffix">({{ number_format($mat->yield_sticks_per_unit, 2) }} ไม้/หน่วย)</span>
@@ -1006,17 +1275,17 @@
                         </div>
 
                         <!-- F & G. Reference Store + 5-Record Price History Summary -->
-                        <div class="space-y-0.5 text-[11.5px] leading-snug">
+                        <div class="mat-history-block space-y-0.5 text-[11.5px] leading-snug">
                             <div class="flex items-center gap-1.5 text-[#525866] truncate">
                                 <svg class="w-3.5 h-3.5 text-[#687082] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path d="M3 9l1.5-5h15L21 9"></path>
                                     <path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"></path>
                                     <path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"></path>
                                 </svg>
-                                <span class="text-[#687082]">ซื้อล่าสุดจาก:</span>
+                                <span class="text-[#687082] shrink-0" data-role="vendor-label">ซื้อล่าสุดจาก:</span>
                                 <strong class="font-bold text-[#14171F] truncate" data-role="vendor-name">{{ $vendorName }}</strong>
                                 @if($invoiceNo)
-                                    <span class="text-[10.5px] text-slate-400 hidden sm:inline">• อ้างอิงบิล: {{ $invoiceNo }} ({{ $recordedDate }})</span>
+                                    <span class="mat-invoice-inline text-[10.5px] text-slate-400 hidden sm:inline truncate">• อ้างอิงบิล: {{ $invoiceNo }} ({{ $recordedDate }})</span>
                                 @endif
                             </div>
 
@@ -1024,7 +1293,7 @@
                                 <svg class="w-3.5 h-3.5 text-[#687082] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
                                 </svg>
-                                <span class="text-[#687082] shrink-0">ประวัติราคา 5 ครั้งล่าสุด:</span>
+                                <span class="text-[#687082] shrink-0" data-role="history-label">ประวัติราคา 5 ครั้งล่าสุด:</span>
                                 @if($latestHistory)
                                     <span class="truncate text-[#2E3440]">
                                         {{ $latestHistory->recorded_at->format('d/m/Y') }} • {{ Str::limit($latestHistory->vendor_name, 14) }}
@@ -1045,7 +1314,7 @@
                     </div>
 
                     <!-- H. Right Action Column: Normal (>) Detail Button + Edit Mode Three-Lines (☰) Button -->
-                    <div class="flex flex-col items-center gap-1.5 shrink-0">
+                    <div class="mat-action-col flex flex-col items-center gap-1.5 shrink-0">
                         <!-- Three-Lines (☰) Edit & Delete Options Button for this Item -->
                         <button
                             type="button"
@@ -1065,7 +1334,7 @@
                         <button
                             type="button"
                             aria-label="ดูรายละเอียด {{ $mat->name }}"
-                            class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#FDE8EA] group-hover:bg-[#E50914] text-[#E50914] group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-2xs"
+                            class="mat-chevron-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#FDE8EA] group-hover:bg-[#E50914] text-[#E50914] group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-2xs"
                         >
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="m9 18 6-6-6-6"></path>
@@ -3230,27 +3499,31 @@
         }
     }
 
-    // 3. 3 vs 4 Columns Switcher (Default = 3 items per row)
+    // 3. 3 vs 4 vs 5 Columns Switcher (Applies uniformly to BOTH #materials-grid & #trust-store-menu-grid)
     function setPriceGridColumns(cols) {
-        currentPriceGridCols = cols === 4 ? 4 : 3;
-        const grid = document.getElementById('materials-grid');
-        const btn3 = document.getElementById('btn-grid-3');
-        const btn4 = document.getElementById('btn-grid-4');
-        if (!grid || !btn3 || !btn4) return;
+        const parsed = Number(cols);
+        currentPriceGridCols = [3, 4, 5].includes(parsed) ? parsed : 3;
 
-        if (currentPriceGridCols === 4) {
-            grid.classList.remove('xl:grid-cols-3');
-            grid.classList.add('xl:grid-cols-4', 'grid-cols-4-mode');
+        const targetGrids = [
+            document.getElementById('materials-grid'),
+            document.getElementById('trust-store-menu-grid'),
+        ].filter(Boolean);
 
-            btn4.className = 'px-2.5 py-1 rounded-full text-[11.5px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer bg-[#E50914] text-white shadow-2xs';
-            btn3.className = 'px-2.5 py-1 rounded-full text-[11.5px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer text-slate-600 hover:text-slate-900';
-        } else {
-            grid.classList.remove('xl:grid-cols-4', 'grid-cols-4-mode');
-            grid.classList.add('xl:grid-cols-3');
+        const activeBtnCls = 'px-2.5 py-1 rounded-full text-[11.5px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer bg-[#E50914] text-white shadow-2xs';
+        const inactiveBtnCls = 'px-2.5 py-1 rounded-full text-[11.5px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer text-slate-600 hover:text-slate-900';
 
-            btn3.className = 'px-2.5 py-1 rounded-full text-[11.5px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer bg-[#E50914] text-white shadow-2xs';
-            btn4.className = 'px-2.5 py-1 rounded-full text-[11.5px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer text-slate-600 hover:text-slate-900';
-        }
+        [3, 4, 5].forEach(n => {
+            const btn = document.getElementById(`btn-grid-${n}`);
+            if (!btn) return;
+            btn.className = currentPriceGridCols === n ? activeBtnCls : inactiveBtnCls;
+            btn.setAttribute('aria-pressed', currentPriceGridCols === n ? 'true' : 'false');
+        });
+
+        targetGrids.forEach(grid => {
+            grid.classList.remove('grid-cols-3-mode', 'grid-cols-4-mode', 'grid-cols-5-mode', 'xl:grid-cols-3', 'xl:grid-cols-4', 'xl:grid-cols-5', 'md:grid-cols-2', 'md:grid-cols-3');
+            grid.classList.add(`grid-cols-${currentPriceGridCols}-mode`, `md:grid-cols-${currentPriceGridCols}`);
+            grid.setAttribute('data-grid-cols', String(currentPriceGridCols));
+        });
 
         try {
             localStorage.setItem('mala_price_tracker_grid_cols', String(currentPriceGridCols));
@@ -5746,7 +6019,7 @@
         let savedCols = 3;
         try {
             const raw = localStorage.getItem('mala_price_tracker_grid_cols');
-            if (raw === '4') savedCols = 4;
+            if (raw === '4' || raw === '5') savedCols = Number(raw);
         } catch (e) {}
         setPriceGridColumns(savedCols);
         applyMaterialFilters();
@@ -6208,19 +6481,19 @@
             card.className = 'trust-menu-card group bg-white rounded-[20px] p-3.5 sm:p-4 border border-slate-200/90 hover:border-slate-900/50 shadow-xs hover:shadow-md transition-all flex items-center gap-3.5 cursor-pointer';
             card.innerHTML = `
                 <script type="application/json" id="trust-menu-json-${prod.id}"><\/script>
-                <div class="w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-[16px] overflow-hidden shrink-0 bg-slate-100 border border-slate-200/70">
+                <div class="trust-menu-thumb w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-[16px] overflow-hidden shrink-0 bg-slate-100 border border-slate-200/70">
                     <img data-role="menu-img" src="{{ asset('assets/menu/food-fallback.svg') }}" alt="" loading="lazy"
                          class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                          onerror="this.onerror=null;this.src='{{ asset('assets/menu/food-fallback.svg') }}';">
                 </div>
-                <div class="min-w-0 flex-1 space-y-1.5">
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
+                <div class="trust-menu-body min-w-0 flex-1 space-y-1.5">
+                    <div class="trust-menu-header flex items-start justify-between gap-2">
+                        <div class="trust-menu-title-col min-w-0 flex-1">
                             <h3 data-role="menu-name" class="font-bold text-[15px] text-[#14171F] leading-snug truncate"></h3>
-                            <span data-role="menu-cat-badge" class="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/70 text-[10px] font-semibold"></span>
+                            <span data-role="menu-cat-badge" class="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/70 text-[10px] font-semibold whitespace-nowrap"></span>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <span data-role="menu-avail-badge" class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold"></span>
+                        <div class="trust-menu-actions flex items-center gap-1.5 shrink-0">
+                            <span data-role="menu-avail-badge" class="shrink-0 whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold"></span>
                             <button type="button" onclick="event.stopPropagation(); openTrustMenuEditModal(${prod.id}, event)"
                                     class="trust-menu-edit-btn w-8 h-8 rounded-full border border-slate-300 hover:border-[#E50914] bg-white hover:bg-rose-50 text-slate-700 hover:text-[#E50914] flex items-center justify-center shrink-0 transition-all cursor-pointer shadow-2xs active:scale-95"
                                     title="แก้ไขเมนู ราคา รูปภาพ และประเภทตัวเลือก (☰)">
@@ -6233,12 +6506,12 @@
                         </div>
                     </div>
                     <div data-role="menu-option-chips" class="flex flex-wrap items-center gap-1"></div>
-                    <div class="flex items-baseline justify-between gap-2 pt-1 border-t border-slate-100">
-                        <div>
-                            <span class="text-[11px] text-slate-500">ราคาขาย</span>
+                    <div class="trust-menu-footer flex items-baseline justify-between gap-2 pt-1 border-t border-slate-100">
+                        <div class="min-w-0 truncate">
+                            <span class="trust-menu-price-label text-[11px] text-slate-500">ราคาขาย</span>
                             <span data-role="menu-price" class="text-base font-extrabold text-slate-900 ml-1"></span>
                         </div>
-                        <div class="text-right text-[11px] text-slate-500">
+                        <div class="text-right text-[11px] text-slate-500 shrink-0 whitespace-nowrap">
                             <span data-role="menu-stock" class="font-semibold text-slate-700"></span>
                         </div>
                     </div>
@@ -6284,7 +6557,7 @@
         const availEl = card.querySelector('[data-role="menu-avail-badge"]');
         if (availEl) {
             availEl.textContent = prod.is_available ? 'พร้อมขาย' : 'หมดชั่วคราว';
-            availEl.className = 'shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold ' + (
+            availEl.className = 'shrink-0 whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold ' + (
                 prod.is_available
                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                     : 'bg-slate-100 text-slate-500 border border-slate-200'
@@ -6298,10 +6571,10 @@
         if (chipsEl) {
             const opts = Array.isArray(prod.options) ? prod.options : [];
             const sliced = opts.slice(0, 3).map(o =>
-                `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200/80 text-[9.5px] font-medium text-slate-600">${o.label}</span>`
+                `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200/80 text-[9.5px] font-medium text-slate-600 whitespace-nowrap">${o.label}</span>`
             ).join('');
             const more = opts.length > 3
-                ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-[9.5px] font-semibold text-slate-600">+${opts.length - 3}</span>`
+                ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-[9.5px] font-semibold text-slate-600 whitespace-nowrap">+${opts.length - 3}</span>`
                 : '';
             chipsEl.innerHTML = sliced + more;
         }

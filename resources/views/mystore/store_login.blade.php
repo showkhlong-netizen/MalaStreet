@@ -124,16 +124,6 @@
                 <div class="text-[10px] text-slate-400 mala-font-thin font-mono">
                     Store ID: {{ $store->code }} · /s/{{ $store->slug }}
                 </div>
-                @if(!empty($isSuperAdmin))
-                    <div class="pt-2">
-                        <a href="{{ route('mystore.index') }}" class="inline-flex items-center gap-1 text-xs text-amber-700 hover:text-amber-900 mala-font-mid-bold">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                            </svg>
-                            กลับไปยังหน้า MyStore Control Center
-                        </a>
-                    </div>
-                @endif
             </div>
         </div>
     </div>

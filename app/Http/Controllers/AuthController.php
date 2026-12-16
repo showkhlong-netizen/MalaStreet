@@ -25,7 +25,7 @@ class AuthController extends Controller
         if ($reason === 'timeout' || $reason === 'logout') {
             Auth::logout();
             $request->session()->put('is_logged_out', true);
-        } elseif (Auth::check() && !$request->has('force')) {
+        } elseif (Auth::check() && !$request->has('force') && empty($request->session()->get('mystore_active_store_id'))) {
             $user = Auth::user();
             $profile = LoginLandingResolver::resolveProfile($user, session('auth_user_profile'));
             return redirect()->to(LoginLandingResolver::resolveLandingUrl($user, $profile));
@@ -43,6 +43,9 @@ class AuthController extends Controller
      */
     public function login(Request $request): RedirectResponse
     {
+        // Enforce Primary Store Central DB strictly on /login
+        \App\Services\TenantDatabaseManager::useCentral();
+
         $credentials = $request->validate([
             'email' => 'required|email',
             'password' => 'required|string',
@@ -131,6 +134,9 @@ class AuthController extends Controller
                     'is_logged_out',
                     'url.intended',
                     'auth_user_profile',
+                    'mystore_active_store_id',
+                    'mystore_active_store_slug',
+                    'mystore_super_admin_central_user_id',
                     'employee_check_in',
                     'employee_check_out',
                     'employee_check_in_photo',
@@ -141,6 +147,11 @@ class AuthController extends Controller
                     'employee_work_hours',
                     'employee_active_emp_id',
                 ]);
+                foreach (array_keys($request->session()->all()) as $sKey) {
+                    if (str_starts_with((string) $sKey, 'mystore_auth_')) {
+                        $request->session()->forget($sKey);
+                    }
+                }
             }
 
             // Strictly resolve user profile by authenticated user's email
@@ -250,7 +261,13 @@ class AuthController extends Controller
                 );
             }
 
-            if (LoginLandingResolver::isSuperAdminEmail($email) && !LoginLandingResolver::isRootSuperAdmin($actor)) {
+            $activeStore = \App\Services\TenantDatabaseManager::activeStore();
+            if ($activeStore && !$activeStore->is_primary) {
+                $curStoreAuth = $request->session()->get("mystore_auth_{$activeStore->id}");
+                if (LoginLandingResolver::isSuperAdminEmail($email) && empty($curStoreAuth['via_mystore'])) {
+                    abort(403, 'ไม่สามารถสลับเป็นบัญชี Super Admin จากภายในร้านแยกได้');
+                }
+            } elseif (LoginLandingResolver::isSuperAdminEmail($email) && !LoginLandingResolver::isRootSuperAdmin($actor)) {
                 abort(403, 'เฉพาะ Root Super Admin เท่านั้นที่สามารถสลับเข้าใช้งานบัญชี Super Admin ได้');
             }
 
@@ -258,8 +275,26 @@ class AuthController extends Controller
                 abort(403, 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถสลับเข้าใช้งานบัญชี Admin ได้');
             }
 
-            Auth::login($userModel, true);
-            $request->session()->regenerate();
+            if ($activeStore && !$activeStore->is_primary) {
+                // Keep switched identity strictly scoped inside this cloned store's session without writing login_web_* central guard state
+                $request->session()->regenerate();
+                Auth::guard('web')->setUser($userModel);
+                $request->session()->put("mystore_auth_{$activeStore->id}", [
+                    'store_id' => $activeStore->id,
+                    'store_slug' => $activeStore->slug,
+                    'email' => $email,
+                    'name' => $targetUser['name'] ?? $userModel->name,
+                    'role' => $targetUser['role'] ?? 'Employee',
+                    'role_label' => $targetUser['role_label'] ?? ($targetUser['role'] ?? 'พนักงานร้าน'),
+                    'is_store_admin' => strtolower((string) ($targetUser['role'] ?? '')) === 'admin',
+                    'employee_id' => null,
+                    'via_mystore' => !empty(($curStoreAuth ?? [])['via_mystore']),
+                    'logged_in_at' => now()->toIso8601String(),
+                ]);
+            } else {
+                Auth::login($userModel, true);
+                $request->session()->regenerate();
+            }
             $request->session()->forget([
                 'is_logged_out',
                 'employee_check_in',

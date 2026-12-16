@@ -347,6 +347,11 @@
                     </div>
 
                     {{-- Action Buttons --}}
+                    @php
+                        $storeDedicatedLoginUrl = $store->is_primary
+                            ? route('login')
+                            : route('mystore.store.login', $store->slug);
+                    @endphp
                     <div class="pt-3 border-t border-slate-100 space-y-2">
                         <div class="grid grid-cols-2 gap-2">
                             <a href="{{ route('mystore.store.enter', $store->slug) }}" id="btn-enter-store-{{ $store->id }}"
@@ -356,7 +361,7 @@
                                 </svg>
                                 <span>เข้าพื้นที่ร้าน</span>
                             </a>
-                            <a href="{{ route('mystore.store.login', $store->slug) }}" target="_blank"
+                            <a href="{{ $storeDedicatedLoginUrl }}" target="_blank"
                                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs mala-font-mid-bold transition">
                                 <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
@@ -391,16 +396,38 @@
                             </button>
                         </div>
 
-                        @if(!$store->is_primary)
-                            <button type="button" id="btn-delete-store-{{ $store->id }}"
-                                    onclick="openDeleteStoreModal({{ $store->id }}, {{ \Illuminate\Support\Js::from($store->name) }}, {{ \Illuminate\Support\Js::from($store->code) }}, {{ \Illuminate\Support\Js::from($store->slug) }}, {{ (int) $store->employees_count }})"
-                                    class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200/80 bg-rose-50/50 hover:bg-rose-100 text-rose-700 text-[11px] mala-font-mid-bold transition cursor-pointer">
-                                <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        <div class="grid {{ $store->is_primary ? 'grid-cols-1' : 'grid-cols-2' }} gap-2">
+                            <button type="button" id="btn-share-store-{{ $store->id }}"
+                                    onclick="openShareStoreModal({{ \Illuminate\Support\Js::from([
+                                        'id' => $store->id,
+                                        'name' => $store->name,
+                                        'code' => $store->code,
+                                        'slug' => $store->slug,
+                                        'is_primary' => (bool) $store->is_primary,
+                                        'login_url' => $storeDedicatedLoginUrl,
+                                    ]) }})"
+                                    class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300/90 bg-white hover:bg-slate-900 hover:text-white hover:border-slate-900 text-slate-800 text-[11px] mala-font-mid-bold transition cursor-pointer">
+                                <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="18" cy="5" r="3" />
+                                    <circle cx="6" cy="12" r="3" />
+                                    <circle cx="18" cy="19" r="3" />
+                                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
                                 </svg>
-                                <span>ลบร้านนี้</span>
+                                <span>แชร์เว็บ</span>
                             </button>
-                        @endif
+
+                            @if(!$store->is_primary)
+                                <button type="button" id="btn-delete-store-{{ $store->id }}"
+                                        onclick="openDeleteStoreModal({{ $store->id }}, {{ \Illuminate\Support\Js::from($store->name) }}, {{ \Illuminate\Support\Js::from($store->code) }}, {{ \Illuminate\Support\Js::from($store->slug) }}, {{ (int) $store->employees_count }})"
+                                        class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200/80 bg-rose-50/50 hover:bg-rose-100 text-rose-700 text-[11px] mala-font-mid-bold transition cursor-pointer">
+                                    <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="1.9" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                    <span>ลบร้านนี้</span>
+                                </button>
+                            @endif
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1640,6 +1667,126 @@
                 </div>
             </div>
         </form>
+    </div>
+</div>
+
+{{-- ======================================================================= --}}
+{{-- MODAL 6: SHARE STORE WEB LOGIN (QR Code OR Link Strictly Per Store)     --}}
+{{-- ======================================================================= --}}
+<div id="mystore-share-modal" class="hidden fixed inset-0 z-[92] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center py-6 mystore-modal-backdrop"
+     onclick="if (event.target === this) closeModal('mystore-share-modal')">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden mystore-modal-card">
+        <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-8 h-8 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0 text-white">
+                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="18" cy="5" r="3" />
+                        <circle cx="6" cy="12" r="3" />
+                        <circle cx="18" cy="19" r="3" />
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                    </svg>
+                </span>
+                <div class="min-w-0">
+                    <h3 id="share-modal-title" class="text-sm sm:text-base text-white mala-font-max-bold truncate">แชร์เว็บเข้าสู่ระบบร้าน</h3>
+                    <p id="share-modal-subtitle" class="text-[11px] text-slate-300 mala-font-thin truncate">เฉพาะหน้าล็อกอินของร้านนี้เท่านั้น</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeModal('mystore-share-modal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+            <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 px-3.5 py-2.5 text-[11px] text-emerald-900 mala-font-thin leading-relaxed">
+                <span class="mala-font-bold text-emerald-950">แยกสิทธิ์ล็อกอินเฉพาะร้าน:</span> ลิงก์และ QR Code นี้เปิดตรงสู่หน้าล็อกอินของร้าน <strong id="share-modal-store-badge" class="mala-font-bold"></strong> เท่านั้น ไม่สามารถนำไปเข้าสู่ระบบของร้านอื่นได้
+            </div>
+
+            {{-- Mode Selector: QR Code vs Share Link --}}
+            <div class="grid grid-cols-2 gap-2" role="tablist" aria-label="เลือกรูปแบบการแชร์">
+                <button type="button" id="share-mode-btn-qr" onclick="switchShareStoreMode('qr')"
+                        class="py-2.5 px-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white text-xs mala-font-mid-bold flex items-center justify-center gap-2 cursor-pointer transition shadow-xs">
+                    <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                        <rect x="3" y="3" width="7" height="7" rx="1" />
+                        <rect x="14" y="3" width="7" height="7" rx="1" />
+                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1M20 14h1" />
+                    </svg>
+                    <span>QR Code</span>
+                </button>
+                <button type="button" id="share-mode-btn-link" onclick="switchShareStoreMode('link')"
+                        class="py-2.5 px-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs mala-font-mid-bold flex items-center justify-center gap-2 cursor-pointer transition">
+                    <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                    </svg>
+                    <span>แชร์เป็นลิงก์</span>
+                </button>
+            </div>
+
+            {{-- Panel 1: QR Code --}}
+            <div id="share-panel-qr" class="space-y-3 text-center">
+                <div class="inline-flex flex-col items-center p-4 rounded-2xl bg-slate-50 border border-slate-200 shadow-2xs">
+                    <img id="share-qr-image"
+                         src=""
+                         alt="QR Code เข้าสู่ระบบร้าน"
+                         class="w-48 h-48 rounded-xl bg-white p-2 border border-slate-200 object-contain">
+                    <div id="share-qr-caption" class="mt-2.5 text-[11px] text-slate-500 font-mono break-all max-w-[260px]"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" id="btn-download-share-qr" onclick="downloadShareStoreQr()"
+                            class="px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs mala-font-mid-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition">
+                        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span>ดาวน์โหลด QR</span>
+                    </button>
+                    <a id="share-open-login-qr-link" href="#" target="_blank"
+                       class="px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs mala-font-mid-bold inline-flex items-center justify-center gap-1.5 transition">
+                        <span>เปิดหน้าล็อกอิน</span>
+                    </a>
+                </div>
+            </div>
+
+            {{-- Panel 2: Share Link --}}
+            <div id="share-panel-link" class="hidden space-y-3">
+                <div>
+                    <label for="share-store-url-input" class="ms-label mala-font-bold">ลิงก์หน้าล็อกอินเฉพาะร้านนี้เท่านั้น</label>
+                    <input id="share-store-url-input" type="text" readonly
+                           onclick="this.select()"
+                           class="ms-input font-mono text-xs text-slate-900 bg-slate-50 select-all">
+                </div>
+                <div id="share-copy-feedback" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 text-xs mala-font-bold text-center">
+                    คัดลอกลิงก์หน้าล็อกอินเฉพาะร้านเรียบร้อยแล้ว ✓
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="btn-copy-share-link" onclick="copyShareStoreLink()"
+                            class="px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs mala-font-mid-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition">
+                        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                            <rect x="9" y="9" width="13" height="13" rx="2" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                        </svg>
+                        <span>คัดลอกลิงก์</span>
+                    </button>
+                    <button type="button" id="btn-native-share-link" onclick="nativeShareStoreLink()"
+                            class="px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs mala-font-mid-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition">
+                        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                            <circle cx="18" cy="5" r="3" />
+                            <circle cx="6" cy="12" r="3" />
+                            <circle cx="18" cy="19" r="3" />
+                            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                        </svg>
+                        <span>ส่งต่อ / แชร์เลย</span>
+                    </button>
+                </div>
+                <a id="share-open-login-link-btn" href="#" target="_blank"
+                   class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs mala-font-mid-bold inline-flex items-center justify-center gap-1.5 transition">
+                    <span>เปิดดูหน้าล็อกอินร้านนี้</span>
+                </a>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -2920,6 +3067,114 @@ async function submitDeleteStore(e) {
     } finally {
         btn.disabled = false;
         btn.textContent = origText;
+    }
+}
+
+let activeShareStorePayload = null;
+
+function openShareStoreModal(storeInfo) {
+    if (!storeInfo || !storeInfo.login_url) return;
+    activeShareStorePayload = storeInfo;
+
+    const titleEl = document.getElementById('share-modal-title');
+    const subEl = document.getElementById('share-modal-subtitle');
+    const badgeEl = document.getElementById('share-modal-store-badge');
+    const qrImg = document.getElementById('share-qr-image');
+    const qrCaption = document.getElementById('share-qr-caption');
+    const urlInput = document.getElementById('share-store-url-input');
+    const openQrLink = document.getElementById('share-open-login-qr-link');
+    const openLinkBtn = document.getElementById('share-open-login-link-btn');
+    const copyFeedback = document.getElementById('share-copy-feedback');
+
+    if (titleEl) titleEl.textContent = `แชร์เว็บเข้าสู่ระบบ: ${storeInfo.name}`;
+    if (subEl) subEl.textContent = `เฉพาะหน้าล็อกอินของ ${storeInfo.name} (${storeInfo.code}) เท่านั้น`;
+    if (badgeEl) badgeEl.textContent = `${storeInfo.name} (${storeInfo.code})`;
+
+    const loginUrl = String(storeInfo.login_url);
+    if (qrImg) {
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=${encodeURIComponent(loginUrl)}`;
+    }
+    if (qrCaption) qrCaption.textContent = loginUrl;
+    if (urlInput) urlInput.value = loginUrl;
+    if (openQrLink) openQrLink.href = loginUrl;
+    if (openLinkBtn) openLinkBtn.href = loginUrl;
+    if (copyFeedback) copyFeedback.classList.add('hidden');
+
+    switchShareStoreMode('qr');
+    document.getElementById('mystore-share-modal')?.classList.remove('hidden');
+}
+
+function switchShareStoreMode(mode) {
+    const isQr = mode !== 'link';
+    const qrPanel = document.getElementById('share-panel-qr');
+    const linkPanel = document.getElementById('share-panel-link');
+    const qrBtn = document.getElementById('share-mode-btn-qr');
+    const linkBtn = document.getElementById('share-mode-btn-link');
+
+    const activeCls = 'py-2.5 px-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white text-xs mala-font-mid-bold flex items-center justify-center gap-2 cursor-pointer transition shadow-xs';
+    const inactiveCls = 'py-2.5 px-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs mala-font-mid-bold flex items-center justify-center gap-2 cursor-pointer transition';
+
+    if (qrPanel) qrPanel.classList.toggle('hidden', !isQr);
+    if (linkPanel) linkPanel.classList.toggle('hidden', isQr);
+    if (qrBtn) qrBtn.className = isQr ? activeCls : inactiveCls;
+    if (linkBtn) linkBtn.className = !isQr ? activeCls : inactiveCls;
+}
+
+async function copyShareStoreLink() {
+    const urlInput = document.getElementById('share-store-url-input');
+    const copyFeedback = document.getElementById('share-copy-feedback');
+    const url = urlInput?.value || '';
+    if (!url) return;
+
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(url);
+        } else if (urlInput) {
+            urlInput.select();
+            document.execCommand('copy');
+        }
+        copyFeedback?.classList.remove('hidden');
+    } catch (e) {
+        if (urlInput) {
+            urlInput.select();
+            document.execCommand('copy');
+        }
+        copyFeedback?.classList.remove('hidden');
+    }
+}
+
+async function nativeShareStoreLink() {
+    if (!activeShareStorePayload?.login_url) return;
+    if (navigator.share) {
+        try {
+            await navigator.share({
+                title: `เข้าสู่ระบบ - ${activeShareStorePayload.name}`,
+                text: `ลิงก์เข้าสู่ระบบเฉพาะร้าน ${activeShareStorePayload.name} (${activeShareStorePayload.code})`,
+                url: activeShareStorePayload.login_url,
+            });
+            return;
+        } catch (e) {}
+    }
+    await copyShareStoreLink();
+}
+
+async function downloadShareStoreQr() {
+    const qrImg = document.getElementById('share-qr-image');
+    if (!qrImg?.src || !activeShareStorePayload) return;
+    const filename = `qr-login-${activeShareStorePayload.slug || 'store'}.png`;
+    try {
+        const res = await fetch(qrImg.src);
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(blobUrl);
+    } catch (e) {
+        window.open(qrImg.src, '_blank');
     }
 }
 </script>

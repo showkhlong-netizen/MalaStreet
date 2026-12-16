@@ -427,26 +427,6 @@
                 </a>
             @endif
         </div>
-
-        @if(!empty($isClonedActiveStore))
-        <!-- Active Isolated Tenant Store Banner (Clean Context Strip) -->
-        <div id="active-tenant-context-bar" class="bg-slate-900 border-t border-amber-500/30 text-slate-200 px-4 sm:px-6 lg:px-8 py-1">
-            <div class="app-nav-compact-2 max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div class="flex items-center gap-2 min-w-0">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-                    <span class="text-amber-300 mala-font-mid-bold shrink-0">พื้นที่ร้านแยกอิสระ:</span>
-                    <span class="text-white mala-font-bold truncate">{{ $activeMyStore->name }} ({{ $activeMyStore->code }})</span>
-                    <span class="hidden sm:inline text-slate-400 mala-font-thin">· ฐานข้อมูลและยอดขายแยกจากร้านหลัก 100%</span>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <a href="{{ route('mystore.store.workspace', $activeMyStore->slug) }}" class="px-2 py-0.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-300 mala-font-thin transition">ข้อมูลสรุปร้าน</a>
-                    @if(!empty($isSuperAdmin))
-                        <a href="{{ route('mystore.exit_tenant') }}" id="btn-exit-tenant-to-primary" class="px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-white mala-font-mid-bold transition">กลับร้านหลัก</a>
-                    @endif
-                </div>
-            </div>
-        </div>
-        @endif
     </header>
     <script>
         (function () {

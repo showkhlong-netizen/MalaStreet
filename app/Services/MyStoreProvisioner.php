@@ -1252,7 +1252,13 @@ class MyStoreProvisioner
                 }
 
                 $rawEmpPassword = (string) ($empData['profile']['password'] ?? '');
-                $passwordHash = $userModel?->password ?: ($rawEmpPassword !== '' ? Hash::make($rawEmpPassword) : Hash::make('password123'));
+                $targetAdminEmail = strtolower(trim((string) $targetStore->store_admin_email));
+                if ($targetAdminEmail !== '' && $email === $targetAdminEmail && !empty($targetStore->store_admin_password_hash)) {
+                    // Never overwrite this store's dedicated Store Admin password with Primary's password hash
+                    $passwordHash = (string) $targetStore->store_admin_password_hash;
+                } else {
+                    $passwordHash = $userModel?->password ?: ($rawEmpPassword !== '' ? Hash::make($rawEmpPassword) : Hash::make('password123'));
+                }
 
                 MyStoreEmployee::updateOrCreate(
                     ['store_id' => $targetStore->id, 'email' => $email],
@@ -1322,6 +1328,11 @@ class MyStoreProvisioner
                     $mode = 'copy';
                 }
 
+                $targetAdminEmail = strtolower(trim((string) $targetStore->store_admin_email));
+                $clonedPwdHash = ($targetAdminEmail !== '' && strtolower((string) $srcEmp->email) === $targetAdminEmail && !empty($targetStore->store_admin_password_hash))
+                    ? (string) $targetStore->store_admin_password_hash
+                    : $srcEmp->password_hash;
+
                 MyStoreEmployee::updateOrCreate(
                     ['store_id' => $targetStore->id, 'email' => $srcEmp->email],
                     [
@@ -1338,7 +1349,7 @@ class MyStoreProvisioner
                         'initials' => $srcEmp->initials,
                         'color' => $srcEmp->color,
                         'is_active' => true,
-                        'password_hash' => $srcEmp->password_hash,
+                        'password_hash' => $clonedPwdHash,
                         'permissions_json' => $incProfilePerms ? $srcEmp->permissions_json : json_encode([]),
                         'profile_json' => $incProfilePerms ? $srcEmp->profile_json : json_encode(['name' => $srcEmp->name, 'email' => $srcEmp->email]),
                         'schedule_json' => $incScheduleTimes ? $srcEmp->schedule_json : json_encode(['days' => ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์'], 'start_time' => '09:00', 'end_time' => '19:00']),
@@ -1432,8 +1443,19 @@ class MyStoreProvisioner
 
                 if (!empty($store->store_admin_email)) {
                     MyStoreEmployee::where('store_id', $store->id)
-                        ->where('email', $store->store_admin_email)
+                        ->whereRaw('LOWER(email) = ?', [strtolower((string) $store->store_admin_email)])
                         ->update(['password_hash' => $newHash]);
+
+                    // Keep isolated tenant DB user password in sync when already provisioned
+                    if (!$store->is_primary && \App\Services\TenantDatabaseManager::isTenantProvisioned($store)) {
+                        \App\Services\TenantDatabaseManager::runOnStore($store, function () use ($store, $newHash) {
+                            $tenantAdmin = User::whereRaw('LOWER(email) = ?', [strtolower((string) $store->store_admin_email)])->first();
+                            if ($tenantAdmin) {
+                                $tenantAdmin->password = $newHash;
+                                $tenantAdmin->save();
+                            }
+                        });
+                    }
                 }
             }
 
