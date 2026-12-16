@@ -1136,9 +1136,11 @@ class MyStoreProvisioningTest extends TestCase
                 ->assertSee('/รายการ');
         }
 
-        // Stock page exposes the horizontal 3-lines (☰) button and edit modal for store menus
+        // Stock page exposes the horizontal 3-lines (☰) button and edit modal for store menus (and omits redundant header banner text)
         $this->get('/admin/price-tracker')
             ->assertOk()
+            ->assertDontSee('id="hero-info-title"', false)
+            ->assertDontSee('id="hero-info-subtitle"', false)
             ->assertSee('class="trust-menu-edit-btn', false)
             ->assertSee('id="trust-menu-edit-modal"', false);
 

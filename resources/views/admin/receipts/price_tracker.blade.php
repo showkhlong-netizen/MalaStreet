@@ -227,56 +227,17 @@
             ? $requestedTab
             : (request()->filled('page') ? 'ledger' : 'tracker');
     @endphp
-    <!-- 1. PRICE MONITORING INFORMATION HEADER PANEL (Full Centered Card + Single Row 5 Equal Buttons) -->
+    <!-- 1. PRICE MONITORING ACTION BAR PANEL (Single Row 5 Compact Buttons) -->
     <section id="pt-header-section" class="w-full pt-2 pb-1">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="relative w-full bg-white rounded-[16px] px-3.5 py-2.5 sm:px-4 sm:py-2.5 shadow-sm border border-slate-200/90 space-y-2">
-                <!-- Three-Lines (☰) Quick Trigger in Edit Mode -->
-                <button
-                    type="button"
-                    onclick="openHeroEditModal(event)"
-                    title="แก้ไขข้อความส่วนหัว"
-                    class="edit-mode-trigger absolute top-2 right-2 w-7 h-7 rounded-lg bg-rose-50 hover:bg-[#E50914] text-[#E50914] hover:text-white border border-rose-200 items-center justify-center shadow-xs cursor-pointer transition-colors z-10"
-                >
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-                        <line x1="4" y1="6" x2="20" y2="6"></line>
-                        <line x1="4" y1="12" x2="20" y2="12"></line>
-                        <line x1="4" y1="18" x2="20" y2="18"></line>
-                    </svg>
-                </button>
-
-                <!-- Top Row: Icon + Heading (Compact 3 levels smaller) -->
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pr-8">
-                    <div
-                        onclick="switchPriceTrackerWorkspaceTab('tracker', false)"
-                        class="flex items-start sm:items-center gap-2.5 cursor-pointer group min-w-0"
-                        title="จัดการต้นทุนและสต๊อก (ตรวจจับราคาขึ้น-ลง)"
-                    >
-                        <!-- Soft Amber/Cream Rising Chart Icon -->
-                        <div class="w-8 h-8 rounded-xl bg-[#FFF3D6] border border-[#FDE2A7] flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-[1.03] transition-transform">
-                            <svg class="w-4 h-4 text-[#E50914]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
-                                <polyline points="16 7 22 7 22 13"></polyline>
-                            </svg>
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <h1 id="hero-info-title" class="text-[14px] sm:text-[15.5px] font-bold text-[#14171F] group-hover:text-[#E50914] transition-colors leading-tight tracking-tight">
-                                {{ $heroTitle }}
-                            </h1>
-                            <p id="hero-info-subtitle" class="text-[10.5px] text-[#687082] font-normal mt-0 leading-snug">
-                                {{ $heroSubtitle }}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
+            <div class="relative w-full bg-white rounded-[16px] px-2.5 py-2 sm:px-3.5 sm:py-2.5 shadow-sm border border-slate-200/90">
                 @php
                     $ptBaseBtnCls = 'pt-ws-tab-btn w-full min-h-[36px] py-1 sm:py-1.5 px-2.5 xl:px-3 rounded-[12px] border text-[13.5px] xl:text-[15px] font-extrabold flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] cursor-pointer select-none whitespace-nowrap';
                     $ptActiveTabCls = $ptBaseBtnCls . ' bg-[#E50914] hover:bg-[#C8102E] text-white border-[#E50914] shadow-md shadow-[#E50914]/25';
                     $ptInactiveTabCls = $ptBaseBtnCls . ' bg-slate-100 hover:bg-rose-50 text-[#2E3440] hover:text-[#E50914] border-slate-200/80 shadow-xs';
                 @endphp
 
-                <!-- Bottom Row: All 5 Buttons in One Single Row (Button height compact 2 levels, Text 1 level larger) -->
+                <!-- All 5 Buttons in One Single Row (Button height compact 2 levels, Text 1 level larger) -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-1.5 xl:gap-2 w-full">
                     <!-- 1. จัดการต้นทุนและสต๊อก (ซ้ายสุด) -->
                     <button
