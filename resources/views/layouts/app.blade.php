@@ -144,7 +144,7 @@
                                 <img src="{{ $activeStoreBranding['watermark_logo_url'] }}"
                                      alt="{{ $brandDisplayName }}"
                                      id="app-navbar-store-watermark-logo"
-                                     class="h-12 sm:h-14 w-auto max-w-[210px] object-contain object-left brightness-110 contrast-110 drop-shadow-[0_2px_10px_rgba(255,255,255,0.28)] group-hover:scale-105 transition-transform">
+                                     class="h-14 sm:h-16 w-auto max-w-[250px] object-contain object-left brightness-110 contrast-110 drop-shadow-[0_2px_10px_rgba(255,255,255,0.28)] group-hover:scale-105 transition-transform">
                             </div>
                         @else
                             @if(!empty($activeStoreBranding['logo_url']))

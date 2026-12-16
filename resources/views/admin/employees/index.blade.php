@@ -58,12 +58,21 @@
         <header class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm border border-slate-800 bg-slate-950 text-white p-4 sm:p-5">
             <div class="relative z-10 flex items-center justify-between gap-3">
                 <!-- Left: Branding & Title -->
-                <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
-                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl border border-slate-700 overflow-hidden shadow-xs shrink-0 bg-white">
-                        <img src="{{ $ctx['logo_url'] }}"
-                             alt="{{ $empStoreName }}"
-                             class="w-full h-full object-cover">
-                    </div>
+                <div class="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                    @if($isClonedStore && !empty($ctx['watermark_logo_url']))
+                        <div class="flex items-center shrink-0">
+                            <img src="{{ $ctx['watermark_logo_url'] }}"
+                                 alt="{{ $empStoreName }}"
+                                 id="emp-header-store-watermark-logo"
+                                 class="h-14 sm:h-16 w-auto max-w-[250px] object-contain object-left brightness-110 contrast-110 drop-shadow-[0_2px_10px_rgba(255,255,255,0.28)]">
+                        </div>
+                    @else
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border border-slate-700 overflow-hidden shadow-xs shrink-0 {{ $isClonedStore ? 'bg-slate-900' : 'bg-white' }}">
+                            <img src="{{ $ctx['logo_url'] }}"
+                                 alt="{{ $empStoreName }}"
+                                 class="w-full h-full {{ $isClonedStore ? 'object-contain p-1' : 'object-cover' }}">
+                        </div>
+                    @endif
 
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
@@ -1401,7 +1410,11 @@
         <!-- Payslip Header -->
         <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
             <div class="flex items-center gap-3">
-                <img src="{{ $ctx['logo_url'] }}" class="w-10 h-10 rounded-xl object-cover border border-white/25 bg-white" alt="{{ $empStoreName }}">
+                @if($isClonedStore && !empty($ctx['watermark_logo_url']))
+                    <img src="{{ $ctx['watermark_logo_url'] }}" class="h-10 sm:h-11 w-auto max-w-[160px] object-contain object-left brightness-110 contrast-110 shrink-0" alt="{{ $empStoreName }}">
+                @else
+                    <img src="{{ $ctx['logo_url'] }}" class="w-10 h-10 rounded-xl object-cover border border-white/25 bg-white" alt="{{ $empStoreName }}">
+                @endif
                 <div>
                     <h3 class="font-black text-lg sm:text-xl">ใบแจ้งยอดเงินเดือน (Payslip)</h3>
                     <p class="text-[13px] text-slate-300 font-light">{{ $empStoreName }}</p>

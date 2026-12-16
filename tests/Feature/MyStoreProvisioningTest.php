@@ -1040,10 +1040,11 @@ class MyStoreProvisioningTest extends TestCase
         // Enter TRUST. runtime and visit สต๊อกสินค้า (/admin/price-tracker)
         $this->actingAs($users['root'])->get("/s/{$trust->slug}/enter")->assertRedirect(route('pos.index'));
 
-        // Navbar displays ONLY the prominent unboxed watermark logo (removes subtitle text, keeps 2-level compact header scaling)
+        // Navbar displays ONLY the prominent unboxed watermark logo (1 level bigger, matching icon height)
         $this->get('/admin/price-tracker')
             ->assertOk()
             ->assertSee('id="app-navbar-store-watermark-logo"', false)
+            ->assertSee('h-14 sm:h-16 w-auto max-w-[250px]', false)
             ->assertSee('app-nav-compact-2', false)
             ->assertDontSee('id="app-navbar-store-subtitle"', false)
             ->assertDontSee('id="app-navbar-store-logo"', false)
@@ -1088,6 +1089,14 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('เมนูกาแฟ')
             ->assertSee('เมนูอาหาร')
             ->assertSee('ฮันนี่โทสต์คาราเมลไอศกรีม');
+
+        // Verify Employees header logo matches the navbar watermark look cleanly without square cropping
+        $this->get('/admin/employees')
+            ->assertOk()
+            ->assertSee('id="emp-header-store-watermark-logo"', false)
+            ->assertSee('id="app-navbar-store-watermark-logo"', false)
+            ->assertSee('h-14 sm:h-16 w-auto max-w-[250px]', false)
+            ->assertSee($trust->watermark_logo_url, false);
 
         // Verify /media/mystore watermark resolves from Central DB even if local disk cache is cold while active tenant
         $wmKey = ltrim(preg_replace('#^/media/#', '', (string) $trust->watermark_logo_url), '/');
