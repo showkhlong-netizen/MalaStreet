@@ -2866,7 +2866,9 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertStringContainsString("maxHeight: '100%'", $posJs);
         $this->assertStringContainsString('.is-capture-fullscreen', $css);
         $this->assertStringContainsString('const closedMonthBadge = matchingClosure', $posJs);
-        $this->assertStringContainsString('mala-pos-finance.js?v=20261217_9', $indexHtml);
+        $this->assertStringContainsString('const dCe = _posEnsureCE(activeViewDate);', $posJs);
+        $this->assertStringContainsString('}, [activeViewDate, todayInAmt, todayOutAmt, todayTotalCount]);', $posJs);
+        $this->assertStringContainsString('mala-pos-finance.js?v=20261217_10', $indexHtml);
         $this->assertStringContainsString('./lib/react.production.min.js', $indexHtml);
         $this->assertStringContainsString('./lib/react-dom.production.min.js', $indexHtml);
         $this->assertStringContainsString('./lib/chart.umd.min.js', $indexHtml);

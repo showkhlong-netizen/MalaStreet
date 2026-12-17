@@ -2697,7 +2697,7 @@
 
     useEffect(() => {
       if (window.MalaFinanceKit && typeof window.MalaFinanceKit.reportTabLedgerTotals === 'function') {
-        const dCe = _posEnsureCE(todayISOStr);
+        const dCe = _posEnsureCE(activeViewDate);
         window.MalaFinanceKit.reportTabLedgerTotals('tx', {
           startCE: dCe,
           endCE: dCe,
@@ -2706,7 +2706,7 @@
           count: todayTotalCount
         });
       }
-    }, [todayISOStr, todayInAmt, todayOutAmt, todayTotalCount]);
+    }, [activeViewDate, todayInAmt, todayOutAmt, todayTotalCount]);
 
     const filteredList = useMemo(() => {
       const q = searchTerm.trim().toLowerCase();

@@ -1249,6 +1249,13 @@
                 if (typeof window.loadAuditLogsLive === 'function') {
                     try { await window.loadAuditLogsLive(); } catch (e) {}
                 }
+                const accFrame = document.getElementById('mala-finance-kit-frame');
+                if (accFrame) {
+                    try {
+                        accFrame.contentWindow?.MalaFinanceKit?.refreshSyncNow?.();
+                    } catch (e) {}
+                    return;
+                }
 
                 // 2. Soft background DOM refresh for other pages if user is not currently typing in a form/modal
                 if (!isUserBusyEditing() && (Date.now() - lastSelfMutationMs > 3000)) {
