@@ -3641,6 +3641,15 @@ button, input, select {
       background: #f4f6fb;
       overflow-x: hidden;
     }
+    html.is-capture-fullscreen,
+    body.is-capture-fullscreen {
+      zoom: 1 !important;
+      overflow: hidden !important;
+      height: 100vh !important;
+      width: 100vw !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
     .mala-finance-shell {
       width: 100% !important;
       max-width: 100% !important;

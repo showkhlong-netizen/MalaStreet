@@ -8763,6 +8763,31 @@
     const [captureTargetRange, setCaptureTargetRange] = useState(null);
     const [previewJpgUrl, setPreviewJpgUrl] = useState('');
     const [previewModel, setPreviewModel] = useState(null);
+    const [capturePreviewZoom, setCapturePreviewZoom] = useState('fit'); // 'fit' | 'actual'
+
+    useEffect(() => {
+      const isFull = Boolean(showCapturePreview && captureTargetRange);
+      try {
+        if (typeof document !== 'undefined') {
+          document.documentElement.classList.toggle('is-capture-fullscreen', isFull);
+          if (document.body) document.body.classList.toggle('is-capture-fullscreen', isFull);
+        }
+        if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'MALA_TRUST_CAPTURE_FULLSCREEN', open: isFull }, '*');
+        }
+      } catch (_) {}
+      return () => {
+        try {
+          if (typeof document !== 'undefined') {
+            document.documentElement.classList.remove('is-capture-fullscreen');
+            if (document.body) document.body.classList.remove('is-capture-fullscreen');
+          }
+          if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'MALA_TRUST_CAPTURE_FULLSCREEN', open: false }, '*');
+          }
+        } catch (_) {}
+      };
+    }, [showCapturePreview, captureTargetRange]);
     const [isLoadingCaptureData, setIsLoadingCaptureData] = useState(false);
     const [captureError, setCaptureError] = useState('');
 
@@ -10367,15 +10392,15 @@
 
       const modalNode = /*#__PURE__*/React.createElement("div", {
         className: "no-print",
-        onClick: e => { if (e.target === e.currentTarget) setShowCapturePreview(false); },
-        style: { position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.78)', zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', backdropFilter: 'blur(6px)' }
+        id: "capture-preview-fullscreen-modal",
+        style: { position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#09090b', zIndex: 999999, display: 'flex', alignItems: 'stretch', justifyContent: 'stretch', padding: '0' }
       },
         /*#__PURE__*/React.createElement("div", {
-          style: { background: '#ffffff', borderRadius: '20px', width: '100%', maxWidth: '1060px', maxHeight: '94vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 28px 70px rgba(0, 0, 0, 0.45)', border: '1.5px solid #27272a', fontFamily: FONT }
+          style: { background: '#18181b', borderRadius: '0', width: '100%', height: '100%', maxWidth: '100%', maxHeight: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', fontFamily: FONT }
         },
-          // Top Action & Left/Right Day/Month Switcher Bar (Monochrome Black & White)
+          // Top Action & Left/Right Day/Month Switcher Bar (Full-Screen Chrome)
           /*#__PURE__*/React.createElement("div", {
-            style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '14px 20px', background: '#09090b', color: '#ffffff' }
+            style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '10px 18px', background: '#09090b', color: '#ffffff', borderBottom: '1px solid rgba(255,255,255,0.12)', flexShrink: 0 }
           },
             /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
               /*#__PURE__*/React.createElement("button", {
@@ -10400,6 +10425,11 @@
             /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
               /*#__PURE__*/React.createElement("button", {
                 type: "button",
+                onClick: () => setCapturePreviewZoom(z => z === 'fit' ? 'actual' : 'fit'),
+                style: { padding: '8px 13px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.28)', background: capturePreviewZoom === 'actual' ? 'rgba(255,255,255,0.16)' : 'transparent', color: '#ffffff', fontSize: '12px', fontWeight: '700', cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: '5px' }
+              }, /*#__PURE__*/React.createElement("i", { className: `bi ${capturePreviewZoom === 'fit' ? 'bi-zoom-in' : 'bi-fullscreen-exit'}` }), capturePreviewZoom === 'fit' ? 'ขยายซูม' : 'พอดีเต็มจอ'),
+              /*#__PURE__*/React.createElement("button", {
+                type: "button",
                 onClick: () => {
                   setShowCapturePreview(false);
                   setCapturePickStart(captureTargetRange.start);
@@ -10417,20 +10447,23 @@
               }, /*#__PURE__*/React.createElement("i", { className: 'bi bi-download' }), "บันทึกภาพ JPG"),
               /*#__PURE__*/React.createElement("button", {
                 type: "button",
+                title: "ปิดหน้าต่างเต็มจอ",
                 onClick: () => setShowCapturePreview(false),
-                style: { width: '34px', height: '34px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.1)', color: '#fff', fontSize: '15px', cursor: 'pointer' }
+                style: { width: '34px', height: '34px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.1)', color: '#fff', fontSize: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }
               }, /*#__PURE__*/React.createElement("i", { className: 'bi bi-x-lg' }))
             )
           ),
 
-          // 4:3 Preview Body (Monochrome)
+          // Full-Screen 4:3 Preview Stage (zero vertical/horizontal clipping)
           /*#__PURE__*/React.createElement("div", {
-            style: { flex: 1, overflow: 'auto', padding: '16px', background: '#e4e4e7', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '360px' }
+            style: capturePreviewZoom === 'fit'
+              ? { flex: 1, minHeight: 0, width: '100%', overflow: 'hidden', padding: '14px 20px', background: '#18181b', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }
+              : { flex: 1, minHeight: 0, width: '100%', overflow: 'auto', padding: '18px 20px', background: '#18181b', textAlign: 'center', boxSizing: 'border-box' }
           },
-            (isLoadingCaptureData || (!previewJpgUrl && !captureError)) ? /*#__PURE__*/React.createElement("div", { style: { padding: '60px 24px', textAlign: 'center', color: '#18181b', fontWeight: '700' } },
-              /*#__PURE__*/React.createElement("i", { className: 'bi bi-arrow-repeat spin', style: { fontSize: '28px', display: 'block', marginBottom: '10px', color: '#09090b' } }),
+            (isLoadingCaptureData || (!previewJpgUrl && !captureError)) ? /*#__PURE__*/React.createElement("div", { style: { padding: '60px 24px', textAlign: 'center', color: '#f4f4f5', fontWeight: '700' } },
+              /*#__PURE__*/React.createElement("i", { className: 'bi bi-arrow-repeat spin', style: { fontSize: '28px', display: 'block', marginBottom: '10px', color: '#ffffff' } }),
               "กำลังดึงข้อมูลและจัดเรียงแผนผัง 4:3 ..."
-            ) : captureError ? /*#__PURE__*/React.createElement("div", { style: { padding: '40px 24px', textAlign: 'center', color: '#991b1b', background: '#fef2f2', border: '1.5px solid #fecaca', borderRadius: '14px', maxWidth: '460px' } },
+            ) : captureError ? /*#__PURE__*/React.createElement("div", { style: { padding: '40px 24px', textAlign: 'center', color: '#991b1b', background: '#fef2f2', border: '1.5px solid #fecaca', borderRadius: '14px', maxWidth: '460px', margin: '0 auto' } },
               /*#__PURE__*/React.createElement("i", { className: 'bi bi-exclamation-triangle-fill', style: { fontSize: '26px', display: 'block', marginBottom: '10px', color: '#dc2626' } }),
               /*#__PURE__*/React.createElement("div", { style: { fontWeight: '800', fontSize: '14px', marginBottom: '6px' } }, "ไม่สามารถสร้างภาพสรุป 4:3 ได้"),
               /*#__PURE__*/React.createElement("div", { style: { fontSize: '12px', marginBottom: '14px', color: '#7f1d1d' } }, captureError),
@@ -10442,7 +10475,9 @@
             ) : /*#__PURE__*/React.createElement("img", {
               src: previewJpgUrl,
               alt: "สรุปยอดบัญชี 4:3 Treemap",
-              style: { width: '100%', maxWidth: '940px', aspectRatio: '4 / 3', objectFit: 'contain', borderRadius: '12px', boxShadow: '0 14px 36px rgba(0, 0, 0, 0.24)', background: '#f4f4f5' }
+              style: capturePreviewZoom === 'fit'
+                ? { maxWidth: '100%', maxHeight: '100%', width: 'auto', height: 'auto', objectFit: 'contain', display: 'block', borderRadius: '10px', boxShadow: '0 20px 52px rgba(0, 0, 0, 0.45)', background: '#ffffff' }
+                : { width: '100%', maxWidth: '1200px', height: 'auto', display: 'inline-block', borderRadius: '10px', boxShadow: '0 20px 52px rgba(0, 0, 0, 0.45)', background: '#ffffff' }
             })
           )
         )

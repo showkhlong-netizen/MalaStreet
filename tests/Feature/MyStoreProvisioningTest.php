@@ -2706,7 +2706,7 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertStringContainsString('saveAccountingEntriesBatch', $dataJs);
         $this->assertStringContainsString('deleteAccountingEntriesBatch', $dataJs);
         $this->assertStringContainsString('_mutationEpoch', $dataJs);
-        $this->assertStringContainsString('?v=20261217_7', $indexHtml);
+        $this->assertStringContainsString('?v=20261217_8', $indexHtml);
 
         $this->assertNotSame($primary->slug, $trust->slug);
         $this->actingAs($users['root'])->get('/admin/accounting?_sc=' . $primary->slug)->assertForbidden();
@@ -2854,6 +2854,16 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertStringContainsString('ค่าเฉลี่ยสุทธิ / วัน', $posJs);
         $this->assertStringNotContainsString("const ROW_COLORS = ['#16a34a', '#2563eb', '#ea580c', '#7c3aed']", $posJs);
         $this->assertStringNotContainsString("รวมรายรับทั้งหมด", $posJs);
-        $this->assertStringContainsString('?v=20261217_7', $indexHtml);
+        $this->assertStringContainsString('?v=20261217_8', $indexHtml);
+
+        // Full-screen unclipped 4:3 Capture Preview & parent iframe expansion
+        $blade = file_get_contents(resource_path('views/admin/accounting/index.blade.php'));
+        $this->assertStringContainsString('MALA_TRUST_CAPTURE_FULLSCREEN', $blade);
+        $this->assertStringContainsString('setCaptureFullscreen', $blade);
+        $this->assertStringContainsString('MALA_TRUST_CAPTURE_FULLSCREEN', $posJs);
+        $this->assertStringContainsString('capture-preview-fullscreen-modal', $posJs);
+        $this->assertStringContainsString('capturePreviewZoom', $posJs);
+        $this->assertStringContainsString("maxHeight: '100%'", $posJs);
+        $this->assertStringContainsString('.is-capture-fullscreen', $css);
     }
 }
