@@ -105,13 +105,41 @@ class PosController extends Controller
             ]);
         }
 
-        $today = Carbon::today();
+        $today = Carbon::today('Asia/Bangkok');
+        $dayStart = $today->copy()->startOfDay();
+        $dayEnd = $today->copy()->endOfDay();
+        $datePrefix = 'MS-POS-' . $today->format('Ymd') . '-';
 
-        // Today's stats for POS
-        $todayOrders = Order::whereDate('created_at', $today)->orderByDesc('created_at')->get();
+        // Today's stats for POS (Asia/Bangkok daily reset)
+        $todayOrders = Order::whereBetween('created_at', [$dayStart, $dayEnd])->orderByDesc('created_at')->get();
         $totalSalesToday = $todayOrders->where('payment_status', 'paid')->sum('total_amount');
         $totalOrdersToday = $todayOrders->count();
-        $nextQueueNumber = 'A' . str_pad($todayOrders->where('order_type', 'pos')->count() + 1, 2, '0', STR_PAD_LEFT);
+        $todayPosOrders = Order::where('order_type', 'pos')
+            ->where(function ($q) use ($dayStart, $dayEnd, $datePrefix) {
+                $q->whereBetween('created_at', [$dayStart, $dayEnd])
+                    ->orWhere('order_no', 'like', $datePrefix . '%');
+            })
+            ->get(['id', 'order_no']);
+        $maxPosSeq = $todayPosOrders->count();
+        foreach ($todayPosOrders as $existingPos) {
+            if (preg_match('/^' . preg_quote($datePrefix, '/') . '(\d+)/', (string) $existingPos->order_no, $m)) {
+                $maxPosSeq = max($maxPosSeq, (int) $m[1]);
+            }
+        }
+        $nextDailySeq = $maxPosSeq + 1;
+        $nextQueueNumber = str_pad($nextDailySeq, 2, '0', STR_PAD_LEFT);
+        $nextOrderRefPreview = $datePrefix . str_pad($nextDailySeq, 3, '0', STR_PAD_LEFT);
+        $posTodayDateKey = $today->format('Ymd');
+        $posDraftsCount = Order::where('order_type', 'pos')
+            ->where('payment_status', 'unpaid')
+            ->whereNotIn('status', ['cancelled', 'completed'])
+            ->count();
+        $posTableConfig = [
+            'table_limit' => max(1, min(100, (int) Setting::get('pos_table_limit', 20))),
+            'cards_per_row' => max(2, min(8, (int) Setting::get('pos_table_cards_per_row', 5))),
+            'table_timers' => json_decode((string) Setting::get('pos_table_timers_json', '{}'), true) ?: [],
+        ];
+
         $priceHistoriesCount = PriceHistory::count();
         $livePosOrders = $this->buildLivePosOrders();
         $onlineOrderStatus = Setting::get('online_order_status', 'preview');
@@ -141,7 +169,12 @@ class PosController extends Controller
             'globalCartLevel',
             'globalCartVersion',
             'totalOrdersToday',
+            'nextDailySeq',
             'nextQueueNumber',
+            'nextOrderRefPreview',
+            'posTodayDateKey',
+            'posDraftsCount',
+            'posTableConfig',
             'priceHistoriesCount',
             'livePosOrders',
             'onlineOrderStatus',
@@ -245,6 +278,7 @@ class PosController extends Controller
             'customer_phone' => 'nullable|string|max:20',
             'coupon_code' => 'nullable|string|max:30',
             'fulfillment_mode' => 'nullable|in:pos,delivery,pickup',
+            'table_number' => 'nullable|string|max:20',
             'notes' => 'nullable|string|max:255',
         ]);
 
@@ -269,7 +303,7 @@ class PosController extends Controller
                 }
             }
             $nextSeq = $maxSeq + 1;
-            $queueNumber = 'A' . str_pad($nextSeq, 2, '0', STR_PAD_LEFT);
+            $queueNumber = str_pad($nextSeq, 2, '0', STR_PAD_LEFT);
             $uniqueSuffix = strtoupper(\Illuminate\Support\Str::random(3));
             $orderNo = $datePrefix . str_pad($nextSeq, 3, '0', STR_PAD_LEFT) . '-' . $uniqueSuffix;
 
@@ -366,13 +400,21 @@ class PosController extends Controller
                 $changeAmount = max(0, $cashReceived - $totalAmount);
             }
 
+            $tableNo = trim((string) ($validated['table_number'] ?? ''));
+            $pickupLabel = $fulfillmentMode === 'delivery'
+                ? 'เดลิเวอรี่ (ส่งที่บ้าน)'
+                : ($fulfillmentMode === 'pickup' ? 'รับที่ร้าน' : 'บริการหน้าร้าน');
+            if ($tableNo !== '') {
+                $pickupLabel = "โต๊ะ {$tableNo} · {$pickupLabel}";
+            }
+
             $order = Order::create([
                 'order_no' => $orderNo,
                 'queue_number' => $queueNumber,
                 'order_type' => 'pos',
-                'customer_name' => ($validated['customer_name'] ?? null) ?: 'ลูกค้าหน้าร้าน',
+                'customer_name' => ($validated['customer_name'] ?? null) ?: ($tableNo !== '' ? "ลูกค้าโต๊ะ {$tableNo}" : 'ลูกค้าหน้าร้าน'),
                 'customer_phone' => $validated['customer_phone'] ?? null,
-                'pickup_time' => $fulfillmentMode === 'delivery' ? 'เดลิเวอรี่ (ส่งที่บ้าน)' : ($fulfillmentMode === 'pickup' ? 'รับที่ร้าน' : 'บริการหน้าร้าน'),
+                'pickup_time' => $pickupLabel,
                 'status' => 'cooking', // POS orders immediately start cooking
                 'payment_method' => $paymentMethod,
                 'payment_status' => $isUnpaid ? 'unpaid' : 'paid',
@@ -397,6 +439,30 @@ class PosController extends Controller
             return $order;
         });
 
+        $tableNo = trim((string) ($validated['table_number'] ?? ''));
+        $tableTimers = json_decode((string) Setting::get('pos_table_timers_json', '{}'), true) ?: [];
+        if ($tableNo !== '') {
+            $tableTimers[$tableNo] = [
+                'tableNo' => $tableNo,
+                'status' => 'running',
+                'startedAtMs' => (int) round(microtime(true) * 1000),
+                'stoppedAtMs' => null,
+                'orderNo' => $order->order_no,
+                'dailySeq' => $order->queue_number,
+                'totalAmount' => (float) $order->total_amount,
+            ];
+            Setting::set('pos_table_timers_json', json_encode($tableTimers, JSON_UNESCAPED_UNICODE), 'pos');
+        }
+
+        $todayPosAfter = Carbon::today('Asia/Bangkok');
+        $datePrefixAfter = 'MS-POS-' . $todayPosAfter->format('Ymd') . '-';
+        $currentSeqNum = (int) ltrim((string) $order->queue_number, '0');
+        $nextDailySeqAfter = max(1, $currentSeqNum + 1);
+        $draftsCountAfter = Order::where('order_type', 'pos')
+            ->where('payment_status', 'unpaid')
+            ->whereNotIn('status', ['cancelled', 'completed'])
+            ->count();
+
         AuditLog::record(
             'pos',
             'create',
@@ -406,6 +472,7 @@ class PosController extends Controller
                 'order_id' => $order->id,
                 'order_no' => $order->order_no,
                 'queue_number' => $order->queue_number,
+                'table_number' => $tableNo,
                 'total_amount' => $order->total_amount,
                 'payment_method' => $order->payment_method,
                 'payment_status' => $order->payment_status,
@@ -416,6 +483,259 @@ class PosController extends Controller
             'success' => true,
             'message' => 'บันทึกออเดอร์หน้าร้านเรียบร้อยแล้ว',
             'order' => $order,
+            'table_number' => $tableNo,
+            'table_timers' => $tableTimers,
+            'next_daily_seq' => $nextDailySeqAfter,
+            'next_queue_number' => str_pad($nextDailySeqAfter, 2, '0', STR_PAD_LEFT),
+            'next_order_ref_preview' => $datePrefixAfter . str_pad($nextDailySeqAfter, 3, '0', STR_PAD_LEFT),
+            'today_date_key' => $todayPosAfter->format('Ymd'),
+            'drafts_count' => $draftsCountAfter,
+        ]);
+    }
+
+    /**
+     * List unpaid POS draft orders formatted for the Kitchen-style POS Drafts modal.
+     */
+    public function getDraftOrders(): JsonResponse
+    {
+        $drafts = Order::with('items')
+            ->where('order_type', 'pos')
+            ->where('payment_status', 'unpaid')
+            ->whereNotIn('status', ['cancelled', 'completed'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(60)
+            ->get();
+
+        $storeCtx = StorefrontHelper::resolveContext();
+        $activeStore = TenantDatabaseManager::activeStore();
+        $storeName = $activeStore->name ?? ($storeCtx['brand_name'] ?? 'TRUST.');
+
+        $payload = $drafts->map(function (Order $order) use ($storeName) {
+            $tableNo = '';
+            if (preg_match('/โต๊ะ\s*([A-Za-z0-9_-]+)/u', (string) ($order->pickup_time ?? ''), $tm)) {
+                $tableNo = $tm[1];
+            }
+
+            return [
+                'id' => $order->id,
+                'order_no' => $order->order_no,
+                'queue_number' => $order->queue_number,
+                'table_number' => $tableNo,
+                'customer_name' => $order->customer_name ?: 'ลูกค้าหน้าร้าน',
+                'pickup_time' => $order->pickup_time ?: 'บริการหน้าร้าน',
+                'status' => $order->status,
+                'payment_status' => $order->payment_status,
+                'payment_method' => $order->payment_method,
+                'subtotal' => (float) $order->subtotal,
+                'soup_extra' => (float) $order->soup_extra,
+                'discount' => (float) $order->discount,
+                'total_amount' => (float) $order->total_amount,
+                'notes' => $order->notes ?? '',
+                'store_name' => $storeName,
+                'created_at_hm' => $order->created_at ? $order->created_at->timezone('Asia/Bangkok')->format('H:i') : '',
+                'created_at_ts' => $order->created_at ? ($order->created_at->timestamp * 1000) : 0,
+                'items_count' => $order->items->count(),
+                'items' => $order->items->map(fn (OrderItem $item) => [
+                    'product_id' => $item->product_id,
+                    'product_name' => $item->product_name,
+                    'quantity' => (int) $item->quantity_sticks,
+                    'unit_price' => (float) $item->unit_price,
+                    'subtotal' => (float) $item->subtotal,
+                    'cooking_type' => $item->cooking_type,
+                    'grill_style' => $item->grill_style,
+                    'soup_style' => $item->soup_style,
+                    'spiciness_level' => $item->spiciness_level,
+                    'special_instructions' => $item->special_instructions ?? '',
+                ])->values()->all(),
+            ];
+        })->values()->all();
+
+        return response()->json([
+            'success' => true,
+            'count' => count($payload),
+            'drafts' => $payload,
+        ]);
+    }
+
+    /**
+     * Settle/pay an existing POS draft order cleanly without double-deducting inventory.
+     */
+    public function payDraftOrder(Request $request, Order $order): JsonResponse
+    {
+        $validated = $request->validate([
+            'payment_method' => 'nullable|in:cash,promptpay',
+            'cash_amount' => 'nullable|numeric|min:0',
+            'transfer_amount' => 'nullable|numeric|min:0',
+            'cash_received' => 'nullable|numeric|min:0',
+            'notes' => 'nullable|string|max:255',
+            'complete_order' => 'nullable|boolean',
+        ]);
+
+        if ($order->payment_status === 'paid') {
+            return response()->json([
+                'success' => false,
+                'message' => 'บิลนี้ชำระเงินแล้ว',
+            ], 422);
+        }
+
+        $totalAmount = (float) $order->total_amount;
+        $cashAmt = isset($validated['cash_amount']) ? max(0.0, (float) $validated['cash_amount']) : null;
+        $transferAmt = isset($validated['transfer_amount']) ? max(0.0, (float) $validated['transfer_amount']) : null;
+        $payMethod = $validated['payment_method'] ?? 'cash';
+
+        if ($cashAmt !== null || $transferAmt !== null) {
+            $cVal = (float) ($cashAmt ?? 0);
+            $tVal = (float) ($transferAmt ?? 0);
+            if ($tVal > 0 && $cVal <= 0) {
+                $payMethod = 'promptpay';
+            } elseif ($cVal > 0 && $tVal <= 0) {
+                $payMethod = 'cash';
+            } elseif ($tVal > 0 && $cVal > 0) {
+                $payMethod = 'promptpay';
+            }
+            $order->paid_cash_amount = $cVal;
+            $order->paid_transfer_amount = $tVal;
+            $order->cash_received = $cVal > 0 ? $cVal : null;
+            $order->change_amount = max(0, ($cVal + $tVal) - $totalAmount);
+        } elseif ($payMethod === 'cash' && isset($validated['cash_received'])) {
+            $recv = max(0, (float) $validated['cash_received']);
+            $order->cash_received = $recv;
+            $order->paid_cash_amount = min($totalAmount, $recv);
+            $order->paid_transfer_amount = 0;
+            $order->change_amount = max(0, $recv - $totalAmount);
+        } else {
+            $order->paid_cash_amount = $payMethod === 'cash' ? $totalAmount : 0;
+            $order->paid_transfer_amount = $payMethod === 'promptpay' ? $totalAmount : 0;
+        }
+
+        $order->payment_method = $payMethod;
+        $order->payment_status = 'paid';
+        $order->paid_at = Carbon::now();
+        if (!empty($validated['complete_order'])) {
+            $order->status = 'completed';
+            $order->completed_at = Carbon::now();
+        }
+        if (array_key_exists('notes', $validated) && trim((string) $validated['notes']) !== '') {
+            $order->notes = trim((string) $validated['notes']);
+        }
+        $order->save();
+        $order->load('items.product');
+
+        AuditLog::record(
+            'pos',
+            'update',
+            'รับชำระเงินจากแบบร่าง POS',
+            "คิว {$order->queue_number} ({$order->order_no}) ยอด ฿" . number_format($totalAmount, 2),
+            [
+                'order_id' => $order->id,
+                'order_no' => $order->order_no,
+                'payment_method' => $order->payment_method,
+                'total_amount' => $totalAmount,
+            ]
+        );
+
+        $draftsRemaining = Order::where('order_type', 'pos')
+            ->where('payment_status', 'unpaid')
+            ->whereNotIn('status', ['cancelled', 'completed'])
+            ->count();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'รับชำระเงินจากบิลแบบร่างเรียบร้อยแล้ว',
+            'order' => $order,
+            'drafts_count' => $draftsRemaining,
+        ]);
+    }
+
+    /**
+     * Get live POS Table configuration, timers & daily queue counter.
+     */
+    public function getTableState(): JsonResponse
+    {
+        $today = Carbon::today('Asia/Bangkok');
+        $dayStart = $today->copy()->startOfDay();
+        $dayEnd = $today->copy()->endOfDay();
+        $datePrefix = 'MS-POS-' . $today->format('Ymd') . '-';
+
+        $todayPosOrders = Order::where('order_type', 'pos')
+            ->where(function ($q) use ($dayStart, $dayEnd, $datePrefix) {
+                $q->whereBetween('created_at', [$dayStart, $dayEnd])
+                    ->orWhere('order_no', 'like', $datePrefix . '%');
+            })
+            ->get(['id', 'order_no']);
+        $maxSeq = $todayPosOrders->count();
+        foreach ($todayPosOrders as $existing) {
+            if (preg_match('/^' . preg_quote($datePrefix, '/') . '(\d+)/', (string) $existing->order_no, $m)) {
+                $maxSeq = max($maxSeq, (int) $m[1]);
+            }
+        }
+        $nextSeq = $maxSeq + 1;
+
+        return response()->json([
+            'success' => true,
+            'table_limit' => max(1, min(100, (int) Setting::get('pos_table_limit', 20))),
+            'cards_per_row' => max(2, min(8, (int) Setting::get('pos_table_cards_per_row', 5))),
+            'table_timers' => json_decode((string) Setting::get('pos_table_timers_json', '{}'), true) ?: [],
+            'next_daily_seq' => $nextSeq,
+            'next_queue_number' => str_pad($nextSeq, 2, '0', STR_PAD_LEFT),
+            'next_order_ref_preview' => $datePrefix . str_pad($nextSeq, 3, '0', STR_PAD_LEFT),
+            'today_date_key' => $today->format('Ymd'),
+            'drafts_count' => Order::where('order_type', 'pos')
+                ->where('payment_status', 'unpaid')
+                ->whereNotIn('status', ['cancelled', 'completed'])
+                ->count(),
+        ]);
+    }
+
+    /**
+     * Save POS Table limits/columns settings or start/stop/clear a table timer.
+     */
+    public function saveTableState(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'table_limit' => 'nullable|integer|min:1|max:100',
+            'cards_per_row' => 'nullable|integer|min:2|max:8',
+            'action' => 'nullable|in:stop_timer,start_timer,clear_table',
+            'table_no' => 'nullable|string|max:20',
+            'order_no' => 'nullable|string|max:60',
+            'daily_seq' => 'nullable|string|max:10',
+        ]);
+
+        if (isset($validated['table_limit'])) {
+            Setting::set('pos_table_limit', (string) $validated['table_limit'], 'pos');
+        }
+        if (isset($validated['cards_per_row'])) {
+            Setting::set('pos_table_cards_per_row', (string) $validated['cards_per_row'], 'pos');
+        }
+
+        $timers = json_decode((string) Setting::get('pos_table_timers_json', '{}'), true) ?: [];
+        $tableNo = trim((string) ($validated['table_no'] ?? ''));
+        $action = $validated['action'] ?? null;
+
+        if ($tableNo !== '' && $action) {
+            if ($action === 'start_timer') {
+                $timers[$tableNo] = [
+                    'tableNo' => $tableNo,
+                    'status' => 'running',
+                    'startedAtMs' => (int) round(microtime(true) * 1000),
+                    'stoppedAtMs' => null,
+                    'orderNo' => $validated['order_no'] ?? ($timers[$tableNo]['orderNo'] ?? ''),
+                    'dailySeq' => $validated['daily_seq'] ?? ($timers[$tableNo]['dailySeq'] ?? ''),
+                ];
+            } elseif ($action === 'stop_timer') {
+                unset($timers[$tableNo]);
+            } elseif ($action === 'clear_table') {
+                unset($timers[$tableNo]);
+            }
+            Setting::set('pos_table_timers_json', json_encode($timers, JSON_UNESCAPED_UNICODE), 'pos');
+        }
+
+        return response()->json([
+            'success' => true,
+            'table_limit' => max(1, min(100, (int) Setting::get('pos_table_limit', 20))),
+            'cards_per_row' => max(2, min(8, (int) Setting::get('pos_table_cards_per_row', 5))),
+            'table_timers' => $timers,
         ]);
     }
 

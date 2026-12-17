@@ -558,7 +558,7 @@
             <div id="pos-cart-panel" class="bg-white rounded-[22px] shadow-lg border border-slate-200/90 overflow-hidden flex flex-col transition-all origin-top-right">
 
                 <!-- 1. White Cart Header -->
-                <div class="bg-white border-b border-slate-200/90 px-4 py-3.5 text-black flex items-center justify-between">
+                <div class="bg-white border-b border-slate-200/90 px-4 py-3 text-black flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div class="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200/80 flex items-center justify-center shrink-0">
                             <svg class="w-5 h-5 text-black" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -566,17 +566,25 @@
                             </svg>
                         </div>
                         <div class="min-w-0">
-                            <h2 class="text-[17px] mala-font-bold text-black leading-tight truncate">บิลออเดอร์ปัจจุบัน</h2>
-                            <div class="text-[11.5px] mala-font-thin text-black flex items-center gap-1 truncate">
-                                <span>โต๊ะ <span id="current-queue-tag" class="mala-font-bold text-black">A02</span> • <span id="fulfillment-mode-label">บริการหน้าร้าน</span></span>
+                            <h2 class="text-[16px] mala-font-bold text-black leading-tight truncate">บิลออเดอร์ปัจจุบัน</h2>
+                            <div class="text-[11px] mala-font-thin text-slate-600 flex items-center gap-1 truncate">
+                                <span><span id="current-queue-tag" class="mala-font-bold text-black">ยังไม่เลือกโต๊ะ</span> • <span id="fulfillment-mode-label">บริการหน้าร้าน</span></span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+                        <button type="button" id="btn-pos-open-drafts" onclick="openPosDraftsModal()"
+                                class="bg-slate-900 hover:bg-black border border-slate-900 text-white text-[12.5px] mala-font-bold min-w-[144px] h-9 px-3.5 py-2 rounded-xl shadow-md flex items-center justify-center gap-1.5 shrink-0 transition-all active:scale-95 cursor-pointer">
+                            <svg class="w-4 h-4 text-white stroke-current shrink-0" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            <span>เปิดแบบร่าง</span>
+                            <span id="pos-drafts-count-badge" class="px-1.5 py-0.5 rounded-full bg-amber-400 text-black text-[10px] font-black leading-none">{{ $posDraftsCount ?? 0 }}</span>
+                        </button>
                         <button type="button" onclick="clearCart()"
-                                class="bg-slate-100 hover:bg-slate-200 border border-slate-200/90 text-black text-[11.5px] mala-font-mid-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 shrink-0 transition-colors cursor-pointer">
-                            <svg class="w-3.5 h-3.5 text-black" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                class="bg-slate-100 hover:bg-slate-200 border border-slate-200/90 text-black text-[10.5px] mala-font-mid-bold h-7 px-2 py-1 rounded-lg flex items-center gap-1 shrink-0 transition-colors cursor-pointer">
+                            <svg class="w-3 h-3 text-black" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                             </svg>
                             <span>ล้างตะกร้า</span>
@@ -584,25 +592,34 @@
                         <button type="button" onclick="openPosCartSizeModal()"
                                 title="ปรับขนาดหน้าต่างบิลออเดอร์ปัจจุบัน"
                                 aria-label="ปรับขนาดหน้าต่างบิลออเดอร์ปัจจุบัน"
-                                class="bg-slate-100 hover:bg-slate-200 border border-slate-200/90 text-black p-1.5 rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer">
-                            <svg class="w-4 h-4 text-black stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                                class="bg-slate-100 hover:bg-slate-200 border border-slate-200/90 text-black w-7 h-7 p-1 rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer">
+                            <svg class="w-3.5 h-3.5 text-black stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                             </svg>
                         </button>
                     </div>
                 </div>
 
-                <!-- 2. Customer / Phone / Delivery Input -->
+                <!-- 2. Customer Input (75%) + Gold Table Selector Button (25%) -->
                 <div class="px-4 pt-3 pb-2 bg-white">
-                    <div class="relative">
-                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    <div class="flex items-center gap-2">
+                        <div class="relative w-[75%] min-w-0">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                </svg>
+                            </span>
+                            <input type="text" id="customer-name-input"
+                                   placeholder="ชื่อลูกค้า / เบอร์โทร (สำหรับจัดส่ง)"
+                                   class="w-full pl-9 pr-3 py-2 bg-[#F8F9FA] border border-slate-200/90 rounded-xl text-[12.5px] mala-font-thin text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#E50914] focus:bg-white transition-all">
+                        </div>
+                        <button type="button" id="btn-pos-select-table" onclick="openPosTableModal()"
+                                class="w-[25%] min-w-[90px] shrink-0 py-2 px-2.5 rounded-xl bg-gradient-to-r from-[#FACC15] via-[#EAB308] to-[#D99B06] hover:from-[#FDE047] hover:to-[#EAB308] text-black font-extrabold text-[12px] border border-amber-500 shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 whitespace-nowrap">
+                            <svg class="w-4 h-4 text-black stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                             </svg>
-                        </span>
-                        <input type="text" id="customer-name-input"
-                               placeholder="ชื่อลูกค้า / เบอร์โทร (สำหรับจัดส่ง)"
-                               class="w-full pl-9 pr-3 py-2 bg-[#F8F9FA] border border-slate-200/90 rounded-xl text-[12.5px] mala-font-thin text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#E50914] focus:bg-white transition-all">
+                            <span id="btn-pos-select-table-label" class="truncate">เลือกโต๊ะ</span>
+                        </button>
                     </div>
                 </div>
 
@@ -1515,6 +1532,137 @@
 </div>
 @endif
 
+<!-- ============================================================================= -->
+<!-- MODAL 6: TABLE SELECTOR, SETTINGS (☰) & STOP-TIMER ACTION POPUP               -->
+<!-- ============================================================================= -->
+<div id="pos-table-modal" class="fixed inset-0 z-[70] bg-black/65 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-4xl w-full shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
+        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-amber-400 text-black flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-base mala-font-bold leading-tight truncate">เลือกโต๊ะบริการหน้าร้าน</h3>
+                    <p id="pos-table-modal-sub" class="text-[11px] text-slate-300 mt-0.5 truncate">จำนวน 20 โต๊ะ · แสดงแถวละ 5 การ์ด</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" id="btn-pos-table-settings" onclick="togglePosTableSettingsPanel()"
+                        title="ตั้งค่าจำนวนโต๊ะและการ์ดต่อแถว" aria-label="ตั้งค่าจำนวนโต๊ะ"
+                        class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 flex items-center justify-center cursor-pointer transition">
+                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+                <button type="button" onclick="closePosTableModal()"
+                        class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Collapsible ☰ Settings Panel (Table Limit & Cards Per Row) -->
+        <div id="pos-table-settings-panel" class="hidden px-5 py-3.5 bg-slate-100 border-b border-slate-200 space-y-3 shrink-0">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-white rounded-2xl p-3 border border-slate-200">
+                    <label class="block text-xs font-bold text-slate-900 mb-1.5">จำกัดจำนวนโต๊ะทั้งหมด</label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="pos-table-limit-input" min="1" max="100" value="20"
+                               class="w-24 px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:border-slate-900">
+                        <div class="flex flex-wrap gap-1">
+                            <button type="button" onclick="document.getElementById('pos-table-limit-input').value=10" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">10</button>
+                            <button type="button" onclick="document.getElementById('pos-table-limit-input').value=15" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">15</button>
+                            <button type="button" onclick="document.getElementById('pos-table-limit-input').value=20" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">20</button>
+                            <button type="button" onclick="document.getElementById('pos-table-limit-input').value=30" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">30</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-3 border border-slate-200">
+                    <label class="block text-xs font-bold text-slate-900 mb-1.5">จำนวนการ์ดโต๊ะต่อแถว (ค่าเริ่มต้น 5 การ์ด)</label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="pos-table-cols-input" min="2" max="8" value="5"
+                               class="w-24 px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:border-slate-900">
+                        <div class="flex flex-wrap gap-1">
+                            <button type="button" onclick="document.getElementById('pos-table-cols-input').value=3" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">3</button>
+                            <button type="button" onclick="document.getElementById('pos-table-cols-input').value=4" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">4</button>
+                            <button type="button" onclick="document.getElementById('pos-table-cols-input').value=5" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-[11px] font-extrabold text-black border border-amber-300 cursor-pointer">5</button>
+                            <button type="button" onclick="document.getElementById('pos-table-cols-input').value=6" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">6</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="togglePosTableSettingsPanel(false)" class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700 cursor-pointer">ยกเลิก</button>
+                <button type="button" onclick="savePosTableSettings()" class="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold cursor-pointer shadow-sm">บันทึกตั้งค่าโต๊ะ</button>
+            </div>
+        </div>
+
+        <div class="p-4 sm:p-5 overflow-y-auto flex-1 bg-[#F8F9FB]">
+            <div id="pos-table-grid" class="grid gap-2.5" style="grid-template-columns: repeat(5, minmax(0, 1fr));"></div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 6B: ACTIVE TABLE ACTION POPUP (หยุดเวลา / กลับ / ออก) -->
+<div id="pos-table-action-modal" class="fixed inset-0 z-[80] bg-black/65 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl overflow-hidden border border-slate-200 p-5 space-y-4">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-amber-400 text-black flex items-center justify-center font-black text-lg shrink-0" id="pos-table-action-badge">01</div>
+            <div class="min-w-0 flex-1">
+                <h4 class="text-base mala-font-bold text-slate-900" id="pos-table-action-title">โต๊ะ 01</h4>
+                <p class="text-xs text-slate-500 mt-0.5" id="pos-table-action-sub">กำลังจับเวลาบริการตั้งแต่สั่งออเดอร์</p>
+            </div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-600">เวลาสะสมตั้งแต่สั่ง</span>
+            <span id="pos-table-action-timer" class="text-lg font-mono font-black text-[#0284c7]">00:00</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="confirmStopPosTableTimer()"
+                    class="py-2.5 px-3 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition">หยุดเวลา</button>
+            <button type="button" onclick="backFromPosTableActionModal()"
+                    class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-extrabold cursor-pointer transition">กลับ</button>
+            <button type="button" onclick="exitPosTableModals()"
+                    class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-extrabold cursor-pointer transition">ออก</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 7: POS DRAFTS LIST (KITCHEN CARD STYLE) -->
+<div id="pos-drafts-modal" class="fixed inset-0 z-[70] bg-black/65 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#F1F5F9] rounded-3xl max-w-6xl w-full shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[92vh]">
+        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 text-white stroke-current" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-base mala-font-bold leading-tight truncate">รายการแบบร่างออเดอร์หน้าร้าน (POS)</h3>
+                    <p id="pos-drafts-modal-sub" class="text-[11px] text-slate-300 mt-0.5 truncate">การ์ดบิลที่บันทึกร่างและรอรับชำระเงิน</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="loadPosDraftsList()"
+                        class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15 cursor-pointer transition">รีเฟรช</button>
+                <button type="button" onclick="closePosDraftsModal()"
+                        class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div id="pos-drafts-grid-container" class="p-4 sm:p-5 overflow-y-auto flex-1"></div>
+    </div>
+</div>
+
 <!-- Floating Real-time Sync Toast -->
 <div id="pos-sync-toast" class="fixed bottom-6 left-6 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900/95 text-white text-[12.5px] mala-font-mid-bold shadow-2xl border border-slate-700/80 backdrop-blur-sm pointer-events-none transition-all">
     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
@@ -1529,7 +1677,18 @@
     let cart = @json($initialCartSeed);
     let currentItem = null;
     let currentPaymentMethod = 'cash';
-    let currentQueue = 'A02';
+    let currentQueue = @json($nextQueueNumber ?? '01');
+    let posDailySeq = {{ (int) ($nextDailySeq ?? 1) }};
+    let posTodayDateKey = @json($posTodayDateKey ?? '');
+    let posOrderRefPreview = @json($nextOrderRefPreview ?? 'MS-POS-001');
+    let posSelectedTableNo = localStorage.getItem('pos_selected_table_no') || '';
+    let posTableConfig = @json($posTableConfig ?? ['table_limit' => 20, 'cards_per_row' => 5, 'table_timers' => []]);
+    let posTableTimers = (posTableConfig && posTableConfig.table_timers && !Array.isArray(posTableConfig.table_timers))
+        ? { ...posTableConfig.table_timers }
+        : {};
+    let posDraftsList = [];
+    let posSettlingDraftOrder = null;
+    let posActionTargetTableNo = null;
     let fulfillmentMode = 'pos'; // In-store POS only
     let activeCoupon = IS_TRUST_POS ? null : 'DISC10';      // Matches Image 1's -฿10.00 discount
     let claimedCoupons = { DISC10: true, DISC20: false, FREESHIP: false };
@@ -1537,11 +1696,14 @@
     let currentGridCols = 3;
 
     document.addEventListener('DOMContentLoaded', function() {
+        syncPosSelectedTableBadge();
         renderCart();
         updateCouponButtonsUI();
         setupStickyBar();
         const savedCols = parseInt(localStorage.getItem('mala_street_grid_cols')) || 3;
         setGridColumns(savedCols);
+        setInterval(tickPosTableAndDailyClock, 1000);
+        syncPosTableStateFromServer();
 
         // 🔄 Real-time synchronization with Price Tracker (ภาพ & ชื่อรายการ)
         if ('BroadcastChannel' in window) {
@@ -2404,36 +2566,28 @@
         });
 
         let html = '';
-        let groupNumber = 0;
         groupsMap.forEach((group) => {
-            groupNumber += 1;
-            const setNo = String(groupNumber).padStart(2, '0');
-            const priceText = Number.isInteger(group.groupSubtotal)
-                ? `${group.groupSubtotal}฿`
-                : `${group.groupSubtotal.toFixed(2)}฿`;
+            const dailySeqStr = String(posDailySeq || 1).padStart(2, '0');
+            const generalOrderRef = posOrderRefPreview || `MS-POS-${posTodayDateKey || ''}-${String(posDailySeq || 1).padStart(3, '0')}`;
             const isCollapsed = posCollapsedCartGroups.has(group.key);
-            const deleteLabel = `${setNo} ${group.typeLabel} • ${group.detailLabel} (${group.totalSticks} ${POS_UNIT_LABEL} • ${priceText})`.replace(/'/g, "\\'");
+            const tableChipText = posSelectedTableNo ? `โต๊ะ ${posSelectedTableNo}` : 'ยังไม่เลือกโต๊ะ';
 
             html += `
-                <div class="mt-2.5 first:mt-0 mb-1 px-2 py-1.5 rounded-xl bg-gradient-to-r from-[#B80B18] via-[#E50914] to-[#C8102E] border border-[#B00C1B]/40 shadow-xs flex items-center justify-between gap-1.5 text-[12px] mala-font-bold text-white">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                        <button type="button" onclick="openDeleteGroupModal('${group.key}', '${deleteLabel}')"
-                                title="ลบทั้งชุดรายการ" aria-label="ลบทั้งชุดรายการ"
-                                class="w-5 h-5 rounded-md bg-white/15 hover:bg-white/30 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                            </svg>
-                        </button>
-                        <span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-white text-black text-[10.5px] leading-none shrink-0">${setNo}</span>
-                        <span class="text-white truncate">${group.typeLabel}</span>
+                <div class="mt-2.5 first:mt-0 mb-1 px-2.5 py-2 rounded-xl bg-gradient-to-r from-[#B80B18] via-[#E50914] to-[#C8102E] border border-[#B00C1B]/40 shadow-xs flex items-center justify-between gap-2 text-[12px] mala-font-bold text-white">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span id="pos-cart-daily-seq-badge" title="ตัวเลขนับออเดอร์รายวัน (รีเซ็ตอัตโนมัติทุกวัน)"
+                              class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-white text-black text-[17px] font-black leading-none tracking-tight shrink-0 shadow-2xs tabular-nums">${dailySeqStr}</span>
+                        <span class="text-white/95 font-mono text-[11px] font-bold tracking-tight truncate" title="เลขออเดอร์ทั่วไปกันซ้ำ">${generalOrderRef}</span>
                     </div>
-                    <span class="w-px h-3.5 bg-white/35 shrink-0"></span>
-                    <span class="text-white truncate">${group.detailLabel}</span>
-                    <span class="w-px h-3.5 bg-white/35 shrink-0"></span>
-                    <span class="text-white whitespace-nowrap shrink-0">${group.totalSticks}${POS_UNIT_LABEL}</span>
-                    <span class="w-px h-3.5 bg-white/35 shrink-0"></span>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <span class="text-white whitespace-nowrap">${priceText}</span>
+                        <span class="w-px h-3.5 bg-white/30 shrink-0"></span>
+                        <span class="text-white/95 text-[11px] whitespace-nowrap">${group.totalSticks}${POS_UNIT_LABEL}</span>
+                        <span class="w-px h-3.5 bg-white/30 shrink-0"></span>
+                        <button type="button" onclick="openPosTableModal()"
+                                title="คลิกเพื่อเลือกหรือเปลี่ยนโต๊ะ"
+                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/25 hover:bg-black/40 text-white text-[11.5px] font-extrabold whitespace-nowrap cursor-pointer transition">
+                            <span>${tableChipText}</span>
+                        </button>
                         <button type="button" onclick="toggleCartGroupCollapse('${group.key}')"
                                 title="${isCollapsed ? 'ขยายรายการ' : 'พับรายการ'}" aria-label="${isCollapsed ? 'ขยายรายการ' : 'พับรายการ'}"
                                 class="w-5 h-5 rounded-md bg-white/15 hover:bg-white/30 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer">
@@ -2978,14 +3132,15 @@
 
     function openPosConfirmModal() {
         if (cart.length === 0) return;
+        posSettlingDraftOrder = null;
         posConfirmExpectedTotal = getCartTotal();
-        const customerName = document.getElementById('customer-name-input')?.value.trim() || 'ลูกค้าหน้าร้าน';
+        const customerName = document.getElementById('customer-name-input')?.value.trim() || (posSelectedTableNo ? `ลูกค้าโต๊ะ ${posSelectedTableNo}` : 'ลูกค้าหน้าร้าน');
 
         const qEl = document.getElementById('pos-confirm-queue-tag');
         const cEl = document.getElementById('pos-confirm-customer');
         const tEl = document.getElementById('pos-confirm-total');
         const nEl = document.getElementById('pos-confirm-note');
-        if (qEl) qEl.textContent = currentQueue;
+        if (qEl) qEl.textContent = posSelectedTableNo ? `โต๊ะ ${posSelectedTableNo} · #${String(posDailySeq).padStart(2, '0')}` : `#${String(posDailySeq).padStart(2, '0')}`;
         if (cEl) cEl.textContent = customerName;
         if (tEl) tEl.textContent = `฿${posConfirmExpectedTotal.toFixed(2)}`;
         if (nEl) nEl.value = '';
@@ -2999,7 +3154,10 @@
         }
     }
 
-    function closePosConfirmModal() {
+    function closePosConfirmModal(keepDraftCtx = false) {
+        if (!keepDraftCtx) {
+            posSettlingDraftOrder = null;
+        }
         const modal = document.getElementById('pos-confirm-modal');
         if (modal) {
             modal.classList.add('hidden');
@@ -3008,7 +3166,17 @@
     }
 
     function populatePosTransferQrView() {
-        const { totalSticks, subtotal, shipping, discount, total } = getCartPricing();
+        const draftObj = posSettlingDraftOrder;
+        const pricing = draftObj
+            ? {
+                totalSticks: (draftObj.items || []).reduce((s, x) => s + Number(x.quantity || 0), 0),
+                subtotal: Number(draftObj.subtotal || draftObj.total_amount || 0),
+                shipping: 0,
+                discount: Number(draftObj.discount || 0),
+                total: Number(draftObj.total_amount || 0),
+            }
+            : getCartPricing();
+        const { totalSticks, subtotal, shipping, discount, total } = pricing;
         const sticksEl = document.getElementById('pos-transfer-qr-sticks');
         const subEl = document.getElementById('pos-transfer-qr-subtotal');
         const discEl = document.getElementById('pos-transfer-qr-discount');
@@ -3020,7 +3188,7 @@
         if (sticksEl) sticksEl.textContent = String(totalSticks);
         if (subEl) subEl.textContent = `฿${subtotal.toFixed(0)}`;
         if (discEl) discEl.textContent = `-฿${discount.toFixed(0)}`;
-        if (methodEl) methodEl.textContent = fulfillmentMode === 'delivery' ? 'สั่งเดลิเวอรี่' : 'บริการหน้าร้าน';
+        if (methodEl) methodEl.textContent = draftObj ? (draftObj.pickup_time || 'แบบร่าง POS') : (fulfillmentMode === 'delivery' ? 'สั่งเดลิเวอรี่' : 'บริการหน้าร้าน');
         if (shipEl) shipEl.textContent = shipping > 0 ? `฿${shipping.toFixed(0)}` : 'ฟรี';
         if (totEl) totEl.textContent = `฿${total.toFixed(2)}`;
         if (imgEl) imgEl.src = buildPosQrImageUrl(total);
@@ -3227,7 +3395,13 @@
     }
 
     function openSplitQrModal(cashVal, transferVal) {
-        const { totalSticks, total } = getCartPricing();
+        const draftObj = posSettlingDraftOrder;
+        const { totalSticks, total } = draftObj
+            ? {
+                totalSticks: (draftObj.items || []).reduce((s, x) => s + Number(x.quantity || 0), 0),
+                total: Number(draftObj.total_amount || 0),
+            }
+            : getCartPricing();
         const qEl = document.getElementById('pos-split-qr-queue');
         const sticksEl = document.getElementById('pos-split-qr-sticks');
         const billEl = document.getElementById('pos-split-qr-bill-total');
@@ -3235,14 +3409,14 @@
         const transferEl = document.getElementById('pos-split-qr-transfer-total');
         const imgEl = document.getElementById('pos-split-qr-img');
 
-        if (qEl) qEl.textContent = currentQueue;
+        if (qEl) qEl.textContent = draftObj ? draftObj.queue_number : currentQueue;
         if (sticksEl) sticksEl.textContent = String(totalSticks);
         if (billEl) billEl.textContent = `฿${total.toFixed(2)}`;
         if (cashEl) cashEl.textContent = `-฿${cashVal.toFixed(2)}`;
         if (transferEl) transferEl.textContent = `฿${transferVal.toFixed(2)}`;
         if (imgEl) imgEl.src = buildPosQrImageUrl(transferVal);
 
-        closePosConfirmModal();
+        closePosConfirmModal(true);
         const splitModal = document.getElementById('pos-split-qr-modal');
         if (splitModal) {
             splitModal.classList.remove('hidden');
@@ -3268,7 +3442,7 @@
     }
 
     async function submitPosConfirmedOrder() {
-        if (cart.length === 0) return;
+        if (!posSettlingDraftOrder && cart.length === 0) return;
 
         let cashVal = 0;
         let transferVal = 0;
@@ -3295,7 +3469,9 @@
             payMethod = transferVal > 0 ? 'promptpay' : 'cash';
         }
 
-        const customerName = document.getElementById('customer-name-input')?.value.trim() || 'ลูกค้าหน้าร้าน';
+        const customerName = posSettlingDraftOrder
+            ? (posSettlingDraftOrder.customer_name || 'ลูกค้าหน้าร้าน')
+            : (document.getElementById('customer-name-input')?.value.trim() || (posSelectedTableNo ? `ลูกค้าโต๊ะ ${posSelectedTableNo}` : 'ลูกค้าหน้าร้าน'));
         const note = posConfirmCurrentMode === 'split'
             ? (document.getElementById('pos-confirm-note')?.value.trim() || '')
             : '';
@@ -3306,6 +3482,7 @@
             transfer_amount: transferVal,
             customer_name: customerName,
             notes: note,
+            draft_order: posSettlingDraftOrder || null,
         };
 
         if (posConfirmCurrentMode === 'split' && transferVal > 0) {
@@ -3318,14 +3495,17 @@
 
     async function submitPosTempTransferApprove() {
         if (!posTempTransferEnabled) return;
-        if (cart.length === 0) return;
-        const customerName = document.getElementById('customer-name-input')?.value.trim() || 'ลูกค้าหน้าร้าน';
+        if (!posSettlingDraftOrder && cart.length === 0) return;
+        const customerName = posSettlingDraftOrder
+            ? (posSettlingDraftOrder.customer_name || 'ลูกค้าหน้าร้าน')
+            : (document.getElementById('customer-name-input')?.value.trim() || (posSelectedTableNo ? `ลูกค้าโต๊ะ ${posSelectedTableNo}` : 'ลูกค้าหน้าร้าน'));
         posPendingSubmission = {
             payment_method: 'promptpay',
             cash_amount: 0,
             transfer_amount: posConfirmExpectedTotal,
             customer_name: customerName,
             notes: 'อนุมัติเงินโอน (ระบบชั่วคราว)',
+            draft_order: posSettlingDraftOrder || null,
         };
         await executePosConfirmedOrderSubmission(true);
     }
@@ -3401,9 +3581,11 @@
     }
 
     async function executePosConfirmedOrderSubmission(bypassWebhook = false) {
-        if (cart.length === 0 || !posPendingSubmission) return;
+        const draftOrder = (posPendingSubmission && posPendingSubmission.draft_order) || posSettlingDraftOrder;
+        if (!draftOrder && cart.length === 0) return;
+        if (!posPendingSubmission) return;
 
-        const isTransferWebhook = !bypassWebhook && posPendingSubmission.payment_method === 'promptpay' && posPendingSubmission.transfer_amount > 0;
+        const isTransferWebhook = !draftOrder && !bypassWebhook && posPendingSubmission.payment_method === 'promptpay' && posPendingSubmission.transfer_amount > 0;
         const btnDefault = document.getElementById('btn-pos-confirm-submit');
         const btnTransfer = bypassWebhook ? document.getElementById('btn-pos-transfer-temp-approve') : document.getElementById('btn-pos-transfer-qr-submit');
         const btnSplitQr = bypassWebhook ? document.getElementById('btn-pos-split-temp-approve') : document.getElementById('btn-pos-split-qr-submit');
@@ -3418,14 +3600,17 @@
         }
 
         try {
-            const response = await fetch("{{ route('pos.order.store') }}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify({
+            const targetUrl = draftOrder
+                ? `{{ url('/pos/drafts') }}/${draftOrder.id}/pay`
+                : "{{ route('pos.order.store') }}";
+            const bodyPayload = draftOrder
+                ? {
+                    payment_method: posPendingSubmission.payment_method,
+                    cash_amount: posPendingSubmission.cash_amount,
+                    transfer_amount: posPendingSubmission.transfer_amount,
+                    notes: posPendingSubmission.notes,
+                }
+                : {
                     items: buildPosCheckoutItemsPayload(),
                     payment_method: posPendingSubmission.payment_method,
                     cash_amount: posPendingSubmission.cash_amount,
@@ -3435,8 +3620,18 @@
                     customer_name: posPendingSubmission.customer_name,
                     coupon_code: activeCoupon,
                     fulfillment_mode: fulfillmentMode,
-                    notes: posPendingSubmission.notes
-                })
+                    table_number: posSelectedTableNo || null,
+                    notes: posPendingSubmission.notes,
+                };
+
+            const response = await fetch(targetUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(bodyPayload)
             });
 
             const data = await response.json();
@@ -3444,19 +3639,27 @@
                 broadcastPosOrderCreated(data.order);
                 closeSplitQrModal();
                 closePosConfirmModal();
+                applyServerPosOrderCounters(data);
                 if (isTransferWebhook) {
                     openPosVerifyingModal(data.order, posPendingSubmission.transfer_amount);
                 } else {
                     posPendingSubmission = null;
+                    posSettlingDraftOrder = null;
                     showThermalReceipt(data.order);
-                    cart = [];
-                    posCurrentSetId = 1;
-                    posHasAddedInCurrentSet = false;
-                    renderCart();
-                    document.getElementById('customer-name-input').value = '';
-                    const num = parseInt(data.order.queue_number.replace(/\D/g, ''), 10) + 1;
-                    currentQueue = 'A' + String(num).padStart(2, '0');
-                    document.getElementById('current-queue-tag').innerText = currentQueue;
+                    if (draftOrder) {
+                        const draftsModal = document.getElementById('pos-drafts-modal');
+                        if (draftsModal && !draftsModal.classList.contains('hidden')) {
+                            loadPosDraftsList();
+                        }
+                    } else {
+                        cart = [];
+                        posCurrentSetId = 1;
+                        posHasAddedInCurrentSet = false;
+                        setPosSelectedTableNo('');
+                        renderCart();
+                        const custInput = document.getElementById('customer-name-input');
+                        if (custInput) custInput.value = '';
+                    }
                 }
             } else {
                 alert('เกิดข้อผิดพลาด: ' + (data.message || 'ไม่สามารถบันทึกออเดอร์ได้'));
@@ -3469,6 +3672,525 @@
                 activeBtn.disabled = false;
                 activeBtn.textContent = originalText;
             }
+        }
+    }
+
+    function applyServerPosOrderCounters(data) {
+        if (!data) return;
+        if (data.next_daily_seq != null) {
+            posDailySeq = Number(data.next_daily_seq) || posDailySeq;
+            currentQueue = data.next_queue_number || String(posDailySeq).padStart(2, '0');
+        }
+        if (data.next_order_ref_preview) {
+            posOrderRefPreview = data.next_order_ref_preview;
+        }
+        if (data.today_date_key) {
+            posTodayDateKey = data.today_date_key;
+        }
+        if (data.table_timers && typeof data.table_timers === 'object' && !Array.isArray(data.table_timers)) {
+            posTableTimers = { ...data.table_timers };
+            renderPosTableGrid();
+        }
+        if (data.drafts_count != null) {
+            updatePosDraftsCountBadge(data.drafts_count);
+        }
+    }
+
+    function updatePosDraftsCountBadge(cnt) {
+        const badge = document.getElementById('pos-drafts-count-badge');
+        if (badge) badge.textContent = String(Math.max(0, Number(cnt) || 0));
+    }
+
+    function getBangkokDateKey() {
+        try {
+            const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+            return parts.replace(/-/g, '');
+        } catch (_) {
+            const d = new Date();
+            return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+        }
+    }
+
+    function formatElapsedMMSS(startedAtMs) {
+        if (!startedAtMs) return '00:00';
+        const sec = Math.max(0, Math.floor((Date.now() - Number(startedAtMs)) / 1000));
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        if (h > 0) {
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function syncPosSelectedTableBadge() {
+        const qEl = document.getElementById('current-queue-tag');
+        const btnLabel = document.getElementById('btn-pos-select-table-label');
+        const hasTable = Boolean(posSelectedTableNo && String(posSelectedTableNo).trim() !== '');
+        if (qEl) {
+            qEl.textContent = hasTable ? `โต๊ะ ${posSelectedTableNo}` : 'ยังไม่เลือกโต๊ะ';
+        }
+        if (btnLabel) {
+            const timerObj = hasTable ? posTableTimers[posSelectedTableNo] : null;
+            if (hasTable && timerObj && timerObj.status === 'running' && timerObj.startedAtMs) {
+                btnLabel.textContent = `โต๊ะ ${posSelectedTableNo} · ${formatElapsedMMSS(timerObj.startedAtMs)}`;
+            } else {
+                btnLabel.textContent = hasTable ? `โต๊ะ ${posSelectedTableNo}` : 'เลือกโต๊ะ';
+            }
+        }
+    }
+
+    function setPosSelectedTableNo(tableNo) {
+        posSelectedTableNo = String(tableNo || '').trim();
+        try {
+            if (posSelectedTableNo) localStorage.setItem('pos_selected_table_no', posSelectedTableNo);
+            else localStorage.removeItem('pos_selected_table_no');
+        } catch (_) {}
+        syncPosSelectedTableBadge();
+        renderCart();
+    }
+
+    function tickPosTableAndDailyClock() {
+        const curDateKey = getBangkokDateKey();
+        if (posTodayDateKey && curDateKey && curDateKey !== posTodayDateKey) {
+            posTodayDateKey = curDateKey;
+            posDailySeq = 1;
+            currentQueue = '01';
+            posOrderRefPreview = `MS-POS-${curDateKey}-001`;
+            renderCart();
+        }
+        syncPosSelectedTableBadge();
+        document.querySelectorAll('[data-pos-table-timer]').forEach(el => {
+            const tNo = el.getAttribute('data-pos-table-timer');
+            const timerObj = posTableTimers[tNo];
+            if (timerObj && timerObj.status === 'running' && timerObj.startedAtMs) {
+                el.textContent = formatElapsedMMSS(timerObj.startedAtMs);
+            }
+        });
+        if (posActionTargetTableNo) {
+            const timerObj = posTableTimers[posActionTargetTableNo];
+            const actionTimerEl = document.getElementById('pos-table-action-timer');
+            if (actionTimerEl) {
+                actionTimerEl.textContent = (timerObj && timerObj.startedAtMs)
+                    ? formatElapsedMMSS(timerObj.startedAtMs)
+                    : '00:00 (เลือกอยู่)';
+            }
+        }
+    }
+
+    async function syncPosTableStateFromServer() {
+        try {
+            const res = await fetch("{{ route('pos.table_state.get') }}", { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.success) {
+                posTableConfig.table_limit = data.table_limit || 20;
+                posTableConfig.cards_per_row = data.cards_per_row || 5;
+                posTableTimers = (data.table_timers && !Array.isArray(data.table_timers)) ? { ...data.table_timers } : {};
+                applyServerPosOrderCounters(data);
+                syncPosSelectedTableBadge();
+                renderCart();
+            }
+        } catch (_) {}
+    }
+
+    function openPosTableModal() {
+        renderPosTableGrid();
+        const modal = document.getElementById('pos-table-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+
+    function closePosTableModal() {
+        const modal = document.getElementById('pos-table-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    function togglePosTableSettingsPanel(forceState) {
+        const panel = document.getElementById('pos-table-settings-panel');
+        if (!panel) return;
+        const willOpen = typeof forceState === 'boolean' ? forceState : panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !willOpen);
+        if (willOpen) {
+            const limIn = document.getElementById('pos-table-limit-input');
+            const colIn = document.getElementById('pos-table-cols-input');
+            if (limIn) limIn.value = String(posTableConfig.table_limit || 20);
+            if (colIn) colIn.value = String(posTableConfig.cards_per_row || 5);
+        }
+    }
+
+    async function savePosTableSettings() {
+        const limitVal = Math.max(1, Math.min(100, parseInt(document.getElementById('pos-table-limit-input')?.value || '20', 10) || 20));
+        const colsVal = Math.max(2, Math.min(8, parseInt(document.getElementById('pos-table-cols-input')?.value || '5', 10) || 5));
+        posTableConfig.table_limit = limitVal;
+        posTableConfig.cards_per_row = colsVal;
+        renderPosTableGrid();
+        togglePosTableSettingsPanel(false);
+        try {
+            await fetch("{{ route('pos.table_state.save') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({ table_limit: limitVal, cards_per_row: colsVal })
+            });
+            showPosSyncToast(`บันทึกตั้งค่า ${limitVal} โต๊ะ · แถวละ ${colsVal} การ์ด แล้ว`);
+        } catch (_) {}
+    }
+
+    function renderPosTableGrid() {
+        const grid = document.getElementById('pos-table-grid');
+        const sub = document.getElementById('pos-table-modal-sub');
+        const limit = Math.max(1, Math.min(100, Number(posTableConfig.table_limit || 20)));
+        const cols = Math.max(2, Math.min(8, Number(posTableConfig.cards_per_row || 5)));
+        if (sub) sub.textContent = `จำนวน ${limit} โต๊ะ · แสดงแถวละ ${cols} การ์ด`;
+        if (!grid) return;
+        grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+
+        let cardsHtml = '';
+        for (let i = 1; i <= limit; i++) {
+            const tNo = String(i).padStart(2, '0');
+            const timerObj = posTableTimers[tNo];
+            const hasRunningTimer = Boolean(timerObj && timerObj.status === 'running' && timerObj.startedAtMs);
+            const isSelected = posSelectedTableNo === tNo;
+            const isBusyOrSelected = hasRunningTimer || isSelected;
+            const cardCls = isBusyOrSelected
+                ? 'border-2 border-slate-900 bg-gradient-to-b from-amber-50 to-white shadow-sm'
+                : 'border border-slate-200 bg-white hover:border-slate-400 hover:shadow-xs';
+            const badgeHtml = hasRunningTimer
+                ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-black text-[10px] font-extrabold whitespace-nowrap">กำลังจับเวลา</span>`
+                : (isSelected
+                    ? `<span class="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-extrabold whitespace-nowrap">โต๊ะที่เลือก</span>`
+                    : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold whitespace-nowrap">ว่าง</span>`);
+            const timerHtml = hasRunningTimer
+                ? `<div class="mt-2 px-2 py-1 rounded-lg bg-[#E0F2FE] text-[#0284c7] text-[12px] font-mono font-extrabold flex items-center justify-center gap-1">
+                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path stroke-linecap="round" d="M12 9v4l2 2M9 3h6"/></svg>
+                        <span data-pos-table-timer="${tNo}">${formatElapsedMMSS(timerObj.startedAtMs)}</span>
+                   </div>`
+                : `<div class="mt-2 text-[10.5px] text-slate-400 font-medium">${isSelected ? 'คลิกอีกครั้งเพื่อจัดการ' : 'แตะเพื่อเลือกโต๊ะ'}</div>`;
+
+            cardsHtml += `
+                <button type="button" onclick="handlePosTableCardClick('${tNo}')"
+                        class="${cardCls} rounded-2xl p-3 text-center flex flex-col items-center justify-between min-h-[104px] cursor-pointer transition-all active:scale-95">
+                    <div class="text-[17px] font-black text-slate-900 leading-tight">โต๊ะ ${tNo}</div>
+                    <div class="mt-1">${badgeHtml}</div>
+                    ${timerHtml}
+                </button>
+            `;
+        }
+        grid.innerHTML = cardsHtml;
+    }
+
+    function handlePosTableCardClick(tableNo) {
+        const timerObj = posTableTimers[tableNo];
+        const hasRunningTimer = Boolean(timerObj && timerObj.status === 'running' && timerObj.startedAtMs);
+        const isSelected = posSelectedTableNo === tableNo;
+
+        if (hasRunningTimer || isSelected) {
+            posActionTargetTableNo = tableNo;
+            const badgeEl = document.getElementById('pos-table-action-badge');
+            const titleEl = document.getElementById('pos-table-action-title');
+            const subEl = document.getElementById('pos-table-action-sub');
+            const timerEl = document.getElementById('pos-table-action-timer');
+            if (badgeEl) badgeEl.textContent = tableNo;
+            if (titleEl) titleEl.textContent = `จัดการเวลาโต๊ะ ${tableNo}`;
+            if (subEl) subEl.textContent = timerObj?.orderNo
+                ? `อ้างอิงออเดอร์ #${timerObj.dailySeq || ''} (${timerObj.orderNo})`
+                : 'โต๊ะกำลังถูกเลือกใช้งาน — เลือกคำสั่งที่ต้องการ';
+            if (timerEl) timerEl.textContent = hasRunningTimer ? formatElapsedMMSS(timerObj.startedAtMs) : 'ยังไม่เริ่มนับเวลา';
+
+            const modal = document.getElementById('pos-table-action-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            return;
+        }
+
+        setPosSelectedTableNo(tableNo);
+        closePosTableModal();
+        showPosSyncToast(`เลือกโต๊ะ ${tableNo} สำหรับบิลปัจจุบันแล้ว`);
+    }
+
+    async function confirmStopPosTableTimer() {
+        const tNo = posActionTargetTableNo;
+        if (!tNo) return;
+        delete posTableTimers[tNo];
+        if (posSelectedTableNo === tNo) {
+            setPosSelectedTableNo('');
+        } else {
+            syncPosSelectedTableBadge();
+        }
+        renderPosTableGrid();
+        backFromPosTableActionModal();
+        try {
+            await fetch("{{ route('pos.table_state.save') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({ action: 'stop_timer', table_no: tNo })
+            });
+            showPosSyncToast(`หยุดเวลาและเคลียร์โต๊ะ ${tNo} เรียบร้อยแล้ว`);
+        } catch (_) {}
+    }
+
+    function backFromPosTableActionModal() {
+        posActionTargetTableNo = null;
+        const modal = document.getElementById('pos-table-action-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    function exitPosTableModals() {
+        backFromPosTableActionModal();
+        closePosTableModal();
+    }
+
+    // ── Kitchen-Card-Style POS Drafts Modal ("เปิดแบบร่าง") ──
+    function openPosDraftsModal() {
+        const modal = document.getElementById('pos-drafts-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        loadPosDraftsList();
+    }
+
+    function closePosDraftsModal() {
+        const modal = document.getElementById('pos-drafts-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    async function loadPosDraftsList() {
+        const container = document.getElementById('pos-drafts-grid-container');
+        if (container) {
+            container.innerHTML = '<div class="py-12 text-center text-slate-600 text-sm font-bold">กำลังโหลดรายการแบบร่างหน้าร้าน...</div>';
+        }
+        try {
+            const res = await fetch("{{ route('pos.drafts.index') }}", { headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+            posDraftsList = Array.isArray(data.drafts) ? data.drafts : [];
+            updatePosDraftsCountBadge(posDraftsList.length);
+            const subEl = document.getElementById('pos-drafts-modal-sub');
+            if (subEl) subEl.textContent = `พบ ${posDraftsList.length} บิลที่บันทึกร่างและรอรับชำระเงิน`;
+            renderPosDraftsGrid();
+        } catch (err) {
+            if (container) {
+                container.innerHTML = '<div class="py-12 text-center text-rose-600 text-sm font-bold">ไม่สามารถโหลดรายการแบบร่างได้</div>';
+            }
+        }
+    }
+
+    function formatDraftOptionSummary(item) {
+        if (item.special_instructions) return item.special_instructions;
+        const cook = item.cooking_type === 'soup' ? 'ต้มซุป' : 'ปิ้งย่าง';
+        const spice = item.spiciness_level === 'hot' ? 'เผ็ดมาก' : (item.spiciness_level === 'mild' ? 'เผ็ดน้อย' : (item.spiciness_level === 'none' ? 'ไม่เผ็ด' : 'เผ็ดกลาง'));
+        return `${cook} · ${spice}`;
+    }
+
+    function togglePosDraftCardMore(draftId) {
+        const extra = document.getElementById(`draft-card-extra-${draftId}`);
+        const lbl = document.getElementById(`draft-card-more-label-${draftId}`);
+        const ico = document.getElementById(`draft-card-more-icon-${draftId}`);
+        if (!extra) return;
+        const isHidden = extra.classList.contains('hidden');
+        extra.classList.toggle('hidden', !isHidden);
+        if (lbl) lbl.textContent = isHidden ? 'แสดงน้อยลง' : 'ดูเพิ่มเติม';
+        if (ico) ico.classList.toggle('rotate-180', isHidden);
+    }
+
+    function renderPosDraftsGrid() {
+        const container = document.getElementById('pos-drafts-grid-container');
+        if (!container) return;
+        if (!posDraftsList.length) {
+            container.innerHTML = `
+                <div class="py-16 text-center bg-white rounded-3xl border border-slate-200">
+                    <div class="text-sm font-bold text-slate-700">ยังไม่มีรายการแบบร่างที่ค้างชำระในขณะนี้</div>
+                    <div class="text-xs text-slate-400 mt-1">กดปุ่ม "บันทึกร่าง" ในหน้า POS เพื่อพักบิลไว้คิดเงินภายหลัง</div>
+                </div>
+            `;
+            return;
+        }
+
+        const cardsHtml = posDraftsList.map(d => {
+            const topPillParts = [];
+            if (d.created_at_hm) topPillParts.push(`${d.created_at_hm} น.`);
+            if (d.table_number) topPillParts.push(`โต๊ะ ${d.table_number}`);
+            topPillParts.push(`คิว ${d.queue_number || '-'}`);
+            const storeLetter = String(d.store_name || 'T').trim().slice(0, 1).toUpperCase() || 'T';
+            const totalUnits = (d.items || []).reduce((s, it) => s + Number(it.quantity || 0), 0);
+
+            const itemsHtml = (d.items || []).map(it => `
+                <div class="flex items-start gap-2 min-w-0">
+                    <div class="w-5 h-5 rounded-[4px] border border-slate-300 text-[11px] font-bold text-slate-800 flex items-center justify-center shrink-0 mt-0.5">${it.quantity}</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-[12px] font-semibold text-slate-900 leading-snug break-words">${it.product_name}</div>
+                        <div class="text-[10px] text-slate-400 leading-snug mt-0.5">${formatDraftOptionSummary(it)}</div>
+                    </div>
+                    <div class="text-[11px] font-semibold text-slate-700 shrink-0 tabular-nums whitespace-nowrap">฿${Number(it.subtotal || 0).toFixed(2)}</div>
+                </div>
+            `).join('');
+
+            return `
+                <div class="rounded-[24px] bg-white border border-slate-200 shadow-lg overflow-hidden flex flex-col">
+                    <!-- Top Rose Banner matching Kitchen Card Style (Unpaid Draft) -->
+                    <div class="relative h-36 bg-gradient-to-b from-[#FFE4E6] via-[#FFF1F2] to-[#FECDD3] overflow-hidden shrink-0">
+                        <div class="relative z-20 flex items-center justify-between gap-1.5 px-3 pt-3">
+                            <span class="w-7 h-7 rounded-full bg-white text-slate-700 shadow-xs border border-slate-200/80 flex items-center justify-center shrink-0">
+                                <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                            </span>
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white shadow-sm border border-rose-200 text-[11.5px] font-black text-slate-900 whitespace-nowrap">
+                                <span>${topPillParts.join(' | ')}</span>
+                            </div>
+                        </div>
+                        <div class="relative z-10 flex justify-center -mt-1">
+                            <div class="w-16 h-16 rounded-2xl bg-[#D90012] text-white font-black text-2xl flex items-center justify-center shadow-md border-4 border-white">${storeLetter}</div>
+                        </div>
+                    </div>
+
+                    <!-- Curved White Sheet Container -->
+                    <div class="-mt-4 rounded-t-[24px] bg-white relative z-20 px-4 pt-2.5 pb-3 flex-1 flex flex-col shadow-[0_-6px_24px_rgba(0,0,0,0.06)]">
+                        <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-2.5 shrink-0"></div>
+
+                        <div class="text-[13.5px] font-extrabold text-slate-900 leading-tight">บิลร่างหน้าร้าน (รอรับชำระ)</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">${d.customer_name || 'ลูกค้าหน้าร้าน'} ${d.table_number ? `· โต๊ะ ${d.table_number}` : ''}</div>
+
+                        <!-- Live Progress Timeline -->
+                        <div class="flex items-center gap-1.5 my-2.5">
+                            <span class="w-5 h-5 rounded-md bg-slate-900 text-white text-[10px] font-black flex items-center justify-center">${storeLetter}</span>
+                            <span class="flex-1 h-0.5 bg-slate-900"></span>
+                            <span class="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center text-[9px]">🍳</span>
+                            <span class="flex-1 h-0.5 bg-slate-200"></span>
+                            <span class="w-4 h-4 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[9px]">✓</span>
+                        </div>
+
+                        <div class="text-[11.5px] font-bold text-slate-500 font-mono">Order no. ${d.order_no}</div>
+                        <div class="text-[14px] font-extrabold text-slate-900 mt-1 mb-2 truncate">${d.store_name || 'TRUST.'}</div>
+
+                        <div class="space-y-1.5 text-[12px] border-t border-slate-100 pt-2">
+                            <div class="flex items-center justify-between text-slate-600">
+                                <span>ยอดรวม</span>
+                                <span class="font-extrabold text-slate-900 text-[14px] tabular-nums">฿${Number(d.total_amount || 0).toFixed(2)}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-slate-600">
+                                <span>คูปอง</span>
+                                <span class="${d.discount > 0 ? 'font-bold text-[#D90012]' : 'text-slate-700'}">${d.discount > 0 ? `-฿${Number(d.discount).toFixed(2)}` : 'ไม่ได้ใช้คูปอง'}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-slate-600">
+                                <span>วิธีชำระเงิน</span>
+                                <span class="px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-extrabold">ยังไม่ชำระ</span>
+                            </div>
+                        </div>
+
+                        <hr class="border-slate-100 my-2.5">
+
+                        <div class="space-y-2 flex-1">
+                            ${itemsHtml}
+                            <div id="draft-card-extra-${d.id}" class="hidden pt-2 mt-2 border-t border-slate-100 space-y-1 text-[11px] text-slate-500">
+                                <div class="flex justify-between">
+                                    <span>จำนวนทั้งหมด</span>
+                                    <span class="font-bold text-slate-700">${totalUnits} ${POS_UNIT_LABEL} (${(d.items || []).length} รายการ)</span>
+                                </div>
+                                ${d.notes ? `<div><span class="font-bold text-slate-700">หมายเหตุ:</span> ${d.notes}</div>` : ''}
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="togglePosDraftCardMore(${d.id})"
+                                class="mt-3 w-full py-1.5 text-xs font-bold text-[#D90012] border border-slate-900 hover:bg-rose-50 rounded-xl flex items-center justify-center gap-1 cursor-pointer transition">
+                            <span id="draft-card-more-label-${d.id}">ดูเพิ่มเติม</span>
+                            <svg id="draft-card-more-icon-${d.id}" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Footer Actions -->
+                    <div class="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-2">
+                        <button type="button" onclick="loadDraftIntoCart(${d.id})"
+                                title="ดึงรายการนี้ลงตะกร้าเพื่อแก้ไขหรือเพิ่มเมนู"
+                                class="px-3 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0">
+                            <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                            <span>ดึงเข้าบิล</span>
+                        </button>
+                        <button type="button" onclick="openPayDraftModal(${d.id})"
+                                class="flex-1 h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition">
+                            <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2.4" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>รับชำระเงิน (฿${Number(d.total_amount || 0).toFixed(2)})</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">${cardsHtml}</div>`;
+    }
+
+    function loadDraftIntoCart(draftId) {
+        const draft = posDraftsList.find(x => Number(x.id) === Number(draftId));
+        if (!draft) return;
+        cart = (draft.items || []).map(it => ({
+            product_id: it.product_id,
+            name: it.product_name,
+            unit_price: Number(it.unit_price || 0),
+            quantity: Number(it.quantity || 1),
+            image: "{{ asset('assets/menu/beef-raw.png') }}",
+            cooking_type: it.cooking_type || 'grill',
+            grill_style: it.grill_style || 'brush',
+            soup_style: it.soup_style || null,
+            spiciness_level: it.spiciness_level || 'medium',
+            special_instructions: it.special_instructions || '',
+        }));
+        const custInput = document.getElementById('customer-name-input');
+        if (custInput && draft.customer_name) custInput.value = draft.customer_name;
+        if (draft.table_number) setPosSelectedTableNo(draft.table_number);
+        renderCart();
+        closePosDraftsModal();
+        showPosSyncToast(`ดึงบิลร่างคิว ${draft.queue_number} ลงตะกร้าแล้ว`);
+    }
+
+    function openPayDraftModal(draftId) {
+        const draft = posDraftsList.find(x => Number(x.id) === Number(draftId));
+        if (!draft) return;
+        posSettlingDraftOrder = draft;
+        posConfirmExpectedTotal = Number(draft.total_amount || 0);
+
+        const qEl = document.getElementById('pos-confirm-queue-tag');
+        const cEl = document.getElementById('pos-confirm-customer');
+        const tEl = document.getElementById('pos-confirm-total');
+        const nEl = document.getElementById('pos-confirm-note');
+        if (qEl) qEl.textContent = `${draft.table_number ? 'โต๊ะ ' + draft.table_number + ' · ' : ''}คิว ${draft.queue_number}`;
+        if (cEl) cEl.textContent = draft.customer_name || 'ลูกค้าหน้าร้าน';
+        if (tEl) tEl.textContent = `฿${posConfirmExpectedTotal.toFixed(2)}`;
+        if (nEl) nEl.value = draft.notes || '';
+
+        setPosConfirmMode('transfer');
+
+        const modal = document.getElementById('pos-confirm-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
     }
 
@@ -3490,7 +4212,7 @@
             btn.disabled = true;
             btn.innerHTML = '<span class="text-[13.5px] mala-font-bold">กำลังบันทึกร่าง...</span>';
         }
-        const customerName = document.getElementById('customer-name-input')?.value.trim() || 'ลูกค้าหน้าร้าน';
+        const customerName = document.getElementById('customer-name-input')?.value.trim() || (posSelectedTableNo ? `ลูกค้าโต๊ะ ${posSelectedTableNo}` : 'ลูกค้าหน้าร้าน');
 
         try {
             const response = await fetch("{{ route('pos.order.store') }}", {
@@ -3507,32 +4229,23 @@
                     customer_name: customerName,
                     coupon_code: activeCoupon,
                     fulfillment_mode: fulfillmentMode,
+                    table_number: posSelectedTableNo || null,
                     notes: ''
                 })
             });
 
             const data = await response.json();
             if (data.success) {
+                applyServerPosOrderCounters(data);
                 cart = [];
                 posCurrentSetId = 1;
                 posHasAddedInCurrentSet = false;
+                setPosSelectedTableNo('');
                 renderCart();
                 const custInput = document.getElementById('customer-name-input');
                 if (custInput) custInput.value = '';
-                if (data.order?.queue_number) {
-                    const num = parseInt(String(data.order.queue_number).replace(/\D/g, ''), 10) + 1;
-                    if (!isNaN(num)) {
-                        currentQueue = 'A' + String(num).padStart(2, '0');
-                        const qTag = document.getElementById('current-queue-tag');
-                        if (qTag) qTag.innerText = currentQueue;
-                    }
-                }
                 broadcastPosOrderCreated(data.order);
-                if (window.top && typeof window.top.switchPosKitchenPane === 'function') {
-                    window.top.switchPosKitchenPane(null, 'kitchen');
-                } else {
-                    window.location.href = "{{ route('pos.kitchen') }}";
-                }
+                showPosSyncToast(`บันทึกร่างคิว ${data.order?.queue_number || ''} (${data.order?.order_no || ''}) เข้าเปิดแบบร่างและจอครัวแล้ว`);
             } else {
                 alert('เกิดข้อผิดพลาด: ' + (data.message || 'ไม่สามารถบันทึกร่างได้'));
             }
@@ -3567,7 +4280,7 @@
     // Submit Order to Backend
     async function submitOrder() {
         const total = getCartTotal();
-        const customerName = document.getElementById('customer-name-input').value.trim() || 'โต๊ะ A02 • เดลิเวอรี่';
+        const customerName = document.getElementById('customer-name-input').value.trim() || 'ลูกค้าหน้าร้าน';
         const received = parseFloat(document.getElementById('cash-received-input').value) || total;
 
         if (currentPaymentMethod === 'cash' && received < total) {
@@ -3592,6 +4305,7 @@
             payment_method: currentPaymentMethod,
             cash_received: currentPaymentMethod === 'cash' ? received : null,
             customer_name: customerName,
+            table_number: posSelectedTableNo || null,
             coupon_code: activeCoupon,
             fulfillment_mode: fulfillmentMode,
             notes: ''
@@ -3614,11 +4328,14 @@
                 closePaymentModal();
                 showThermalReceipt(data.order);
                 cart = [];
+                setPosSelectedTableNo('');
+                applyServerPosOrderCounters(data);
                 renderCart();
                 document.getElementById('customer-name-input').value = '';
-                const num = parseInt(data.order.queue_number.replace(/\D/g, '')) + 1;
-                currentQueue = 'A' + String(num).padStart(2, '0');
-                document.getElementById('current-queue-tag').innerText = currentQueue;
+                const queueTagEl = document.getElementById('current-queue-tag');
+                if (queueTagEl && data.next_queue_number) {
+                    queueTagEl.innerText = data.next_queue_number;
+                }
             } else {
                 alert('เกิดข้อผิดพลาด: ' + (data.message || 'ไม่สามารถบันทึกออเดอร์ได้'));
             }

@@ -2866,4 +2866,141 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertStringContainsString("maxHeight: '100%'", $posJs);
         $this->assertStringContainsString('.is-capture-fullscreen', $css);
     }
+
+    public function test_pos_daily_seq_table_selector_timer_and_kitchen_drafts_work_on_pos_and_pos2(): void
+    {
+        $users = $this->seedCoreUsers();
+        $root = $users['root'];
+
+        $category = Category::create([
+            'name' => 'เนื้อและหมู',
+            'slug' => 'beef-pork',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'สามชั้นหมาล่า',
+            'price_per_stick' => 25,
+            'stock_sticks' => 200,
+            'sort_order' => 1,
+            'is_available' => true,
+        ]);
+
+        // 1. Both POS and POS 2 render all new UI controls cleanly
+        foreach (['/pos', '/pos/2'] as $posUrl) {
+            $res = $this->actingAs($root)->get($posUrl);
+            $res->assertOk();
+            $res->assertSee('btn-pos-open-drafts', false);
+            $res->assertSee('btn-pos-select-table', false);
+            $res->assertSee('pos-table-modal', false);
+            $res->assertSee('pos-table-action-modal', false);
+            $res->assertSee('pos-drafts-modal', false);
+            $res->assertSee('เลือกโต๊ะ', false);
+            $res->assertSee('เปิดแบบร่าง', false);
+        }
+
+        // Verify POS & POS 2 templates stay synced and removed legacy elements from renderCart
+        $posBlade = file_get_contents(resource_path('views/pos/index.blade.php'));
+        $pos2Blade = file_get_contents(resource_path('views/pos/pos2.blade.php'));
+        $this->assertStringContainsString('pos-cart-daily-seq-badge', $posBlade);
+        $this->assertStringContainsString('pos-cart-daily-seq-badge', $pos2Blade);
+        $this->assertStringNotContainsString('openDeleteGroupModal(', str_replace('function openDeleteGroupModal(', '', $posBlade));
+        $this->assertStringNotContainsString('${group.typeLabel}', $posBlade);
+        $this->assertStringNotContainsString('${group.groupSubtotal}', $posBlade);
+
+        // 2. Table state read & custom settings save (limit 30, 5 cards per row)
+        $this->actingAs($root)->getJson('/pos/table-state')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('cards_per_row', 5)
+            ->assertJsonPath('next_queue_number', '01');
+
+        $this->actingAs($root)->postJson('/pos/table-state', [
+            'table_limit' => 30,
+            'cards_per_row' => 5,
+        ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('table_limit', 30)
+            ->assertJsonPath('cards_per_row', 5);
+
+        // 3. Create first POS order as draft on Table 05 -> daily seq 01 + starts table timer
+        $todayPrefix = 'MS-POS-' . now('Asia/Bangkok')->format('Ymd') . '-';
+        $draftRes = $this->actingAs($root)->postJson('/pos/order', [
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 2,
+                'cooking_type' => 'grill',
+                'grill_style' => 'brush',
+                'spiciness_level' => 'medium',
+            ]],
+            'is_draft' => true,
+            'payment_method' => 'cash',
+            'customer_name' => 'คุณบอส',
+            'table_number' => '05',
+            'fulfillment_mode' => 'pos',
+        ]);
+
+        $draftRes->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('order.queue_number', '01')
+            ->assertJsonPath('order.payment_status', 'unpaid')
+            ->assertJsonPath('table_timers.05.status', 'running')
+            ->assertJsonPath('next_queue_number', '02')
+            ->assertJsonPath('drafts_count', 1);
+
+        $draftOrderId = (int) $draftRes->json('order.id');
+        $this->assertStringStartsWith($todayPrefix, (string) $draftRes->json('order.order_no'));
+
+        // 4. Create second POS order (paid) on Table 02 -> daily seq advances to 02
+        $paidRes = $this->actingAs($root)->postJson('/pos/order', [
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 1,
+                'cooking_type' => 'grill',
+                'grill_style' => 'brush',
+                'spiciness_level' => 'mild',
+            ]],
+            'payment_method' => 'cash',
+            'cash_received' => 50,
+            'table_number' => '02',
+            'fulfillment_mode' => 'pos',
+        ]);
+
+        $paidRes->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('order.queue_number', '02')
+            ->assertJsonPath('table_timers.02.status', 'running')
+            ->assertJsonPath('next_queue_number', '03');
+
+        // 5. Fetch Kitchen-style drafts list and verify Table 05 draft appears with items
+        $this->actingAs($root)->getJson('/pos/drafts')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('count', 1)
+            ->assertJsonPath('drafts.0.id', $draftOrderId)
+            ->assertJsonPath('drafts.0.table_number', '05')
+            ->assertJsonPath('drafts.0.queue_number', '01');
+
+        // 6. Pay draft from Drafts modal
+        $this->actingAs($root)->postJson("/pos/drafts/{$draftOrderId}/pay", [
+            'payment_method' => 'cash',
+            'cash_received' => 100,
+        ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('order.payment_status', 'paid')
+            ->assertJsonPath('drafts_count', 0);
+
+        // 7. Stop timer on Table 05
+        $stopRes = $this->actingAs($root)->postJson('/pos/table-state', [
+            'action' => 'stop_timer',
+            'table_no' => '05',
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $this->assertArrayNotHasKey('05', $stopRes->json('table_timers') ?? []);
+        $this->assertArrayHasKey('02', $stopRes->json('table_timers') ?? []);
+    }
 }
