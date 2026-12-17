@@ -475,6 +475,22 @@
                 </button>
             </div>
 
+            @if(!empty($qrTableContext['table_no']))
+                @if(!empty($qrTableContext['valid']))
+                    <div id="online-qr-table-banner" class="mt-2.5 px-3 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 text-emerald-900">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10.5px] font-extrabold shrink-0">โต๊ะ {{ $qrTableContext['table_no'] }}</span>
+                            <span class="text-[11.5px] font-bold truncate">กำลังสั่งอาหารสำหรับโต๊ะ {{ $qrTableContext['table_no'] }}</span>
+                        </div>
+                        <span class="text-[10px] font-semibold text-emerald-700 shrink-0">QR ประจำโต๊ะ</span>
+                    </div>
+                @elseif(!empty($qrTableContext['expired']))
+                    <div id="online-qr-table-expired-banner" class="mt-2.5 px-3 py-2 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-bold text-center">
+                        QR Code สำหรับโต๊ะ {{ $qrTableContext['table_no'] }} ถูกรีเซ็ตแล้ว กรุณาสแกน QR ใหม่ที่โต๊ะหรือแจ้งพนักงาน
+                    </div>
+                @endif
+            @endif
+
             <!-- ================================================================= -->
             <!-- 3. VOUCHER & DISCOUNT BOX (Clean 2 Columns with Fixed Layout)     -->
             <!-- ================================================================= -->
@@ -1855,6 +1871,7 @@
         const STORE_CHAT_URL = @json(route('online.chat', $storeParams));
         const STORE_VALIDATE_COUPON_URL = @json(route('online.validate_coupon', $storeParams));
         const STORE_SUBMIT_ORDER_URL = @json(route('online.submit', $storeParams));
+        window.__QR_TABLE_CONTEXT__ = @json($qrTableContext ?? []);
         const rawProducts = @json($jsProducts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
         const productMap = {};
         rawProducts.forEach(p => { productMap[p.id] = p; });
@@ -3112,11 +3129,15 @@
             if (qrBtn) qrBtn.disabled = true;
             if (qrSpinner) qrSpinner.classList.remove('hidden');
 
+            const qrTablePrefix = (window.__QR_TABLE_CONTEXT__ && window.__QR_TABLE_CONTEXT__.valid && window.__QR_TABLE_CONTEXT__.table_no)
+                ? `โต๊ะ ${window.__QR_TABLE_CONTEXT__.table_no} · `
+                : '';
+
             const payload = {
                 customer_name: name,
                 customer_phone: phone,
                 customer_address: address || '',
-                pickup_time: orderingMethod === 'delivery' ? ('เดลิเวอรี่: ' + address) : pickupTime,
+                pickup_time: qrTablePrefix + (orderingMethod === 'delivery' ? ('เดลิเวอรี่: ' + address) : pickupTime),
                 awaiting_payment: Boolean(awaitingPayment),
                 items: cart.map(item => ({
                     product_id: item.product_id,

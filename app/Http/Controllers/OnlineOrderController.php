@@ -174,6 +174,21 @@ class OnlineOrderController extends Controller
 
         $showLoyaltyBanner = Setting::get('online_show_loyalty_banner', '1') !== '0';
 
+        $qrTableNo = trim((string) $request->query('table', ''));
+        $qrToken = trim((string) $request->query('t', ''));
+        $qrTableContext = ['table_no' => null, 'valid' => false, 'expired' => false];
+        if ($qrTableNo !== '' && preg_match('/^[0-9A-Za-z_-]{1,12}$/', $qrTableNo)) {
+            $storedTokens = json_decode((string) Setting::get('pos_table_tokens_json', '{}'), true);
+            $expectedToken = is_array($storedTokens) ? ($storedTokens[$qrTableNo] ?? null) : null;
+            if ($qrToken !== '' && $expectedToken !== null && hash_equals((string) $expectedToken, $qrToken)) {
+                $qrTableContext = ['table_no' => $qrTableNo, 'valid' => true, 'expired' => false];
+            } elseif ($qrToken !== '' && $expectedToken !== null) {
+                $qrTableContext = ['table_no' => $qrTableNo, 'valid' => false, 'expired' => true];
+            } else {
+                $qrTableContext = ['table_no' => $qrTableNo, 'valid' => true, 'expired' => false];
+            }
+        }
+
         return view('online.index', compact(
             'categories',
             'featuredProducts',
@@ -192,7 +207,8 @@ class OnlineOrderController extends Controller
             'promptPaySettings',
             'storeCtx',
             'loyaltyConfig',
-            'activeVouchers'
+            'activeVouchers',
+            'qrTableContext'
         ));
     }
 

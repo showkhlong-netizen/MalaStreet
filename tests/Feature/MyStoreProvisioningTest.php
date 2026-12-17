@@ -3017,4 +3017,83 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertArrayNotHasKey('05', $stopRes->json('table_timers') ?? []);
         $this->assertArrayHasKey('02', $stopRes->json('table_timers') ?? []);
     }
+
+    public function test_pos_table_share_qr_reset_filter_567_cols_and_status_colors_work_end_to_end(): void
+    {
+        $users = $this->seedCoreUsers();
+        $root = $users['root'];
+
+        // 1. Both POS and POS 2 render Image-2 toolbar (search, 5/6/7 switcher, filter select), 3 status colors, and Table Share QR modal
+        foreach (['/pos', '/pos/2'] as $url) {
+            $res = $this->actingAs($root)->get($url);
+            $res->assertOk()
+                ->assertSee('pos-table-search-input', false)
+                ->assertSee('btn-table-cols-5', false)
+                ->assertSee('btn-table-cols-6', false)
+                ->assertSee('btn-table-cols-7', false)
+                ->assertSee('pos-table-filter-select', false)
+                ->assertSee('pos-table-share-modal', false)
+                ->assertSee('btn-pos-reset-table-qr', false)
+                ->assertSee('bg-emerald-50', false)
+                ->assertSee('bg-slate-100/90', false)
+                ->assertSee('bg-rose-50', false)
+                ->assertSee('data-pos-table-share-btn', false);
+        }
+
+        // 2. Persistent table QR tokens stay identical across requests unless explicitly reset
+        $firstState = $this->actingAs($root)->getJson('/pos/table-state')->assertOk()->json();
+        $token04First = (string) ($firstState['table_tokens']['04'] ?? '');
+        $token01First = (string) ($firstState['table_tokens']['01'] ?? '');
+        $this->assertNotEmpty($token04First);
+        $this->assertNotEmpty($token01First);
+
+        $secondState = $this->actingAs($root)->getJson('/pos/table-state')->assertOk()->json();
+        $this->assertSame($token04First, (string) ($secondState['table_tokens']['04'] ?? ''));
+
+        // Valid QR token shows active table banner on /order
+        $this->get('/order?table=04&t=' . $token04First)
+            ->assertOk()
+            ->assertSee('online-qr-table-banner', false)
+            ->assertSee('โต๊ะ 04');
+
+        // 3. Reset QR token for Table 04 -> generates new token, remembers it across reloads, and invalidates old token
+        $resetRes = $this->actingAs($root)->postJson('/pos/table-state', [
+            'action' => 'reset_qr_token',
+            'table_no' => '04',
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $token04Reset = (string) ($resetRes->json('table_tokens.04') ?? '');
+        $this->assertNotEmpty($token04Reset);
+        $this->assertNotSame($token04First, $token04Reset);
+        $this->assertSame($token01First, (string) ($resetRes->json('table_tokens.01') ?? ''));
+
+        $thirdState = $this->actingAs($root)->getJson('/pos/table-state')->assertOk()->json();
+        $this->assertSame($token04Reset, (string) ($thirdState['table_tokens']['04'] ?? ''));
+
+        $this->get('/order?table=04&t=' . $token04First)
+            ->assertOk()
+            ->assertSee('online-qr-table-expired-banner', false);
+
+        $this->get('/order?table=04&t=' . $token04Reset)
+            ->assertOk()
+            ->assertSee('online-qr-table-banner', false);
+
+        // 4. Table statuses (reserved=red, occupied=green, empty=light-gray) + 7 cols preset persist
+        $this->actingAs($root)->postJson('/pos/table-state', [
+            'cards_per_row' => 7,
+            'action' => 'set_table_status',
+            'table_no' => '03',
+            'table_status' => 'reserved',
+        ])->assertOk()
+            ->assertJsonPath('cards_per_row', 7)
+            ->assertJsonPath('table_statuses.03', 'reserved');
+
+        $this->actingAs($root)->postJson('/pos/table-state', [
+            'action' => 'set_table_status',
+            'table_no' => '06',
+            'table_status' => 'occupied',
+        ])->assertOk()
+            ->assertJsonPath('table_statuses.06', 'occupied')
+            ->assertJsonPath('table_timers.06.status', 'running');
+    }
 }

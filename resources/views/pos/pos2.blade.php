@@ -1533,10 +1533,10 @@
 @endif
 
 <!-- ============================================================================= -->
-<!-- MODAL 6: TABLE SELECTOR, SETTINGS (☰) & STOP-TIMER ACTION POPUP               -->
+<!-- MODAL 6: TABLE SELECTOR, FILTER BAR, SETTINGS (☰) & SHARE QR MODAL           -->
 <!-- ============================================================================= -->
-<div id="pos-table-modal" class="fixed inset-0 z-[70] bg-black/65 backdrop-blur-xs hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-4xl w-full shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
+<div id="pos-table-modal" class="fixed inset-0 z-[70] bg-black/65 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl max-w-6xl w-full shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[92vh]">
         <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-amber-400 text-black flex items-center justify-center shrink-0">
@@ -1583,15 +1583,14 @@
                     </div>
                 </div>
                 <div class="bg-white rounded-2xl p-3 border border-slate-200">
-                    <label class="block text-xs font-bold text-slate-900 mb-1.5">จำนวนการ์ดโต๊ะต่อแถว (ค่าเริ่มต้น 5 การ์ด)</label>
+                    <label class="block text-xs font-bold text-slate-900 mb-1.5">จำนวนการ์ดโต๊ะต่อแถว (ค่าเริ่มต้น 5 / 6 / 7 การ์ด)</label>
                     <div class="flex items-center gap-2">
                         <input type="number" id="pos-table-cols-input" min="2" max="8" value="5"
                                class="w-24 px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:border-slate-900">
                         <div class="flex flex-wrap gap-1">
-                            <button type="button" onclick="document.getElementById('pos-table-cols-input').value=3" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">3</button>
-                            <button type="button" onclick="document.getElementById('pos-table-cols-input').value=4" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">4</button>
                             <button type="button" onclick="document.getElementById('pos-table-cols-input').value=5" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-[11px] font-extrabold text-black border border-amber-300 cursor-pointer">5</button>
                             <button type="button" onclick="document.getElementById('pos-table-cols-input').value=6" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">6</button>
+                            <button type="button" onclick="document.getElementById('pos-table-cols-input').value=7" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">7</button>
                         </div>
                     </div>
                 </div>
@@ -1602,25 +1601,120 @@
             </div>
         </div>
 
+        <!-- Image 2 Toolbar: Table Count + Status Legend + Search + 5/6/7 Col Switcher + Filter Select -->
+        <div class="px-4 sm:px-5 py-3 bg-white border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="w-1.5 h-5 rounded-full bg-[#E50914] inline-block shrink-0"></span>
+                <span class="text-[14.5px] font-extrabold text-slate-900 tracking-tight">โต๊ะทั้งหมด</span>
+                <span class="text-[13px] font-normal text-slate-500">(<span id="pos-table-visible-count">20</span> โต๊ะ)</span>
+                <div class="hidden md:flex items-center gap-2 ml-2 text-[11px] font-semibold">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>มีคนนั่ง
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                        <span class="w-2 h-2 rounded-full bg-slate-400"></span>ว่าง
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                        <span class="w-2 h-2 rounded-full bg-rose-500"></span>จอง
+                    </span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
+                <!-- Search Tables -->
+                <div class="relative flex-1 sm:w-44 sm:flex-initial">
+                    <input type="text" id="pos-table-search-input" placeholder="ค้นหาโต๊ะ..."
+                           oninput="filterAndRenderPosTables()"
+                           class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200/90 rounded-full text-[12px] text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-[#E50914] shadow-2xs">
+                    <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
+
+                <!-- Quick 5 / 6 / 7 Cards Per Row Switcher (Matches Image 2) -->
+                <div id="pos-table-cols-toggle-group" class="flex items-center bg-white border border-slate-200/90 rounded-full p-0.5 shadow-2xs shrink-0" title="เลือกจำนวนโต๊ะต่อแถว">
+                    <button type="button" onclick="setPosTableColsPreset(5)" id="btn-table-cols-5"
+                            class="pos-table-col-btn px-2.5 py-1 rounded-full text-xs mala-font-bold flex items-center gap-1 transition-all cursor-pointer bg-[#E50914] text-white shadow-2xs"
+                            title="แสดง 5 โต๊ะต่อแถว">
+                        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 20">
+                            <rect x="1" y="6" width="3" height="8" rx="0.8"/><rect x="5.5" y="6" width="3" height="8" rx="0.8"/><rect x="10" y="6" width="3" height="8" rx="0.8"/><rect x="14.5" y="6" width="3" height="8" rx="0.8"/><rect x="19" y="6" width="3" height="8" rx="0.8"/>
+                        </svg>
+                        <span class="text-[11px] leading-none">5</span>
+                    </button>
+                    <button type="button" onclick="setPosTableColsPreset(6)" id="btn-table-cols-6"
+                            class="pos-table-col-btn px-2.5 py-1 rounded-full text-xs mala-font-bold flex items-center gap-1 transition-all cursor-pointer text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+                            title="แสดง 6 โต๊ะต่อแถว">
+                        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 20">
+                            <rect x="1" y="6" width="2.4" height="8" rx="0.7"/><rect x="4.8" y="6" width="2.4" height="8" rx="0.7"/><rect x="8.6" y="6" width="2.4" height="8" rx="0.7"/><rect x="12.4" y="6" width="2.4" height="8" rx="0.7"/><rect x="16.2" y="6" width="2.4" height="8" rx="0.7"/><rect x="20" y="6" width="2.4" height="8" rx="0.7"/>
+                        </svg>
+                        <span class="text-[11px] leading-none">6</span>
+                    </button>
+                    <button type="button" onclick="setPosTableColsPreset(7)" id="btn-table-cols-7"
+                            class="pos-table-col-btn px-2.5 py-1 rounded-full text-xs mala-font-bold flex items-center gap-1 transition-all cursor-pointer text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+                            title="แสดง 7 โต๊ะต่อแถว">
+                        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 28 20">
+                            <rect x="1" y="6" width="2.4" height="8" rx="0.7"/><rect x="4.8" y="6" width="2.4" height="8" rx="0.7"/><rect x="8.6" y="6" width="2.4" height="8" rx="0.7"/><rect x="12.4" y="6" width="2.4" height="8" rx="0.7"/><rect x="16.2" y="6" width="2.4" height="8" rx="0.7"/><rect x="20" y="6" width="2.4" height="8" rx="0.7"/><rect x="23.8" y="6" width="2.4" height="8" rx="0.7"/>
+                        </svg>
+                        <span class="text-[11px] leading-none">7</span>
+                    </button>
+                </div>
+
+                <!-- Coordinated Sort / Status Filter Select -->
+                <div class="relative shrink-0">
+                    <select id="pos-table-filter-select" onchange="filterAndRenderPosTables()"
+                            class="appearance-none bg-white border border-slate-200/90 hover:border-slate-300 rounded-full pl-3.5 pr-8 py-1.5 text-[12px] mala-font-mid-bold text-slate-700 shadow-2xs focus:outline-none focus:border-[#E50914] cursor-pointer">
+                        <option value="all">เรียงตาม : เลขโต๊ะ (ทั้งหมด)</option>
+                        <option value="only_occupied">แสดงเฉพาะ : มีคนนั่ง (เขียว)</option>
+                        <option value="only_empty">แสดงเฉพาะ : โต๊ะว่าง (เทาอ่อน)</option>
+                        <option value="only_reserved">แสดงเฉพาะ : จองแล้ว (แดง)</option>
+                        <option value="occupied_first">เรียงตาม : มีคนนั่งก่อน</option>
+                        <option value="empty_first">เรียงตาม : โต๊ะว่างก่อน</option>
+                        <option value="reserved_first">เรียงตาม : โต๊ะจองก่อน</option>
+                    </select>
+                    <svg class="w-3.5 h-3.5 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
         <div class="p-4 sm:p-5 overflow-y-auto flex-1 bg-[#F8F9FB]">
             <div id="pos-table-grid" class="grid gap-2.5" style="grid-template-columns: repeat(5, minmax(0, 1fr));"></div>
         </div>
     </div>
 </div>
 
-<!-- MODAL 6B: ACTIVE TABLE ACTION POPUP (หยุดเวลา / กลับ / ออก) -->
+<!-- MODAL 6B: ACTIVE TABLE ACTION POPUP (สถานะโต๊ะ / หยุดเวลา / กลับ / ออก) -->
 <div id="pos-table-action-modal" class="fixed inset-0 z-[80] bg-black/65 backdrop-blur-xs hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl overflow-hidden border border-slate-200 p-5 space-y-4">
-        <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-2xl bg-amber-400 text-black flex items-center justify-center font-black text-lg shrink-0" id="pos-table-action-badge">01</div>
-            <div class="min-w-0 flex-1">
-                <h4 class="text-base mala-font-bold text-slate-900" id="pos-table-action-title">โต๊ะ 01</h4>
-                <p class="text-xs text-slate-500 mt-0.5" id="pos-table-action-sub">กำลังจับเวลาบริการตั้งแต่สั่งออเดอร์</p>
+        <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-amber-400 text-black flex items-center justify-center font-black text-lg shrink-0" id="pos-table-action-badge">01</div>
+                <div class="min-w-0 flex-1">
+                    <h4 class="text-base mala-font-bold text-slate-900 truncate" id="pos-table-action-title">โต๊ะ 01</h4>
+                    <p class="text-xs text-slate-500 mt-0.5 truncate" id="pos-table-action-sub">กำลังจับเวลาบริการตั้งแต่สั่งออเดอร์</p>
+                </div>
             </div>
+            <button type="button" onclick="openPosTableShareFromActionModal()"
+                    title="แชร์ลิงก์หรือ QR Code ประจำโต๊ะ"
+                    class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-900 text-slate-700 hover:text-white border border-slate-200 flex items-center justify-center shrink-0 cursor-pointer transition">
+                <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                </svg>
+            </button>
         </div>
         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
             <span class="text-xs font-bold text-slate-600">เวลาสะสมตั้งแต่สั่ง</span>
-            <span id="pos-table-action-timer" class="text-lg font-mono font-black text-[#0284c7]">00:00</span>
+            <span id="pos-table-action-timer" class="text-lg font-mono font-black text-emerald-600">00:00</span>
+        </div>
+        <!-- Quick status selector (เตรียมพร้อมสำหรับระบบซิงค์การจอง) -->
+        <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" onclick="setPosTableManualStatus('occupied')"
+                    class="py-1.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-extrabold cursor-pointer transition">มีคนนั่ง (เขียว)</button>
+            <button type="button" onclick="setPosTableManualStatus('reserved')"
+                    class="py-1.5 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 text-[11px] font-extrabold cursor-pointer transition">จอง (แดง)</button>
+            <button type="button" onclick="selectPosTableForBillFromAction()"
+                    class="py-1.5 px-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-black text-[11px] font-extrabold cursor-pointer transition">ใช้กับบิลนี้</button>
         </div>
         <div class="grid grid-cols-3 gap-2">
             <button type="button" onclick="confirmStopPosTableTimer()"
@@ -1629,6 +1723,101 @@
                     class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-extrabold cursor-pointer transition">กลับ</button>
             <button type="button" onclick="exitPosTableModals()"
                     class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-extrabold cursor-pointer transition">ออก</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 6C: PER-TABLE SHARE LINK & PERSISTENT / RESETTABLE QR CODE -->
+<div id="pos-table-share-modal" class="fixed inset-0 z-[85] bg-black/70 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200 flex flex-col">
+        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-amber-400 text-black flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 stroke-current" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h4 id="pos-table-share-title" class="text-base mala-font-bold leading-tight truncate">แชร์โต๊ะ 01</h4>
+                    <p id="pos-table-share-subtitle" class="text-[11px] text-slate-300 mt-0.5 truncate">เลือกรับเป็นลิงก์หรือ QR Code (จำรหัสเดิมจนกว่าจะรีเซ็ต)</p>
+                </div>
+            </div>
+            <button type="button" onclick="closePosTableShareModal()"
+                    class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer transition shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+            <!-- Mode Toggle: QR Code vs Direct Link -->
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="pos-table-share-mode-qr" onclick="switchPosTableShareMode('qr')"
+                        class="py-2.5 px-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white text-xs mala-font-mid-bold flex items-center justify-center gap-2 cursor-pointer transition shadow-xs">
+                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 3h2v-3h-2v3zm3 0h4v-3h-4v3zm-3 4h4v-2h-4v2zm5 0h2v-2h-2v2z" />
+                    </svg>
+                    <span>QR Code โต๊ะ</span>
+                </button>
+                <button type="button" id="pos-table-share-mode-link" onclick="switchPosTableShareMode('link')"
+                        class="py-2.5 px-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs mala-font-mid-bold flex items-center justify-center gap-2 cursor-pointer transition">
+                    <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                    </svg>
+                    <span>แชร์เป็นลิงก์</span>
+                </button>
+            </div>
+
+            <!-- Panel A: QR Code -->
+            <div id="pos-table-share-panel-qr" class="flex flex-col items-center text-center space-y-3">
+                <div class="p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 inline-flex flex-col items-center">
+                    <div class="mb-2 flex items-center gap-2">
+                        <span id="pos-table-share-badge-qr" class="px-2.5 py-0.5 rounded-full bg-amber-400 text-black text-[11px] font-extrabold">โต๊ะ 01</span>
+                        <span id="pos-table-share-token-pill" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 font-mono text-[10px] font-bold">Token: -</span>
+                    </div>
+                    <img id="pos-table-share-qr-img" src="" alt="QR Code โต๊ะ"
+                         class="w-52 h-52 rounded-xl bg-white p-2 border border-slate-200 object-contain">
+                </div>
+                <p id="pos-table-share-qr-caption" class="text-[10.5px] text-slate-500 font-mono break-all px-2 line-clamp-2"></p>
+                <div class="w-full grid grid-cols-2 gap-2">
+                    <button type="button" id="btn-pos-reset-table-qr" onclick="resetPosTableQrToken()"
+                            class="py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-black text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        <span>รีเซ็ต QR ใหม่</span>
+                    </button>
+                    <button type="button" onclick="copyPosTableShareLink()"
+                            class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        <span>คัดลอกลิงก์</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel B: Direct Link -->
+            <div id="pos-table-share-panel-link" class="hidden space-y-3">
+                <label class="block text-xs font-bold text-slate-700">ลิงก์สั่งอาหารเฉพาะโต๊ะนี้ (จำเดิมตลอดจนกว่าจะรีเซ็ต)</label>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="pos-table-share-url-input" readonly value=""
+                           onclick="this.select()"
+                           class="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-[12px] font-mono text-slate-800 focus:outline-none">
+                    <button type="button" id="btn-copy-pos-table-link" onclick="copyPosTableShareLink()"
+                            class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-extrabold shrink-0 cursor-pointer transition">คัดลอก</button>
+                </div>
+                <div id="pos-table-share-copy-feedback" class="hidden text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+                    คัดลอกลิงก์ประจำโต๊ะเรียบร้อยแล้ว!
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="resetPosTableQrToken()"
+                            class="py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-black text-xs font-extrabold cursor-pointer transition">รีเซ็ตลิงก์ / QR ใหม่</button>
+                    <a id="pos-table-share-open-link" href="#" target="_blank" rel="noopener"
+                       class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-extrabold text-center transition">เปิดหน้าลิงก์ ↗</a>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -1670,6 +1859,16 @@
 </div>
 
 @push('scripts')
+@php
+    $posTableConfigPayload = $posTableConfig ?? [
+        'table_limit' => 20,
+        'cards_per_row' => 5,
+        'table_timers' => [],
+        'table_statuses' => [],
+        'table_tokens' => [],
+        'table_share_base_url' => route('online.index'),
+    ];
+@endphp
 <script>
     // Initial Cart State (Seeded with the 3 items from Image 1 so visual state matches 100% immediately)
     const IS_TRUST_POS = @json($isTrustPosMode);
@@ -1682,13 +1881,21 @@
     let posTodayDateKey = @json($posTodayDateKey ?? '');
     let posOrderRefPreview = @json($nextOrderRefPreview ?? 'MS-POS-001');
     let posSelectedTableNo = localStorage.getItem('pos_selected_table_no') || '';
-    let posTableConfig = @json($posTableConfig ?? ['table_limit' => 20, 'cards_per_row' => 5, 'table_timers' => []]);
+    let posTableConfig = @json($posTableConfigPayload);
     let posTableTimers = (posTableConfig && posTableConfig.table_timers && !Array.isArray(posTableConfig.table_timers))
         ? { ...posTableConfig.table_timers }
         : {};
+    let posTableStatuses = (posTableConfig && posTableConfig.table_statuses && !Array.isArray(posTableConfig.table_statuses))
+        ? { ...posTableConfig.table_statuses }
+        : {};
+    let posTableTokens = (posTableConfig && posTableConfig.table_tokens && !Array.isArray(posTableConfig.table_tokens))
+        ? { ...posTableConfig.table_tokens }
+        : {};
+    let posTableShareBaseUrl = (posTableConfig && posTableConfig.table_share_base_url) || @json(route('online.index'));
     let posDraftsList = [];
     let posSettlingDraftOrder = null;
     let posActionTargetTableNo = null;
+    let posShareTargetTableNo = null;
     let fulfillmentMode = 'pos'; // In-store POS only
     let activeCoupon = IS_TRUST_POS ? null : 'DISC10';      // Matches Image 1's -฿10.00 discount
     let claimedCoupons = { DISC10: true, DISC20: false, FREESHIP: false };
@@ -3689,8 +3896,17 @@
         }
         if (data.table_timers && typeof data.table_timers === 'object' && !Array.isArray(data.table_timers)) {
             posTableTimers = { ...data.table_timers };
-            renderPosTableGrid();
         }
+        if (data.table_statuses && typeof data.table_statuses === 'object' && !Array.isArray(data.table_statuses)) {
+            posTableStatuses = { ...data.table_statuses };
+        }
+        if (data.table_tokens && typeof data.table_tokens === 'object' && !Array.isArray(data.table_tokens)) {
+            posTableTokens = { ...data.table_tokens };
+        }
+        if (data.table_share_base_url) {
+            posTableShareBaseUrl = data.table_share_base_url;
+        }
+        renderPosTableGrid();
         if (data.drafts_count != null) {
             updatePosDraftsCountBadge(data.drafts_count);
         }
@@ -3787,6 +4003,9 @@
                 posTableConfig.table_limit = data.table_limit || 20;
                 posTableConfig.cards_per_row = data.cards_per_row || 5;
                 posTableTimers = (data.table_timers && !Array.isArray(data.table_timers)) ? { ...data.table_timers } : {};
+                posTableStatuses = (data.table_statuses && !Array.isArray(data.table_statuses)) ? { ...data.table_statuses } : {};
+                posTableTokens = (data.table_tokens && !Array.isArray(data.table_tokens)) ? { ...data.table_tokens } : {};
+                if (data.table_share_base_url) posTableShareBaseUrl = data.table_share_base_url;
                 applyServerPosOrderCounters(data);
                 syncPosSelectedTableBadge();
                 renderCart();
@@ -3795,6 +4014,7 @@
     }
 
     function openPosTableModal() {
+        syncPosTableColsToggleButtons(posTableConfig.cards_per_row || 5);
         renderPosTableGrid();
         const modal = document.getElementById('pos-table-modal');
         if (modal) {
@@ -3824,13 +4044,25 @@
         }
     }
 
-    async function savePosTableSettings() {
-        const limitVal = Math.max(1, Math.min(100, parseInt(document.getElementById('pos-table-limit-input')?.value || '20', 10) || 20));
-        const colsVal = Math.max(2, Math.min(8, parseInt(document.getElementById('pos-table-cols-input')?.value || '5', 10) || 5));
-        posTableConfig.table_limit = limitVal;
+    function syncPosTableColsToggleButtons(cols) {
+        const c = Number(cols) || 5;
+        [5, 6, 7].forEach(n => {
+            const btn = document.getElementById(`btn-table-cols-${n}`);
+            if (!btn) return;
+            const active = c === n;
+            btn.className = active
+                ? 'pos-table-col-btn px-2.5 py-1 rounded-full text-xs mala-font-bold flex items-center gap-1 transition-all cursor-pointer bg-[#E50914] text-white shadow-2xs'
+                : 'pos-table-col-btn px-2.5 py-1 rounded-full text-xs mala-font-bold flex items-center gap-1 transition-all cursor-pointer text-slate-500 hover:text-slate-800 hover:bg-slate-100';
+        });
+    }
+
+    async function setPosTableColsPreset(cols) {
+        const colsVal = Math.max(2, Math.min(8, Number(cols) || 5));
         posTableConfig.cards_per_row = colsVal;
+        const colIn = document.getElementById('pos-table-cols-input');
+        if (colIn) colIn.value = String(colsVal);
+        syncPosTableColsToggleButtons(colsVal);
         renderPosTableGrid();
-        togglePosTableSettingsPanel(false);
         try {
             await fetch("{{ route('pos.table_state.save') }}", {
                 method: 'POST',
@@ -3839,72 +4071,182 @@
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                 },
+                body: JSON.stringify({ cards_per_row: colsVal })
+            });
+        } catch (_) {}
+    }
+
+    async function savePosTableSettings() {
+        const limitVal = Math.max(1, Math.min(100, parseInt(document.getElementById('pos-table-limit-input')?.value || '20', 10) || 20));
+        const colsVal = Math.max(2, Math.min(8, parseInt(document.getElementById('pos-table-cols-input')?.value || '5', 10) || 5));
+        posTableConfig.table_limit = limitVal;
+        posTableConfig.cards_per_row = colsVal;
+        syncPosTableColsToggleButtons(colsVal);
+        renderPosTableGrid();
+        togglePosTableSettingsPanel(false);
+        try {
+            const res = await fetch("{{ route('pos.table_state.save') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
                 body: JSON.stringify({ table_limit: limitVal, cards_per_row: colsVal })
             });
+            const data = await res.json();
+            if (data && data.table_tokens) posTableTokens = { ...data.table_tokens };
             showPosSyncToast(`บันทึกตั้งค่า ${limitVal} โต๊ะ · แถวละ ${colsVal} การ์ด แล้ว`);
         } catch (_) {}
+    }
+
+    function filterAndRenderPosTables() {
+        renderPosTableGrid();
+    }
+
+    function resolvePosTableDisplayState(tNo) {
+        const timerObj = posTableTimers[tNo];
+        const hasRunningTimer = Boolean(timerObj && timerObj.status === 'running' && timerObj.startedAtMs);
+        const manualStatus = String(posTableStatuses[tNo] || '').toLowerCase();
+        if (hasRunningTimer || manualStatus === 'occupied') {
+            return { state: 'occupied', hasRunningTimer, timerObj };
+        }
+        if (manualStatus === 'reserved') {
+            return { state: 'reserved', hasRunningTimer: false, timerObj: null };
+        }
+        return { state: 'empty', hasRunningTimer: false, timerObj: null };
     }
 
     function renderPosTableGrid() {
         const grid = document.getElementById('pos-table-grid');
         const sub = document.getElementById('pos-table-modal-sub');
+        const visCountEl = document.getElementById('pos-table-visible-count');
         const limit = Math.max(1, Math.min(100, Number(posTableConfig.table_limit || 20)));
         const cols = Math.max(2, Math.min(8, Number(posTableConfig.cards_per_row || 5)));
+        syncPosTableColsToggleButtons(cols);
         if (sub) sub.textContent = `จำนวน ${limit} โต๊ะ · แสดงแถวละ ${cols} การ์ด`;
         if (!grid) return;
         grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
 
-        let cardsHtml = '';
+        const searchRaw = (document.getElementById('pos-table-search-input')?.value || '').trim().toLowerCase();
+        const filterMode = document.getElementById('pos-table-filter-select')?.value || 'all';
+
+        const rows = [];
         for (let i = 1; i <= limit; i++) {
             const tNo = String(i).padStart(2, '0');
-            const timerObj = posTableTimers[tNo];
-            const hasRunningTimer = Boolean(timerObj && timerObj.status === 'running' && timerObj.startedAtMs);
+            const st = resolvePosTableDisplayState(tNo);
+            const stateLabel = st.state === 'occupied' ? 'มีคนนั่ง' : (st.state === 'reserved' ? 'จอง' : 'ว่าง');
+
+            if (filterMode === 'only_occupied' && st.state !== 'occupied') continue;
+            if (filterMode === 'only_empty' && st.state !== 'empty') continue;
+            if (filterMode === 'only_reserved' && st.state !== 'reserved') continue;
+
+            if (searchRaw) {
+                const hay = `โต๊ะ ${tNo} ${i} ${stateLabel} ${st.timerObj?.orderNo || ''}`.toLowerCase();
+                if (!hay.includes(searchRaw)) continue;
+            }
+            rows.push({ idx: i, tNo, ...st });
+        }
+
+        const rankMap = { occupied: 0, reserved: 1, empty: 2 };
+        if (filterMode === 'occupied_first') {
+            rows.sort((a, b) => (rankMap[a.state] - rankMap[b.state]) || (a.idx - b.idx));
+        } else if (filterMode === 'empty_first') {
+            const eMap = { empty: 0, occupied: 1, reserved: 2 };
+            rows.sort((a, b) => (eMap[a.state] - eMap[b.state]) || (a.idx - b.idx));
+        } else if (filterMode === 'reserved_first') {
+            const rMap = { reserved: 0, occupied: 1, empty: 2 };
+            rows.sort((a, b) => (rMap[a.state] - rMap[b.state]) || (a.idx - b.idx));
+        }
+
+        if (visCountEl) visCountEl.textContent = String(rows.length);
+
+        if (rows.length === 0) {
+            grid.innerHTML = `<div class="col-span-full py-10 text-center text-sm text-slate-500 font-medium">ไม่พบโต๊ะที่ตรงกับเงื่อนไขการค้นหา / กรอง</div>`;
+            return;
+        }
+
+        let cardsHtml = '';
+        rows.forEach(({ tNo, state, hasRunningTimer, timerObj }) => {
             const isSelected = posSelectedTableNo === tNo;
-            const isBusyOrSelected = hasRunningTimer || isSelected;
-            const cardCls = isBusyOrSelected
-                ? 'border-2 border-slate-900 bg-gradient-to-b from-amber-50 to-white shadow-sm'
-                : 'border border-slate-200 bg-white hover:border-slate-400 hover:shadow-xs';
-            const badgeHtml = hasRunningTimer
-                ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-black text-[10px] font-extrabold whitespace-nowrap">กำลังจับเวลา</span>`
-                : (isSelected
-                    ? `<span class="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-extrabold whitespace-nowrap">โต๊ะที่เลือก</span>`
-                    : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold whitespace-nowrap">ว่าง</span>`);
-            const timerHtml = hasRunningTimer
-                ? `<div class="mt-2 px-2 py-1 rounded-lg bg-[#E0F2FE] text-[#0284c7] text-[12px] font-mono font-extrabold flex items-center justify-center gap-1">
-                        <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path stroke-linecap="round" d="M12 9v4l2 2M9 3h6"/></svg>
-                        <span data-pos-table-timer="${tNo}">${formatElapsedMMSS(timerObj.startedAtMs)}</span>
-                   </div>`
-                : `<div class="mt-2 text-[10.5px] text-slate-400 font-medium">${isSelected ? 'คลิกอีกครั้งเพื่อจัดการ' : 'แตะเพื่อเลือกโต๊ะ'}</div>`;
+            const ringCls = isSelected ? 'ring-2 ring-slate-900 ring-offset-1' : '';
+
+            let cardCls = 'border border-slate-200 bg-slate-100/90 hover:bg-slate-100 hover:border-slate-400 text-slate-800';
+            let badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 text-[10px] font-bold whitespace-nowrap">ว่าง</span>`;
+            let bottomHtml = `<div class="text-[10.5px] text-slate-500 font-medium leading-tight">${isSelected ? 'เลือกอยู่ · แตะจัดการ' : 'แตะเพื่อเลือกโต๊ะ'}</div>`;
+
+            if (state === 'occupied') {
+                cardCls = 'border-2 border-emerald-500 bg-emerald-50 hover:bg-emerald-100/70 text-emerald-950 shadow-xs';
+                badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold whitespace-nowrap">มีคนนั่ง</span>`;
+                bottomHtml = hasRunningTimer && timerObj?.startedAtMs
+                    ? `<div class="px-2 py-0.5 rounded-lg bg-emerald-600/15 text-emerald-800 text-[11px] font-mono font-extrabold inline-flex items-center justify-center gap-1">
+                            <svg class="w-3 h-3 stroke-current shrink-0" fill="none" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path stroke-linecap="round" d="M12 9v4l2 2M9 3h6"/></svg>
+                            <span data-pos-table-timer="${tNo}">${formatElapsedMMSS(timerObj.startedAtMs)}</span>
+                       </div>`
+                    : `<div class="text-[10.5px] text-emerald-700 font-bold leading-tight">กำลังใช้งานโต๊ะ</div>`;
+            } else if (state === 'reserved') {
+                cardCls = 'border-2 border-rose-500 bg-rose-50 hover:bg-rose-100/70 text-rose-950 shadow-xs';
+                badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold whitespace-nowrap">จอง</span>`;
+                bottomHtml = `<div class="text-[10.5px] text-rose-700 font-bold leading-tight">จองไว้ (คลิกจัดการ)</div>`;
+            }
+
+            const selectedStrip = isSelected
+                ? `<div class="mt-0.5 px-2 py-0.5 rounded-full bg-slate-900 text-white text-[9.5px] font-bold whitespace-nowrap leading-none">กำลังเลือกในบิล</div>`
+                : '';
 
             cardsHtml += `
-                <button type="button" onclick="handlePosTableCardClick('${tNo}')"
-                        class="${cardCls} rounded-2xl p-3 text-center flex flex-col items-center justify-between min-h-[104px] cursor-pointer transition-all active:scale-95">
-                    <div class="text-[17px] font-black text-slate-900 leading-tight">โต๊ะ ${tNo}</div>
-                    <div class="mt-1">${badgeHtml}</div>
-                    ${timerHtml}
-                </button>
+                <div role="button" tabindex="0" onclick="handlePosTableCardClick('${tNo}')"
+                     data-pos-table-card="${tNo}" data-pos-table-state="${state}"
+                     class="relative ${cardCls} ${ringCls} rounded-2xl px-2.5 pt-3 pb-2.5 text-center flex flex-col items-center justify-between gap-1.5 min-h-[116px] cursor-pointer transition-all select-none active:scale-95">
+                    <button type="button" onclick="event.stopPropagation(); openPosTableShareModal('${tNo}')"
+                            data-pos-table-share-btn="${tNo}"
+                            title="แชร์ลิงก์ / QR Code โต๊ะ ${tNo}" aria-label="แชร์โต๊ะ ${tNo}"
+                            class="absolute top-2 right-2 w-6 h-6 rounded-lg bg-white/95 hover:bg-slate-900 text-slate-700 hover:text-white border border-slate-200 shadow-2xs flex items-center justify-center cursor-pointer transition">
+                        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                        </svg>
+                    </button>
+                    <div class="text-[16px] font-black leading-tight pr-4">โต๊ะ ${tNo}</div>
+                    <div>${badgeHtml}</div>
+                    ${selectedStrip}
+                    ${bottomHtml}
+                </div>
             `;
-        }
+        });
         grid.innerHTML = cardsHtml;
     }
 
     function handlePosTableCardClick(tableNo) {
-        const timerObj = posTableTimers[tableNo];
-        const hasRunningTimer = Boolean(timerObj && timerObj.status === 'running' && timerObj.startedAtMs);
+        const st = resolvePosTableDisplayState(tableNo);
         const isSelected = posSelectedTableNo === tableNo;
 
-        if (hasRunningTimer || isSelected) {
+        if (st.state === 'occupied' || st.state === 'reserved' || isSelected) {
             posActionTargetTableNo = tableNo;
             const badgeEl = document.getElementById('pos-table-action-badge');
             const titleEl = document.getElementById('pos-table-action-title');
             const subEl = document.getElementById('pos-table-action-sub');
             const timerEl = document.getElementById('pos-table-action-timer');
-            if (badgeEl) badgeEl.textContent = tableNo;
-            if (titleEl) titleEl.textContent = `จัดการเวลาโต๊ะ ${tableNo}`;
-            if (subEl) subEl.textContent = timerObj?.orderNo
-                ? `อ้างอิงออเดอร์ #${timerObj.dailySeq || ''} (${timerObj.orderNo})`
-                : 'โต๊ะกำลังถูกเลือกใช้งาน — เลือกคำสั่งที่ต้องการ';
-            if (timerEl) timerEl.textContent = hasRunningTimer ? formatElapsedMMSS(timerObj.startedAtMs) : 'ยังไม่เริ่มนับเวลา';
+            if (badgeEl) {
+                badgeEl.textContent = tableNo;
+                badgeEl.className = st.state === 'occupied'
+                    ? 'w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center font-black text-lg shrink-0'
+                    : (st.state === 'reserved'
+                        ? 'w-11 h-11 rounded-2xl bg-rose-500 text-white flex items-center justify-center font-black text-lg shrink-0'
+                        : 'w-11 h-11 rounded-2xl bg-amber-400 text-black flex items-center justify-center font-black text-lg shrink-0');
+            }
+            if (titleEl) titleEl.textContent = `จัดการโต๊ะ ${tableNo}`;
+            if (subEl) {
+                if (st.timerObj?.orderNo) {
+                    subEl.textContent = `อ้างอิงออเดอร์ #${st.timerObj.dailySeq || ''} (${st.timerObj.orderNo})`;
+                } else if (st.state === 'reserved') {
+                    subEl.textContent = 'สถานะ: จอง (สีแดง) · เตรียมพร้อมซิงค์การจอง';
+                } else if (st.state === 'occupied') {
+                    subEl.textContent = 'สถานะ: มีคนนั่ง (สีเขียว)';
+                } else {
+                    subEl.textContent = 'โต๊ะกำลังถูกเลือกใช้งาน — เลือกคำสั่งที่ต้องการ';
+                }
+            }
+            if (timerEl) timerEl.textContent = st.hasRunningTimer ? formatElapsedMMSS(st.timerObj.startedAtMs) : 'ยังไม่เริ่มนับเวลา';
 
             const modal = document.getElementById('pos-table-action-modal');
             if (modal) {
@@ -3919,10 +4261,170 @@
         showPosSyncToast(`เลือกโต๊ะ ${tableNo} สำหรับบิลปัจจุบันแล้ว`);
     }
 
+    async function setPosTableManualStatus(statusKey) {
+        const tNo = posActionTargetTableNo;
+        if (!tNo) return;
+        try {
+            const res = await fetch("{{ route('pos.table_state.save') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({ action: 'set_table_status', table_no: tNo, table_status: statusKey })
+            });
+            const data = await res.json();
+            if (data && data.success) {
+                posTableTimers = (data.table_timers && !Array.isArray(data.table_timers)) ? { ...data.table_timers } : {};
+                posTableStatuses = (data.table_statuses && !Array.isArray(data.table_statuses)) ? { ...data.table_statuses } : {};
+                renderPosTableGrid();
+                backFromPosTableActionModal();
+                showPosSyncToast(statusKey === 'reserved' ? `ตั้งสถานะโต๊ะ ${tNo} เป็น จอง (สีแดง) แล้ว` : `ตั้งสถานะโต๊ะ ${tNo} เป็น มีคนนั่ง (สีเขียว) แล้ว`);
+            }
+        } catch (_) {}
+    }
+
+    function selectPosTableForBillFromAction() {
+        const tNo = posActionTargetTableNo;
+        if (!tNo) return;
+        setPosSelectedTableNo(tNo);
+        exitPosTableModals();
+        showPosSyncToast(`เลือกโต๊ะ ${tNo} สำหรับบิลปัจจุบันแล้ว`);
+    }
+
+    function openPosTableShareFromActionModal() {
+        const tNo = posActionTargetTableNo;
+        if (!tNo) return;
+        backFromPosTableActionModal();
+        openPosTableShareModal(tNo);
+    }
+
+    function buildPosTableShareUrl(tableNo, token) {
+        const base = String(posTableShareBaseUrl || "{{ route('online.index') }}");
+        const sep = base.includes('?') ? '&' : '?';
+        return `${base}${sep}table=${encodeURIComponent(tableNo)}&t=${encodeURIComponent(token)}`;
+    }
+
+    async function openPosTableShareModal(tableNo) {
+        const tNo = String(tableNo || '01').padStart(2, '0');
+        posShareTargetTableNo = tNo;
+
+        let token = posTableTokens[tNo];
+        if (!token) {
+            await syncPosTableStateFromServer();
+            token = posTableTokens[tNo] || `tbl-${tNo}`;
+        }
+
+        renderPosTableShareModalContent(tNo, token);
+        switchPosTableShareMode('qr');
+        const modal = document.getElementById('pos-table-share-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+
+    function renderPosTableShareModalContent(tNo, token) {
+        const shareUrl = buildPosTableShareUrl(tNo, token);
+        const titleEl = document.getElementById('pos-table-share-title');
+        const badgeQr = document.getElementById('pos-table-share-badge-qr');
+        const tokenPill = document.getElementById('pos-table-share-token-pill');
+        const qrImg = document.getElementById('pos-table-share-qr-img');
+        const qrCap = document.getElementById('pos-table-share-qr-caption');
+        const urlInput = document.getElementById('pos-table-share-url-input');
+        const openLink = document.getElementById('pos-table-share-open-link');
+        const feedback = document.getElementById('pos-table-share-copy-feedback');
+
+        if (titleEl) titleEl.textContent = `แชร์สั่งอาหาร · โต๊ะ ${tNo}`;
+        if (badgeQr) badgeQr.textContent = `โต๊ะ ${tNo}`;
+        if (tokenPill) tokenPill.textContent = `Token: ${token}`;
+        if (qrImg) qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=${encodeURIComponent(shareUrl)}`;
+        if (qrCap) qrCap.textContent = shareUrl;
+        if (urlInput) urlInput.value = shareUrl;
+        if (openLink) openLink.href = shareUrl;
+        if (feedback) feedback.classList.add('hidden');
+    }
+
+    function closePosTableShareModal() {
+        const modal = document.getElementById('pos-table-share-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    function switchPosTableShareMode(mode) {
+        const isQr = mode !== 'link';
+        const qrPanel = document.getElementById('pos-table-share-panel-qr');
+        const linkPanel = document.getElementById('pos-table-share-panel-link');
+        const qrBtn = document.getElementById('pos-table-share-mode-qr');
+        const linkBtn = document.getElementById('pos-table-share-mode-link');
+
+        const activeCls = 'py-2.5 px-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white text-xs mala-font-mid-bold flex items-center justify-center gap-2 cursor-pointer transition shadow-xs';
+        const inactiveCls = 'py-2.5 px-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs mala-font-mid-bold flex items-center justify-center gap-2 cursor-pointer transition';
+
+        if (qrPanel) qrPanel.classList.toggle('hidden', !isQr);
+        if (linkPanel) linkPanel.classList.toggle('hidden', isQr);
+        if (qrBtn) qrBtn.className = isQr ? activeCls : inactiveCls;
+        if (linkBtn) linkBtn.className = !isQr ? activeCls : inactiveCls;
+    }
+
+    async function resetPosTableQrToken() {
+        const tNo = posShareTargetTableNo;
+        if (!tNo) return;
+        const btn = document.getElementById('btn-pos-reset-table-qr');
+        if (btn) btn.disabled = true;
+        try {
+            const res = await fetch("{{ route('pos.table_state.save') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({ action: 'reset_qr_token', table_no: tNo })
+            });
+            const data = await res.json();
+            if (data && data.success && data.table_tokens) {
+                posTableTokens = { ...data.table_tokens };
+                const newToken = posTableTokens[tNo];
+                renderPosTableShareModalContent(tNo, newToken);
+                showPosSyncToast(`รีเซ็ต QR Code โต๊ะ ${tNo} ใหม่แล้ว (Token: ${newToken})`);
+            }
+        } catch (_) {
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    async function copyPosTableShareLink() {
+        const inp = document.getElementById('pos-table-share-url-input');
+        const feedback = document.getElementById('pos-table-share-copy-feedback');
+        const url = inp?.value || '';
+        if (!url) return;
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(url);
+            } else if (inp) {
+                inp.select();
+                document.execCommand('copy');
+            }
+            if (feedback) feedback.classList.remove('hidden');
+            showPosSyncToast(`คัดลอกลิงก์โต๊ะ ${posShareTargetTableNo || ''} แล้ว`);
+        } catch (_) {
+            if (inp) {
+                inp.select();
+                document.execCommand('copy');
+            }
+        }
+    }
+
     async function confirmStopPosTableTimer() {
         const tNo = posActionTargetTableNo;
         if (!tNo) return;
         delete posTableTimers[tNo];
+        delete posTableStatuses[tNo];
         if (posSelectedTableNo === tNo) {
             setPosSelectedTableNo('');
         } else {
@@ -3940,7 +4442,7 @@
                 },
                 body: JSON.stringify({ action: 'stop_timer', table_no: tNo })
             });
-            showPosSyncToast(`หยุดเวลาและเคลียร์โต๊ะ ${tNo} เรียบร้อยแล้ว`);
+            showPosSyncToast(`หยุดเวลาและเคลียร์โต๊ะ ${tNo} เป็นว่างเรียบร้อยแล้ว`);
         } catch (_) {}
     }
 

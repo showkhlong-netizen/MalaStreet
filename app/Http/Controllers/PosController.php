@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class PosController extends Controller
@@ -134,10 +135,14 @@ class PosController extends Controller
             ->where('payment_status', 'unpaid')
             ->whereNotIn('status', ['cancelled', 'completed'])
             ->count();
+        $posTableLimit = max(1, min(100, (int) Setting::get('pos_table_limit', 20)));
         $posTableConfig = [
-            'table_limit' => max(1, min(100, (int) Setting::get('pos_table_limit', 20))),
+            'table_limit' => $posTableLimit,
             'cards_per_row' => max(2, min(8, (int) Setting::get('pos_table_cards_per_row', 5))),
             'table_timers' => json_decode((string) Setting::get('pos_table_timers_json', '{}'), true) ?: [],
+            'table_statuses' => $this->resolvePosTableStatuses(),
+            'table_tokens' => $this->resolvePosTableTokens($posTableLimit),
+            'table_share_base_url' => $this->resolvePosTableShareBaseUrl(),
         ];
 
         $priceHistoriesCount = PriceHistory::count();
@@ -441,6 +446,7 @@ class PosController extends Controller
 
         $tableNo = trim((string) ($validated['table_number'] ?? ''));
         $tableTimers = json_decode((string) Setting::get('pos_table_timers_json', '{}'), true) ?: [];
+        $tableStatuses = $this->resolvePosTableStatuses();
         if ($tableNo !== '') {
             $tableTimers[$tableNo] = [
                 'tableNo' => $tableNo,
@@ -452,6 +458,10 @@ class PosController extends Controller
                 'totalAmount' => (float) $order->total_amount,
             ];
             Setting::set('pos_table_timers_json', json_encode($tableTimers, JSON_UNESCAPED_UNICODE), 'pos');
+            if (($tableStatuses[$tableNo] ?? null) === 'reserved') {
+                unset($tableStatuses[$tableNo]);
+                Setting::set('pos_table_statuses_json', json_encode($tableStatuses, JSON_UNESCAPED_UNICODE), 'pos');
+            }
         }
 
         $todayPosAfter = Carbon::today('Asia/Bangkok');
@@ -485,6 +495,7 @@ class PosController extends Controller
             'order' => $order,
             'table_number' => $tableNo,
             'table_timers' => $tableTimers,
+            'table_statuses' => $tableStatuses,
             'next_daily_seq' => $nextDailySeqAfter,
             'next_queue_number' => str_pad($nextDailySeqAfter, 2, '0', STR_PAD_LEFT),
             'next_order_ref_preview' => $datePrefixAfter . str_pad($nextDailySeqAfter, 3, '0', STR_PAD_LEFT),
@@ -651,6 +662,51 @@ class PosController extends Controller
     /**
      * Get live POS Table configuration, timers & daily queue counter.
      */
+    /**
+     * Resolve persistent per-table QR share tokens (preserved until explicitly reset).
+     */
+    protected function resolvePosTableTokens(int $tableLimit = 20): array
+    {
+        $raw = json_decode((string) Setting::get('pos_table_tokens_json', '{}'), true);
+        $tokens = is_array($raw) ? $raw : [];
+        $changed = false;
+        $maxCount = max(20, min(100, $tableLimit));
+
+        for ($i = 1; $i <= $maxCount; $i++) {
+            $tNo = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            if (empty($tokens[$tNo]) || !is_string($tokens[$tNo])) {
+                $tokens[$tNo] = Str::lower(Str::random(12));
+                $changed = true;
+            }
+        }
+
+        if ($changed) {
+            Setting::set('pos_table_tokens_json', json_encode($tokens, JSON_UNESCAPED_UNICODE), 'pos');
+        }
+
+        return $tokens;
+    }
+
+    /**
+     * Resolve explicit table status map (e.g. reserved / occupied).
+     */
+    protected function resolvePosTableStatuses(): array
+    {
+        $raw = json_decode((string) Setting::get('pos_table_statuses_json', '{}'), true);
+        return is_array($raw) ? $raw : [];
+    }
+
+    /**
+     * Base storefront URL used for per-table share links & QR codes.
+     */
+    protected function resolvePosTableShareBaseUrl(): string
+    {
+        $activeStore = TenantDatabaseManager::activeStore();
+        return ($activeStore && !$activeStore->is_primary)
+            ? route('online.index', ['_sc' => $activeStore->slug])
+            : route('online.index');
+    }
+
     public function getTableState(): JsonResponse
     {
         $today = Carbon::today('Asia/Bangkok');
@@ -671,12 +727,16 @@ class PosController extends Controller
             }
         }
         $nextSeq = $maxSeq + 1;
+        $tableLimit = max(1, min(100, (int) Setting::get('pos_table_limit', 20)));
 
         return response()->json([
             'success' => true,
-            'table_limit' => max(1, min(100, (int) Setting::get('pos_table_limit', 20))),
+            'table_limit' => $tableLimit,
             'cards_per_row' => max(2, min(8, (int) Setting::get('pos_table_cards_per_row', 5))),
             'table_timers' => json_decode((string) Setting::get('pos_table_timers_json', '{}'), true) ?: [],
+            'table_statuses' => $this->resolvePosTableStatuses(),
+            'table_tokens' => $this->resolvePosTableTokens($tableLimit),
+            'table_share_base_url' => $this->resolvePosTableShareBaseUrl(),
             'next_daily_seq' => $nextSeq,
             'next_queue_number' => str_pad($nextSeq, 2, '0', STR_PAD_LEFT),
             'next_order_ref_preview' => $datePrefix . str_pad($nextSeq, 3, '0', STR_PAD_LEFT),
@@ -689,15 +749,16 @@ class PosController extends Controller
     }
 
     /**
-     * Save POS Table limits/columns settings or start/stop/clear a table timer.
+     * Save POS Table limits/columns settings, start/stop/clear a table timer, set table status, or reset table QR token.
      */
     public function saveTableState(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'table_limit' => 'nullable|integer|min:1|max:100',
             'cards_per_row' => 'nullable|integer|min:2|max:8',
-            'action' => 'nullable|in:stop_timer,start_timer,clear_table',
+            'action' => 'nullable|in:stop_timer,start_timer,clear_table,reset_qr_token,set_table_status',
             'table_no' => 'nullable|string|max:20',
+            'table_status' => 'nullable|in:empty,occupied,reserved',
             'order_no' => 'nullable|string|max:60',
             'daily_seq' => 'nullable|string|max:10',
         ]);
@@ -709,7 +770,11 @@ class PosController extends Controller
             Setting::set('pos_table_cards_per_row', (string) $validated['cards_per_row'], 'pos');
         }
 
+        $tableLimit = max(1, min(100, (int) Setting::get('pos_table_limit', 20)));
         $timers = json_decode((string) Setting::get('pos_table_timers_json', '{}'), true) ?: [];
+        $statuses = $this->resolvePosTableStatuses();
+        $tokens = $this->resolvePosTableTokens($tableLimit);
+
         $tableNo = trim((string) ($validated['table_no'] ?? ''));
         $action = $validated['action'] ?? null;
 
@@ -723,19 +788,58 @@ class PosController extends Controller
                     'orderNo' => $validated['order_no'] ?? ($timers[$tableNo]['orderNo'] ?? ''),
                     'dailySeq' => $validated['daily_seq'] ?? ($timers[$tableNo]['dailySeq'] ?? ''),
                 ];
-            } elseif ($action === 'stop_timer') {
-                unset($timers[$tableNo]);
-            } elseif ($action === 'clear_table') {
-                unset($timers[$tableNo]);
+                unset($statuses[$tableNo]);
+                Setting::set('pos_table_timers_json', json_encode($timers, JSON_UNESCAPED_UNICODE), 'pos');
+                Setting::set('pos_table_statuses_json', json_encode($statuses, JSON_UNESCAPED_UNICODE), 'pos');
+            } elseif ($action === 'stop_timer' || $action === 'clear_table') {
+                unset($timers[$tableNo], $statuses[$tableNo]);
+                Setting::set('pos_table_timers_json', json_encode($timers, JSON_UNESCAPED_UNICODE), 'pos');
+                Setting::set('pos_table_statuses_json', json_encode($statuses, JSON_UNESCAPED_UNICODE), 'pos');
+            } elseif ($action === 'reset_qr_token') {
+                $tokens[$tableNo] = Str::lower(Str::random(12));
+                Setting::set('pos_table_tokens_json', json_encode($tokens, JSON_UNESCAPED_UNICODE), 'pos');
+                AuditLog::record(
+                    'pos',
+                    'update',
+                    "รีเซ็ต QR Code โต๊ะ {$tableNo}",
+                    "สร้างลิงก์/QR Code ใหม่สำหรับโต๊ะ {$tableNo}",
+                    ['table_no' => $tableNo, 'new_token' => $tokens[$tableNo]]
+                );
+            } elseif ($action === 'set_table_status') {
+                $newStatus = $validated['table_status'] ?? 'empty';
+                if ($newStatus === 'empty') {
+                    unset($statuses[$tableNo], $timers[$tableNo]);
+                    Setting::set('pos_table_timers_json', json_encode($timers, JSON_UNESCAPED_UNICODE), 'pos');
+                } elseif ($newStatus === 'reserved') {
+                    unset($timers[$tableNo]);
+                    $statuses[$tableNo] = 'reserved';
+                    Setting::set('pos_table_timers_json', json_encode($timers, JSON_UNESCAPED_UNICODE), 'pos');
+                } elseif ($newStatus === 'occupied') {
+                    $statuses[$tableNo] = 'occupied';
+                    if (empty($timers[$tableNo]) || ($timers[$tableNo]['status'] ?? '') !== 'running') {
+                        $timers[$tableNo] = [
+                            'tableNo' => $tableNo,
+                            'status' => 'running',
+                            'startedAtMs' => (int) round(microtime(true) * 1000),
+                            'stoppedAtMs' => null,
+                            'orderNo' => '',
+                            'dailySeq' => '',
+                        ];
+                        Setting::set('pos_table_timers_json', json_encode($timers, JSON_UNESCAPED_UNICODE), 'pos');
+                    }
+                }
+                Setting::set('pos_table_statuses_json', json_encode($statuses, JSON_UNESCAPED_UNICODE), 'pos');
             }
-            Setting::set('pos_table_timers_json', json_encode($timers, JSON_UNESCAPED_UNICODE), 'pos');
         }
 
         return response()->json([
             'success' => true,
-            'table_limit' => max(1, min(100, (int) Setting::get('pos_table_limit', 20))),
+            'table_limit' => $tableLimit,
             'cards_per_row' => max(2, min(8, (int) Setting::get('pos_table_cards_per_row', 5))),
             'table_timers' => $timers,
+            'table_statuses' => $statuses,
+            'table_tokens' => $tokens,
+            'table_share_base_url' => $this->resolvePosTableShareBaseUrl(),
         ]);
     }
 
