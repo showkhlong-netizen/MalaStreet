@@ -9316,15 +9316,15 @@
           }
         },
           /*#__PURE__*/React.createElement("i", { className: `bi bi-arrow-${todayVsYesterdayPct >= 0 ? 'up' : 'down'}-short` }), Math.abs(todayVsYesterdayPct), "% เทียบเมื่อวาน"),
-        /*#__PURE__*/React.createElement("div", { style: { display: 'flex', flexDirection: 'column', gap: '7px' } },
+        /*#__PURE__*/React.createElement("div", { style: { display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '4px' } },
           /*#__PURE__*/React.createElement("div", null,
-            /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', fontWeight: '700', color: '#d4d4d8', marginBottom: '3px' } }, /*#__PURE__*/React.createElement("span", null, "สัดส่วนรายรับ"), /*#__PURE__*/React.createElement("span", { style: { color: '#4ade80' } }, todayInPct, "%")),
-            /*#__PURE__*/React.createElement("div", { style: { height: '5px', borderRadius: '99px', background: 'rgba(255,255,255,0.14)' } },
+            /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13.5px', fontWeight: '700', color: '#e4e4e7', marginBottom: '5px', letterSpacing: '-0.1px' } }, /*#__PURE__*/React.createElement("span", null, "สัดส่วนรายรับ"), /*#__PURE__*/React.createElement("span", { style: { color: '#4ade80', fontWeight: '800' } }, todayInPct, "%")),
+            /*#__PURE__*/React.createElement("div", { style: { height: '9px', borderRadius: '99px', background: 'rgba(255,255,255,0.14)' } },
               /*#__PURE__*/React.createElement("div", { style: { height: '100%', width: `${todayInPct}%`, borderRadius: '99px', background: '#22c55e' } }))
           ),
           /*#__PURE__*/React.createElement("div", null,
-            /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', fontWeight: '700', color: '#d4d4d8', marginBottom: '3px' } }, /*#__PURE__*/React.createElement("span", null, "สัดส่วนรายจ่าย"), /*#__PURE__*/React.createElement("span", { style: { color: '#f87171' } }, todayOutPct, "%")),
-            /*#__PURE__*/React.createElement("div", { style: { height: '5px', borderRadius: '99px', background: 'rgba(255,255,255,0.14)' } },
+            /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13.5px', fontWeight: '700', color: '#e4e4e7', marginBottom: '5px', letterSpacing: '-0.1px' } }, /*#__PURE__*/React.createElement("span", null, "สัดส่วนรายจ่าย"), /*#__PURE__*/React.createElement("span", { style: { color: '#f87171', fontWeight: '800' } }, todayOutPct, "%")),
+            /*#__PURE__*/React.createElement("div", { style: { height: '9px', borderRadius: '99px', background: 'rgba(255,255,255,0.14)' } },
               /*#__PURE__*/React.createElement("div", { style: { height: '100%', width: `${todayOutPct}%`, borderRadius: '99px', background: '#ef4444' } }))
           )
         )
