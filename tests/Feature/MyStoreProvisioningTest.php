@@ -2706,7 +2706,7 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertStringContainsString('saveAccountingEntriesBatch', $dataJs);
         $this->assertStringContainsString('deleteAccountingEntriesBatch', $dataJs);
         $this->assertStringContainsString('_mutationEpoch', $dataJs);
-        $this->assertStringContainsString('?v=20261217_5', $indexHtml);
+        $this->assertStringContainsString('?v=20261217_6', $indexHtml);
 
         $this->assertNotSame($primary->slug, $trust->slug);
         $this->actingAs($users['root'])->get('/admin/accounting?_sc=' . $primary->slug)->assertForbidden();
@@ -2777,6 +2777,58 @@ class MyStoreProvisioningTest extends TestCase
         foreach (['Sony', 'Canon', 'Cameras', 'Lenses', 'ไฟ-Softbox', 'ถ่ายรูปหน้าตรง', 'สัดส่วนหมวดหมู่อุปกรณ์', 'ไม่มีรายการเช่า', 'รายการเช่าและบริการ', 'ค่าเช่ากล้อง'] as $staleCopy) {
             $this->assertStringNotContainsString($staleCopy, $indexHtml);
             $this->assertStringNotContainsString($staleCopy, $overviewJs);
+        }
+    }
+
+    public function test_trust_accounting_uses_monochrome_theme_instant_snapshot_and_4_tab_reconcile(): void
+    {
+        $indexHtml = file_get_contents(public_path('vendor/mala-finance-kit/index.html'));
+        $accountingJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-accounting.js'));
+        $dataJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-finance-data.js'));
+        $posJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-pos-finance.js'));
+        $css = file_get_contents(public_path('vendor/mala-finance-kit/mala-finance.css'));
+
+        // 1. Single-copy incremental snapshot & 4-tab reconciliation APIs wired across modules
+        $this->assertStringContainsString('getPeriodLedgerSnapshot', $dataJs);
+        $this->assertStringContainsString('reconcileAllTabsPeriod', $dataJs);
+        $this->assertStringContainsString('reportTabLedgerTotals', $dataJs);
+        $this->assertStringContainsString('invalidateSnapshotDates', $dataJs);
+
+        $this->assertStringContainsString('getPeriodLedgerSnapshot', $accountingJs);
+        $this->assertStringContainsString('reconcileAllTabsPeriod', $accountingJs);
+        $this->assertStringContainsString('openAccSyncAuditModal', $accountingJs);
+        $this->assertStringContainsString('runManualAccountingSync', $accountingJs);
+
+        $this->assertStringContainsString("reportTabLedgerTotals('tx'", $posJs);
+        $this->assertStringContainsString("reportTabLedgerTotals('daily'", $posJs);
+        $this->assertStringContainsString('MalaFinanceKit.refreshSyncNow', $posJs);
+
+        // 2. Monochrome Black/Gray/White + Semantic Red/Green/Blue + Overlap fix (.dash-icon.overhead, NO .fixed!)
+        $this->assertStringContainsString("cls: 'overhead'", $accountingJs);
+        $this->assertStringNotContainsString("cls: 'fixed'", $accountingJs);
+        $this->assertStringContainsString('#dc2626', $accountingJs);
+        $this->assertStringContainsString('#16a34a', $accountingJs);
+        $this->assertStringContainsString('#0284c7', $css);
+
+        $this->assertStringContainsString('id="acc-sync-reconcile-bar"', $indexHtml);
+        $this->assertStringContainsString('id="acc-snap-speed-pill"', $indexHtml);
+        $this->assertStringContainsString('id="sum-income-avg"', $indexHtml);
+        $this->assertStringContainsString('id="sum-expense-avg"', $indexHtml);
+        $this->assertStringContainsString('id="sum-balance-avg"', $indexHtml);
+        $this->assertStringContainsString('bi-cash-stack', $indexHtml);
+        $this->assertStringContainsString('bi-receipt', $indexHtml);
+        $this->assertStringContainsString('bi-graph-up-arrow', $indexHtml);
+        $this->assertStringNotContainsString('💰 รายได้รวม', $indexHtml);
+        $this->assertStringNotContainsString('📤 รายจ่ายรวม', $indexHtml);
+        $this->assertStringNotContainsString('📊 คงเหลือสุทธิ', $indexHtml);
+
+        foreach (['.acc-reconcile-bar', '.sum-avg-badge', '.dash-icon.overhead', '.dash-item-icon.is-active', 'position: static !important;'] as $rule) {
+            $this->assertStringContainsString($rule, $css);
+        }
+
+        // 3. No lingering camera rental copy or slow "ยังไม่ได้โหลด" historical block in Accounting tab
+        foreach (['renderRentalReport', 'depositSeized', 'picked_up', 'ORD-POS-', 'ยังไม่ได้โหลด', 'ค่าปรับอุปกรณ์', 'เช่ากล้อง'] as $staleAcc) {
+            $this->assertStringNotContainsString($staleAcc, $accountingJs);
         }
     }
 }

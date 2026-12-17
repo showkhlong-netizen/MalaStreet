@@ -10,7 +10,8 @@
     db: 'mala_finance_kit_db_v1',
     settings: 'mala_finance_kit_vps_settings_v1',
     closures: 'mala_finance_kit_closures_v1',
-    categories: 'mala_trust_accounting_categories_v1'
+    categories: 'mala_trust_accounting_categories_v1',
+    snapshots: 'mala_trust_period_snapshots_v1'
   };
 
   const DEFAULT_CAFE_CATEGORIES = [
@@ -190,6 +191,7 @@
         if (!a || a.excludeFromTotals || a.isAuditLog) return;
         const matchOrder = a.orderId === oid || a.docNo === oid ||
           a.id === 'TX-POS-' + oid || a.id === 'TX-ONL-' + oid || a.id === 'TX-DLV-' + oid ||
+          a.id === 'TX-TRUST-POS-' + oid ||
           a.id === 'TX-DEP-' + oid || a.id === 'TX-PKP-' + oid || a.id === 'TX-POS-BAL-' + oid;
         if (matchOrder && a.type === 'income') {
           logged += Number(a.amount) || 0;
@@ -684,6 +686,543 @@
     });
   }
 
+  // ── Incremental Single-Copy Period Summary Snapshot Engine ──
+  const _snapshotState = {
+    storeKey: null,
+    dirtyDates: new Set(),
+    fullDirty: true,
+    days: Object.create(null),
+    months: Object.create(null),
+    years: Object.create(null),
+    allTime: null,
+    lastCompileMs: 0,
+    lastRebuiltCount: 0,
+    version: 0
+  };
+
+  function _getSnapshotStorageKey() {
+    const slug = (_trustBoot && (_trustBoot.storeSlug || _trustBoot.slug || _trustBoot.storeId))
+      ? String(_trustBoot.storeSlug || _trustBoot.slug || _trustBoot.storeId)
+      : 'trust';
+    return `${STORAGE_KEYS.snapshots}_${slug}`;
+  }
+
+  function _hydrateSnapshotFromStorage() {
+    const key = _getSnapshotStorageKey();
+    if (_snapshotState.storeKey === key && !_snapshotState.fullDirty) return;
+    _snapshotState.storeKey = key;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.v === 2 && parsed.days && typeof parsed.days === 'object') {
+          _snapshotState.days = parsed.days;
+          _snapshotState.months = parsed.months || Object.create(null);
+          _snapshotState.years = parsed.years || Object.create(null);
+          _snapshotState.allTime = parsed.allTime || null;
+          _snapshotState.version = Number(parsed.version || 0);
+        }
+      }
+    } catch (_) {}
+  }
+
+  function _persistSnapshotToStorage() {
+    try {
+      const key = _getSnapshotStorageKey();
+      localStorage.setItem(key, JSON.stringify({
+        v: 2,
+        version: _snapshotState.version,
+        updatedAt: Date.now(),
+        days: _snapshotState.days,
+        months: _snapshotState.months,
+        years: _snapshotState.years,
+        allTime: _snapshotState.allTime
+      }));
+    } catch (_) {}
+  }
+
+  function _extractOrderIdFromAcc(a) {
+    if (!a) return '';
+    if (a.orderId || a.order_id) return String(a.orderId || a.order_id);
+    const id = String(a.id || '');
+    const direct = id.match(/^TX-(?:POS|ONL|DLV|DEP|PKP|ADJ|POS-BAL|CANCEL)-((?:ORD|MS)-[A-Za-z0-9_-]+)/);
+    if (direct) return direct[1];
+    const doc = String(a.docNo || a.description || a.desc || a.item || '');
+    const m = doc.match(/(?:ORD|MS)-[A-Za-z0-9_-]+/);
+    return m ? m[0] : '';
+  }
+
+  function _normalizePayrollCatName(rawCat) {
+    const c = String(rawCat || '').trim();
+    if (c === 'เงินเดือน' || c === 'ค่าจ้าง - พนง.') return 'เงินเดือนพนักงาน';
+    if (c === 'โบนัส' || c === 'KPI') return 'โบนัส / ค่าคอมมิชชั่น';
+    if (c === 'ค่าสวัสดิการ - ทั้งหมด') return 'ค่าสวัสดิการพนักงาน';
+    return c;
+  }
+
+  function _readDeletedDepositTimestamps() {
+    const delIds = [];
+    const pushArr = arr => {
+      if (!Array.isArray(arr)) return;
+      arr.forEach(x => delIds.push(String(x || '')));
+    };
+    try {
+      pushArr(JSON.parse(localStorage.getItem('pos_deleted_cash_ids') || '[]'));
+    } catch (_) {}
+    try {
+      const p2 = JSON.parse(localStorage.getItem('pos_deleted_ids') || '{}');
+      pushArr(p2 && p2.dailyCash);
+    } catch (_) {}
+    pushArr(global.__posDeletedCashIdArray);
+    return delIds
+      .map(did => {
+        const m = did.match(/^dep_[^_]+_(\d+)(?:_|$)/);
+        return m ? Number(m[1]) : null;
+      })
+      .filter(n => Number.isFinite(n));
+  }
+
+  function _isOrphanDepositRow(row, delDepTs) {
+    if (!row || !delDepTs || !delDepTs.length) return false;
+    const m = String(row.id || '').match(/^tx_dep_(?:out|in|fee)_(\d+)/);
+    return !!(m && delDepTs.some(dts => Math.abs(Number(m[1]) - dts) <= 10));
+  }
+
+  function _isInternalDepositRow(row) {
+    if (!row) return false;
+    const id = String(row.id || '');
+    const cat = String(row.category || '');
+    const desc = String(row.description || row.desc || row.item || '');
+    return Boolean(
+      row.isDeposit ||
+      row.isInternalTransfer ||
+      cat === 'ขึ้นเงินโอน' ||
+      id.startsWith('tx_dep_out_') ||
+      id.startsWith('tx_dep_in_') ||
+      ((cat === 'โอนเงินเข้าบัญชี' || cat === 'นำเงินสดเข้าบัญชี') && desc.includes('ขึ้นเงินสด'))
+    );
+  }
+
+  function _markSnapshotDirty(datesInput) {
+    if (Array.isArray(datesInput) && datesInput.length > 0) {
+      let added = false;
+      datesInput.forEach(d => {
+        const ce = ensureCE(d);
+        if (ce && /^\d{4}-\d{2}-\d{2}$/.test(ce)) {
+          _snapshotState.dirtyDates.add(ce);
+          added = true;
+        }
+      });
+      if (!added) _snapshotState.fullDirty = true;
+    } else {
+      _snapshotState.fullDirty = true;
+    }
+    _snapshotState.version += 1;
+  }
+
+  function _mergeBucketStats(target, src) {
+    if (!src) return;
+    target.totalIncome += Number(src.totalIncome || 0);
+    target.totalExpense += Number(src.totalExpense || 0);
+    target.totalCount += Number(src.totalCount || 0);
+    target.posCount += Number(src.posCount || 0);
+    target.onlineCount += Number(src.onlineCount || 0);
+    target.deliveryCount += Number(src.deliveryCount || 0);
+    target.manualCount += Number(src.manualCount || 0);
+    target.payrollCount += Number(src.payrollCount || 0);
+    target.unpaidPendingCount += Number(src.unpaidPendingCount || 0);
+    target.unpaidPendingTotal += Number(src.unpaidPendingTotal || 0);
+    target.internalTransferCount += Number(src.internalTransferCount || 0);
+    target.internalTransferTotal += Number(src.internalTransferTotal || 0);
+    const cats = src.byCategory || {};
+    Object.keys(cats).forEach(cat => {
+      const s = cats[cat];
+      if (!target.byCategory[cat]) {
+        target.byCategory[cat] = { count: 0, inAmt: 0, outAmt: 0 };
+      }
+      target.byCategory[cat].count += Number(s.count || 0);
+      target.byCategory[cat].inAmt += Number(s.inAmt || 0);
+      target.byCategory[cat].outAmt += Number(s.outAmt || 0);
+    });
+  }
+
+  function _emptyBucketSummary(key) {
+    return {
+      key: key || '',
+      fingerprint: '',
+      totalIncome: 0,
+      totalExpense: 0,
+      totalCount: 0,
+      posCount: 0,
+      onlineCount: 0,
+      deliveryCount: 0,
+      manualCount: 0,
+      payrollCount: 0,
+      unpaidPendingCount: 0,
+      unpaidPendingTotal: 0,
+      internalTransferCount: 0,
+      internalTransferTotal: 0,
+      byCategory: {}
+    };
+  }
+
+  function _syncCompiledSnapshotIndex(branchId) {
+    const tStart = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    _hydrateSnapshotFromStorage();
+
+    const db = _db || {};
+    const allAcc = Array.isArray(db.accounting) ? db.accounting : [];
+    const allOrders = Array.isArray(db.orders) ? db.orders : [];
+    const branches = Array.isArray(db.branches) ? db.branches : [];
+    const activeSingleBid = branches.length <= 1 ? (branches[0]?.id || '') : '';
+    const effectiveBid = activeSingleBid ? '' : (branchId && branchId !== 'all' ? String(branchId) : '');
+    const bidScope = effectiveBid || 'single';
+    const delDepTs = _readDeletedDepositTimestamps();
+    const delSig = delDepTs.join(',');
+
+    // Fast O(N) partition of records by date + lightweight per-day fingerprint
+    const ordersById = new Map();
+    allOrders.forEach(o => { if (o && o.id) ordersById.set(String(o.id), o); });
+
+    const dayAccRaw = Object.create(null);
+    const dayOrdRaw = Object.create(null);
+    const daySigSum = Object.create(null);
+    const badDateRows = [];
+    const branchMismatchRows = [];
+
+    allAcc.forEach(a => {
+      if (!a) return;
+      const ceDate = ensureCE(a.date || a.createdAt || '');
+      if (!ceDate || !/^\d{4}-\d{2}-\d{2}$/.test(ceDate)) {
+        badDateRows.push({
+          id: a.id || '-',
+          reason: `วันที่ไม่สมบูรณ์ (${String(a.date || a.createdAt || 'ว่าง')})`,
+          amount: Number(a.amount || 0),
+          desc: a.description || a.item || a.category || ''
+        });
+        return;
+      }
+      if (effectiveBid && a.branchId && a.branchId !== effectiveBid) {
+        branchMismatchRows.push({
+          id: a.id || '-',
+          reason: `สาขาต่าง (${a.branchId} ≠ ${effectiveBid})`,
+          amount: Number(a.amount || 0),
+          desc: a.description || a.item || a.category || ''
+        });
+        return;
+      }
+      if (!dayAccRaw[ceDate]) dayAccRaw[ceDate] = [];
+      dayAccRaw[ceDate].push(a);
+      daySigSum[ceDate] = (daySigSum[ceDate] || 0) + Math.round((Number(a.amount || 0) + 1) * (a.type === 'expense' || a.dir === 'out' ? 3 : 7)) + (a.excludeFromTotals ? 13 : 0);
+    });
+
+    allOrders.forEach(o => {
+      if (!o || o.excludeFromAccounting) return;
+      if (effectiveBid && o.branchId && o.branchId !== effectiveBid) return;
+      const ce = ensureCE(o.createdAt || o.startDate || o.createdDate || '');
+      if (!ce || !/^\d{4}-\d{2}-\d{2}$/.test(ce)) return;
+      if (!dayOrdRaw[ce]) dayOrdRaw[ce] = [];
+      dayOrdRaw[ce].push(o);
+      daySigSum[ce] = (daySigSum[ce] || 0) + Math.round(Number(o.total || 0) + Number(o.amountPaid || 0) + 19);
+    });
+
+    const allDatesSet = new Set([
+      ...Object.keys(dayAccRaw),
+      ...Object.keys(dayOrdRaw),
+      ...Object.keys(_snapshotState.days).map(k => k.replace(/^[^:]+:/, '')),
+      ...Array.from(_snapshotState.dirtyDates)
+    ]);
+
+    let rebuiltBuckets = 0;
+    const touchedMonths = new Set();
+    const touchedYears = new Set();
+
+    allDatesSet.forEach(ceDate => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ceDate)) return;
+      const storeDayKey = `${bidScope}:${ceDate}`;
+      const accRows = dayAccRaw[ceDate] || [];
+      const ordRows = dayOrdRaw[ceDate] || [];
+
+      if (accRows.length === 0 && ordRows.length === 0) {
+        if (_snapshotState.days[storeDayKey]) {
+          delete _snapshotState.days[storeDayKey];
+          touchedMonths.add(ceDate.slice(0, 7));
+          touchedYears.add(ceDate.slice(0, 4));
+          rebuiltBuckets += 1;
+        }
+        return;
+      }
+
+      const fp = `${accRows.length}|${ordRows.length}|${daySigSum[ceDate] || 0}|${delSig}`;
+      const cached = _snapshotState.days[storeDayKey];
+      const isForcedDirty = _snapshotState.fullDirty || _snapshotState.dirtyDates.has(ceDate);
+
+      // Untouched historical days with matching fingerprint reuse compiled snapshot directly (O(1))
+      if (!isForcedDirty && cached && cached.fingerprint === fp) {
+        return;
+      }
+
+      rebuiltBuckets += 1;
+      touchedMonths.add(ceDate.slice(0, 7));
+      touchedYears.add(ceDate.slice(0, 4));
+
+      const bucket = _emptyBucketSummary(storeDayKey);
+      bucket.fingerprint = fp;
+      const loggedOrderIds = new Set();
+
+      const addCat = (catName, isOut, amt) => {
+        const clean = _normalizePayrollCatName(catName) || (isOut ? 'รายจ่าย-ทั่วไป' : 'รายรับ-ทั่วไป');
+        if (!bucket.byCategory[clean]) bucket.byCategory[clean] = { count: 0, inAmt: 0, outAmt: 0 };
+        bucket.byCategory[clean].count += 1;
+        if (isOut) bucket.byCategory[clean].outAmt += amt;
+        else bucket.byCategory[clean].inAmt += amt;
+      };
+
+      accRows.forEach(a => {
+        if (_isOrphanDepositRow(a, delDepTs)) return;
+        const oid = _extractOrderIdFromAcc(a);
+        const matchedOrder = oid ? (ordersById.get(oid) || null) : null;
+        if (matchedOrder && a.type === 'income') {
+          if (matchedOrder.excludeFromAccounting && !a.isUnpaidPending && !a.isCancelledOrder) return;
+          const mst = String(matchedOrder.status || '').toLowerCase();
+          if (['rejected', 'cancelled_timeout', 'cancelled'].includes(mst) && !a.isCancelledOrder) return;
+          if (mst === 'cancelled_admin' && !matchedOrder.depositSeized && !(String(a.id || '').startsWith('TX-CANCEL-')) && !a.isCancelledOrder) return;
+        }
+        if (_isInternalDepositRow(a)) {
+          bucket.internalTransferCount += 1;
+          bucket.internalTransferTotal += Number(a.amount || 0);
+          return;
+        }
+        if (a.isUnpaidPending && !a.isCancelledOrder) {
+          bucket.unpaidPendingCount += 1;
+          bucket.unpaidPendingTotal += Number(a.amount || 0);
+          return;
+        }
+        if (a.isAuditLog || a.excludeFromTotals) return;
+
+        const amt = Number(a.amount || 0);
+        const id = String(a.id || '');
+        const isPayroll = id.startsWith('PAYROLL-') || a.source === 'payroll' ||
+          ['ค่าจ้าง - พนง.', 'เงินเดือน', 'เงินเดือนพนักงาน', 'KPI', 'OT', 'โบนัส', 'โบนัส / ค่าคอมมิชชั่น'].includes(a.category);
+        const isOut = isPayroll || a.type === 'expense' || a.dir === 'out' || id.startsWith('INST-TX-');
+
+        if (isOut) bucket.totalExpense += amt;
+        else {
+          bucket.totalIncome += amt;
+          if (oid) loggedOrderIds.add(oid);
+          if (a.docNo) loggedOrderIds.add(String(a.docNo));
+        }
+        bucket.totalCount += 1;
+
+        if (isPayroll) bucket.payrollCount += 1;
+        else if (id.startsWith('TX-POS-') || id.startsWith('TX-TRUST-') || a.source === 'pos') bucket.posCount += 1;
+        else if (id.startsWith('TX-DLV-') || String(a.category || '').includes('เดลิเวอรี่')) bucket.deliveryCount += 1;
+        else if (id.startsWith('TX-ONL-') || oid) bucket.onlineCount += 1;
+        else bucket.manualCount += 1;
+
+        if (isPayroll && a.payrollBreakdown) {
+          const b = a.payrollBreakdown;
+          const partsSum = Number(b.netSalaryPay || 0) + Number(b.otPay || 0) + Number(b.kpiPay || 0) + Number(b.bonusPay || 0) + Number(b.welfarePay || 0);
+          if (b.netSalaryPay > 0) addCat('เงินเดือนพนักงาน', true, Number(b.netSalaryPay));
+          if (b.otPay > 0) addCat('OT', true, Number(b.otPay));
+          if (b.kpiPay > 0) addCat('โบนัส / ค่าคอมมิชชั่น', true, Number(b.kpiPay));
+          if (b.bonusPay > 0) addCat('โบนัส / ค่าคอมมิชชั่น', true, Number(b.bonusPay));
+          if (b.welfarePay > 0) addCat('ค่าสวัสดิการพนักงาน', true, Number(b.welfarePay));
+          const rem = amt - partsSum;
+          if (!partsSum || rem > 0.01) {
+            addCat(a.category || 'เงินเดือนพนักงาน', true, partsSum ? rem : amt);
+          }
+        } else {
+          const fallbackCat = isOut
+            ? 'รายจ่าย-ทั่วไป'
+            : ((id.startsWith('TX-ONL-') || (oid && !id.startsWith('TX-POS-'))) ? 'ยอดขายออนไลน์ (รับหน้าร้าน)' : 'ยอดขายหน้าร้าน (POS)');
+          addCat(a.category || fallbackCat, isOut, amt);
+        }
+      });
+
+      // Paid orders missing TX-* fallback
+      ordRows.forEach(o => {
+        if (loggedOrderIds.has(String(o.id))) return;
+        const st = String(o.status || '').toLowerCase();
+        const ps = String(o.paymentStatus || '').toLowerCase();
+        if (['rejected', 'cancelled_timeout', 'cancelled_admin', 'cancelled'].includes(st)) return;
+        if (ps === 'unpaid' || ps === 'refunded') {
+          bucket.unpaidPendingCount += 1;
+          bucket.unpaidPendingTotal += Number(o.total || 0);
+          return;
+        }
+        const rev = orderRevenue(o, allAcc);
+        if (rev > 0) {
+          bucket.totalIncome += rev;
+          bucket.totalCount += 1;
+          const isPos = String(o.id || '').startsWith('ORD-POS-') || String(o.id || '').startsWith('ORD-TRUST-') || o.source === 'pos';
+          const isDlv = o.source === 'delivery' || o.deliveryPlatform;
+          if (isPos) bucket.posCount += 1;
+          else if (isDlv) bucket.deliveryCount += 1;
+          else bucket.onlineCount += 1;
+          addCat(isPos ? 'ยอดขายหน้าร้าน (POS)' : (isDlv ? 'ยอดขายเดลิเวอรี่ (Grab / Shopee / LINE MAN)' : 'ยอดขายออนไลน์ (รับหน้าร้าน)'), false, rev);
+        }
+      });
+
+      _snapshotState.days[storeDayKey] = bucket;
+    });
+
+    // Rebuild only affected month/year rollups + allTime when dirty or missing
+    const dayKeysForScope = Object.keys(_snapshotState.days).filter(k => k.startsWith(`${bidScope}:`));
+    if (rebuiltBuckets > 0 || !_snapshotState.allTime || _snapshotState.allTime._scope !== bidScope) {
+      const targetMonths = (rebuiltBuckets > 0 && !_snapshotState.fullDirty) ? Array.from(touchedMonths) : Array.from(new Set(dayKeysForScope.map(k => k.slice(bidScope.length + 1, bidScope.length + 8))));
+      targetMonths.forEach(ym => {
+        const mBucket = _emptyBucketSummary(`${bidScope}:M:${ym}`);
+        let activeDays = 0;
+        dayKeysForScope.forEach(k => {
+          const dStr = k.slice(bidScope.length + 1);
+          if (dStr.slice(0, 7) === ym) {
+            _mergeBucketStats(mBucket, _snapshotState.days[k]);
+            activeDays += 1;
+          }
+        });
+        mBucket.activeDaysCount = activeDays;
+        _snapshotState.months[`${bidScope}:M:${ym}`] = mBucket;
+      });
+
+      const targetYears = (rebuiltBuckets > 0 && !_snapshotState.fullDirty) ? Array.from(touchedYears) : Array.from(new Set(dayKeysForScope.map(k => k.slice(bidScope.length + 1, bidScope.length + 5))));
+      targetYears.forEach(yr => {
+        const yBucket = _emptyBucketSummary(`${bidScope}:Y:${yr}`);
+        let activeDays = 0;
+        dayKeysForScope.forEach(k => {
+          const dStr = k.slice(bidScope.length + 1);
+          if (dStr.slice(0, 4) === yr) {
+            _mergeBucketStats(yBucket, _snapshotState.days[k]);
+            activeDays += 1;
+          }
+        });
+        yBucket.activeDaysCount = activeDays;
+        _snapshotState.years[`${bidScope}:Y:${yr}`] = yBucket;
+      });
+
+      const allBucket = _emptyBucketSummary(`${bidScope}:ALL`);
+      allBucket._scope = bidScope;
+      allBucket.activeDaysCount = dayKeysForScope.length;
+      dayKeysForScope.forEach(k => _mergeBucketStats(allBucket, _snapshotState.days[k]));
+      _snapshotState.allTime = allBucket;
+      _persistSnapshotToStorage();
+    }
+
+    _snapshotState.dirtyDates.clear();
+    _snapshotState.fullDirty = false;
+    const tEnd = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    _snapshotState.lastCompileMs = Math.max(0.1, Math.round((tEnd - tStart) * 10) / 10);
+    _snapshotState.lastRebuiltCount = rebuiltBuckets;
+
+    return {
+      bidScope,
+      badDateRows,
+      branchMismatchRows,
+      rebuiltBuckets,
+      compileMs: _snapshotState.lastCompileMs,
+      cacheHit: rebuiltBuckets === 0
+    };
+  }
+
+  function getPeriodLedgerSnapshot(mode, ceYear, ceMonth, branchId, opts) {
+    const syncMeta = _syncCompiledSnapshotIndex(branchId);
+    const bidScope = syncMeta.bidScope;
+    const safeMode = mode || 'month';
+    const padMonth = String(Number(ceMonth || 1)).padStart(2, '0');
+    const yrStr = String(Number(ceYear || new Date().getFullYear()));
+    const ymStr = `${yrStr}-${padMonth}`;
+
+    let bucket = null;
+    let startCE = '';
+    let endCE = '';
+    let calendarDays = 30;
+
+    if (safeMode === 'month') {
+      startCE = `${ymStr}-01`;
+      const lastDom = new Date(Number(yrStr), Number(ceMonth || 1), 0).getDate();
+      endCE = `${ymStr}-${String(lastDom).padStart(2, '0')}`;
+      const now = new Date();
+      calendarDays = (Number(yrStr) === now.getFullYear() && Number(ceMonth) === now.getMonth() + 1) ? Math.max(1, now.getDate()) : lastDom;
+      bucket = _snapshotState.months[`${bidScope}:M:${ymStr}`] || _emptyBucketSummary(`${bidScope}:M:${ymStr}`);
+    } else if (safeMode === 'year') {
+      startCE = `${yrStr}-01-01`;
+      endCE = `${yrStr}-12-31`;
+      const now = new Date();
+      if (Number(yrStr) === now.getFullYear()) {
+        const jan1 = new Date(Number(yrStr), 0, 1);
+        calendarDays = Math.max(1, Math.floor((now - jan1) / 86400000) + 1);
+      } else {
+        calendarDays = 365;
+      }
+      bucket = _snapshotState.years[`${bidScope}:Y:${yrStr}`] || _emptyBucketSummary(`${bidScope}:Y:${yrStr}`);
+    } else if (safeMode === 'range' && opts && opts.startCE && opts.endCE) {
+      startCE = ensureCE(opts.startCE);
+      endCE = ensureCE(opts.endCE);
+      bucket = _emptyBucketSummary(`${bidScope}:R:${startCE}:${endCE}`);
+      let activeDays = 0;
+      Object.keys(_snapshotState.days).forEach(k => {
+        if (!k.startsWith(`${bidScope}:`)) return;
+        const dStr = k.slice(bidScope.length + 1);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dStr) && dStr >= startCE && dStr <= endCE) {
+          _mergeBucketStats(bucket, _snapshotState.days[k]);
+          activeDays += 1;
+        }
+      });
+      bucket.activeDaysCount = activeDays;
+      const d1 = parseDateStr(startCE);
+      const d2 = parseDateStr(endCE);
+      calendarDays = (d1 && d2) ? Math.max(1, Math.round((d2 - d1) / 86400000) + 1) : Math.max(1, activeDays);
+    } else {
+      bucket = _snapshotState.allTime || _emptyBucketSummary(`${bidScope}:ALL`);
+      const dates = Object.keys(_snapshotState.days).filter(k => k.startsWith(`${bidScope}:`)).map(k => k.slice(bidScope.length + 1)).sort();
+      startCE = dates[0] || '';
+      endCE = dates[dates.length - 1] || '';
+      calendarDays = Math.max(1, bucket.activeDaysCount || dates.length || 1);
+    }
+
+    const totalIncome = Math.round(bucket.totalIncome || 0);
+    const totalExpense = Math.round(bucket.totalExpense || 0);
+    const netProfit = totalIncome - totalExpense;
+    const totalCount = Number(bucket.totalCount || 0);
+    const incomeOpsCount = Math.max(0, (bucket.posCount || 0) + (bucket.onlineCount || 0) + (bucket.deliveryCount || 0));
+    const avgPerTicket = incomeOpsCount > 0 ? Math.round(totalIncome / incomeOpsCount) : (totalCount > 0 ? Math.round(totalIncome / totalCount) : 0);
+    const divisorDays = Math.max(1, calendarDays);
+
+    return {
+      mode: safeMode,
+      periodKey: safeMode === 'month' ? ymStr : (safeMode === 'year' ? `Y:${yrStr}` : (safeMode === 'range' ? `${startCE}..${endCE}` : 'ALL')),
+      startCE,
+      endCE,
+      totalIncome,
+      totalExpense,
+      netProfit,
+      profitPct: totalIncome > 0 ? Math.round((netProfit / totalIncome) * 100) : 0,
+      avgPerTicket,
+      avgIncomePerDay: Math.round(totalIncome / divisorDays),
+      avgExpensePerDay: Math.round(totalExpense / divisorDays),
+      avgNetPerDay: Math.round(netProfit / divisorDays),
+      activeDaysCount: Number(bucket.activeDaysCount || 0),
+      calendarDaysCount: divisorDays,
+      totalCount,
+      posCount: Number(bucket.posCount || 0),
+      onlineCount: Number(bucket.onlineCount || 0),
+      deliveryCount: Number(bucket.deliveryCount || 0),
+      manualCount: Number(bucket.manualCount || 0),
+      payrollCount: Number(bucket.payrollCount || 0),
+      unpaidPendingCount: Number(bucket.unpaidPendingCount || 0),
+      unpaidPendingTotal: Math.round(bucket.unpaidPendingTotal || 0),
+      internalTransferCount: Number(bucket.internalTransferCount || 0),
+      internalTransferTotal: Math.round(bucket.internalTransferTotal || 0),
+      byCategory: bucket.byCategory || {},
+      cacheHit: syncMeta.cacheHit,
+      rebuiltBuckets: syncMeta.rebuiltBuckets,
+      compileMs: syncMeta.compileMs,
+      snapshotVersion: _snapshotState.version,
+      badDateRows: syncMeta.badDateRows,
+      branchMismatchRows: syncMeta.branchMismatchRows
+    };
+  }
+
   function getDB() {
     return _db;
   }
@@ -727,11 +1266,15 @@
     if (!entry) return;
     if (!Array.isArray(_db.accounting)) _db.accounting = [];
     const idx = _db.accounting.findIndex(x => x && x.id === entry.id);
+    const touched = [];
     if (idx >= 0) {
+      if (_db.accounting[idx]?.date || _db.accounting[idx]?.createdAt) touched.push(_db.accounting[idx].date || _db.accounting[idx].createdAt);
       _db.accounting[idx] = { ..._db.accounting[idx], ...entry };
     } else {
       _db.accounting.unshift(entry);
     }
+    if (entry.date || entry.createdAt) touched.push(entry.date || entry.createdAt);
+    _markSnapshotDirty(touched.length ? touched : [todayISO()]);
     _markLocalMutation();
     saveDB();
     _postEntriesAction({ action: 'upsert', entry });
@@ -741,15 +1284,19 @@
     const list = Array.isArray(entries) ? entries.filter(Boolean) : [];
     if (!list.length) return;
     if (!Array.isArray(_db.accounting)) _db.accounting = [];
+    const touched = [];
     for (let i = list.length - 1; i >= 0; i--) {
       const entry = list[i];
       const idx = _db.accounting.findIndex(x => x && x.id === entry.id);
       if (idx >= 0) {
+        if (_db.accounting[idx]?.date || _db.accounting[idx]?.createdAt) touched.push(_db.accounting[idx].date || _db.accounting[idx].createdAt);
         _db.accounting[idx] = { ..._db.accounting[idx], ...entry };
       } else {
         _db.accounting.unshift(entry);
       }
+      if (entry.date || entry.createdAt) touched.push(entry.date || entry.createdAt);
     }
+    _markSnapshotDirty(touched.length ? touched : [todayISO()]);
     _markLocalMutation();
     saveDB();
     _postEntriesAction({ action: 'upsert_batch', entries: list });
@@ -757,7 +1304,9 @@
 
   function deleteAccountingEntry(entryId) {
     if (!entryId || !Array.isArray(_db.accounting)) return;
+    const target = _db.accounting.find(x => x && x.id === entryId);
     _db.accounting = _db.accounting.filter(x => x && x.id !== entryId);
+    _markSnapshotDirty(target ? [target.date || target.createdAt || todayISO()] : []);
     _markLocalMutation();
     saveDB();
     _postEntriesAction({ action: 'delete', entry_id: String(entryId) });
@@ -767,7 +1316,9 @@
     const ids = Array.isArray(entryIds) ? Array.from(new Set(entryIds.map(String).filter(Boolean))) : [];
     if (!ids.length || !Array.isArray(_db.accounting)) return;
     const idSet = new Set(ids);
+    const touched = _db.accounting.filter(x => x && idSet.has(String(x.id))).map(x => x.date || x.createdAt).filter(Boolean);
     _db.accounting = _db.accounting.filter(x => x && !idSet.has(String(x.id)));
+    _markSnapshotDirty(touched.length ? touched : []);
     _markLocalMutation();
     saveDB();
     _postEntriesAction({ action: 'delete_batch', entry_ids: ids });
@@ -1491,12 +2042,105 @@
         localStorage.removeItem(STORAGE_KEYS.db);
         localStorage.removeItem(STORAGE_KEYS.settings);
         localStorage.removeItem(STORAGE_KEYS.closures);
+        localStorage.removeItem(_getSnapshotStorageKey());
         localStorage.removeItem('pos_daily_cash');
         localStorage.removeItem('pos_cash_deposits');
       } catch (_) {}
+      _snapshotState.days = Object.create(null);
+      _snapshotState.months = Object.create(null);
+      _snapshotState.years = Object.create(null);
+      _snapshotState.allTime = null;
+      _markSnapshotDirty();
       _db = loadInitialDB();
       _emitChange('reset');
       return _db;
+    },
+    getPeriodLedgerSnapshot: getPeriodLedgerSnapshot,
+    invalidateSnapshotDates: function (dates) {
+      _markSnapshotDirty(dates);
+    },
+    reportTabLedgerTotals: function (tabKey, payload) {
+      if (!tabKey || !payload) return;
+      if (!global.__malaTabReportedTotals) global.__malaTabReportedTotals = {};
+      global.__malaTabReportedTotals[String(tabKey)] = {
+        ...payload,
+        updatedAt: Date.now()
+      };
+    },
+    reconcileAllTabsPeriod: function (mode, ceYear, ceMonth, branchId, accountingSummary) {
+      const snap = getPeriodLedgerSnapshot(mode, ceYear, ceMonth, branchId);
+      const ovReconcile = this.reconcileOverviewWithLedger(snap.startCE, snap.endCE, branchId, {
+        totalRevAll: snap.totalIncome,
+        totalExpense: snap.totalExpense,
+        totalNetProfit: snap.netProfit
+      });
+
+      const acc = accountingSummary && typeof accountingSummary === 'object' ? accountingSummary : {};
+      const accIn = Math.round(Number(acc.totalIncome != null ? acc.totalIncome : snap.totalIncome));
+      const accOut = Math.round(Number(acc.totalExpense != null ? acc.totalExpense : snap.totalExpense));
+      const accNet = Math.round(Number(acc.netProfit != null ? acc.netProfit : (accIn - accOut)));
+
+      const diffIn = accIn - ovReconcile.ledgerIn;
+      const diffOut = accOut - ovReconcile.ledgerOut;
+      const diffNet = accNet - ovReconcile.ledgerNet;
+
+      const anomalies = [...(ovReconcile.anomalies || [])];
+      if (Math.abs(diffIn) >= 1) {
+        anomalies.unshift({
+          type: 'acc_diff_income',
+          title: 'ยอดรายรับรวมหน้าบัญชีต่างจาก บันทึกรายการ/สรุปรายวัน',
+          detail: `ฐานข้อมูลกลาง = ฿${ovReconcile.ledgerIn.toLocaleString('th-TH')} · หน้าบัญชี = ฿${accIn.toLocaleString('th-TH')} (ต่าง ${diffIn > 0 ? '+' : ''}฿${diffIn.toLocaleString('th-TH')})`
+        });
+      }
+      if (Math.abs(diffOut) >= 1) {
+        anomalies.unshift({
+          type: 'acc_diff_expense',
+          title: 'ยอดรายจ่ายรวมหน้าบัญชีต่างจาก บันทึกรายการ/สรุปรายวัน',
+          detail: `ฐานข้อมูลกลาง = ฿${ovReconcile.ledgerOut.toLocaleString('th-TH')} · หน้าบัญชี = ฿${accOut.toLocaleString('th-TH')} (ต่าง ${diffOut > 0 ? '+' : ''}฿${diffOut.toLocaleString('th-TH')})`
+        });
+      }
+
+      // Check sum of 3 category groups vs Operating totals
+      const catInSum = Math.round(Number(acc.catInSum != null ? acc.catInSum : accIn));
+      const catOutSum = Math.round(Number(acc.catOutSum != null ? acc.catOutSum : accOut));
+      if (Math.abs(catInSum - accIn) >= 1 || Math.abs(catOutSum - accOut) >= 1) {
+        anomalies.push({
+          type: 'cat_group_mismatch',
+          title: 'ยอดรวม 3 กล่องหมวดหมู่ไม่ตรงกับยอดการ์ดสรุป',
+          detail: `กล่องหมวดหมู่ รับ ฿${catInSum.toLocaleString('th-TH')} / จ่าย ฿${catOutSum.toLocaleString('th-TH')} ≠ สรุป รับ ฿${accIn.toLocaleString('th-TH')} / จ่าย ฿${accOut.toLocaleString('th-TH')}`
+        });
+      }
+
+      // Also check reported active sub-tabs (tx / daily) if on same startCE..endCE window
+      const reported = global.__malaTabReportedTotals || {};
+      ['tx', 'daily'].forEach(tKey => {
+        const rep = reported[tKey];
+        if (rep && rep.startCE === snap.startCE && rep.endCE === snap.endCE) {
+          const rDiffIn = Math.round(rep.totalIn || 0) - ovReconcile.ledgerIn;
+          const rDiffOut = Math.round(rep.totalOut || 0) - ovReconcile.ledgerOut;
+          if (Math.abs(rDiffIn) >= 1 || Math.abs(rDiffOut) >= 1) {
+            anomalies.push({
+              type: `tab_${tKey}_diff`,
+              title: `แท็บ "${tKey === 'tx' ? 'บันทึกรายการ' : 'สรุปรายวัน'}" ยังไม่อัปเดตตรงช่วงนี้`,
+              detail: `แท็บรายงาน รับ ฿${Math.round(rep.totalIn || 0).toLocaleString('th-TH')} / จ่าย ฿${Math.round(rep.totalOut || 0).toLocaleString('th-TH')} ≠ ฐานกลาง รับ ฿${ovReconcile.ledgerIn.toLocaleString('th-TH')} / จ่าย ฿${ovReconcile.ledgerOut.toLocaleString('th-TH')}`
+            });
+          }
+        }
+      });
+
+      const matched = anomalies.length === 0 && Math.abs(diffIn) < 1 && Math.abs(diffOut) < 1 && Math.abs(diffNet) < 1;
+      return {
+        ...ovReconcile,
+        matched,
+        accIn,
+        accOut,
+        accNet,
+        diffIn,
+        diffOut,
+        diffNet,
+        snapshot: snap,
+        anomalies
+      };
     },
     setTab: function (tabId) {
       const valid = ['tx', 'daily', 'overview', 'accounting'];

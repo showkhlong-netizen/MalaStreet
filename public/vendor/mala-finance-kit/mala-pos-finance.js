@@ -867,7 +867,7 @@
               sourceLabel = 'เดลิเวอรี่';
               sourceBadgeCls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
               sourceIcon = 'bi-bicycle';
-            } else if (acc.id && acc.id.startsWith('TX-POS-')) {
+            } else if (acc.id && (acc.id.startsWith('TX-POS-') || acc.id.startsWith('TX-TRUST-'))) {
               orderId = orderId || acc.order_id ||
                 ((acc.docNo && (acc.docNo.startsWith('ORD-') || acc.docNo.startsWith('MS-'))) ? acc.docNo : null) ||
                 ((acc.id.length > 7 && (acc.id.slice(7).startsWith('ORD-') || acc.id.slice(7).startsWith('MS-'))) ? acc.id.slice(7) : null) ||
@@ -987,7 +987,8 @@
           if (!state.data[targetOrdBid]) return;
           const rev = orderRevenue(o, rawDB.accounting);
           if (rev > 0) {
-            const isPos = (o.id || '').startsWith('ORD-POS-') || o.source === 'pos' || o.source === 'store';
+            const oidStr = String(o.id || '');
+            const isPos = oidStr.startsWith('ORD-POS-') || oidStr.startsWith('ORD-TRUST-') || oidStr.startsWith('MS-POS-') || o.source === 'pos' || o.source === 'store';
             const sourceType = isPos ? 'pos_order' : 'online_order';
             const sourceLabel = isPos ? 'หน้าร้าน POS' : 'สั่งออนไลน์ (รับที่ร้าน)';
             const sourceBadgeCls = isPos ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-violet-50 text-violet-700 border-violet-200';
@@ -2693,6 +2694,19 @@
         todayTotalCount: operatingCount
       };
     }, [todayTx]);
+
+    useEffect(() => {
+      if (window.MalaFinanceKit && typeof window.MalaFinanceKit.reportTabLedgerTotals === 'function') {
+        const dCe = _posEnsureCE(todayISOStr);
+        window.MalaFinanceKit.reportTabLedgerTotals('tx', {
+          startCE: dCe,
+          endCE: dCe,
+          totalIn: todayInAmt,
+          totalOut: todayOutAmt,
+          count: todayTotalCount
+        });
+      }
+    }, [todayISOStr, todayInAmt, todayOutAmt, todayTotalCount]);
 
     const filteredList = useMemo(() => {
       const q = searchTerm.trim().toLowerCase();
@@ -8578,6 +8592,18 @@
     const transferIn = useMemo(() => rangeIn.reduce((s, t) => s + (t.method === 'transfer' ? t.amount : (t.method === 'split' ? (t.splitTransfer || 0) : 0)), 0), [rangeIn]);
     const net = totalIn - totalOut;
     const profitPct = totalIn > 0 ? Math.round(net / totalIn * 100) : 0;
+
+    useEffect(() => {
+      if (window.MalaFinanceKit && typeof window.MalaFinanceKit.reportTabLedgerTotals === 'function') {
+        window.MalaFinanceKit.reportTabLedgerTotals('daily', {
+          startCE: _posEnsureCE(startDate),
+          endCE: _posEnsureCE(endDate),
+          totalIn,
+          totalOut,
+          count: rangeTx.length
+        });
+      }
+    }, [startDate, endDate, totalIn, totalOut, rangeTx.length]);
     // เฉลี่ยรายรับ-รายจ่ายสุทธิต่อวัน ตามช่วงวันที่ที่กรองไว้จริง (startDate-endDate) — เปลี่ยน
     // ตามตัวกรองอัตโนมัติ แทนการ์ดเดิมที่ซ้ำกับ "รายได้รวม" เป๊ะๆ ไม่มีข้อมูลใหม่เพิ่ม
     const rangeDaysCount = Math.max(1, ceDaysBetween(startDate, endDate));
@@ -10628,6 +10654,9 @@
             window.MalaAccounting.render();
           }
         });
+        if (window.MalaFinanceKit && typeof window.MalaFinanceKit.refreshSyncNow === 'function') {
+          window.MalaFinanceKit.refreshSyncNow();
+        }
       }
     };
 

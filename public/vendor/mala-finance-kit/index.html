@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="./mala-finance.css?v=20261217_5">
+  <link rel="stylesheet" href="./mala-finance.css?v=20261217_6">
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -663,9 +663,9 @@
               <i class="bi bi-chevron-left"></i>
             </button>
             <button type="button" class="acc-date-display" id="acc-date-display" onclick="toggleDateDropdown(event)" title="เลือกเดือน/ปี">
-              <i class="bi bi-calendar3" style="color:#e94560"></i>
+              <i class="bi bi-calendar3" style="color:#18181b"></i>
               <span id="acc-date-text">กันยายน 2569</span>
-              <i class="bi bi-chevron-down" id="acc-date-chevron" style="font-size:0.75rem;color:#94a3b8"></i>
+              <i class="bi bi-chevron-down" id="acc-date-chevron" style="font-size:0.75rem;color:#71717a"></i>
             </button>
             <button type="button" class="acc-step-btn" id="btn-step-next" onclick="stepDate(1)" title="ถัดไป">
               <i class="bi bi-chevron-right"></i>
@@ -674,7 +674,7 @@
             <!-- Quick Month/Year Dropdown Picker -->
             <div class="acc-picker-dropdown" id="acc-picker-dropdown" onclick="event.stopPropagation()">
               <div class="acc-picker-header">
-                <div style="font-weight:700;font-size:0.85rem;color:#64748b">เลือกปี พ.ศ.</div>
+                <div style="font-weight:700;font-size:0.85rem;color:#52525b">เลือกปี พ.ศ.</div>
                 <div class="acc-year-stepper">
                   <button type="button" class="acc-step-btn" style="width:28px;height:28px" onclick="stepDropdownYear(-1, event)">
                     <i class="bi bi-chevron-left"></i>
@@ -702,31 +702,60 @@
             <i class="bi bi-check-circle-fill"></i>
             <span id="acc-badge-text">ช่วงข้อมูล: ก.ย. 2569</span>
           </div>
-          <div class="acc-source-badge" id="acc-source-badge" style="display:inline-flex;align-items:center;gap:6px;background:#e0e7ff;color:#4338ca;padding:4px 10px;border-radius:8px;font-weight:700;font-size:0.8rem" title="แหล่งที่มาของข้อมูลทั้งหมดในหน้านี้">
+          <div class="acc-source-badge" id="acc-source-badge" title="แหล่งที่มาของข้อมูลทั้งหมดในหน้านี้">
             <i class="bi bi-database-fill"></i>
             <span id="acc-source-text">ดึงข้อมูลสด...</span>
           </div>
         </div>
       </div>
 
-      <!-- Historical / Closed Period Banner -->
-      <div id="acc-historical-banner" style="display:none;margin-bottom:16px"></div>
+      <!-- 4-Tab Sync Reconciliation & Single-Copy Snapshot Status Bar -->
+      <div class="acc-reconcile-bar" id="acc-sync-reconcile-bar">
+        <div class="ov-reconcile-left">
+          <span class="ov-reconcile-dot" id="acc-reconcile-dot"></span>
+          <div class="ov-reconcile-texts">
+            <div class="ov-reconcile-title" id="acc-reconcile-title">กำลังตรวจสอบความตรงกัน 4 แท็บ (บันทึกรายการ · สรุปรายวัน · ภาพรวม · บัญชี)...</div>
+            <div class="ov-reconcile-sub" id="acc-reconcile-sub">ระบบสรุปฉบับเดียวพร้อมอัปเดตเฉพาะจุดแบบเรียลไทม์</div>
+          </div>
+        </div>
+        <div class="ov-reconcile-actions">
+          <span class="acc-snap-pill" id="acc-snap-speed-pill"><i class="bi bi-lightning-charge-fill"></i> ฉบับเดียวพร้อมใช้</span>
+          <button type="button" class="ov-reconcile-btn" id="acc-reconcile-audit-btn" onclick="openAccSyncAuditModal()">
+            <i class="bi bi-shield-check"></i> ตรวจสอบละเอียด
+          </button>
+          <button type="button" class="ov-reconcile-btn is-dark" id="acc-reconcile-sync-btn" onclick="runManualAccountingSync()">
+            <i class="bi bi-arrow-repeat"></i> ซิงค์ล่าสุด
+          </button>
+        </div>
+      </div>
+
+      <!-- Historical / Snapshot Period Status Banner -->
+      <div id="acc-historical-banner" style="display:none;margin-bottom:14px"></div>
       <!-- Grand Summary Cards for Selected Period -->
       <div class="summary-grid" id="summary-grid">
-        <div class="sum-card">
-          <div class="sum-label" id="sum-income-label">💰 รายได้รวม</div>
+        <div class="sum-card sum-card-income">
+          <div class="sum-label-row">
+            <span class="sum-label" id="sum-income-label"><i class="bi bi-cash-stack"></i> รายได้รวม</span>
+            <span class="sum-avg-badge" id="sum-income-avg">เฉลี่ย ฿0/วัน</span>
+          </div>
           <div class="sum-value sum-income" id="sum-income">฿0</div>
-          <div style="font-size:0.75rem;color:#94a3b8;margin-top:4px" id="sum-income-sub">0 รายการ</div>
+          <div class="sum-sub" id="sum-income-sub">0 รายการ</div>
         </div>
-        <div class="sum-card">
-          <div class="sum-label" id="sum-expense-label">📤 รายจ่ายรวม</div>
+        <div class="sum-card sum-card-expense">
+          <div class="sum-label-row">
+            <span class="sum-label" id="sum-expense-label"><i class="bi bi-receipt"></i> รายจ่ายรวม</span>
+            <span class="sum-avg-badge" id="sum-expense-avg">เฉลี่ย ฿0/วัน</span>
+          </div>
           <div class="sum-value sum-expense" id="sum-expense">฿0</div>
-          <div style="font-size:0.75rem;color:#94a3b8;margin-top:4px" id="sum-expense-sub">0 รายการ</div>
+          <div class="sum-sub" id="sum-expense-sub">0 รายการรายจ่าย</div>
         </div>
-        <div class="sum-card">
-          <div class="sum-label" id="sum-balance-label">📊 คงเหลือสุทธิ</div>
+        <div class="sum-card sum-card-balance">
+          <div class="sum-label-row">
+            <span class="sum-label" id="sum-balance-label"><i class="bi bi-graph-up-arrow"></i> คงเหลือสุทธิ</span>
+            <span class="sum-avg-badge" id="sum-balance-avg">เฉลี่ย ฿0/วัน</span>
+          </div>
           <div class="sum-value sum-balance" id="sum-balance">฿0</div>
-          <div style="font-size:0.75rem;color:#94a3b8;margin-top:4px" id="sum-balance-sub">รายได้ − รายจ่าย</div>
+          <div class="sum-sub" id="sum-balance-sub">รายได้ − รายจ่าย</div>
         </div>
       </div>
 
@@ -736,12 +765,12 @@
   </div>
 
   <!-- Shared Store & Standalone Data Engine -->
-  <script src="./mala-finance-data.js?v=20261217_5"></script>
+  <script src="./mala-finance-data.js?v=20261217_6"></script>
   <!-- Overview Module -->
-  <script src="./mala-overview.js?v=20261217_5"></script>
+  <script src="./mala-overview.js?v=20261217_6"></script>
   <!-- Accounting Upper Dashboard Module -->
-  <script src="./mala-accounting.js?v=20261217_5"></script>
+  <script src="./mala-accounting.js?v=20261217_6"></script>
   <!-- POS Transactions + DailySummary + 4-Tab Hub -->
-  <script src="./mala-pos-finance.js?v=20261217_5"></script>
+  <script src="./mala-pos-finance.js?v=20261217_6"></script>
 </body>
 </html>
