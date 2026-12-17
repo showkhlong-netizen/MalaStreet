@@ -22,7 +22,7 @@
 </div>
 
 <script>
-    window.__MALA_TRUST_KIT_BOOT__ = @json($accountingBoot ?? [], JSON_UNESCAPED_UNICODE);
+    window.__MALA_TRUST_KIT_BOOT__ = @json($accountingBoot ?? [], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
 
     (function () {
         const frame = document.getElementById('mala-finance-kit-frame');
@@ -105,6 +105,14 @@
                 }
             } catch (e) {}
         });
+
+        try {
+            const doc = frame.contentDocument || frame.contentWindow?.document;
+            if (doc && doc.readyState === 'complete' && doc.getElementById('pos-root')) {
+                pushTrustBoot();
+                syncFrameHeight();
+            }
+        } catch (e) {}
 
         window.addEventListener('resize', function () {
             if (frame.style.position !== 'fixed') syncFrameHeight();
