@@ -3096,4 +3096,102 @@ class MyStoreProvisioningTest extends TestCase
             ->assertJsonPath('table_statuses.06', 'occupied')
             ->assertJsonPath('table_timers.06.status', 'running');
     }
+
+    public function test_pos_member_auto_verify_60_40_split_balanced_action_bar_and_table_reservation_sync(): void
+    {
+        $users = $this->seedCoreUsers();
+        $root = $users['root'];
+
+        CustomerReward::create([
+            'customer_phone' => '0819998888',
+            'customer_name' => 'คุณบอส สมาชิกVIP',
+            'points' => 120,
+            'total_stamps' => 120,
+            'free_skewers_redeemed' => 0,
+        ]);
+
+        // 1. Both POS & POS 2 render 60/40 inputs, Verify icon, balanced 3-button dark row, and Reservation modal
+        foreach (['/pos', '/pos/2'] as $url) {
+            $this->actingAs($root)->get($url)
+                ->assertOk()
+                ->assertSee('w-[60%]', false)
+                ->assertSee('w-[40%]', false)
+                ->assertSee('pos-member-phone-input', false)
+                ->assertSee('pos-member-verify-icon', false)
+                ->assertSee('bg-[#0EA5E9]', false)
+                ->assertSee('grid grid-cols-3 gap-2 w-full', false)
+                ->assertSee('btn-pos-open-drafts', false)
+                ->assertSee('btn-pos-select-table', false)
+                ->assertSee('btn-pos-reserve-table', false)
+                ->assertSee('pos-table-reserve-modal', false)
+                ->assertSee('btn-reserve-menu-select', false)
+                ->assertSee('btn-reserve-menu-none', false);
+        }
+
+        // 2. Loyalty Member Auto-Check endpoint
+        $partial = $this->actingAs($root)->getJson('/pos/member-lookup?q=0819')
+            ->assertOk()
+            ->assertJsonPath('is_member', false);
+        $this->assertCount(1, $partial->json('matches'));
+
+        $exact = $this->actingAs($root)->getJson('/pos/member-lookup?q=0819998888')
+            ->assertOk()
+            ->assertJsonPath('is_member', true)
+            ->assertJsonPath('exact_member.customer_name', 'คุณบอส สมาชิกVIP')
+            ->assertJsonPath('exact_member.points', 120);
+
+        $this->actingAs($root)->getJson('/pos/member-lookup?q=0890000000')
+            ->assertOk()
+            ->assertJsonPath('is_member', false)
+            ->assertJsonPath('exact_member', null);
+
+        // 3. Reserve Table 07 with pre-selected menu -> syncs into table_statuses=reserved & table_reservations
+        $resCreate = $this->actingAs($root)->postJson('/pos/table-state', [
+            'action' => 'create_reservation',
+            'table_no' => '07',
+            'reserved_date' => '2026-12-17',
+            'reserved_time' => '18:30',
+            'customer_name' => 'คุณบอส สมาชิกVIP',
+            'customer_phone' => '0819998888',
+            'party_size' => 4,
+            'menu_mode' => 'selected',
+            'menu_items' => [
+                ['product_id' => 1, 'name' => 'ลาเต้เย็น', 'price' => 70, 'qty' => 2],
+            ],
+            'notes' => 'ริมหน้าต่าง',
+        ])->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('table_statuses.07', 'reserved')
+            ->assertJsonPath('table_reservations.07.reserved_time', '18:30')
+            ->assertJsonPath('table_reservations.07.customer_name', 'คุณบอส สมาชิกVIP')
+            ->assertJsonPath('table_reservations.07.menu_mode', 'selected');
+
+        // Also test pending menu reservation ("ยังไม่ได้") on Table 08
+        $this->actingAs($root)->postJson('/pos/table-state', [
+            'action' => 'create_reservation',
+            'table_no' => '08',
+            'reserved_time' => '19:00',
+            'customer_name' => 'คุณมินต์',
+            'menu_mode' => 'pending',
+            'menu_items' => [],
+        ])->assertOk()
+            ->assertJsonPath('table_statuses.08', 'reserved')
+            ->assertJsonPath('table_reservations.08.menu_mode', 'pending');
+
+        // Verify persisted across table-state GET sync
+        $this->actingAs($root)->getJson('/pos/table-state')
+            ->assertOk()
+            ->assertJsonPath('table_statuses.07', 'reserved')
+            ->assertJsonPath('table_reservations.07.customer_phone', '0819998888')
+            ->assertJsonPath('table_statuses.08', 'reserved');
+
+        // 4. Cancel reservation clears status & reservation details
+        $cancelRes = $this->actingAs($root)->postJson('/pos/table-state', [
+            'action' => 'cancel_reservation',
+            'table_no' => '07',
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $this->assertArrayNotHasKey('07', $cancelRes->json('table_statuses') ?? []);
+        $this->assertArrayNotHasKey('07', $cancelRes->json('table_reservations') ?? []);
+    }
 }

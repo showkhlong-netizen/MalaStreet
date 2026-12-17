@@ -69,6 +69,7 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
     Route::post('/drafts/{order}/pay', [PosController::class, 'payDraftOrder'])->name('drafts.pay');
     Route::get('/table-state', [PosController::class, 'getTableState'])->name('table_state.get');
     Route::post('/table-state', [PosController::class, 'saveTableState'])->name('table_state.save');
+    Route::get('/member-lookup', [PosController::class, 'lookupMember'])->name('member.lookup');
     Route::post('/order', [PosController::class, 'storeOrder'])->name('order.store');
     Route::post('/settings/promptpay-qr', [PosController::class, 'savePromptPayQr'])->name('settings.promptpay_qr');
     Route::post('/settings/promptpay-qr/activate', [PosController::class, 'activatePromptPayQrPreset'])->name('settings.promptpay_qr.activate');

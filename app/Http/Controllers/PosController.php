@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\ChatMessage;
+use App\Models\CustomerReward;
 use App\Models\InventoryDaily;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -141,6 +142,7 @@ class PosController extends Controller
             'cards_per_row' => max(2, min(8, (int) Setting::get('pos_table_cards_per_row', 5))),
             'table_timers' => json_decode((string) Setting::get('pos_table_timers_json', '{}'), true) ?: [],
             'table_statuses' => $this->resolvePosTableStatuses(),
+            'table_reservations' => $this->resolvePosTableReservations(),
             'table_tokens' => $this->resolvePosTableTokens($posTableLimit),
             'table_share_base_url' => $this->resolvePosTableShareBaseUrl(),
         ];
@@ -447,6 +449,7 @@ class PosController extends Controller
         $tableNo = trim((string) ($validated['table_number'] ?? ''));
         $tableTimers = json_decode((string) Setting::get('pos_table_timers_json', '{}'), true) ?: [];
         $tableStatuses = $this->resolvePosTableStatuses();
+        $tableReservations = $this->resolvePosTableReservations();
         if ($tableNo !== '') {
             $tableTimers[$tableNo] = [
                 'tableNo' => $tableNo,
@@ -461,6 +464,10 @@ class PosController extends Controller
             if (($tableStatuses[$tableNo] ?? null) === 'reserved') {
                 unset($tableStatuses[$tableNo]);
                 Setting::set('pos_table_statuses_json', json_encode($tableStatuses, JSON_UNESCAPED_UNICODE), 'pos');
+            }
+            if (isset($tableReservations[$tableNo])) {
+                unset($tableReservations[$tableNo]);
+                Setting::set('pos_table_reservations_json', json_encode($tableReservations, JSON_UNESCAPED_UNICODE), 'pos');
             }
         }
 
@@ -496,6 +503,7 @@ class PosController extends Controller
             'table_number' => $tableNo,
             'table_timers' => $tableTimers,
             'table_statuses' => $tableStatuses,
+            'table_reservations' => $tableReservations,
             'next_daily_seq' => $nextDailySeqAfter,
             'next_queue_number' => str_pad($nextDailySeqAfter, 2, '0', STR_PAD_LEFT),
             'next_order_ref_preview' => $datePrefixAfter . str_pad($nextDailySeqAfter, 3, '0', STR_PAD_LEFT),
@@ -697,6 +705,77 @@ class PosController extends Controller
     }
 
     /**
+     * Resolve persisted table reservation details keyed by table number.
+     */
+    protected function resolvePosTableReservations(): array
+    {
+        $raw = json_decode((string) Setting::get('pos_table_reservations_json', '{}'), true);
+        return is_array($raw) ? $raw : [];
+    }
+
+    /**
+     * Lookup loyalty member by phone number (for POS auto-check + auto-fill customer name).
+     */
+    public function lookupMember(Request $request): JsonResponse
+    {
+        $qRaw = trim((string) $request->query('q', ''));
+        $digits = preg_replace('/[^0-9]/', '', $qRaw);
+
+        $matches = [];
+        $exactMember = null;
+
+        if (($digits !== '' || $qRaw !== '') && Schema::hasTable('customer_rewards')) {
+            $query = CustomerReward::query();
+            if ($digits !== '') {
+                $query->where('customer_phone', 'like', '%' . $digits . '%');
+            } else {
+                $query->where(function ($sub) use ($qRaw) {
+                    $sub->where('customer_name', 'like', '%' . $qRaw . '%')
+                        ->orWhere('customer_phone', 'like', '%' . $qRaw . '%');
+                });
+            }
+
+            $rows = $query->orderByDesc('points')->orderByDesc('updated_at')->limit(8)->get();
+
+            foreach ($rows as $row) {
+                $rowPhoneDigits = preg_replace('/[^0-9]/', '', (string) $row->customer_phone);
+                $memberName = trim((string) ($row->customer_name ?? ''));
+                if ($memberName === '' && Schema::hasTable('orders')) {
+                    $memberName = trim((string) (Order::where('customer_phone', $row->customer_phone)
+                        ->whereNotNull('customer_name')
+                        ->latest('id')
+                        ->value('customer_name') ?? ''));
+                }
+                if ($memberName === '') {
+                    $memberName = 'สมาชิก (' . $row->customer_phone . ')';
+                }
+
+                $item = [
+                    'id' => $row->id,
+                    'customer_phone' => (string) $row->customer_phone,
+                    'customer_name' => $memberName,
+                    'points' => (int) ($row->points ?? 0),
+                    'total_stamps' => (int) ($row->total_stamps ?? 0),
+                ];
+                $matches[] = $item;
+
+                if ($digits !== '' && ($rowPhoneDigits === $digits || (string) $row->customer_phone === $qRaw)) {
+                    $exactMember = $item;
+                } elseif ($qRaw !== '' && (string) $row->customer_phone === $qRaw) {
+                    $exactMember = $item;
+                }
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'is_member' => $exactMember !== null,
+            'exact_member' => $exactMember,
+            'matches' => $matches,
+        ]);
+    }
+
+    /**
      * Base storefront URL used for per-table share links & QR codes.
      */
     protected function resolvePosTableShareBaseUrl(): string
@@ -735,6 +814,7 @@ class PosController extends Controller
             'cards_per_row' => max(2, min(8, (int) Setting::get('pos_table_cards_per_row', 5))),
             'table_timers' => json_decode((string) Setting::get('pos_table_timers_json', '{}'), true) ?: [],
             'table_statuses' => $this->resolvePosTableStatuses(),
+            'table_reservations' => $this->resolvePosTableReservations(),
             'table_tokens' => $this->resolvePosTableTokens($tableLimit),
             'table_share_base_url' => $this->resolvePosTableShareBaseUrl(),
             'next_daily_seq' => $nextSeq,
@@ -749,18 +829,26 @@ class PosController extends Controller
     }
 
     /**
-     * Save POS Table limits/columns settings, start/stop/clear a table timer, set table status, or reset table QR token.
+     * Save POS Table limits/columns settings, start/stop/clear a table timer, set table status, reset QR token, or manage reservations.
      */
     public function saveTableState(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'table_limit' => 'nullable|integer|min:1|max:100',
             'cards_per_row' => 'nullable|integer|min:2|max:8',
-            'action' => 'nullable|in:stop_timer,start_timer,clear_table,reset_qr_token,set_table_status',
+            'action' => 'nullable|in:stop_timer,start_timer,clear_table,reset_qr_token,set_table_status,create_reservation,cancel_reservation',
             'table_no' => 'nullable|string|max:20',
             'table_status' => 'nullable|in:empty,occupied,reserved',
             'order_no' => 'nullable|string|max:60',
             'daily_seq' => 'nullable|string|max:10',
+            'reserved_date' => 'nullable|string|max:20',
+            'reserved_time' => 'nullable|string|max:30',
+            'customer_name' => 'nullable|string|max:100',
+            'customer_phone' => 'nullable|string|max:30',
+            'party_size' => 'nullable|integer|min:1|max:50',
+            'menu_mode' => 'nullable|in:selected,pending',
+            'menu_items' => 'nullable|array',
+            'notes' => 'nullable|string|max:255',
         ]);
 
         if (isset($validated['table_limit'])) {
@@ -773,6 +861,7 @@ class PosController extends Controller
         $tableLimit = max(1, min(100, (int) Setting::get('pos_table_limit', 20)));
         $timers = json_decode((string) Setting::get('pos_table_timers_json', '{}'), true) ?: [];
         $statuses = $this->resolvePosTableStatuses();
+        $reservations = $this->resolvePosTableReservations();
         $tokens = $this->resolvePosTableTokens($tableLimit);
 
         $tableNo = trim((string) ($validated['table_no'] ?? ''));
@@ -788,13 +877,15 @@ class PosController extends Controller
                     'orderNo' => $validated['order_no'] ?? ($timers[$tableNo]['orderNo'] ?? ''),
                     'dailySeq' => $validated['daily_seq'] ?? ($timers[$tableNo]['dailySeq'] ?? ''),
                 ];
-                unset($statuses[$tableNo]);
+                unset($statuses[$tableNo], $reservations[$tableNo]);
                 Setting::set('pos_table_timers_json', json_encode($timers, JSON_UNESCAPED_UNICODE), 'pos');
                 Setting::set('pos_table_statuses_json', json_encode($statuses, JSON_UNESCAPED_UNICODE), 'pos');
+                Setting::set('pos_table_reservations_json', json_encode($reservations, JSON_UNESCAPED_UNICODE), 'pos');
             } elseif ($action === 'stop_timer' || $action === 'clear_table') {
-                unset($timers[$tableNo], $statuses[$tableNo]);
+                unset($timers[$tableNo], $statuses[$tableNo], $reservations[$tableNo]);
                 Setting::set('pos_table_timers_json', json_encode($timers, JSON_UNESCAPED_UNICODE), 'pos');
                 Setting::set('pos_table_statuses_json', json_encode($statuses, JSON_UNESCAPED_UNICODE), 'pos');
+                Setting::set('pos_table_reservations_json', json_encode($reservations, JSON_UNESCAPED_UNICODE), 'pos');
             } elseif ($action === 'reset_qr_token') {
                 $tokens[$tableNo] = Str::lower(Str::random(12));
                 Setting::set('pos_table_tokens_json', json_encode($tokens, JSON_UNESCAPED_UNICODE), 'pos');
@@ -805,17 +896,63 @@ class PosController extends Controller
                     "สร้างลิงก์/QR Code ใหม่สำหรับโต๊ะ {$tableNo}",
                     ['table_no' => $tableNo, 'new_token' => $tokens[$tableNo]]
                 );
+            } elseif ($action === 'create_reservation') {
+                $custName = trim((string) ($validated['customer_name'] ?? ''));
+                $resTime = trim((string) ($validated['reserved_time'] ?? ''));
+                if ($custName === '' || $resTime === '') {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'กรุณาระบุชื่อผู้จองและเวลาที่จองโต๊ะ',
+                    ], 422);
+                }
+                $resDate = trim((string) ($validated['reserved_date'] ?? '')) ?: Carbon::today('Asia/Bangkok')->format('Y-m-d');
+                $menuMode = ($validated['menu_mode'] ?? 'pending') === 'selected' ? 'selected' : 'pending';
+                $menuItems = is_array($validated['menu_items'] ?? null) ? array_values($validated['menu_items']) : [];
+                $reservations[$tableNo] = [
+                    'table_no' => $tableNo,
+                    'reserved_date' => $resDate,
+                    'reserved_time' => $resTime,
+                    'customer_name' => $custName,
+                    'customer_phone' => trim((string) ($validated['customer_phone'] ?? '')),
+                    'party_size' => (int) ($validated['party_size'] ?? 2),
+                    'menu_mode' => ($menuMode === 'selected' && count($menuItems) > 0) ? 'selected' : 'pending',
+                    'menu_items' => $menuItems,
+                    'notes' => trim((string) ($validated['notes'] ?? '')),
+                    'created_at' => Carbon::now('Asia/Bangkok')->toIso8601String(),
+                ];
+                unset($timers[$tableNo]);
+                $statuses[$tableNo] = 'reserved';
+                Setting::set('pos_table_timers_json', json_encode($timers, JSON_UNESCAPED_UNICODE), 'pos');
+                Setting::set('pos_table_statuses_json', json_encode($statuses, JSON_UNESCAPED_UNICODE), 'pos');
+                Setting::set('pos_table_reservations_json', json_encode($reservations, JSON_UNESCAPED_UNICODE), 'pos');
+                AuditLog::record(
+                    'pos',
+                    'create',
+                    "จองโต๊ะ {$tableNo} เวลา {$resTime} น. ({$custName})",
+                    "รายละเอียดจองโต๊ะ {$tableNo}",
+                    $reservations[$tableNo]
+                );
+            } elseif ($action === 'cancel_reservation') {
+                unset($reservations[$tableNo]);
+                if (($statuses[$tableNo] ?? '') === 'reserved') {
+                    unset($statuses[$tableNo]);
+                }
+                Setting::set('pos_table_statuses_json', json_encode($statuses, JSON_UNESCAPED_UNICODE), 'pos');
+                Setting::set('pos_table_reservations_json', json_encode($reservations, JSON_UNESCAPED_UNICODE), 'pos');
             } elseif ($action === 'set_table_status') {
                 $newStatus = $validated['table_status'] ?? 'empty';
                 if ($newStatus === 'empty') {
-                    unset($statuses[$tableNo], $timers[$tableNo]);
+                    unset($statuses[$tableNo], $timers[$tableNo], $reservations[$tableNo]);
                     Setting::set('pos_table_timers_json', json_encode($timers, JSON_UNESCAPED_UNICODE), 'pos');
+                    Setting::set('pos_table_reservations_json', json_encode($reservations, JSON_UNESCAPED_UNICODE), 'pos');
                 } elseif ($newStatus === 'reserved') {
                     unset($timers[$tableNo]);
                     $statuses[$tableNo] = 'reserved';
                     Setting::set('pos_table_timers_json', json_encode($timers, JSON_UNESCAPED_UNICODE), 'pos');
                 } elseif ($newStatus === 'occupied') {
                     $statuses[$tableNo] = 'occupied';
+                    unset($reservations[$tableNo]);
+                    Setting::set('pos_table_reservations_json', json_encode($reservations, JSON_UNESCAPED_UNICODE), 'pos');
                     if (empty($timers[$tableNo]) || ($timers[$tableNo]['status'] ?? '') !== 'running') {
                         $timers[$tableNo] = [
                             'tableNo' => $tableNo,
@@ -838,6 +975,7 @@ class PosController extends Controller
             'cards_per_row' => max(2, min(8, (int) Setting::get('pos_table_cards_per_row', 5))),
             'table_timers' => $timers,
             'table_statuses' => $statuses,
+            'table_reservations' => $reservations,
             'table_tokens' => $tokens,
             'table_share_base_url' => $this->resolvePosTableShareBaseUrl(),
         ]);
