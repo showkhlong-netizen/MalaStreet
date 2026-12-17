@@ -2706,7 +2706,7 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertStringContainsString('saveAccountingEntriesBatch', $dataJs);
         $this->assertStringContainsString('deleteAccountingEntriesBatch', $dataJs);
         $this->assertStringContainsString('_mutationEpoch', $dataJs);
-        $this->assertStringContainsString('?v=20261217_6', $indexHtml);
+        $this->assertStringContainsString('?v=20261217_7', $indexHtml);
 
         $this->assertNotSame($primary->slug, $trust->slug);
         $this->actingAs($users['root'])->get('/admin/accounting?_sc=' . $primary->slug)->assertForbidden();
@@ -2830,5 +2830,30 @@ class MyStoreProvisioningTest extends TestCase
         foreach (['renderRentalReport', 'depositSeized', 'picked_up', 'ORD-POS-', 'ยังไม่ได้โหลด', 'ค่าปรับอุปกรณ์', 'เช่ากล้อง'] as $staleAcc) {
             $this->assertStringNotContainsString($staleAcc, $accountingJs);
         }
+    }
+
+    public function test_trust_daily_summary_tab_uses_monochrome_theme_and_aligned_cards(): void
+    {
+        $posJs = file_get_contents(public_path('vendor/mala-finance-kit/mala-pos-finance.js'));
+        $css = file_get_contents(public_path('vendor/mala-finance-kit/mala-finance.css'));
+        $indexHtml = file_get_contents(public_path('vendor/mala-finance-kit/index.html'));
+
+        // Responsive monochrome grids exist in CSS
+        foreach (['.daily-top-cards-grid', '.daily-hero-card', '.daily-bottom-grid'] as $cssRule) {
+            $this->assertStringContainsString($cssRule, $css);
+        }
+
+        // DailySummary uses responsive grids, Obsidian Black hero card, monochrome group cards, and semantic badges
+        $this->assertStringContainsString('className: "daily-top-cards-grid"', $posJs);
+        $this->assertStringContainsString('className: "daily-hero-card"', $posJs);
+        $this->assertStringContainsString('className: "daily-bottom-grid"', $posJs);
+        $this->assertStringContainsString('สรุปรายวันและรายงานรายได้', $posJs);
+        $this->assertStringContainsString('ซิงค์ตรงกับบันทึกรายการ & บัญชี 100%', $posJs);
+        $this->assertStringContainsString('รวมรายจ่ายกลุ่มนี้', $posJs);
+        $this->assertStringContainsString('รวมรายรับกลุ่มนี้', $posJs);
+        $this->assertStringContainsString('ค่าเฉลี่ยสุทธิ / วัน', $posJs);
+        $this->assertStringNotContainsString("const ROW_COLORS = ['#16a34a', '#2563eb', '#ea580c', '#7c3aed']", $posJs);
+        $this->assertStringNotContainsString("รวมรายรับทั้งหมด", $posJs);
+        $this->assertStringContainsString('?v=20261217_7', $indexHtml);
     }
 }

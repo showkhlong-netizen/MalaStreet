@@ -2022,6 +2022,49 @@ button, input, select {
   .dash-other-item .val.inc { color: #16a34a; }
   .dash-other-item .val.exp { color: #dc2626; }
 
+  /* ── Modern Monochrome Daily Summary Responsive Grids ── */
+  .daily-top-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .daily-hero-card {
+    grid-column: span 2;
+  }
+  @media (max-width: 1080px) {
+    .daily-top-cards-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .daily-hero-card {
+      grid-column: span 2;
+    }
+  }
+  @media (max-width: 640px) {
+    .daily-top-cards-grid {
+      grid-template-columns: 1fr;
+    }
+    .daily-hero-card {
+      grid-column: span 1;
+    }
+  }
+  .daily-bottom-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+  }
+  @media (max-width: 1180px) {
+    .daily-bottom-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .daily-bottom-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
   @keyframes spin {
     to { transform: rotate(360deg); }
   }

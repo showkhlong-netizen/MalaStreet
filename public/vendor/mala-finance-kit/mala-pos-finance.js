@@ -8899,58 +8899,58 @@
     const GROUPS = useMemo(() => {
       const activeCats = getActiveCategories();
       const baseGroups = [{
-        id: 'daily', label: 'ยอดขายและรายรับร้านกาแฟ', icon: 'bi-cup-hot', color: '#16a34a',
+        id: 'daily', label: 'ยอดขายและรายรับร้านกาแฟ', icon: 'bi-cup-hot-fill', color: '#09090b', kind: 'income',
         cats: [
           { cat: 'ยอดขายหน้าร้าน (POS)', label: 'ขายหน้าร้าน (POS)', icon: 'bi-shop' },
-          { cat: 'ยอดขายออนไลน์ (รับหน้าร้าน)', label: 'ออนไลน์รับหน้าร้าน', icon: 'bi-bag-check' },
+          { cat: 'ยอดขายออนไลน์ (รับหน้าร้าน)', label: 'ออนไลน์รับหน้าร้าน', icon: 'bi-bag-check-fill' },
           { cat: 'ยอดขายเดลิเวอรี่ (Grab / Shopee / LINE MAN)', label: 'เดลิเวอรี่ / ไรเดอร์', icon: 'bi-bicycle' },
           { cat: 'ขายเครื่องดื่ม & เบเกอรี่', label: 'เครื่องดื่ม & เบเกอรี่', icon: 'bi-cup-straw' },
-          { cat: 'ขายเมล็ดกาแฟ / สินค้าหน้าร้าน', label: 'เมล็ดกาแฟ / สินค้า', icon: 'bi-box-seam' },
-          { cat: 'รับจัดเบรก / เหมาเครื่องดื่ม', label: 'รับจัดเบรก', icon: 'bi-calendar-check' },
+          { cat: 'ขายเมล็ดกาแฟ / สินค้าหน้าร้าน', label: 'เมล็ดกาแฟ / สินค้า', icon: 'bi-box-seam-fill' },
+          { cat: 'รับจัดเบรก / เหมาเครื่องดื่ม', label: 'รับจัดเบรก', icon: 'bi-calendar-check-fill' },
           { cat: 'รายรับ-ทั่วไป', label: 'รายรับ-ทั่วไป', icon: 'bi-three-dots' }
         ]
       }, {
-        id: 'materials', label: 'วัตถุดิบ & พาชนะ / บรรจุภัณฑ์', icon: 'bi-basket2', color: '#ea580c',
+        id: 'materials', label: 'วัตถุดิบ & พาชนะ / บรรจุภัณฑ์', icon: 'bi-basket2-fill', color: '#3f3f46', kind: 'expense',
         cats: [
-          { cat: 'ซื้อวัตถุดิบ (รวม)', label: 'ซื้อวัตถุดิบ (รวม)', icon: 'bi-basket' },
-          { cat: 'ซื้อพาชนะ / บรรจุภัณฑ์ (รวม)', label: 'ซื้อพาชนะ / บรรจุภัณฑ์', icon: 'bi-box2' }
+          { cat: 'ซื้อวัตถุดิบ (รวม)', label: 'ซื้อวัตถุดิบ (รวม)', icon: 'bi-basket-fill' },
+          { cat: 'ซื้อพาชนะ / บรรจุภัณฑ์ (รวม)', label: 'ซื้อพาชนะ / บรรจุภัณฑ์', icon: 'bi-box2-fill' }
         ]
       }, {
-        id: 'payroll', label: 'ค่าจ้างและสวัสดิการทีมงาน', icon: 'bi-people-fill', color: '#7c3aed',
+        id: 'payroll', label: 'ค่าจ้างและสวัสดิการทีมงาน', icon: 'bi-people-fill', color: '#52525b', kind: 'expense',
         cats: [
           { cat: 'เงินเดือนพนักงาน', label: 'เงินเดือนพนักงาน', icon: 'bi-cash-stack' },
           { cat: 'เงินเดือน', label: 'เงินเดือน', icon: 'bi-cash-stack' },
-          { cat: 'ค่าจ้างพาร์ทไทม์ / รายวัน', label: 'ค่าจ้างรายวัน / พาร์ทไทม์', icon: 'bi-person-badge' },
+          { cat: 'ค่าจ้างพาร์ทไทม์ / รายวัน', label: 'ค่าจ้างรายวัน / พาร์ทไทม์', icon: 'bi-person-badge-fill' },
           { cat: 'OT', label: 'OT', icon: 'bi-clock-history' },
-          { cat: 'โบนัส / ค่าคอมมิชชั่น', label: 'โบนัส / ค่าคอม', icon: 'bi-gift' },
+          { cat: 'โบนัส / ค่าคอมมิชชั่น', label: 'โบนัส / ค่าคอม', icon: 'bi-gift-fill' },
           { cat: 'KPI', label: 'KPI', icon: 'bi-graph-up-arrow' },
           { cat: 'ค่าคอมมิชชั่น', label: 'ค่าคอม', icon: 'bi-percent' },
           { cat: 'เบี้ยเลี้ยง', label: 'เบี้ยเลี้ยง', icon: 'bi-wallet2' },
-          { cat: 'ค่าสวัสดิการพนักงาน', label: 'สวัสดิการ', icon: 'bi-heart' }
+          { cat: 'ค่าสวัสดิการพนักงาน', label: 'สวัสดิการ', icon: 'bi-heart-fill' }
         ]
       }, {
-        id: 'overhead', label: 'ฟิกคอสและค่าใช้จ่ายประจำ', icon: 'bi-building', color: '#2563eb',
+        id: 'overhead', label: 'ฟิกคอสและค่าใช้จ่ายประจำ', icon: 'bi-building-fill', color: '#71717a', kind: 'expense',
         cats: [
-          { cat: 'ค่าเช่าสถานที่', label: 'ค่าเช่า', icon: 'bi-house-door' },
-          { cat: 'ค่าน้ำ', label: 'ค่าน้ำ', icon: 'bi-droplet' },
-          { cat: 'ค่าไฟ', label: 'ค่าไฟ', icon: 'bi-lightning-charge' },
-          { cat: 'ค่าน้ำ-ไฟ (รวม)', label: 'ค่าน้ำ-ไฟ (รวม)', icon: 'bi-lightning' },
+          { cat: 'ค่าเช่าสถานที่', label: 'ค่าเช่าสถานที่', icon: 'bi-house-door-fill' },
+          { cat: 'ค่าน้ำ', label: 'ค่าน้ำ', icon: 'bi-droplet-fill' },
+          { cat: 'ค่าไฟ', label: 'ค่าไฟ', icon: 'bi-lightning-charge-fill' },
+          { cat: 'ค่าน้ำ-ไฟ (รวม)', label: 'ค่าน้ำ-ไฟ (รวม)', icon: 'bi-lightning-fill' },
           { cat: 'ค่าแก๊ส / เชื้อเพลิง', label: 'ค่าแก๊ส / เชื้อเพลิง', icon: 'bi-fire' },
           { cat: 'ค่าอินเทอร์เน็ต / Wi-Fi', label: 'อินเทอร์เน็ต / Wi-Fi', icon: 'bi-wifi' },
-          { cat: 'ค่าโทรศัพท์', label: 'โทรศัพท์', icon: 'bi-telephone' },
+          { cat: 'ค่าโทรศัพท์', label: 'โทรศัพท์', icon: 'bi-telephone-fill' },
           { cat: 'ค่าซ่อมบำรุงเครื่องชง / อุปกรณ์ร้าน', label: 'ซ่อมบำรุงเครื่องชง', icon: 'bi-tools' },
           { cat: 'ค่าวัสดุสิ้นเปลือง / ทำความสะอาด', label: 'วัสดุสิ้นเปลือง', icon: 'bi-stars' },
-          { cat: 'ค่าวัสดุสำนักงาน', label: 'วัสดุสำนักงาน', icon: 'bi-pencil' },
-          { cat: 'รายจ่าย-ทั่วไป', label: 'รายจ่าย-ทั่วไป', icon: 'bi-dash-circle' },
-          { cat: 'รายจ่าย-ทั่วไป - ทั้งหมด', label: 'รายจ่ายทั่วไปอื่นๆ', icon: 'bi-dash-circle' }
+          { cat: 'ค่าวัสดุสำนักงาน', label: 'วัสดุสำนักงาน', icon: 'bi-pencil-fill' },
+          { cat: 'รายจ่าย-ทั่วไป', label: 'รายจ่าย-ทั่วไป', icon: 'bi-dash-circle-fill' },
+          { cat: 'รายจ่าย-ทั่วไป - ทั้งหมด', label: 'รายจ่ายทั่วไปอื่นๆ', icon: 'bi-dash-circle-fill' }
         ]
       }, {
-        id: 'marketing', label: 'การตลาด & การเงิน', icon: 'bi-cash-coin', color: '#db2777',
+        id: 'marketing', label: 'การตลาด & การเงิน', icon: 'bi-cash-coin', color: '#18181b', kind: 'mixed',
         cats: [
           { cat: 'ค่าคอมมิชชั่นแอพเดลิเวอรี่ (GP)', label: 'ค่า GP เดลิเวอรี่', icon: 'bi-percent' },
-          { cat: 'ค่าการตลาด / โปรโมท / ยิงแอด', label: 'การตลาด / โปรโมท', icon: 'bi-megaphone' },
-          { cat: 'เพิ่มทุน', label: 'เพิ่มทุน', icon: 'bi-piggy-bank' },
-          { cat: 'ถอนทุน', label: 'ถอนทุน', icon: 'bi-piggy-bank-fill' },
+          { cat: 'ค่าการตลาด / โปรโมท / ยิงแอด', label: 'การตลาด / โปรโมท', icon: 'bi-megaphone-fill' },
+          { cat: 'เพิ่มทุน', label: 'เพิ่มทุน', icon: 'bi-piggy-bank-fill' },
+          { cat: 'ถอนทุน', label: 'ถอนทุน', icon: 'bi-piggy-bank' },
           { cat: 'ดอกเบี้ยรับ / อื่นๆ', label: 'ดอกเบี้ย / อื่นๆ', icon: 'bi-percent' },
           { cat: 'ภาษี / ค่าธรรมเนียม', label: 'ภาษี / ค่าธรรมเนียม', icon: 'bi-receipt' },
           { cat: 'เงินกู้', label: 'เงินกู้', icon: 'bi-bank' }
@@ -8962,11 +8962,11 @@
         if (!c || !c.name || existingCatSet.has(c.name)) return;
         existingCatSet.add(c.name);
         if (c.dir === 'in') {
-          baseGroups[0].cats.push({ cat: c.name, label: c.name, icon: 'bi-plus-circle' });
+          baseGroups[0].cats.push({ cat: c.name, label: c.name, icon: 'bi-plus-circle-fill' });
         } else if (c.group === 'ingredients') {
-          baseGroups[1].cats.push({ cat: c.name, label: c.name, icon: 'bi-basket2' });
+          baseGroups[1].cats.push({ cat: c.name, label: c.name, icon: 'bi-basket2-fill' });
         } else if (c.group === 'packaging') {
-          baseGroups[1].cats.push({ cat: c.name, label: c.name, icon: 'bi-box-seam' });
+          baseGroups[1].cats.push({ cat: c.name, label: c.name, icon: 'bi-box-seam-fill' });
         } else {
           baseGroups[3].cats.push({ cat: c.name, label: c.name, icon: 'bi-receipt-cutoff' });
         }
@@ -9031,81 +9031,109 @@
       return rangeTx.filter(t => t.category === selectedCat).sort((a, b) => b.date.localeCompare(a.date));
     }, [rangeTx, selectedCat]);
 
-    // Icon-badge color cycles per row within a group (green/blue/orange/purple) instead of
-    // one flat color per whole group — matches the reference mockup's per-row variety.
-    const ROW_COLORS = ['#16a34a', '#2563eb', '#ea580c', '#7c3aed'];
+    // Monochrome Black/Gray row icons for modern visual hierarchy
     const renderCatRow = (cc, idx, isTop) => {
       const d = catData(cc.cat);
-      if (d.count === 0) return null; // hide inactive categories — keeps a busy month readable
+      if (d.count === 0) return null;
       const isGray = !!d.isSummaryOnly;
-      const rowColor = isGray ? '#94a3b8' : ROW_COLORS[idx % ROW_COLORS.length];
-      // Highest-amount row in the card (after renderGroupPanel sorts cats by amount) gets a
-      // bigger icon + tinted row background + bolder numbers so it reads as "the one that
-      // matters most" at a glance, instead of every row looking equally weighted.
-      // Label + count badge now stack vertically (was side-by-side) and the label truncates
-      // to a single line with an ellipsis instead of wrapping onto 2-3 lines — with 3 cards
-      // per row there just isn't enough width left for both on one line plus two amount
-      // columns and the chevron.
+      const iconBg = isGray ? '#f4f4f5' : (isTop ? '#09090b' : '#f4f4f5');
+      const iconColor = isGray ? '#71717a' : (isTop ? '#ffffff' : '#18181b');
+      const iconBorder = isTop && !isGray ? '1px solid #09090b' : '1px solid #e4e4e7';
       return /*#__PURE__*/React.createElement("div", {
         key: cc.cat,
         onClick: () => setSelectedCat(cc.cat),
-        style: { display: 'flex', alignItems: 'center', gap: '8px', padding: isTop ? '11px 14px' : '9px 14px', cursor: 'pointer', background: isTop ? rowColor + '0d' : 'transparent' },
-        onMouseEnter: e => { e.currentTarget.style.background = isTop ? rowColor + '1a' : '#f8fafc'; },
-        onMouseLeave: e => { e.currentTarget.style.background = isTop ? rowColor + '0d' : 'transparent'; }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: { width: isTop ? '36px' : '30px', height: isTop ? '36px' : '30px', borderRadius: '10px', background: rowColor, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: `0 3px 8px ${rowColor}40` }
-      }, /*#__PURE__*/React.createElement("i", { className: `bi ${cc.icon}`, style: { color: '#fff', fontSize: isTop ? '14px' : '12px' } })),
-      /*#__PURE__*/React.createElement("div", { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' } },
-        /*#__PURE__*/React.createElement("span", { style: { fontSize: isTop ? '13px' : '12px', fontWeight: isTop ? '800' : '700', color: '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, cc.label),
-        /*#__PURE__*/React.createElement("span", { style: { fontSize: '9px', fontWeight: '700', color: rowColor, whiteSpace: 'nowrap' } }, d.count, isGray ? " รายการ (สรุป)" : " รายการ")
+        style: { display: 'flex', alignItems: 'center', gap: '10px', padding: isTop ? '10px 14px' : '8px 14px', cursor: 'pointer', background: isTop ? '#fafafa' : 'transparent', borderBottom: '1px dashed #f4f4f5', transition: 'background 0.14s ease' },
+        onMouseEnter: e => { e.currentTarget.style.background = '#f4f4f5'; },
+        onMouseLeave: e => { e.currentTarget.style.background = isTop ? '#fafafa' : 'transparent'; }
+      }, /*#__PURE__*/React.createElement("span", {
+        style: { width: '16px', fontSize: '11px', fontWeight: '700', color: '#71717a', textAlign: 'right', flexShrink: 0 }
+      }, idx + 1), /*#__PURE__*/React.createElement("div", {
+        style: { width: isTop ? '32px' : '28px', height: isTop ? '32px' : '28px', borderRadius: '8px', background: iconBg, border: iconBorder, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }
+      }, /*#__PURE__*/React.createElement("i", { className: `bi ${cc.icon}`, style: { color: iconColor, fontSize: isTop ? '13px' : '12px' } })),
+      /*#__PURE__*/React.createElement("div", { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '1px' } },
+        /*#__PURE__*/React.createElement("span", { style: { fontSize: isTop ? '13px' : '12px', fontWeight: isTop ? '800' : '600', color: '#09090b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, cc.label),
+        /*#__PURE__*/React.createElement("span", { style: { fontSize: '10px', fontWeight: '600', color: '#71717a', whiteSpace: 'nowrap' } }, d.count, isGray ? " รายการ (สรุป)" : " รายการ")
       ),
-      /*#__PURE__*/React.createElement("div", { style: { minWidth: '60px', textAlign: 'right', fontSize: isTop ? '13px' : '12px', fontWeight: '800', color: isGray ? '#94a3b8' : (d.outAmt > 0 ? '#dc2626' : '#cbd5e1'), fontFamily: FONT, flexShrink: 0 } }, d.outAmt > 0 ? baht(d.outAmt) : '—'),
-      /*#__PURE__*/React.createElement("div", { style: { minWidth: '60px', textAlign: 'right', fontSize: isTop ? '13px' : '12px', fontWeight: '800', color: d.inAmt > 0 ? '#16a34a' : '#cbd5e1', fontFamily: FONT, flexShrink: 0 } }, d.inAmt > 0 ? baht(d.inAmt) : '—'));
+      /*#__PURE__*/React.createElement("div", { style: { minWidth: '64px', textAlign: 'right', fontSize: isTop ? '13px' : '12px', fontWeight: '700', color: isGray ? '#71717a' : (d.outAmt > 0 ? '#dc2626' : '#a1a1aa'), fontFamily: FONT, flexShrink: 0 } }, d.outAmt > 0 ? baht(d.outAmt) : '—'),
+      /*#__PURE__*/React.createElement("div", { style: { minWidth: '64px', textAlign: 'right', fontSize: isTop ? '13px' : '12px', fontWeight: '700', color: d.inAmt > 0 ? '#16a34a' : '#a1a1aa', fontFamily: FONT, flexShrink: 0 } }, d.inAmt > 0 ? baht(d.inAmt) : '—'));
     };
 
     const catColHeader = /*#__PURE__*/React.createElement("div", {
-      style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '0 14px 6px' }
-    }, /*#__PURE__*/React.createElement("div", { style: { width: '30px', flexShrink: 0 } }),
-       /*#__PURE__*/React.createElement("div", { style: { flex: 1, minWidth: 0 } }),
-       /*#__PURE__*/React.createElement("div", { style: { minWidth: '60px', textAlign: 'right', fontSize: '10px', fontWeight: '700', color: '#94a3b8', flexShrink: 0 } }, "รายจ่าย"),
-       /*#__PURE__*/React.createElement("div", { style: { minWidth: '60px', textAlign: 'right', fontSize: '10px', fontWeight: '700', color: '#94a3b8', flexShrink: 0 } }, "รายรับ"));
+      style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '0 14px 6px', borderBottom: '1px solid #f4f4f5' }
+    }, /*#__PURE__*/React.createElement("div", { style: { width: '16px', flexShrink: 0 } }),
+       /*#__PURE__*/React.createElement("div", { style: { width: '28px', flexShrink: 0 } }),
+       /*#__PURE__*/React.createElement("div", { style: { flex: 1, minWidth: 0, fontSize: '10.5px', fontWeight: '700', color: '#71717a' } }, "หมวดหมู่"),
+       /*#__PURE__*/React.createElement("div", { style: { minWidth: '64px', textAlign: 'right', fontSize: '10.5px', fontWeight: '700', color: '#dc2626', flexShrink: 0 } }, "รายจ่าย"),
+       /*#__PURE__*/React.createElement("div", { style: { minWidth: '64px', textAlign: 'right', fontSize: '10.5px', fontWeight: '700', color: '#16a34a', flexShrink: 0 } }, "รายรับ"));
 
     const renderGroupPanel = (g, groupIdx) => {
       const t = groupTotals(g);
       const isOpen = expandedGroups.has(g.id);
-      // เรียงหัวข้อในการ์ดตามยอด (รายรับ+รายจ่ายรวม) มากไปน้อย แทนลำดับที่ประกาศไว้ตายตัว —
-      // หัวข้อที่ยอดสูงสุดจะได้แสดงเป็นแถวแรกและถูกทำให้เด่นใน renderCatRow (isTop)
       const sortedCats = [...g.cats].sort((a, b) => {
         const da = catData(a.cat), db = catData(b.cat);
         return (db.inAmt + db.outAmt) - (da.inAmt + da.outAmt);
       });
       const displayCats = g.rowCap ? sortedCats.slice(0, g.rowCap) : sortedCats;
       const rows = displayCats.map((cc, idx) => renderCatRow(cc, idx, idx === 0)).filter(Boolean);
-      const panelEl = /*#__PURE__*/React.createElement(Panel, { className: "p-0", style: { overflow: 'hidden', display: 'flex', flexDirection: 'column', flex: '1' } },
+      const activeCatsCount = sortedCats.filter(cc => catData(cc.cat).count > 0).length;
+      const groupMetricAvg = Math.round((g.kind === 'income' ? t.inAmt : (t.outAmt || t.inAmt)) / rangeDaysCount);
+
+      const footerNode = rows.length > 0 && (() => {
+        if (g.kind === 'expense' || (t.outAmt > 0 && t.inAmt === 0)) {
+          return /*#__PURE__*/React.createElement("div", {
+            style: { margin: '6px 14px 14px', padding: '10px 14px', borderRadius: '11px', background: '#fef2f2', border: '1px solid #fecaca', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }
+          },
+            /*#__PURE__*/React.createElement("span", { style: { fontSize: '12px', fontWeight: '700', color: '#991b1b' } }, "รวมรายจ่ายกลุ่มนี้"),
+            /*#__PURE__*/React.createElement("span", { style: { fontSize: '16px', fontWeight: '800', color: '#dc2626', fontFamily: FONT } }, baht(t.outAmt))
+          );
+        }
+        if (g.kind === 'income' || (t.inAmt > 0 && t.outAmt === 0)) {
+          return /*#__PURE__*/React.createElement("div", {
+            style: { margin: '6px 14px 14px', padding: '10px 14px', borderRadius: '11px', background: '#f0fdf4', border: '1px solid #bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }
+          },
+            /*#__PURE__*/React.createElement("span", { style: { fontSize: '12px', fontWeight: '700', color: '#166534' } }, "รวมรายรับกลุ่มนี้"),
+            /*#__PURE__*/React.createElement("span", { style: { fontSize: '16px', fontWeight: '800', color: '#16a34a', fontFamily: FONT } }, baht(t.inAmt))
+          );
+        }
+        return /*#__PURE__*/React.createElement("div", {
+          style: { margin: '6px 14px 14px', padding: '10px 14px', borderRadius: '11px', background: '#f8fafc', border: '1px solid #e4e4e7', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }
+        },
+          /*#__PURE__*/React.createElement("span", { style: { fontSize: '12px', fontWeight: '700', color: '#3f3f46' } }, "สรุปกลุ่มนี้"),
+          /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', fontWeight: '800', fontFamily: FONT } },
+            /*#__PURE__*/React.createElement("span", { style: { color: '#16a34a' } }, "+", baht(t.inAmt)),
+            /*#__PURE__*/React.createElement("span", { style: { color: '#dc2626' } }, "-", baht(t.outAmt))
+          )
+        );
+      })();
+
+      const panelEl = /*#__PURE__*/React.createElement(Panel, { className: "p-0", style: { overflow: 'hidden', display: 'flex', flexDirection: 'column', flex: '1', border: '1.5px solid #e4e4e7', borderRadius: '16px', background: '#ffffff' } },
         /*#__PURE__*/React.createElement("div", {
-        style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px 10px', gap: '10px', flexWrap: 'wrap' }
-      },
-        /*#__PURE__*/React.createElement("span", { style: { fontWeight: '800', fontSize: '15px', color: c.ink } }, g.label),
-        /*#__PURE__*/React.createElement("button", {
-        onClick: () => toggleGroup(g.id),
-        style: { background: 'none', border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: '12px', fontWeight: '700', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '3px', padding: 0 }
-      }, "ดูทั้งหมด", /*#__PURE__*/React.createElement("i", { className: `bi bi-chevron-${isOpen ? 'up' : 'right'}` }))),
+          onClick: () => toggleGroup(g.id),
+          style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 12px', gap: '10px', cursor: 'pointer' }
+        },
+          /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 } },
+            /*#__PURE__*/React.createElement("div", { style: { width: '34px', height: '34px', borderRadius: '10px', background: g.color || '#09090b', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: '15px' } },
+              /*#__PURE__*/React.createElement("i", { className: `bi ${g.icon}` })
+            ),
+            /*#__PURE__*/React.createElement("div", { style: { minWidth: 0, flex: 1 } },
+              /*#__PURE__*/React.createElement("div", { style: { fontWeight: '800', fontSize: '14px', color: '#09090b', lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, g.label),
+              /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '2px' } },
+                /*#__PURE__*/React.createElement("span", { style: { fontSize: '11px', fontWeight: '600', color: '#71717a' } }, `${activeCatsCount} หมวดหมู่มีรายการ`),
+                /*#__PURE__*/React.createElement("span", { style: { fontSize: '10.5px', fontWeight: '700', color: '#0284c7' } }, `· เฉลี่ย ${baht(groupMetricAvg)}/วัน`)
+              )
+            )
+          ),
+          /*#__PURE__*/React.createElement("span", {
+            style: { background: '#fafafa', border: '1px solid #e4e4e7', borderRadius: '99px', padding: '4px 10px', fontSize: '11px', fontWeight: '700', color: '#52525b', display: 'inline-flex', alignItems: 'center', gap: '4px', flexShrink: 0, whiteSpace: 'nowrap' }
+          }, "ดูทั้งหมด", /*#__PURE__*/React.createElement("i", { className: `bi bi-chevron-${isOpen ? 'up' : 'right'}` }))
+        ),
         isOpen && /*#__PURE__*/React.createElement(React.Fragment, null,
           rows.length > 0 && catColHeader,
-          /*#__PURE__*/React.createElement("div", { style: { padding: rows.length ? '0 0 6px' : '0 18px 16px' } },
-            rows.length ? rows : /*#__PURE__*/React.createElement("div", { style: { textAlign: 'center', color: '#cbd5e1', fontSize: '12px', padding: '14px 0' } }, "ไม่มีรายการในช่วงเวลาที่เลือก")
+          /*#__PURE__*/React.createElement("div", { style: { padding: rows.length ? '2px 0 4px' : '0 16px 14px', flex: 1 } },
+            rows.length ? rows : /*#__PURE__*/React.createElement("div", { style: { textAlign: 'center', color: '#a1a1aa', fontSize: '12px', padding: '16px 0' } }, "ไม่มีรายการในช่วงเวลาที่เลือก")
           ),
-          rows.length > 0 && /*#__PURE__*/React.createElement("div", {
-            style: { margin: '4px 16px 16px', padding: '12px 16px', borderRadius: '12px', background: '#f0fdf4', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }
-          },
-            /*#__PURE__*/React.createElement("span", { style: { fontSize: '13px', fontWeight: '700', color: '#166534' } }, "รวมรายรับทั้งหมด"),
-            /*#__PURE__*/React.createElement("span", { style: { fontSize: '18px', fontWeight: '900', color: '#1e293b', fontFamily: FONT } }, baht(t.inAmt))
-          )
+          footerNode
         ));
-      // Card 0 never gets a forced height (it's the size every other card matches against —
-      // measuring it while it's already being stretched would just lock in whatever height
-      // it happened to have last render). minHeight (not height) on the rest so a card that
-      // genuinely needs more room than card 0 can still grow instead of clipping.
       return /*#__PURE__*/React.createElement("div", {
         key: g.id,
         ref: el => { groupPanelRefs.current[groupIdx] = el; },
@@ -9113,17 +9141,41 @@
       }, panelEl);
     };
 
-    const HEADER_CARD_SHADOW = '0 1px 2px rgba(15,23,42,0.04), 0 2px 10px rgba(15,23,42,0.05)';
-    const HEADER_CARD_SHADOW_HOVER = '0 2px 4px rgba(15,23,42,0.06), 0 8px 18px rgba(15,23,42,0.09)';
+    const HEADER_CARD_SHADOW = '0 1px 2px rgba(9,9,11,0.04), 0 2px 8px rgba(9,9,11,0.04)';
+    const HEADER_CARD_SHADOW_HOVER = '0 4px 12px rgba(9,9,11,0.08)';
     const liftOnEnter = e => { e.currentTarget.style.boxShadow = HEADER_CARD_SHADOW_HOVER; e.currentTarget.style.transform = 'translateY(-1px)'; };
     const liftOnLeave = e => { e.currentTarget.style.boxShadow = HEADER_CARD_SHADOW; e.currentTarget.style.transform = 'translateY(0)'; };
+
+    const dailySnapCheck = (window.MalaFinanceKit && typeof window.MalaFinanceKit.getPeriodLedgerSnapshot === 'function')
+      ? window.MalaFinanceKit.getPeriodLedgerSnapshot('range', null, null, reportViewId, { startCE: _posEnsureCE(startDate), endCE: _posEnsureCE(endDate) })
+      : null;
+    const isDailySnapSynced = !dailySnapCheck || (Math.abs(Math.round(totalIn) - dailySnapCheck.totalIncome) < 1 && Math.abs(Math.round(totalOut) - dailySnapCheck.totalExpense) < 1);
+    const isTodayRangeSelected = startDate === todayISOStr && endDate === todayISOStr;
+
     const headerRow = /*#__PURE__*/React.createElement("div", {
       className: "flex flex-wrap items-center justify-between gap-3",
-      style: { marginBottom: '18px' }
+      style: { marginBottom: '16px' }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }
     }, /*#__PURE__*/React.createElement("h1", {
-      style: { fontSize: '19px', fontWeight: '800', color: c.ink, margin: 0, letterSpacing: '-0.2px' }
-    }, "รายงานรายได้"), /*#__PURE__*/React.createElement("div", {
-      style: { display: 'flex', alignItems: 'stretch', gap: '10px', flexWrap: 'wrap' }
+      style: { fontSize: '18.5px', fontWeight: '800', color: '#09090b', margin: 0, letterSpacing: '-0.2px' }
+    }, "สรุปรายวันและรายงานรายได้"), /*#__PURE__*/React.createElement("span", {
+      style: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '5px',
+        padding: '4px 10px',
+        borderRadius: '999px',
+        fontSize: '11px',
+        fontWeight: '700',
+        background: isDailySnapSynced ? '#f0fdf4' : '#fef2f2',
+        color: isDailySnapSynced ? '#16a34a' : '#dc2626',
+        border: `1px solid ${isDailySnapSynced ? '#bbf7d0' : '#fecaca'}`
+      }
+    }, /*#__PURE__*/React.createElement("i", { className: `bi ${isDailySnapSynced ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'}` }),
+       isDailySnapSynced ? 'ซิงค์ตรงกับบันทึกรายการ & บัญชี 100%' : 'ยอดกำลังอัปเดตซิงค์...')),
+    /*#__PURE__*/React.createElement("div", {
+      style: { display: 'flex', alignItems: 'stretch', gap: '8px', flexWrap: 'wrap' }
     }, (branches && branches.length > 0) && (() => {
       const isSingleReportStore = branches.length <= 1;
       const activeBranchName = (!isSingleReportStore && reportViewId === 'all') ? 'ทั้งหมดทุกสาขา' : ((branches.find(b => b.id === reportViewId) || branches[0] || {}).name || 'TRUST.');
@@ -9132,16 +9184,16 @@
         onMouseEnter: isSingleReportStore ? undefined : liftOnEnter,
         onMouseLeave: isSingleReportStore ? undefined : liftOnLeave,
         title: isSingleReportStore ? activeBranchName : "คลิกเพื่อสลับสาขา",
-        style: { cursor: isSingleReportStore ? 'default' : 'pointer', border: '1px solid rgba(15,23,42,0.06)', boxShadow: HEADER_CARD_SHADOW, transition: 'box-shadow .18s ease, transform .18s ease', borderRadius: '14px', padding: '9px 16px', background: '#fff', display: 'flex', alignItems: 'center', gap: '12px', userSelect: 'none', minWidth: '172px' }
+        style: { cursor: isSingleReportStore ? 'default' : 'pointer', border: '1.5px solid #e4e4e7', boxShadow: HEADER_CARD_SHADOW, transition: 'box-shadow .18s ease, transform .18s ease', borderRadius: '12px', padding: '7px 14px', background: '#fff', display: 'flex', alignItems: 'center', gap: '10px', userSelect: 'none', minWidth: '150px' }
       },
-        React.createElement("div", { style: { width: '38px', height: '38px', borderRadius: '11px', background: reportViewId === 'all' ? 'linear-gradient(135deg,#ecfdf5,#d1fae5)' : 'linear-gradient(135deg,#eef2ff,#e0e7ff)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } },
-          React.createElement("i", { className: (!isSingleReportStore && reportViewId === 'all') ? 'bi bi-collection-fill' : 'bi bi-shop', style: { color: (!isSingleReportStore && reportViewId === 'all') ? '#059669' : '#0f172a', fontSize: '16px' } })
+        React.createElement("div", { style: { width: '32px', height: '32px', borderRadius: '9px', background: '#f4f4f5', border: '1px solid #e4e4e7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } },
+          React.createElement("i", { className: (!isSingleReportStore && reportViewId === 'all') ? 'bi bi-collection-fill' : 'bi bi-shop', style: { color: '#18181b', fontSize: '14px' } })
         ),
         React.createElement("div", { style: { flex: 1, minWidth: 0 } },
-          React.createElement("div", { style: { fontSize: '10.5px', color: c.muted, fontWeight: 700, marginBottom: '2px', textTransform: 'uppercase', letterSpacing: '0.3px' } }, isSingleReportStore ? "ร้านค้า" : "สาขา"),
-          React.createElement("div", { style: { fontSize: '14px', fontWeight: 700, color: c.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, activeBranchName)
+          React.createElement("div", { style: { fontSize: '10px', color: '#71717a', fontWeight: 700, marginBottom: '1px', letterSpacing: '0.2px' } }, isSingleReportStore ? "ร้านค้า" : "สาขา"),
+          React.createElement("div", { style: { fontSize: '13px', fontWeight: 800, color: '#09090b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, activeBranchName)
         ),
-        (!isSingleReportStore && setActiveId) && React.createElement("i", { className: 'bi bi-arrow-repeat', style: { color: c.muted, fontSize: '14px', flexShrink: 0 } })
+        (!isSingleReportStore && setActiveId) && React.createElement("i", { className: 'bi bi-arrow-repeat', style: { color: '#71717a', fontSize: '13px', flexShrink: 0 } })
       );
     })(), (() => {
       const openReportDatePicker = () => {
@@ -9168,94 +9220,106 @@
         onClick: openReportDatePicker,
         onMouseEnter: liftOnEnter,
         onMouseLeave: liftOnLeave,
-        style: { cursor: 'pointer', border: '1px solid rgba(15,23,42,0.06)', boxShadow: HEADER_CARD_SHADOW, transition: 'box-shadow .18s ease, transform .18s ease', borderRadius: '14px', padding: '9px 16px', background: '#fff', display: 'flex', alignItems: 'center', gap: '12px', userSelect: 'none', minWidth: '242px' }
+        style: { cursor: 'pointer', border: '1.5px solid #e4e4e7', boxShadow: HEADER_CARD_SHADOW, transition: 'box-shadow .18s ease, transform .18s ease', borderRadius: '12px', padding: '7px 14px', background: '#fff', display: 'flex', alignItems: 'center', gap: '10px', userSelect: 'none', minWidth: '220px' }
       },
-        React.createElement("div", { style: { width: '38px', height: '38px', borderRadius: '11px', background: 'linear-gradient(135deg,#fef2f4,#fde3e8)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } },
-          React.createElement("i", { className: 'bi bi-calendar-range-fill', style: { color: '#e94560', fontSize: '16px' } })
+        React.createElement("div", { style: { width: '32px', height: '32px', borderRadius: '9px', background: '#f4f4f5', border: '1px solid #e4e4e7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } },
+          React.createElement("i", { className: 'bi bi-calendar-range-fill', style: { color: '#18181b', fontSize: '14px' } })
         ),
         React.createElement("div", { style: { flex: 1, minWidth: 0 } },
-          React.createElement("div", { style: { fontSize: '10.5px', color: c.muted, fontWeight: 700, marginBottom: '2px', textTransform: 'uppercase', letterSpacing: '0.3px' } }, "ช่วงวันที่รายงาน"),
-          React.createElement("div", { style: { fontSize: '14px', fontWeight: 700, color: c.ink } }, `${fmtDate(startDate)} — ${fmtDate(endDate)}`)
+          React.createElement("div", { style: { fontSize: '10px', color: '#71717a', fontWeight: 700, marginBottom: '1px' } }, "ช่วงวันที่รายงาน"),
+          React.createElement("div", { style: { fontSize: '13px', fontWeight: 800, color: '#09090b', whiteSpace: 'nowrap' } }, `${fmtDate(startDate)} — ${fmtDate(endDate)}`)
         ),
-        React.createElement("i", { className: 'bi bi-chevron-down', style: { color: c.muted, fontSize: '13px' } })
+        React.createElement("i", { className: 'bi bi-chevron-down', style: { color: '#71717a', fontSize: '12px' } })
       );
     })(), /*#__PURE__*/React.createElement("button", {
       onClick: () => { const t = todayISO(); setStartDate(t); setEndDate(t); },
-      onMouseEnter: e => { e.currentTarget.style.background = '#fde3e8'; },
-      onMouseLeave: e => { e.currentTarget.style.background = '#fef2f4'; },
+      onMouseEnter: e => { if (!isTodayRangeSelected) e.currentTarget.style.background = '#f4f4f5'; },
+      onMouseLeave: e => { if (!isTodayRangeSelected) e.currentTarget.style.background = '#ffffff'; },
       className: "no-print",
-      style: { display: 'flex', alignItems: 'center', gap: '6px', padding: '0 16px', background: '#fef2f4', border: '1px solid rgba(15,23,42,0.06)', borderRadius: '12px', cursor: 'pointer', fontSize: '13px', fontWeight: '700', color: '#e94560', fontFamily: FONT, transition: 'background .15s ease' }
-    }, /*#__PURE__*/React.createElement("i", { className: "bi bi-calendar-day-fill", style: { fontSize: '14px' } }), "วันนี้"), /*#__PURE__*/React.createElement("button", {
+      style: { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0 14px', minHeight: '46px', background: isTodayRangeSelected ? '#09090b' : '#ffffff', border: `1.5px solid ${isTodayRangeSelected ? '#09090b' : '#e4e4e7'}`, borderRadius: '12px', cursor: 'pointer', fontSize: '12.5px', fontWeight: '700', color: isTodayRangeSelected ? '#ffffff' : '#18181b', fontFamily: FONT, transition: 'all .15s ease' }
+    }, /*#__PURE__*/React.createElement("i", { className: "bi bi-calendar-day-fill", style: { fontSize: '13px' } }), "วันนี้"), /*#__PURE__*/React.createElement("button", {
       onClick: handleOpenCapturePicker,
-      onMouseEnter: e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(15,23,42,0.18)'; },
-      onMouseLeave: e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 2px 6px rgba(15,23,42,0.10)'; },
+      onMouseEnter: e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(9,9,11,0.22)'; },
+      onMouseLeave: e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 2px 6px rgba(9,9,11,0.12)'; },
       className: "no-print",
-      style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '0 22px', minWidth: '245px', background: c.ink, border: 'none', borderRadius: '12px', cursor: 'pointer', fontSize: '13.5px', fontWeight: '700', color: '#fff', fontFamily: FONT, boxShadow: '0 2px 6px rgba(15,23,42,0.10)', transition: 'transform .15s ease, box-shadow .15s ease' }
-    }, /*#__PURE__*/React.createElement("i", { className: "bi bi-image-fill", style: { fontSize: '15px' } }), "บันทึกภาพ")));
+      style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px', padding: '0 18px', minHeight: '46px', background: '#09090b', border: 'none', borderRadius: '12px', cursor: 'pointer', fontSize: '13px', fontWeight: '700', color: '#ffffff', fontFamily: FONT, boxShadow: '0 2px 6px rgba(9,9,11,0.12)', transition: 'transform .15s ease, box-shadow .15s ease' }
+    }, /*#__PURE__*/React.createElement("i", { className: "bi bi-image-fill", style: { fontSize: '14px' } }), "บันทึกภาพ 4:3")));
 
-    // Today's รายรับ/รายจ่าย as a proportion of today's total activity — drives the 2
-    // progress bars on Card 1, matching the reference mockup.
     const todayTotalAbs = todayIn + todayOut;
     const todayInPct = todayTotalAbs > 0 ? Math.round(todayIn / todayTotalAbs * 100) : 100;
     const todayOutPct = todayTotalAbs > 0 ? Math.round(todayOut / todayTotalAbs * 100) : 0;
+    const avgInPerDayDaily = Math.round(totalIn / Math.max(1, rangeDaysCount));
+    const avgOutPerDayDaily = Math.round(totalOut / Math.max(1, rangeDaysCount));
 
-    // Reusable small white stat card (Cards 2-4) — circular colored icon + label + big
-    // value + a pill (plain count) or a clickable link-style pill (when onClick given),
-    // matching the reference mockup's card style.
-    const miniStatCard = (label, value, badgeText, iconClass, accent, onClick, extra) => /*#__PURE__*/React.createElement("div", {
-      style: { background: '#fff', border: `1px solid ${c.line}`, borderRadius: '18px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }
+    // Modern White/Gray Stat Card with Single-Color Monochrome Icon & Red/Green/Blue Semantic Accents
+    const miniStatCard = (label, value, badgeText, iconClass, valColor, badgeBg, badgeColor, extra) => /*#__PURE__*/React.createElement("div", {
+      style: { background: '#ffffff', border: '1.5px solid #e4e4e7', borderRadius: '16px', padding: '16px 18px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }
     },
-      /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
-        /*#__PURE__*/React.createElement("div", { style: { width: '38px', height: '38px', borderRadius: '50%', background: accent + '18', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } },
-          /*#__PURE__*/React.createElement("i", { className: `bi ${iconClass}`, style: { color: accent, fontSize: '16px' } })
-    ),
-        /*#__PURE__*/React.createElement("span", { style: { fontSize: '12px', fontWeight: '700', color: '#64748b' } }, label)
-    ),
-      /*#__PURE__*/React.createElement("div", { style: { fontSize: '21px', fontWeight: '900', color: c.ink, fontFamily: FONT } }, value),
-      onClick
-        ? /*#__PURE__*/React.createElement("button", { onClick, style: { alignSelf: 'flex-start', background: 'none', border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: '11px', fontWeight: '700', color: accent, padding: 0, display: 'flex', alignItems: 'center', gap: '3px' } }, badgeText, /*#__PURE__*/React.createElement("i", { className: 'bi bi-chevron-right' }))
-        : /*#__PURE__*/React.createElement("span", { style: { alignSelf: 'flex-start', fontSize: '11px', fontWeight: '700', color: accent, background: accent + '15', padding: '3px 10px', borderRadius: '99px' } }, badgeText),
+      /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: '9px' } },
+        /*#__PURE__*/React.createElement("div", { style: { width: '32px', height: '32px', borderRadius: '9px', background: '#f4f4f5', border: '1px solid #e4e4e7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } },
+          /*#__PURE__*/React.createElement("i", { className: `bi ${iconClass}`, style: { color: '#18181b', fontSize: '14px' } })
+        ),
+        /*#__PURE__*/React.createElement("span", { style: { fontSize: '12px', fontWeight: '700', color: '#52525b' } }, label)
+      ),
+      /*#__PURE__*/React.createElement("div", { style: { fontSize: '21px', fontWeight: '800', color: valColor || '#09090b', fontFamily: FONT, letterSpacing: '-0.02em' } }, value),
+      /*#__PURE__*/React.createElement("span", { style: { alignSelf: 'flex-start', fontSize: '11px', fontWeight: '700', color: badgeColor, background: badgeBg, padding: '3px 9px', borderRadius: '99px' } }, badgeText),
       extra || null
     );
 
     const topCards = /*#__PURE__*/React.createElement("div", {
-      style: { display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: '12px', marginBottom: '14px' }
+      className: "daily-top-cards-grid"
     },
     /*#__PURE__*/React.createElement("div", {
-      style: { gridColumn: 'span 2', background: 'linear-gradient(135deg,#3b82f6,#2563eb)', borderRadius: '18px', padding: '20px', color: '#fff', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }
+      className: "daily-hero-card",
+      style: { background: 'linear-gradient(135deg, #09090b 0%, #27272a 100%)', borderRadius: '16px', padding: '18px 20px', color: '#ffffff', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', boxShadow: '0 8px 24px rgba(9,9,11,0.16)' }
     },
       /*#__PURE__*/React.createElement("div", { style: { flex: 1, minWidth: 0 } },
-        /*#__PURE__*/React.createElement("div", { style: { fontSize: '12px', fontWeight: '700', opacity: 0.85, marginBottom: '6px' } }, "รายรับสุทธิวันนี้"),
-        /*#__PURE__*/React.createElement("div", { style: { fontSize: '30px', fontWeight: '900', lineHeight: 1.1, marginBottom: '8px', fontFamily: FONT } }, baht(todayIn)),
-        /*#__PURE__*/React.createElement("span", { style: { display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: '700', background: 'rgba(255,255,255,0.2)', padding: '3px 10px', borderRadius: '99px', marginBottom: '16px' } },
-          /*#__PURE__*/React.createElement("i", { className: `bi bi-arrow-${todayVsYesterdayPct >= 0 ? 'up' : 'down'}-short` }), Math.abs(todayVsYesterdayPct), "% จากเมื่อวาน"),
-        /*#__PURE__*/React.createElement("div", { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
+        /*#__PURE__*/React.createElement("div", { style: { fontSize: '11.5px', fontWeight: '700', color: '#a1a1aa', marginBottom: '4px' } }, "ยอดรับวันนี้ (สุทธิหน้าร้าน & ออนไลน์)"),
+        /*#__PURE__*/React.createElement("div", { style: { fontSize: '28px', fontWeight: '800', lineHeight: 1.1, marginBottom: '8px', fontFamily: FONT, letterSpacing: '-0.02em' } }, baht(todayIn)),
+        /*#__PURE__*/React.createElement("span", {
+          style: {
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            fontSize: '11px',
+            fontWeight: '700',
+            background: todayVsYesterdayPct >= 0 ? 'rgba(34,197,94,0.16)' : 'rgba(239,68,68,0.18)',
+            color: todayVsYesterdayPct >= 0 ? '#4ade80' : '#f87171',
+            padding: '3px 10px',
+            borderRadius: '99px',
+            marginBottom: '14px'
+          }
+        },
+          /*#__PURE__*/React.createElement("i", { className: `bi bi-arrow-${todayVsYesterdayPct >= 0 ? 'up' : 'down'}-short` }), Math.abs(todayVsYesterdayPct), "% เทียบเมื่อวาน"),
+        /*#__PURE__*/React.createElement("div", { style: { display: 'flex', flexDirection: 'column', gap: '7px' } },
           /*#__PURE__*/React.createElement("div", null,
-            /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', fontSize: '10px', fontWeight: '700', opacity: 0.85, marginBottom: '3px' } }, /*#__PURE__*/React.createElement("span", null, "รายรับ"), /*#__PURE__*/React.createElement("span", null, todayInPct, "%")),
-            /*#__PURE__*/React.createElement("div", { style: { height: '5px', borderRadius: '99px', background: 'rgba(255,255,255,0.25)' } },
-              /*#__PURE__*/React.createElement("div", { style: { height: '100%', width: `${todayInPct}%`, borderRadius: '99px', background: '#fff' } }))
-    ),
+            /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', fontWeight: '700', color: '#d4d4d8', marginBottom: '3px' } }, /*#__PURE__*/React.createElement("span", null, "สัดส่วนรายรับ"), /*#__PURE__*/React.createElement("span", { style: { color: '#4ade80' } }, todayInPct, "%")),
+            /*#__PURE__*/React.createElement("div", { style: { height: '5px', borderRadius: '99px', background: 'rgba(255,255,255,0.14)' } },
+              /*#__PURE__*/React.createElement("div", { style: { height: '100%', width: `${todayInPct}%`, borderRadius: '99px', background: '#22c55e' } }))
+          ),
           /*#__PURE__*/React.createElement("div", null,
-            /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', fontSize: '10px', fontWeight: '700', opacity: 0.85, marginBottom: '3px' } }, /*#__PURE__*/React.createElement("span", null, "รายจ่าย"), /*#__PURE__*/React.createElement("span", null, todayOutPct, "%")),
-            /*#__PURE__*/React.createElement("div", { style: { height: '5px', borderRadius: '99px', background: 'rgba(255,255,255,0.25)' } },
-              /*#__PURE__*/React.createElement("div", { style: { height: '100%', width: `${todayOutPct}%`, borderRadius: '99px', background: 'rgba(255,255,255,0.75)' } }))
-    )
-    )
+            /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', fontWeight: '700', color: '#d4d4d8', marginBottom: '3px' } }, /*#__PURE__*/React.createElement("span", null, "สัดส่วนรายจ่าย"), /*#__PURE__*/React.createElement("span", { style: { color: '#f87171' } }, todayOutPct, "%")),
+            /*#__PURE__*/React.createElement("div", { style: { height: '5px', borderRadius: '99px', background: 'rgba(255,255,255,0.14)' } },
+              /*#__PURE__*/React.createElement("div", { style: { height: '100%', width: `${todayOutPct}%`, borderRadius: '99px', background: '#ef4444' } }))
+          )
+        )
+      ),
+      /*#__PURE__*/React.createElement("div", { style: { flexShrink: 0, width: '48px', height: '48px', borderRadius: '14px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
+        /*#__PURE__*/React.createElement("i", { className: 'bi bi-graph-up-arrow', style: { fontSize: '22px', color: '#ffffff' } })
+      )
     ),
-      /*#__PURE__*/React.createElement("div", { style: { flexShrink: 0, position: 'relative', width: '68px', height: '68px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: '4px' } },
-        /*#__PURE__*/React.createElement("i", { className: 'bi bi-graph-up-arrow', style: { fontSize: '42px', color: 'rgba(255,255,255,0.9)' } }),
-        /*#__PURE__*/React.createElement("i", { className: 'bi bi-stars', style: { position: 'absolute', top: '-4px', right: '2px', fontSize: '18px', color: '#fde68a' } }),
-        /*#__PURE__*/React.createElement("i", { className: 'bi bi-coin', style: { position: 'absolute', bottom: '-2px', left: '0px', fontSize: '20px', color: '#fde68a' } })
-    )
-    ),
-      miniStatCard("รายได้รวม", baht(totalIn), `${rangeIn.length} รายการ`, 'bi-wallet2', '#16a34a', null,
-      /*#__PURE__*/React.createElement("div", { style: { display: 'flex', flexDirection: 'column', gap: '3px', paddingTop: '4px', borderTop: `1px dashed ${c.line}`, fontSize: '10.5px', color: '#64748b', fontWeight: '700' } },
-        /*#__PURE__*/React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between' } }, /*#__PURE__*/React.createElement("span", null, "เงินสด ", baht(cashIn), " · โอน ", baht(transferIn))),
-        depositOnlyPct > 0 && /*#__PURE__*/React.createElement("div", { style: { color: '#d97706' } }, "~", depositOnlyPct, "% ในนี้ยังเป็นแค่มัดจำ")
+    miniStatCard("รายได้รวมช่วงที่เลือก", baht(totalIn), `${rangeIn.length} รายการ`, 'bi-cash-stack', '#09090b', '#dcfce7', '#16a34a',
+      /*#__PURE__*/React.createElement("div", { style: { display: 'flex', flexDirection: 'column', gap: '3px', paddingTop: '6px', borderTop: '1px dashed #e4e4e7', fontSize: '10.5px', fontWeight: '700' } },
+        /*#__PURE__*/React.createElement("div", { style: { color: '#52525b' } }, `เงินสด ${baht(cashIn)} · โอน ${baht(transferIn)}`),
+        /*#__PURE__*/React.createElement("div", { style: { color: '#0284c7' } }, `เฉลี่ยรับ ${baht(avgInPerDayDaily)}/วัน`)
       )),
-      miniStatCard("รายจ่ายรวม", baht(totalOut), `${rangeOut.length} รายการ`, 'bi-inbox-fill', '#e94560', null),
-      miniStatCard("เฉลี่ยรายรับ-รายจ่าย/วัน", baht(avgNetPerDay), `${rangeDaysCount} วัน`, 'bi-graph-up', avgNetPerDay >= 0 ? '#16a34a' : '#dc2626', null,
-      /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: '4px', paddingTop: '4px', borderTop: `1px dashed ${c.line}`, fontSize: '10.5px', color: vsPrevPeriodPct >= 0 ? '#16a34a' : '#dc2626', fontWeight: '700' } },
+    miniStatCard("รายจ่ายรวมช่วงที่เลือก", baht(totalOut), `${rangeOut.length} รายการ`, 'bi-receipt', '#dc2626', '#fee2e2', '#dc2626',
+      /*#__PURE__*/React.createElement("div", { style: { display: 'flex', flexDirection: 'column', gap: '3px', paddingTop: '6px', borderTop: '1px dashed #e4e4e7', fontSize: '10.5px', fontWeight: '700' } },
+        /*#__PURE__*/React.createElement("div", { style: { color: '#52525b' } }, `กำไรสุทธิช่วงนี้ `, /*#__PURE__*/React.createElement("span", { style: { color: net >= 0 ? '#16a34a' : '#dc2626' } }, baht(net))),
+        /*#__PURE__*/React.createElement("div", { style: { color: '#0284c7' } }, `เฉลี่ยจ่าย ${baht(avgOutPerDayDaily)}/วัน`)
+      )),
+    miniStatCard("ค่าเฉลี่ยสุทธิ / วัน", baht(avgNetPerDay), `ช่วง ${rangeDaysCount} วัน`, 'bi-calculator-fill', '#0284c7', '#e0f2fe', '#0284c7',
+      /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: '4px', paddingTop: '6px', borderTop: '1px dashed #e4e4e7', fontSize: '10.5px', color: vsPrevPeriodPct >= 0 ? '#16a34a' : '#dc2626', fontWeight: '700' } },
         /*#__PURE__*/React.createElement("i", { className: `bi bi-arrow-${vsPrevPeriodPct >= 0 ? 'up' : 'down'}-short` }),
         Math.abs(vsPrevPeriodPct), "% เทียบช่วงก่อนหน้า (", fmtDate(prevPeriod.prevStart), " — ", fmtDate(prevPeriod.prevEnd), ")"
       )));
@@ -9265,31 +9329,27 @@
       onClick: () => { if (typeof setTab === 'function') setTab('tx'); },
       title: 'เปิดหน้าบันทึกรายการเพื่อดูออร์เดอร์ที่ยังไม่ชำระเงิน',
       className: "no-print",
-      style: { background: '#fffbeb', border: '1.5px solid #fde68a', borderRadius: '16px', padding: '14px 18px', marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', width: '100%', cursor: 'pointer', fontFamily: FONT, textAlign: 'left' }
+      style: { background: '#ffffff', border: '1.5px solid #e4e4e7', borderRadius: '14px', padding: '12px 16px', marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', width: '100%', cursor: 'pointer', fontFamily: FONT, textAlign: 'left', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }
     }, /*#__PURE__*/React.createElement("div", {
-      style: { display: 'flex', alignItems: 'center', gap: '8px' }
+      style: { display: 'flex', alignItems: 'center', gap: '9px' }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { width: '30px', height: '30px', borderRadius: '8px', background: '#f4f4f5', border: '1px solid #e4e4e7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }
     }, /*#__PURE__*/React.createElement("i", {
-      className: 'bi bi-exclamation-circle-fill',
-      style: { color: '#d97706', fontSize: '16px' }
-    }), /*#__PURE__*/React.createElement("span", {
-      style: { fontSize: '13px', fontWeight: '700', color: '#92400e' }
-    }, `ออร์เดอร์รอชำระเงินของลูกค้า ${outstandingRentals.length} รายการ`), setTab && /*#__PURE__*/React.createElement("i", { className: 'bi bi-chevron-right', style: { color: '#92400e', fontSize: '13px' } })), /*#__PURE__*/React.createElement("span", {
-      style: { fontSize: '18px', fontWeight: '900', color: '#d97706' }
+      className: 'bi bi-clock-history',
+      style: { color: '#18181b', fontSize: '14px' }
+    })), /*#__PURE__*/React.createElement("span", {
+      style: { fontSize: '12.5px', fontWeight: '700', color: '#18181b' }
+    }, `ออร์เดอร์รอชำระเงิน ${outstandingRentals.length} รายการ`), setTab && /*#__PURE__*/React.createElement("i", { className: 'bi bi-chevron-right', style: { color: '#71717a', fontSize: '12px' } })), /*#__PURE__*/React.createElement("span", {
+      style: { fontSize: '16px', fontWeight: '800', color: '#dc2626' }
     }, baht(totalOutstanding)));
 
-    // Day-by-day net (in - out) bar chart for the selected range — a plain inline SVG-free
-    // bar chart (no charting library in this app), so a wide range (e.g. a whole month)
-    // shows real day-to-day movement instead of one flat total. Skipped when the range is
-    // a single day, since one bar has nothing to compare against.
     const trendChart = dailyTrend.length > 1 && (() => {
       const maxAbs = Math.max(1, ...dailyTrend.map(d => Math.abs(d.in - d.out)));
       const showEveryLabel = dailyTrend.length <= 10;
-
       const sortedNets = dailyTrend.map(d => d.in - d.out).sort((a, b) => b - a);
       const qCount = Math.max(1, Math.ceil(dailyTrend.length * 0.25));
       const top25Threshold = sortedNets[qCount - 1];
       const bottom25Threshold = sortedNets[sortedNets.length - qCount];
-
       const formatShort = num => {
         const a = Math.abs(num);
         if (a >= 1000000) return (a / 1000000).toFixed(1).replace('.0', '') + 'M';
@@ -9299,210 +9359,202 @@
 
       return /*#__PURE__*/React.createElement("div", {
         className: "no-print",
-        style: { display: 'flex', flexDirection: 'column', background: '#fff', border: `1px solid ${c.line}`, borderRadius: '18px', padding: '18px', marginBottom: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', flex: 1, minHeight: '180px' }
+        style: { display: 'flex', flexDirection: 'column', background: '#ffffff', border: '1.5px solid #e4e4e7', borderRadius: '16px', padding: '16px 18px', marginBottom: '0', boxShadow: '0 2px 8px rgba(0,0,0,0.03)', flex: 1, minHeight: '200px' }
       },
-        /*#__PURE__*/React.createElement("div", { style: { fontSize: '12px', fontWeight: '700', color: '#64748b', marginBottom: '12px', display: 'flex', justifyContent: 'space-between' } },
-          /*#__PURE__*/React.createElement("span", null, "แนวโน้มรายวัน (รายรับ - รายจ่าย)"),
-          /*#__PURE__*/React.createElement("span", { style: { fontSize: '10px', fontWeight: '500', color: '#94a3b8' } }, "ระบุยอด Top 25% / Bottom 25%")
-      ),
-        /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: '4px', flex: 1, overflowX: 'auto', paddingBottom: '2px' } },
-        dailyTrend.map(d => {
-          const net = d.in - d.out;
-          const hPct = Math.max(2, Math.round(Math.abs(net) / maxAbs * (showEveryLabel ? 80 : 90)));
-          const isTop25 = net >= top25Threshold;
-          const isBottom25 = net <= bottom25Threshold;
-          const highlight = (isTop25 || isBottom25) && Math.abs(net) > 0;
-          const color = net >= 0 ? '#16a34a' : '#dc2626';
-          const colorBright = net >= 0 ? '#22c55e' : '#ef4444';
+        /*#__PURE__*/React.createElement("div", { style: { fontSize: '13px', fontWeight: '800', color: '#09090b', marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
+          /*#__PURE__*/React.createElement("span", null, "แนวโน้มกำไร/ขาดทุนรายวัน"),
+          /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: '10px', fontSize: '10.5px', fontWeight: '700' } },
+            /*#__PURE__*/React.createElement("span", { style: { color: '#16a34a' } }, "● กำไร"),
+            /*#__PURE__*/React.createElement("span", { style: { color: '#dc2626' } }, "● ติดลบ"),
+            /*#__PURE__*/React.createElement("span", { style: { color: '#0284c7' } }, `เฉลี่ย ${baht(avgNetPerDay)}/วัน`)
+          )
+        ),
+        /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: '5px', flex: 1, overflowX: 'auto', paddingBottom: '2px' } },
+          dailyTrend.map(d => {
+            const dNet = d.in - d.out;
+            const hPct = Math.max(3, Math.round(Math.abs(dNet) / maxAbs * (showEveryLabel ? 80 : 90)));
+            const isTop25 = dNet >= top25Threshold;
+            const isBottom25 = dNet <= bottom25Threshold;
+            const highlight = (isTop25 || isBottom25) && Math.abs(dNet) > 0;
+            const barColor = dNet >= 0 ? '#16a34a' : '#dc2626';
 
-          return /*#__PURE__*/React.createElement("div", {
-            key: d.date,
-            title: `${fmtDate(d.date)}: ${net >= 0 ? '+' : ''}${baht(net)}`,
-            style: { display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', height: '100%', flex: 1, minWidth: '14px', maxWidth: '40px' }
-          },
-            highlight && /*#__PURE__*/React.createElement("div", { style: { fontSize: '9px', fontWeight: '800', color: color, marginBottom: '4px', whiteSpace: 'nowrap' } }, (net >= 0 ? '+' : '-') + formatShort(net)),
-              /*#__PURE__*/React.createElement("div", { style: { width: '100%', height: `${hPct}%`, borderRadius: '4px 4px 0 0', background: highlight ? colorBright : color, opacity: highlight ? 1 : 0.6 } }),
-            showEveryLabel && /*#__PURE__*/React.createElement("div", { style: { fontSize: '9px', color: '#94a3b8', marginTop: '4px', whiteSpace: 'nowrap' } }, fmtDate(d.date).split(' ')[0])
-          );
-        })
-      )
+            return /*#__PURE__*/React.createElement("div", {
+              key: d.date,
+              title: `${fmtDate(d.date)}: ${dNet >= 0 ? '+' : ''}${baht(dNet)}`,
+              style: { display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', height: '100%', flex: 1, minWidth: '16px', maxWidth: '40px' }
+            },
+              highlight && /*#__PURE__*/React.createElement("div", { style: { fontSize: '9px', fontWeight: '800', color: barColor, marginBottom: '4px', whiteSpace: 'nowrap' } }, (dNet >= 0 ? '+' : '-') + formatShort(dNet)),
+              /*#__PURE__*/React.createElement("div", { style: { width: '100%', height: `${hPct}%`, borderRadius: '5px 5px 0 0', background: barColor, opacity: highlight ? 1 : 0.68 } }),
+              showEveryLabel && /*#__PURE__*/React.createElement("div", { style: { fontSize: '9.5px', color: '#71717a', marginTop: '4px', whiteSpace: 'nowrap' } }, fmtDate(d.date).split(' ')[0])
+            );
+          })
+        )
       );
     })();
 
     const categoryModal = selectedCat && /*#__PURE__*/React.createElement("div", {
       onClick: e => { if (e.target === e.currentTarget) setSelectedCat(null); },
-      style: { position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', backdropFilter: 'blur(4px)' }
+      style: { position: 'fixed', inset: 0, background: 'rgba(9,9,11,0.58)', zIndex: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', backdropFilter: 'blur(4px)' }
     }, /*#__PURE__*/React.createElement("div", {
-      style: { background: '#fff', borderRadius: '20px', width: '100%', maxWidth: '560px', maxHeight: '88vh', overflow: 'auto', boxShadow: '0 24px 64px rgba(0,0,0,0.22)' }
+      style: { background: '#fff', borderRadius: '18px', border: '1.5px solid #e4e4e7', width: '100%', maxWidth: '580px', maxHeight: '88vh', overflow: 'auto', boxShadow: '0 24px 64px rgba(0,0,0,0.22)' }
     },
     /*#__PURE__*/React.createElement("div", {
-      style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '16px 20px', borderBottom: '2px solid #f1f5f9', position: 'sticky', top: 0, background: '#fff', zIndex: 1 }
+      style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '14px 18px', borderBottom: '1px solid #f4f4f5', position: 'sticky', top: 0, background: '#fff', zIndex: 1 }
     },
-      /*#__PURE__*/React.createElement("i", { className: "bi bi-list-stars", style: { color: c.brass, fontSize: '16px' } }),
-      /*#__PURE__*/React.createElement("span", { style: { fontWeight: '700', fontSize: '14px', color: c.ink, flex: 1 } }, `รายละเอียดรายการหมวดหมู่: ${selectedCat}`),
+      /*#__PURE__*/React.createElement("div", { style: { width: '28px', height: '28px', borderRadius: '8px', background: '#09090b', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } },
+        /*#__PURE__*/React.createElement("i", { className: "bi bi-list-ul", style: { fontSize: '14px' } })
+      ),
+      /*#__PURE__*/React.createElement("span", { style: { fontWeight: '800', fontSize: '14px', color: '#09090b', flex: 1 } }, `รายการหมวดหมู่: ${selectedCat}`),
       /*#__PURE__*/React.createElement("button", {
       onClick: () => setSelectedCat(null),
-      style: { background: '#f1f5f9', border: 'none', borderRadius: '8px', width: '28px', height: '28px', cursor: 'pointer', fontFamily: FONT, flexShrink: 0 }
+      style: { background: '#f4f4f5', border: '1px solid #e4e4e7', color: '#18181b', borderRadius: '8px', width: '28px', height: '28px', cursor: 'pointer', fontFamily: FONT, flexShrink: 0 }
     }, /*#__PURE__*/React.createElement("i", { className: 'bi bi-x-lg' }))
     ),
-    /*#__PURE__*/React.createElement("div", { style: { padding: '16px 20px' } },
+    /*#__PURE__*/React.createElement("div", { style: { padding: '16px 18px' } },
       selectedCatTxs.length === 0 ? /*#__PURE__*/React.createElement("div", {
-        style: { textAlign: 'center', padding: '20px 0', color: c.muted, fontSize: '13px' }
+        style: { textAlign: 'center', padding: '20px 0', color: '#71717a', fontSize: '13px' }
       }, "ไม่พบรายการธุรกรรมในหมวดหมู่ \"", selectedCat, "\" ในช่วงเวลาที่เลือก") : /*#__PURE__*/React.createElement("div", {
         style: { overflowX: 'auto' }
       }, /*#__PURE__*/React.createElement("table", {
         style: { width: '100%', borderCollapse: 'collapse', fontSize: '13px', borderRadius: '12px', overflow: 'hidden' }
       }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
-        style: { background: '#F8FAFC', borderBottom: '2px solid #E5E7EB', color: '#9CA3AF', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em' }
-      }, /*#__PURE__*/React.createElement("th", { style: { padding: '10px 14px', textAlign: 'left' } }, "วันที่"),
-         /*#__PURE__*/React.createElement("th", { style: { padding: '10px 14px', textAlign: 'center' } }, "ประเภท"),
-         /*#__PURE__*/React.createElement("th", { style: { padding: '10px 14px', textAlign: 'left' } }, "รายการ"),
-         /*#__PURE__*/React.createElement("th", { style: { padding: '10px 14px', textAlign: 'left' } }, "ลูกค้า / ผู้บันทึก"),
-         /*#__PURE__*/React.createElement("th", { style: { padding: '10px 14px', textAlign: 'center' } }, "ช่องทาง"),
-         /*#__PURE__*/React.createElement("th", { style: { padding: '8px 12px', textAlign: 'right' } }, "จำนวนเงิน"))),
+        style: { background: '#fafafa', borderBottom: '1.5px solid #e4e4e7', color: '#71717a', fontSize: '11px', fontWeight: '700' }
+      }, /*#__PURE__*/React.createElement("th", { style: { padding: '10px 12px', textAlign: 'left' } }, "วันที่"),
+         /*#__PURE__*/React.createElement("th", { style: { padding: '10px 12px', textAlign: 'center' } }, "ประเภท"),
+         /*#__PURE__*/React.createElement("th", { style: { padding: '10px 12px', textAlign: 'left' } }, "รายการ"),
+         /*#__PURE__*/React.createElement("th", { style: { padding: '10px 12px', textAlign: 'left' } }, "ลูกค้า / ผู้บันทึก"),
+         /*#__PURE__*/React.createElement("th", { style: { padding: '10px 12px', textAlign: 'center' } }, "ช่องทาง"),
+         /*#__PURE__*/React.createElement("th", { style: { padding: '10px 12px', textAlign: 'right' } }, "จำนวนเงิน"))),
       /*#__PURE__*/React.createElement("tbody", null, selectedCatTxs.map((t, idx) => {
-        const amtColor = t.dir === 'out' ? c.red : c.green;
+        const amtColor = t.dir === 'out' ? '#dc2626' : '#16a34a';
         const amtSign = t.dir === 'out' ? '−' : '+';
         const isOrder = t.readonly === true;
         let whoDetails = '';
         if (isOrder) {
           whoDetails = /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", {
-            style: { fontWeight: '600', color: c.ink }
+            style: { fontWeight: '600', color: '#09090b' }
           }, t.customerName), /*#__PURE__*/React.createElement("span", {
-            style: { fontSize: '10px', color: c.muted, marginLeft: '6px', background: '#f1f5f9', padding: '1px 5px', borderRadius: '4px' }
+            style: { fontSize: '10px', color: '#52525b', marginLeft: '6px', background: '#f4f4f5', padding: '1px 6px', borderRadius: '4px' }
           }, "ลูกค้า"));
         } else {
           const hasCustName = t.customerName && t.customerName !== '—' && t.customerName.trim() !== '';
           whoDetails = /*#__PURE__*/React.createElement("div", null, hasCustName ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
-            style: { fontWeight: '600', color: c.ink }
+            style: { fontWeight: '600', color: '#09090b' }
           }, t.customerName), /*#__PURE__*/React.createElement("div", {
-            style: { fontSize: '10px', color: c.muted }
+            style: { fontSize: '10px', color: '#71717a' }
           }, "บันทึกโดย: ", t.createdBy)) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
-            style: { fontWeight: '600', color: c.ink }
+            style: { fontWeight: '600', color: '#09090b' }
           }, t.createdBy), /*#__PURE__*/React.createElement("div", {
-            style: { fontSize: '10px', color: c.muted }
+            style: { fontSize: '10px', color: '#71717a' }
           }, "ผู้บันทึก")));
         }
         return /*#__PURE__*/React.createElement("tr", {
           key: t.id || idx,
-          style: { borderBottom: '1px solid #f8fafc' }
+          style: { borderBottom: '1px solid #f4f4f5' }
         }, /*#__PURE__*/React.createElement("td", {
-          style: { padding: '10px 12px', color: '#64748b', whiteSpace: 'nowrap' }
+          style: { padding: '10px 12px', color: '#52525b', whiteSpace: 'nowrap' }
         }, fmtDate(t.date)), /*#__PURE__*/React.createElement("td", {
           style: { padding: '10px 12px', textAlign: 'center' }
         }, /*#__PURE__*/React.createElement("span", {
-          style: { fontSize: '11px', background: t.dir === 'in' ? '#dcfce7' : '#fee2e2', color: t.dir === 'in' ? '#15803d' : '#b91c1c', padding: '2px 8px', borderRadius: '6px', fontWeight: '700' }
+          style: { fontSize: '11px', background: t.dir === 'in' ? '#dcfce7' : '#fee2e2', color: t.dir === 'in' ? '#16a34a' : '#dc2626', padding: '2px 8px', borderRadius: '6px', fontWeight: '700' }
         }, t.dir === 'in' ? 'รายรับ' : 'รายจ่าย')), /*#__PURE__*/React.createElement("td", {
-          style: { padding: '10px 12px', fontWeight: '500', minWidth: '150px' }
+          style: { padding: '10px 12px', fontWeight: '500', minWidth: '150px', color: '#18181b' }
         }, t.item), /*#__PURE__*/React.createElement("td", {
           style: { padding: '10px 12px', minWidth: '130px' }
         }, whoDetails), /*#__PURE__*/React.createElement("td", {
           style: { padding: '10px 12px', textAlign: 'center' }
         }, /*#__PURE__*/React.createElement("span", {
-          style: { fontSize: '11px', background: t.method === 'cash' ? c.brassBg : (t.method === 'split' ? '#f5f3ff' : c.blueBg), color: t.method === 'cash' ? c.brass : (t.method === 'split' ? '#7c3aed' : c.blue), padding: '2px 8px', borderRadius: '99px', fontWeight: '600' }
+          style: { fontSize: '11px', background: '#f4f4f5', color: '#18181b', border: '1px solid #e4e4e7', padding: '2px 8px', borderRadius: '99px', fontWeight: '600' }
         }, t.method === 'cash' ? 'เงินสด' : (t.method === 'split' ? 'แบ่งจ่าย' : 'เงินโอน'))), /*#__PURE__*/React.createElement("td", {
           style: { padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: amtColor, whiteSpace: 'nowrap' }
         }, amtSign, baht(t.amount)));
       })))))));
 
-    // Middle section: Chart (left, 58%), Top 5 Income + Outstanding Banner (right, 42%)
+    // Middle section: Chart + Top Income & Pending Banner
     const middleGrid = /*#__PURE__*/React.createElement("div", {
       id: "pos-daily-middle",
-      className: "grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6"
+      className: "grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4"
     },
-      /*#__PURE__*/React.createElement("div", { className: "lg:col-span-7 flex flex-col gap-6", style: { minWidth: 0 } },
-      trendChart
-    ),
-      /*#__PURE__*/React.createElement("div", { className: "lg:col-span-5 flex flex-col gap-6", style: { minWidth: 0 } },
-      GROUPS.filter(g => g.id === 'daily').map((g, i) => renderGroupPanel({ ...g, label: 'หมวดหมู่รายรับสูงสุด (Top 3)', rowCap: 3 }, 0)),
-      outstandingBanner
-    )
+      /*#__PURE__*/React.createElement("div", { className: "lg:col-span-7 flex flex-col gap-4", style: { minWidth: 0 } },
+        trendChart
+      ),
+      /*#__PURE__*/React.createElement("div", { className: "lg:col-span-5 flex flex-col gap-4", style: { minWidth: 0 } },
+        GROUPS.filter(g => g.id === 'daily').map((g, i) => renderGroupPanel({ ...g, label: 'ยอดขายและรายรับร้านกาแฟ (Top 5)', rowCap: 5 }, 0)),
+        outstandingBanner
+      )
     );
 
-    // Bottom section: grid for Payroll, Overhead, Finance, and Marketing
+    // Bottom section: Responsive 4-column -> 2-column -> 1-column monochrome grid
     const bottomGrid = /*#__PURE__*/React.createElement("div", {
       id: "pos-daily-bottom",
-      className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+      className: "daily-bottom-grid"
     },
-      GROUPS.filter(g => ['payroll', 'overhead', 'finance', 'marketing'].includes(g.id)).map((g, i) => renderGroupPanel(g, i + 1))
+      GROUPS.filter(g => ['materials', 'payroll', 'overhead', 'marketing'].includes(g.id)).map((g, i) => renderGroupPanel(g, i + 1))
     );
 
-    // ── LUXURY BLUE PERSISTENT BANNER FOR UNCLOSED MONTH ──
+    // Sleek Obsidian Monochrome Banner for Unclosed Month
     const luxuryClosureBanner = unclosedPastMonth && /*#__PURE__*/React.createElement("div", {
       className: "no-print",
       style: {
-        background: 'linear-gradient(135deg, #091a38 0%, #173878 50%, #1d4ed8 100%)',
-        borderRadius: '16px',
-        padding: '16px 22px',
-        marginBottom: '16px',
-        boxShadow: '0 10px 25px -4px rgba(29, 78, 216, 0.35), 0 2px 6px rgba(0,0,0,0.1)',
+        background: 'linear-gradient(135deg, #09090b 0%, #27272a 100%)',
+        borderRadius: '14px',
+        padding: '14px 18px',
+        marginBottom: '14px',
+        boxShadow: '0 8px 20px rgba(9, 9, 11, 0.16)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         flexWrap: 'wrap',
-        gap: '14px',
-        border: '1px solid rgba(255, 255, 255, 0.15)',
+        gap: '12px',
+        border: '1px solid rgba(255, 255, 255, 0.12)',
         position: 'relative',
         overflow: 'hidden'
       }
     },
       /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: 'absolute',
-        right: '-40px',
-        top: '-40px',
-        width: '160px',
-        height: '160px',
-        background: 'radial-gradient(circle, rgba(59, 130, 246, 0.35) 0%, transparent 70%)',
-        pointerEvents: 'none'
-      }
-    }),
-      /*#__PURE__*/React.createElement("div", {
-      style: { display: 'flex', alignItems: 'center', gap: '14px', minWidth: '280px', flex: 1, zIndex: 1 }
+      style: { display: 'flex', alignItems: 'center', gap: '12px', minWidth: '260px', flex: 1 }
     },
         /*#__PURE__*/React.createElement("div", {
       style: {
-        width: '44px',
-        height: '44px',
-        borderRadius: '12px',
-        background: 'rgba(255, 255, 255, 0.12)',
-        backdropFilter: 'blur(8px)',
-        border: '1px solid rgba(255, 255, 255, 0.25)',
+        width: '40px',
+        height: '40px',
+        borderRadius: '10px',
+        background: 'rgba(255, 255, 255, 0.1)',
+        border: '1px solid rgba(255, 255, 255, 0.18)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        flexShrink: 0,
-        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+        flexShrink: 0
       }
     },
-          /*#__PURE__*/React.createElement("i", { className: 'bi bi-shield-lock-fill', style: { color: '#fbbf24', fontSize: '20px' } })
+          /*#__PURE__*/React.createElement("i", { className: 'bi bi-shield-lock-fill', style: { color: '#ffffff', fontSize: '18px' } })
     ),
         /*#__PURE__*/React.createElement("div", null,
           /*#__PURE__*/React.createElement("div", {
-      style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '3px' }
+      style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '2px' }
     },
             /*#__PURE__*/React.createElement("span", {
-      style: { fontSize: '15px', fontWeight: '800', color: '#ffffff', letterSpacing: '-0.2px' }
+      style: { fontSize: '14px', fontWeight: '800', color: '#ffffff', letterSpacing: '-0.2px' }
     }, `รอบบัญชี [เดือน${unclosedPastMonth.label}] สิ้นสุดแล้ว — ยังไม่ได้ทำการปิดยอดประจำเดือน`),
             /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: '11px',
-        fontWeight: '800',
-        background: 'rgba(245, 158, 11, 0.25)',
-        color: '#fef08a',
+        fontSize: '10.5px',
+        fontWeight: '700',
+        background: 'rgba(255, 255, 255, 0.14)',
+        color: '#f4f4f5',
         padding: '2px 8px',
         borderRadius: '999px',
-        border: '1px solid rgba(245, 158, 11, 0.4)'
+        border: '1px solid rgba(255, 255, 255, 0.22)'
       }
     }, "รอปิดยอด")
     ),
           /*#__PURE__*/React.createElement("div", {
-      style: { fontSize: '12.5px', color: 'rgba(255, 255, 255, 0.82)', fontWeight: '500' }
-    }, "ระบบแนะนำให้ตรวจสอบและกดปิดยอด เพื่อล็อกสรุปรายรับ-รายจ่ายอย่างเป็นทางการ และส่งยอดประมวลผลต่อ")
+      style: { fontSize: '12px', color: '#a1a1aa', fontWeight: '500' }
+    }, "ระบบแนะนำให้ตรวจสอบและกดปิดยอด เพื่อล็อกสรุปรายรับ-รายจ่ายอย่างเป็นทางการ")
     )
     ),
       /*#__PURE__*/React.createElement("div", {
-      style: { display: 'flex', alignItems: 'center', gap: '8px', zIndex: 1 }
+      style: { display: 'flex', alignItems: 'center', gap: '8px' }
     },
         /*#__PURE__*/React.createElement("button", {
       type: "button",
@@ -9513,24 +9565,23 @@
         setShowCloseModal(true);
       },
       style: {
-        background: 'linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%)',
-        color: '#1e3a8a',
+        background: '#ffffff',
+        color: '#09090b',
         border: 'none',
-        borderRadius: '12px',
-        padding: '9px 18px',
-        fontSize: '13px',
+        borderRadius: '10px',
+        padding: '8px 16px',
+        fontSize: '12.5px',
         fontWeight: '800',
         cursor: 'pointer',
-        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.2)',
         display: 'inline-flex',
         alignItems: 'center',
-        gap: '8px',
+        gap: '6px',
         transition: 'all 0.18s ease'
       },
-      onMouseEnter: e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 18px rgba(0,0,0,0.28)'; },
-      onMouseLeave: e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(0,0,0,0.2)'; }
+      onMouseEnter: e => { e.currentTarget.style.transform = 'translateY(-1px)'; },
+      onMouseLeave: e => { e.currentTarget.style.transform = 'translateY(0)'; }
     },
-          /*#__PURE__*/React.createElement("i", { className: 'bi bi-check2-circle', style: { fontSize: '15px', color: '#2563eb' } }),
+          /*#__PURE__*/React.createElement("i", { className: 'bi bi-check2-circle', style: { fontSize: '14px', color: '#16a34a' } }),
       `ตรวจสอบและปิดยอดเดือนนี้ →`
     )
     )
@@ -9704,8 +9755,8 @@
       },
           /*#__PURE__*/React.createElement("div", {
         style: {
-          background: 'linear-gradient(135deg, #091a38 0%, #1e3a8a 60%, #2563eb 100%)',
-          padding: '20px 24px',
+          background: 'linear-gradient(135deg, #09090b 0%, #27272a 100%)',
+          padding: '18px 22px',
           borderRadius: '19px 19px 0 0',
           color: '#ffffff',
           display: 'flex',
@@ -9716,16 +9767,16 @@
             /*#__PURE__*/React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: '12px' } },
               /*#__PURE__*/React.createElement("div", {
         style: {
-          width: '42px',
-          height: '42px',
-          borderRadius: '12px',
-          background: 'rgba(255, 255, 255, 0.15)',
+          width: '40px',
+          height: '40px',
+          borderRadius: '11px',
+          background: 'rgba(255, 255, 255, 0.12)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          border: '1px solid rgba(255, 255, 255, 0.25)'
+          border: '1px solid rgba(255, 255, 255, 0.2)'
         }
-      }, /*#__PURE__*/React.createElement("i", { className: 'bi bi-shield-check', style: { fontSize: '22px', color: '#fbbf24' } })),
+      }, /*#__PURE__*/React.createElement("i", { className: 'bi bi-shield-check', style: { fontSize: '20px', color: '#ffffff' } })),
               /*#__PURE__*/React.createElement("div", null,
                 /*#__PURE__*/React.createElement("div", { style: { fontSize: '17px', fontWeight: '800' } }, `ปิดยอดบัญชีประจำเดือน ${closeTargetMonth.label}`),
                 /*#__PURE__*/React.createElement("div", { style: { fontSize: '12px', opacity: 0.85 } }, `ช่วงวันที่ ${fmtDate(targetStart)} — ${fmtDate(targetEnd)}`)
@@ -9767,11 +9818,11 @@
                 /*#__PURE__*/React.createElement("div", { style: { fontSize: '10px', color: '#f87171', marginTop: '2px' } }, `${targetTx.filter(t => t.dir === 'out').length} รายการ`)
       ),
               /*#__PURE__*/React.createElement("div", {
-        style: { background: mNet >= 0 ? '#eff6ff' : '#fff1f2', border: `1px solid ${mNet >= 0 ? '#bfdbfe' : '#fecdd3'}`, borderRadius: '14px', padding: '14px', textAlign: 'center' }
+        style: { background: mNet >= 0 ? '#f0fdf4' : '#fef2f2', border: `1px solid ${mNet >= 0 ? '#bbf7d0' : '#fecaca'}`, borderRadius: '14px', padding: '14px', textAlign: 'center' }
       },
-                /*#__PURE__*/React.createElement("div", { style: { fontSize: '11px', fontWeight: '700', color: mNet >= 0 ? '#1e40af' : '#9f1239', marginBottom: '4px' } }, "กำไรสุทธิ"),
-                /*#__PURE__*/React.createElement("div", { style: { fontSize: '18px', fontWeight: '900', color: mNet >= 0 ? '#2563eb' : '#e11d48' } }, baht(mNet)),
-                /*#__PURE__*/React.createElement("div", { style: { fontSize: '10px', color: '#64748b', marginTop: '2px' } }, `อัตรากำไร ${mIn > 0 ? Math.round(mNet / mIn * 100) : 0}%`)
+                /*#__PURE__*/React.createElement("div", { style: { fontSize: '11px', fontWeight: '700', color: mNet >= 0 ? '#166534' : '#991b1b', marginBottom: '4px' } }, "กำไรสุทธิ"),
+                /*#__PURE__*/React.createElement("div", { style: { fontSize: '18px', fontWeight: '900', color: mNet >= 0 ? '#16a34a' : '#dc2626' } }, baht(mNet)),
+                /*#__PURE__*/React.createElement("div", { style: { fontSize: '10px', color: '#71717a', marginTop: '2px' } }, `อัตรากำไร ${mIn > 0 ? Math.round(mNet / mIn * 100) : 0}%`)
       )
       ),
             /*#__PURE__*/React.createElement("div", {
@@ -9841,12 +9892,12 @@
           padding: '10px 22px',
           borderRadius: '12px',
           border: 'none',
-          background: closeAgreed ? 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)' : '#94a3b8',
+          background: closeAgreed ? '#09090b' : '#a1a1aa',
           color: '#ffffff',
           fontSize: '13px',
           fontWeight: '800',
           cursor: closeAgreed ? 'pointer' : 'not-allowed',
-          boxShadow: closeAgreed ? '0 4px 14px rgba(37, 99, 235, 0.35)' : 'none',
+          boxShadow: closeAgreed ? '0 4px 14px rgba(9, 9, 11, 0.25)' : 'none',
           display: 'inline-flex',
           alignItems: 'center',
           gap: '8px'
