@@ -2865,6 +2865,8 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertStringContainsString('capturePreviewZoom', $posJs);
         $this->assertStringContainsString("maxHeight: '100%'", $posJs);
         $this->assertStringContainsString('.is-capture-fullscreen', $css);
+        $this->assertStringContainsString('const closedMonthBadge = matchingClosure', $posJs);
+        $this->assertStringContainsString('mala-pos-finance.js?v=20261217_9', $indexHtml);
     }
 
     public function test_pos_daily_seq_table_selector_timer_and_kitchen_drafts_work_on_pos_and_pos2(): void
