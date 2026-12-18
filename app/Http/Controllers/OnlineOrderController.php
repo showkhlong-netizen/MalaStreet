@@ -15,10 +15,12 @@ use App\Models\RewardRedemption;
 use App\Models\Setting;
 use App\Models\UploadedMedia;
 use App\Services\OmnichannelChatService;
+use App\Support\LoginLandingResolver;
 use App\Support\StorefrontHelper;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -284,7 +286,34 @@ class OnlineOrderController extends Controller
         $dbPaymentMethod = $isCodOrder ? 'cash' : $rawPayMethod;
         $awaitingPayment = $request->boolean('awaiting_payment', false) && ($dbPaymentMethod === 'promptpay');
 
-        $order = DB::transaction(function () use ($validated, $request, $awaitingPayment, $isCodOrder, $dbPaymentMethod, $storeCtx, $loyaltyConfig) {
+        // Compute authoritative delivery distance & fee from store origin coordinates
+        $addrInputCheck = trim((string) ($validated['delivery_address'] ?? $request->input('customer_address', '')));
+        $isDelivOrder = str_contains(mb_strtolower($validated['pickup_time'] ?? '', 'UTF-8'), 'เดลิเวอรี่')
+            || $addrInputCheck !== ''
+            || (isset($validated['delivery_lat']) && isset($validated['delivery_lng']));
+        $delivLat = isset($validated['delivery_lat']) ? round((float) $validated['delivery_lat'], 7) : null;
+        $delivLng = isset($validated['delivery_lng']) ? round((float) $validated['delivery_lng'], 7) : null;
+        $computedDistanceKm = null;
+        $computedDeliveryFee = 0.0;
+        if ($isDelivOrder && $delivLat !== null && $delivLng !== null) {
+            $computedDistanceKm = StorefrontHelper::calculateDistanceKm(
+                (float) ($storeCtx['store_lat'] ?? StorefrontHelper::TRUST_DEFAULT_LAT),
+                (float) ($storeCtx['store_lng'] ?? StorefrontHelper::TRUST_DEFAULT_LNG),
+                $delivLat,
+                $delivLng
+            );
+            $feeCalc = StorefrontHelper::calculateDeliveryFee($computedDistanceKm, $storeCtx['delivery_config'] ?? null);
+            if (!empty($feeCalc['exceeds_max'])) {
+                $maxKm = $storeCtx['delivery_config']['max_km'] ?? 0;
+                return response()->json([
+                    'success' => false,
+                    'message' => "ตำแหน่งจัดส่งอยู่ห่างจากร้าน {$computedDistanceKm} กม. ซึ่งเกินระยะจัดส่งสูงสุด {$maxKm} กม.",
+                ], 422);
+            }
+            $computedDeliveryFee = round((float) $feeCalc['fee'], 2);
+        }
+
+        $order = DB::transaction(function () use ($validated, $request, $awaitingPayment, $isCodOrder, $dbPaymentMethod, $storeCtx, $loyaltyConfig, $computedDistanceKm, $computedDeliveryFee, $isDelivOrder, $delivLat, $delivLng) {
             $today = Carbon::today('Asia/Bangkok');
             $dayStart = $today->copy()->startOfDay();
             $dayEnd = $today->copy()->endOfDay();
@@ -373,7 +402,7 @@ class OnlineOrderController extends Controller
                 }
             }
 
-            $totalAmount = max(0, $subtotal + $soupExtraTotal - $discountAmount);
+            $totalAmount = max(0, $subtotal + $soupExtraTotal - $discountAmount + $computedDeliveryFee);
             $paymentMethod = $dbPaymentMethod;
             $slipPath = null;
 
@@ -428,15 +457,15 @@ class OnlineOrderController extends Controller
             if (Schema::hasColumn('orders', 'delivery_address')) {
                 $addrInput = trim((string) ($validated['delivery_address'] ?? $request->input('customer_address', '')));
                 $orderData['delivery_address'] = $addrInput !== '' ? $addrInput : null;
-                $orderData['delivery_lat'] = isset($validated['delivery_lat']) ? round((float) $validated['delivery_lat'], 7) : null;
-                $orderData['delivery_lng'] = isset($validated['delivery_lng']) ? round((float) $validated['delivery_lng'], 7) : null;
-                $orderData['delivery_fee'] = round((float) ($validated['delivery_fee'] ?? 0), 2);
+                $orderData['delivery_lat'] = $delivLat;
+                $orderData['delivery_lng'] = $delivLng;
+                $orderData['delivery_fee'] = $computedDeliveryFee;
+                if (Schema::hasColumn('orders', 'delivery_distance_km')) {
+                    $orderData['delivery_distance_km'] = $computedDistanceKm;
+                }
                 $orderData['is_cod'] = $isCodOrder;
                 $orderData['cod_expected_amount'] = $isCodOrder ? $totalAmount : null;
-                $isDeliv = str_contains(mb_strtolower($validated['pickup_time'] ?? '', 'UTF-8'), 'เดลิเวอรี่')
-                    || $addrInput !== ''
-                    || isset($validated['delivery_lat']);
-                if ($isDeliv && Schema::hasColumn('orders', 'rider_status')) {
+                if ($isDelivOrder && Schema::hasColumn('orders', 'rider_status')) {
                     $orderData['rider_status'] = 'waiting';
                 }
             }
@@ -525,6 +554,8 @@ class OnlineOrderController extends Controller
             'order_no' => $order->order_no,
             'queue_number' => $order->queue_number,
             'total_amount' => (float) $order->total_amount,
+            'delivery_distance_km' => $computedDistanceKm,
+            'delivery_fee' => $computedDeliveryFee,
             'is_cod' => $isCodOrder,
             'awaiting_payment' => $awaitingPayment,
             'promptpay_settings' => $promptPayPayload,
@@ -1154,6 +1185,7 @@ class OnlineOrderController extends Controller
      */
     public function statusJson(string $order_no): JsonResponse
     {
+        $storeCtx = StorefrontHelper::resolveContext();
         $order = Order::where('order_no', $order_no)->firstOrFail();
 
         return response()->json([
@@ -1165,6 +1197,10 @@ class OnlineOrderController extends Controller
             'rider_lng' => $order->rider_lng !== null ? (float) $order->rider_lng : null,
             'delivery_lat' => $order->delivery_lat !== null ? (float) $order->delivery_lat : null,
             'delivery_lng' => $order->delivery_lng !== null ? (float) $order->delivery_lng : null,
+            'delivery_distance_km' => $order->delivery_distance_km !== null ? (float) $order->delivery_distance_km : null,
+            'delivery_fee' => round((float) ($order->delivery_fee ?? 0), 2),
+            'store_lat' => (float) ($storeCtx['store_lat'] ?? StorefrontHelper::TRUST_DEFAULT_LAT),
+            'store_lng' => (float) ($storeCtx['store_lng'] ?? StorefrontHelper::TRUST_DEFAULT_LNG),
             'pod_photo_url' => $order->pod_photo_url ?? null,
             'pod_mode' => $order->pod_mode ?? null,
             'is_cod' => (bool) ($order->is_cod ?? false),
@@ -1573,6 +1609,140 @@ class OnlineOrderController extends Controller
             'success' => true,
             'message' => $show ? 'เปิดการแสดงแถบสะสมแต้มแล้ว' : 'ปิดการแสดงแถบสะสมแต้มแล้ว',
             'show' => $show,
+        ]);
+    }
+
+    /**
+     * Save store info, branch details, Google Maps link/coordinates (synced with Rider Hub),
+     * and distance-based delivery fee tiers (Admin/SuperAdmin only).
+     */
+    public function saveStoreSettings(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'กรุณาเข้าสู่ระบบแอดมินก่อนแก้ไขการตั้งค่าร้าน'], 401);
+        }
+        $profile = LoginLandingResolver::resolveProfile($user, session('auth_user_profile'));
+        $activeStore = \App\Services\TenantDatabaseManager::activeStore();
+        $ownerEmail = strtolower(trim((string) ($activeStore?->store_admin_email ?? '')));
+        $isStoreOwner = $ownerEmail !== '' && strtolower(trim((string) $user->email)) === $ownerEmail;
+        if (!LoginLandingResolver::isAdmin($user, $profile) && !LoginLandingResolver::isSuperAdmin($user) && !$isStoreOwner) {
+            return response()->json(['success' => false, 'message' => 'เฉพาะแอดมินเท่านั้นที่สามารถแก้ไขการตั้งค่าร้านได้'], 403);
+        }
+
+        $validated = $request->validate([
+            'store_name' => 'nullable|string|max:120',
+            'branch_name' => 'nullable|string|max:120',
+            'branch_count' => 'nullable|integer|min:1|max:500',
+            'address' => 'nullable|string|max:400',
+            'hours' => 'nullable|string|max:160',
+            'phone' => 'nullable|string|max:60',
+            'delivery_note' => 'nullable|string|max:200',
+            'map_url' => 'nullable|string|max:1200',
+            'store_lat' => 'nullable|numeric|between:-90,90',
+            'store_lng' => 'nullable|numeric|between:-180,180',
+            'delivery_fee_enabled' => 'nullable|boolean',
+            'delivery_free_km' => 'nullable|numeric|min:0|max:200',
+            'delivery_rate_per_km' => 'nullable|numeric|min:0|max:500',
+            'delivery_base_fee' => 'nullable|numeric|min:0|max:1000',
+            'delivery_max_km' => 'nullable|numeric|min:0|max:500',
+            'delivery_rounding_mode' => 'nullable|in:ceil,exact',
+            'delivery_fee_tiers' => 'nullable|array|max:12',
+            'delivery_fee_tiers.*.up_to_km' => 'nullable|numeric|min:0|max:500',
+            'delivery_fee_tiers.*.rate_per_km' => 'required_with:delivery_fee_tiers|numeric|min:0|max:500',
+        ]);
+
+        $mapUrl = trim((string) ($validated['map_url'] ?? ''));
+        $lat = isset($validated['store_lat']) && $validated['store_lat'] !== null ? round((float) $validated['store_lat'], 7) : null;
+        $lng = isset($validated['store_lng']) && $validated['store_lng'] !== null ? round((float) $validated['store_lng'], 7) : null;
+
+        if ($mapUrl !== '' && ($lat === null || $lng === null)) {
+            $parsed = StorefrontHelper::extractLatLngFromGoogleMapsUrl($mapUrl);
+            if ($parsed) {
+                $lat = $parsed['lat'];
+                $lng = $parsed['lng'];
+            }
+        }
+
+        if (array_key_exists('store_name', $validated)) {
+            Setting::set('store_info_name', trim((string) ($validated['store_name'] ?? '')), 'storefront');
+        }
+        if (array_key_exists('branch_name', $validated)) {
+            Setting::set('store_branch_name', trim((string) ($validated['branch_name'] ?? '')), 'storefront');
+        }
+        if (array_key_exists('branch_count', $validated) && $validated['branch_count'] !== null) {
+            Setting::set('store_branch_count', (string) max(1, (int) $validated['branch_count']), 'storefront');
+        }
+        if (array_key_exists('address', $validated)) {
+            Setting::set('store_info_address', trim((string) ($validated['address'] ?? '')), 'storefront');
+        }
+        if (array_key_exists('hours', $validated)) {
+            Setting::set('store_info_hours', trim((string) ($validated['hours'] ?? '')), 'storefront');
+        }
+        if (array_key_exists('phone', $validated)) {
+            Setting::set('store_phone', trim((string) ($validated['phone'] ?? '')), 'storefront');
+        }
+        if (array_key_exists('delivery_note', $validated)) {
+            Setting::set('store_delivery_note', trim((string) ($validated['delivery_note'] ?? '')), 'storefront');
+        }
+        if ($mapUrl !== '') {
+            Setting::set('store_map_url', $mapUrl, 'storefront');
+        }
+        // Sync canonical store origin coordinates shared with Rider Hub
+        if ($lat !== null && $lng !== null) {
+            Setting::set('rider_store_lat', (string) $lat, 'rider');
+            Setting::set('rider_store_lng', (string) $lng, 'rider');
+        }
+
+        if (array_key_exists('delivery_fee_enabled', $validated)) {
+            Setting::set('delivery_fee_enabled', !empty($validated['delivery_fee_enabled']) ? '1' : '0', 'storefront');
+        }
+        if (array_key_exists('delivery_free_km', $validated) && $validated['delivery_free_km'] !== null) {
+            Setting::set('delivery_free_km', (string) round((float) $validated['delivery_free_km'], 2), 'storefront');
+        }
+        if (array_key_exists('delivery_rate_per_km', $validated) && $validated['delivery_rate_per_km'] !== null) {
+            Setting::set('delivery_rate_per_km', (string) round((float) $validated['delivery_rate_per_km'], 2), 'storefront');
+        }
+        if (array_key_exists('delivery_base_fee', $validated) && $validated['delivery_base_fee'] !== null) {
+            Setting::set('delivery_base_fee', (string) round((float) $validated['delivery_base_fee'], 2), 'storefront');
+        }
+        if (array_key_exists('delivery_max_km', $validated) && $validated['delivery_max_km'] !== null) {
+            Setting::set('delivery_max_km', (string) round((float) $validated['delivery_max_km'], 2), 'storefront');
+        }
+        if (array_key_exists('delivery_rounding_mode', $validated) && $validated['delivery_rounding_mode'] !== null) {
+            Setting::set('delivery_rounding_mode', $validated['delivery_rounding_mode'], 'storefront');
+        }
+        if (array_key_exists('delivery_fee_tiers', $validated)) {
+            $cleanTiers = [];
+            foreach (($validated['delivery_fee_tiers'] ?? []) as $t) {
+                $cleanTiers[] = [
+                    'up_to_km' => isset($t['up_to_km']) && $t['up_to_km'] !== null && $t['up_to_km'] !== ''
+                        ? round((float) $t['up_to_km'], 2)
+                        : null,
+                    'rate_per_km' => round(max(0.0, (float) ($t['rate_per_km'] ?? 0)), 2),
+                ];
+            }
+            Setting::set('delivery_fee_tiers_json', json_encode($cleanTiers, JSON_UNESCAPED_UNICODE), 'storefront');
+        }
+
+        $ctx = StorefrontHelper::resolveContext();
+        return response()->json([
+            'success' => true,
+            'message' => 'บันทึกข้อมูลร้าน พิกัด และค่าส่งตามระยะทางเรียบร้อยแล้ว',
+            'store' => [
+                'name' => $ctx['name'],
+                'branch_name' => $ctx['branch_name'],
+                'branch_count' => $ctx['branch_count'],
+                'address' => $ctx['address'],
+                'hours' => $ctx['hours'],
+                'phone' => $ctx['phone'],
+                'delivery_note' => $ctx['delivery_note'],
+                'map_url' => $ctx['map_url'],
+                'store_lat' => $ctx['store_lat'],
+                'store_lng' => $ctx['store_lng'],
+                'delivery_config' => $ctx['delivery_config'],
+                'delivery_fee_summary' => $ctx['delivery_fee_summary'],
+            ],
         ]);
     }
 

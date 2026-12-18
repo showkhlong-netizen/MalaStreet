@@ -334,6 +334,24 @@
                                     <span class="text-slate-400 text-xs">›</span>
                                 </button>
 
+                                <!-- Option 2.5: ตั้งค่าร้าน พิกัด และค่าส่งตามระยะทาง (Single-color monochrome SVG Icon) -->
+                                <button type="button"
+                                        onclick="closeMasterSettingsMenu(); openStoreSettingsModal();"
+                                        class="w-full px-3 py-2.5 rounded-xl hover:bg-slate-100 active:bg-slate-200/70 flex items-center gap-3 text-left transition cursor-pointer group">
+                                    <div class="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                        <svg class="w-4 h-4 text-slate-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M3 9l1.5-5h15L21 9" />
+                                            <path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9" />
+                                            <path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6" />
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="text-xs font-bold text-slate-900">ตั้งค่าร้าน &amp; ค่าส่งระยะทาง</div>
+                                        <div class="text-[10.5px] text-slate-500 truncate">ข้อมูลร้าน สาขา พิกัดแผนที่ และเรทค่าส่ง</div>
+                                    </div>
+                                    <span class="text-slate-400 text-xs">›</span>
+                                </button>
+
                                 <!-- Option 3: แถบโปรโมชั่น (Single-color Red SVG Icon) -->
                                 <div class="px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/60 flex items-center justify-between gap-2">
                                     <div class="flex items-center gap-2.5 min-w-0">
@@ -1424,27 +1442,33 @@
 
             <!-- Lat/Lng Readout + Address Input + Preview Nav Links -->
             <div class="p-3.5 space-y-2.5 overflow-y-auto text-xs flex-1">
-                <div class="rounded-xl bg-slate-100 border border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <div class="text-[9.5px] text-slate-500 font-semibold">พิกัดละติจูด / ลองจิจูด</div>
-                        <div id="pin-map-place-name" class="text-[10.5px] font-bold text-slate-900 truncate">เลื่อนแผนที่เพื่อเลือกตำแหน่ง</div>
-                        <div id="pin-coords-readout" class="text-[10.5px] font-semibold font-mono text-slate-600">6.541100, 101.280400</div>
+                <div class="rounded-xl bg-slate-100 border border-slate-200 px-3 py-2 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-[9.5px] text-slate-500 font-semibold">พิกัดละติจูด / ลองจิจูด</div>
+                            <div id="pin-map-place-name" class="text-[10.5px] font-bold text-slate-900 truncate">เลื่อนแผนที่เพื่อเลือกตำแหน่ง</div>
+                            <div id="pin-coords-readout" class="text-[10.5px] font-semibold font-mono text-slate-600">{{ number_format((float) ($ctx['store_lat'] ?? 6.5986936), 6) }}, {{ number_format((float) ($ctx['store_lng'] ?? 101.3435207), 6) }}</div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <a id="pin-preview-google" href="https://www.google.com/maps/dir/?api=1&origin={{ $ctx['store_lat'] ?? 6.5986936 }},{{ $ctx['store_lng'] ?? 101.3435207 }}&destination={{ $ctx['store_lat'] ?? 6.5986936 }},{{ $ctx['store_lng'] ?? 101.3435207 }}" target="_blank"
+                               class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[9.5px] font-bold text-slate-900">Google</a>
+                            <a id="pin-preview-apple" href="https://maps.apple.com/?saddr={{ $ctx['store_lat'] ?? 6.5986936 }},{{ $ctx['store_lng'] ?? 101.3435207 }}&daddr={{ $ctx['store_lat'] ?? 6.5986936 }},{{ $ctx['store_lng'] ?? 101.3435207 }}&dirflg=d" target="_blank"
+                               class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[9.5px] font-bold text-slate-900">Apple</a>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <a id="pin-preview-google" href="https://www.google.com/maps/dir/?api=1&destination=6.541100,101.280400" target="_blank"
-                           class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[9.5px] font-bold text-slate-900">Google</a>
-                        <a id="pin-preview-apple" href="https://maps.apple.com/?daddr=6.541100,101.280400&dirflg=d" target="_blank"
-                           class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[9.5px] font-bold text-slate-900">Apple</a>
+                    <div id="pin-distance-fee-preview" class="hidden pt-1.5 border-t border-slate-200 flex items-center justify-between text-[10.5px]">
+                        <span class="text-slate-600 font-semibold">ระยะทางจากร้าน (เส้นตรง GPS)</span>
+                        <span id="pin-distance-fee-text" class="font-bold text-slate-950">-</span>
                     </div>
                 </div>
 
-                <div>
+                <div id="pin-extra-note-wrap">
                     <label for="pin-address-input" class="text-[10.5px] font-bold text-slate-700 block mb-1">รายละเอียดเพิ่มเติมสำหรับไรเดอร์ (ไม่บังคับ)</label>
                     <textarea id="pin-address-input" rows="2" placeholder="ระบุจุดสังเกต เช่น หอพักไหน ชั้นไหน ห้องอะไร ซอยอะไร สีรั้ว..."
                               class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950"></textarea>
                 </div>
 
-                <button type="button" onclick="confirmDeliveryPin()"
+                <button type="button" id="btn-confirm-pin-modal" onclick="confirmDeliveryPin()"
                         class="w-full py-3 rounded-2xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-black tracking-wide cursor-pointer">
                     ยืนยันตำแหน่งจัดส่งนี้
                 </button>
@@ -1630,37 +1654,342 @@
         </div>
     </div>
 
-    <div id="store-info-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-[380px] rounded-[24px] p-4 shadow-2xl text-xs">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 class="text-sm font-bold text-[#101114]">ข้อมูล {{ $ctx['name'] }}</h3>
-                <button type="button" onclick="closeStoreInfoModal()" class="text-slate-400 cursor-pointer">✕</button>
-            </div>
-            <div class="py-3 space-y-2.5 text-[#374151]">
-                <div class="flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 {{ $accentPriceCls }} shrink-0" viewBox="0 0 24 28" fill="currentColor">
-                        <path d="M12 1.5 C6.75 1.5 2.5 5.75 2.5 11 C2.5 17.2 11.1 25.8 11.5 26.2 C11.8 26.5 12.2 26.5 12.5 26.2 C12.9 25.8 21.5 17.2 21.5 11 C21.5 5.75 17.25 1.5 12 1.5 Z M12 15 C9.8 15 8 13.2 8 11 C8 8.8 9.8 7 12 7 C14.2 7 16 8.8 16 11 C16 13.2 14.2 15 12 15 Z" />
-                    </svg>
-                    <span><strong class="text-[#101114]">ที่ตั้งร้าน:</strong> {{ $ctx['address'] }}</span>
+    <div id="store-info-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-4" onclick="if(event.target===this) closeStoreInfoModal()">
+        <div class="bg-white w-full max-w-[390px] rounded-[24px] p-4 shadow-2xl text-xs space-y-3">
+            <!-- Header -->
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 9l1.5-5h15L21 9" />
+                            <path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9" />
+                            <path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-extrabold text-slate-950 truncate" id="info-modal-store-name">ข้อมูล {{ $ctx['name'] }}</h3>
+                        <div class="text-[10px] font-semibold text-slate-500 flex items-center gap-1.5">
+                            <span id="info-modal-branch-badge">{{ $ctx['branch_count'] ?? 1 }} สาขา</span>
+                        </div>
+                    </div>
                 </div>
-                <div><strong class="text-[#101114]">🕒 เวลาทำการ:</strong> {{ $ctx['hours'] }}</div>
-                <div><strong class="text-[#101114]">📞 โทรติดต่อ:</strong> {{ $ctx['phone'] }}</div>
-                <div class="flex items-center gap-1.5">
-                    <svg class="w-4 h-3.5 {{ $accentPriceCls }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="5" cy="17.5" r="2.5" />
-                        <circle cx="19" cy="17.5" r="2.5" />
-                        <path d="M5 15c0-2.8 1.8-4.5 4.5-4.5h2.5c.9 0 1.6.4 2.1 1.2l2.6 4.8" />
-                        <path d="M9.5 16.5h5" />
-                        <path d="M6.5 10.5h5c.6 0 1 .4 1 1s-.4 1-1 1H7" />
-                        <path d="M15 6h2.2c.8 0 1.5.5 1.7 1.3l.6 2.2" />
-                        <circle cx="18.8" cy="7.2" r="1.2" fill="currentColor" />
+                <button type="button" onclick="closeStoreInfoModal()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer shrink-0">✕</button>
+            </div>
+
+            <!-- Card 1: Branch Info -->
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 21h18" />
+                        <path d="M5 21V7l7-4 7 4v14" />
+                        <path d="M9 9h1m4 0h1m-6 4h1m4 0h1" />
                     </svg>
-                    <span><strong class="text-[#101114]">บริการจัดส่ง:</strong> ส่งเร็วถึงที่ภายใน ~15–20 นาที</span>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="text-[10px] font-semibold text-slate-500">สาขาที่ให้บริการ (<span id="info-modal-branch-count-text">{{ $ctx['branch_count'] ?? 1 }}</span> สาขา)</div>
+                    <div class="text-[11.5px] font-bold text-slate-950 truncate" id="info-modal-branch-name">{{ $ctx['branch_name'] ?? 'สาขาหลัก' }}</div>
                 </div>
             </div>
-            <button type="button" onclick="closeStoreInfoModal()" class="w-full mt-2 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">ปิด</button>
+
+            <!-- Card 2: Store Location Pill (Image 2 Style) -->
+            <div class="px-3 py-2.5 rounded-2xl bg-white border border-slate-200 shadow-2xs flex items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <svg class="w-4.5 h-4.5 text-slate-900 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <circle cx="12" cy="11" r="3" />
+                    </svg>
+                    <div class="min-w-0">
+                        <div id="info-modal-address" class="text-[11px] font-bold text-slate-950 truncate">{{ $ctx['address'] }}</div>
+                        <div id="info-modal-coords" class="text-[9.5px] text-slate-500 font-mono truncate">{{ number_format((float) ($ctx['store_lat'] ?? 6.5986936), 6) }}, {{ number_format((float) ($ctx['store_lng'] ?? 101.3435207), 6) }}</div>
+                    </div>
+                </div>
+                <button type="button" onclick="openStoreMapChooser()"
+                        class="px-3 py-1.5 rounded-full bg-slate-950 hover:bg-slate-800 text-white text-[10px] font-bold cursor-pointer shrink-0">
+                    เปิดแผนที่
+                </button>
+            </div>
+
+            <!-- Card 3: Operating Details (monochrome icons, cleanly divided) -->
+            <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
+                <div class="px-3 py-2.5 flex items-center gap-2.5">
+                    <svg class="w-4 h-4 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7v5l3 2" />
+                    </svg>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-[10px] font-semibold text-slate-500">เวลาทำการ</div>
+                        <div class="text-[11.5px] font-bold text-slate-900" id="info-modal-hours">{{ $ctx['hours'] }}</div>
+                    </div>
+                </div>
+
+                <div class="px-3 py-2.5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <svg class="w-4 h-4 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                        </svg>
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-semibold text-slate-500">โทรติดต่อ</div>
+                            <a id="info-modal-phone" href="tel:{{ preg_replace('/[^0-9+]/', '', $ctx['phone']) }}" class="text-[11.5px] font-bold text-slate-900 hover:underline">{{ $ctx['phone'] }}</a>
+                        </div>
+                    </div>
+                    <a id="info-modal-phone-btn" href="tel:{{ preg_replace('/[^0-9+]/', '', $ctx['phone']) }}" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-bold shrink-0">โทรออก</a>
+                </div>
+
+                <div class="px-3 py-2.5 flex items-start gap-2.5">
+                    <svg class="w-4 h-4 text-slate-700 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="5.5" cy="17.5" r="2.5" />
+                        <circle cx="18.5" cy="17.5" r="2.5" />
+                        <path d="M5.5 15c0-2.5 1.8-4 4.2-4h2.6c.8 0 1.5.4 2 1.1l2.4 4.4" />
+                        <path d="M14.5 6.5h2c.8 0 1.5.5 1.7 1.3l.6 2.2" />
+                    </svg>
+                    <div class="min-w-0 flex-1 space-y-1">
+                        <div class="text-[10px] font-semibold text-slate-500">บริการจัดส่ง</div>
+                        <div class="text-[11.5px] font-bold text-slate-900" id="info-modal-delivery-note">{{ $ctx['delivery_note'] ?? 'ส่งเร็วถึงที่ภายใน ~15–20 นาที' }}</div>
+                        <div class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[9.5px] font-semibold text-slate-700" id="info-modal-fee-summary">
+                            {{ $ctx['delivery_fee_summary'] ?? 'ส่งฟรี 1 กม. แรก • เกิน กม.ละ ฿5' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Actions: Location Chooser + Close -->
+            <div class="space-y-1.5 pt-0.5">
+                <button type="button" onclick="openStoreMapChooser()"
+                        class="w-full py-2.5 rounded-2xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <circle cx="12" cy="11" r="3" />
+                    </svg>
+                    <span>โลเคชั่นร้าน / นำทาง</span>
+                </button>
+                <button type="button" onclick="closeStoreInfoModal()" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">ปิด</button>
+            </div>
         </div>
     </div>
+
+    <!-- Store Map App Chooser Popup (Google Maps vs Apple Maps) -->
+    <div id="store-map-chooser-modal" class="hidden fixed inset-0 z-[70] bg-black/65 backdrop-blur-[1px] flex items-center justify-center p-4" onclick="if(event.target===this) closeStoreMapChooser()">
+        <div class="bg-white w-full max-w-[330px] rounded-[24px] p-4 shadow-2xl space-y-3 text-xs">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                <div>
+                    <h4 class="text-sm font-extrabold text-slate-950">เลือกแอปแผนที่</h4>
+                    <p class="text-[10px] text-slate-500 font-mono" id="map-chooser-coords">{{ number_format((float) ($ctx['store_lat'] ?? 6.5986936), 6) }}, {{ number_format((float) ($ctx['store_lng'] ?? 101.3435207), 6) }}</p>
+                </div>
+                <button type="button" onclick="closeStoreMapChooser()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-2">
+                <a id="map-chooser-google" href="{{ $ctx['map_url'] ?? 'https://www.google.com/maps' }}" target="_blank" rel="noopener noreferrer"
+                   onclick="closeStoreMapChooser()"
+                   class="w-full px-3.5 py-3 rounded-2xl border border-slate-200 hover:border-slate-900 bg-white hover:bg-slate-50 flex items-center justify-between gap-3 transition">
+                    <div class="flex items-center gap-2.5">
+                        <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#EA4335" d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84L12 10l5.59-3.84C16.45 3.69 14.37 2 12 2z"/>
+                            <path fill="#FBBC04" d="M5.41 13.84A7 7 0 0 0 5 9c0 2.9 1.65 5.36 4.02 7.82L12 10z"/>
+                            <path fill="#34A853" d="M12 22s7-6.25 7-13c0-.99-.18-1.94-.5-2.82L9.02 16.82C10.58 18.42 12 20.1 12 22z"/>
+                            <path fill="#4285F4" d="M12 6.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/>
+                            <circle cx="12" cy="9" r="2.1" fill="#ffffff"/>
+                        </svg>
+                        <div>
+                            <div class="font-extrabold text-slate-950 text-xs">Google Maps</div>
+                            <div class="text-[10px] text-slate-500">เปิดลิงก์ร้าน / นำทางผ่าน Google Maps</div>
+                        </div>
+                    </div>
+                    <span class="text-slate-400 text-sm">›</span>
+                </a>
+                <a id="map-chooser-apple" href="https://maps.apple.com/?ll={{ $ctx['store_lat'] ?? 6.5986936 }},{{ $ctx['store_lng'] ?? 101.3435207 }}&q={{ urlencode($ctx['name'] ?? 'TRUST.') }}" target="_blank" rel="noopener noreferrer"
+                   onclick="closeStoreMapChooser()"
+                   class="w-full px-3.5 py-3 rounded-2xl border border-slate-200 hover:border-slate-900 bg-white hover:bg-slate-50 flex items-center justify-between gap-3 transition">
+                    <div class="flex items-center gap-2.5">
+                        <svg class="w-6 h-6 shrink-0 rounded-[6px]" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect width="24" height="24" rx="5.5" fill="#F1F5F9"/>
+                            <path d="M0 15h24v9H0z" fill="#86EFAC" opacity="0.75"/>
+                            <path d="M0 6h24v4H0z" fill="#E2E8F0"/>
+                            <path d="M10 0h4v24h-4z" fill="#FDE047"/>
+                            <circle cx="12" cy="12" r="6" fill="#0A84FF" stroke="#ffffff" stroke-width="1.5"/>
+                            <path d="M12 8.2l2.6 6.2L12 13.1l-2.6 1.3z" fill="#ffffff"/>
+                        </svg>
+                        <div>
+                            <div class="font-extrabold text-slate-950 text-xs">Apple Maps</div>
+                            <div class="text-[10px] text-slate-500">เปิดนำทางสำหรับ iPhone / iPad / Mac</div>
+                        </div>
+                    </div>
+                    <span class="text-slate-400 text-sm">›</span>
+                </a>
+                <button type="button" onclick="copyStoreMapCoords()"
+                        class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold cursor-pointer">
+                    คัดลอกพิกัดร้าน
+                </button>
+            </div>
+            <button type="button" onclick="closeStoreMapChooser()" class="w-full py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer">ยกเลิก</button>
+        </div>
+    </div>
+
+    <!-- Admin Store Settings & Distance-Based Delivery Fee Modal -->
+    @if(auth()->check() || request()->has('admin'))
+    <div id="store-settings-modal" class="hidden fixed inset-0 z-[65] bg-black/70 backdrop-blur-[1px] overflow-y-auto p-3 sm:p-4 flex items-start sm:items-center justify-center" onclick="if(event.target===this) closeStoreSettingsModal()">
+        <div class="bg-white w-full max-w-[440px] rounded-[24px] overflow-hidden shadow-2xl text-xs my-auto">
+            <div class="px-4 py-3 bg-slate-950 text-white flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <svg class="w-4 h-4 shrink-0 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 9l1.5-5h15L21 9" />
+                        <path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9" />
+                        <path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6" />
+                    </svg>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-extrabold truncate">ตั้งค่าร้าน &amp; ค่าส่งตามระยะทาง</h3>
+                        <p class="text-[10px] text-slate-300 truncate">ซิงค์หน้าร้าน, Checkout และ Rider Hub ทันที</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeStoreSettingsModal()" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer shrink-0">✕</button>
+            </div>
+
+            <div class="p-4 space-y-4 max-h-[76vh] overflow-y-auto">
+                <!-- Section 1: Store Details -->
+                <div class="space-y-2.5">
+                    <div class="text-[11px] font-extrabold text-slate-950 uppercase tracking-wide flex items-center gap-1.5">
+                        <span class="w-1.5 h-3.5 rounded-full bg-slate-950 inline-block"></span>
+                        <span>ข้อมูลร้าน &amp; สาขา</span>
+                    </div>
+                    <div class="grid grid-cols-1 gap-2">
+                        <div>
+                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ชื่อร้าน</label>
+                            <input type="text" id="ss-store-name" value="{{ $ctx['name'] }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div class="col-span-2">
+                                <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ชื่อสาขา</label>
+                                <input type="text" id="ss-branch-name" value="{{ $ctx['branch_name'] ?? 'สาขาหลัก' }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                            </div>
+                            <div>
+                                <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">จำนวนสาขา</label>
+                                <input type="number" min="1" max="500" id="ss-branch-count" value="{{ $ctx['branch_count'] ?? 1 }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ที่ตั้งร้าน</label>
+                            <textarea id="ss-address" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">{{ $ctx['address'] }}</textarea>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">เวลาทำการ</label>
+                                <input type="text" id="ss-hours" value="{{ $ctx['hours'] }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                            </div>
+                            <div>
+                                <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">โทรติดต่อ</label>
+                                <input type="text" id="ss-phone" value="{{ $ctx['phone'] }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ข้อความบริการจัดส่ง</label>
+                            <input type="text" id="ss-delivery-note" value="{{ $ctx['delivery_note'] ?? 'ส่งเร็วถึงที่ภายใน ~15–20 นาที' }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Map Link & Origin Coordinates -->
+                <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                    <div class="text-[11px] font-extrabold text-slate-950 uppercase tracking-wide flex items-center gap-1.5">
+                        <span class="w-1.5 h-3.5 rounded-full bg-slate-950 inline-block"></span>
+                        <span>พิกัดร้าน (จุดเริ่มต้นเดลิเวอรี่ &amp; แผนที่)</span>
+                    </div>
+                    <div>
+                        <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ลิงก์ Google Maps ของร้าน</label>
+                        <div class="flex gap-1.5">
+                            <input type="url" id="ss-map-url" value="{{ $ctx['map_url'] ?? '' }}" oninput="autoParseStoreMapUrl(false)" placeholder="https://www.google.com/maps/place/..."
+                                   class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 bg-white text-[11px] focus:outline-none focus:border-slate-950">
+                            <button type="button" onclick="autoParseStoreMapUrl(true)" class="px-2.5 py-2 rounded-xl bg-slate-950 text-white text-[10px] font-bold shrink-0 cursor-pointer">ดึงพิกัด</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ละติจูด (Lat)</label>
+                            <input type="number" step="0.0000001" id="ss-lat" value="{{ $ctx['store_lat'] ?? 6.5986936 }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono focus:outline-none focus:border-slate-950">
+                        </div>
+                        <div>
+                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ลองจิจูด (Lng)</label>
+                            <input type="number" step="0.0000001" id="ss-lng" value="{{ $ctx['store_lng'] ?? 101.3435207 }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono focus:outline-none focus:border-slate-950">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="openStoreOriginPinPicker()" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-[11px] cursor-pointer">ปักหมุดบนแผนที่</button>
+                        <button type="button" onclick="useGpsForStoreOrigin()" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-[11px] cursor-pointer">ใช้ GPS ปัจจุบัน</button>
+                    </div>
+                </div>
+
+                <!-- Section 3: Distance Delivery Fee Rules -->
+                <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <div class="text-[11px] font-extrabold text-slate-950 uppercase tracking-wide flex items-center gap-1.5">
+                            <span class="w-1.5 h-3.5 rounded-full bg-slate-950 inline-block"></span>
+                            <span>ค่าจัดส่งตามระยะทาง</span>
+                        </div>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" id="ss-deliv-enabled" class="sr-only peer" {{ !empty($ctx['delivery_config']['enabled']) ? 'checked' : '' }} onchange="previewStoreFeeCalc()">
+                            <div class="w-9 h-5 bg-slate-300 rounded-full relative peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:w-4 after:h-4 after:rounded-full after:transition-all peer-checked:after:translate-x-4"></div>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ส่งฟรี (กม. แรก)</label>
+                            <input type="number" min="0" step="0.1" id="ss-free-km" value="{{ $ctx['delivery_config']['free_km'] ?? 1 }}" oninput="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                        </div>
+                        <div>
+                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ค่าส่ง กม.ละ (บาท)</label>
+                            <input type="number" min="0" step="1" id="ss-rate-per-km" value="{{ $ctx['delivery_config']['rate_per_km'] ?? 5 }}" oninput="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                        </div>
+                        <div>
+                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ค่าบริการเริ่มต้น (บาท)</label>
+                            <input type="number" min="0" step="1" id="ss-base-fee" value="{{ $ctx['delivery_config']['base_fee'] ?? 0 }}" oninput="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                        </div>
+                        <div>
+                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ระยะส่งสูงสุด (0 = ไม่จำกัด)</label>
+                            <input type="number" min="0" step="0.5" id="ss-max-km" value="{{ $ctx['delivery_config']['max_km'] ?? 0 }}" oninput="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">วิธีปัดระยะทาง</label>
+                        <select id="ss-rounding-mode" onchange="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                            <option value="ceil" {{ ($ctx['delivery_config']['rounding_mode'] ?? 'ceil') === 'ceil' ? 'selected' : '' }}>ปัดขึ้นเต็ม กม. (เช่น 1.3 กม. คิดเป็นเกิน 1 กม.)</option>
+                            <option value="exact" {{ ($ctx['delivery_config']['rounding_mode'] ?? 'ceil') === 'exact' ? 'selected' : '' }}>คำนวณตามระยะจริง</option>
+                        </select>
+                    </div>
+
+                    <!-- Dynamic Tiers (e.g. 1–3 km = 5 THB/km, >3 km = 10 THB/km) -->
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50 p-2.5 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-[10.5px] font-bold text-slate-900">เรทขั้นบันได (เสริม)</div>
+                                <div class="text-[9.5px] text-slate-500">เช่น 1–3 กม. กม.ละ 5฿, เกิน 3 กม. กม.ละ 10฿</div>
+                            </div>
+                            <button type="button" onclick="addDeliveryTierRow()" class="px-2.5 py-1 rounded-full bg-slate-950 text-white text-[10px] font-bold cursor-pointer">+ เพิ่มช่วง</button>
+                        </div>
+                        <div id="ss-tiers-list" class="space-y-1.5"></div>
+                    </div>
+
+                    <!-- Live Distance Fee Test Calculator -->
+                    <div class="rounded-2xl border border-slate-200 bg-white px-3 py-2.5 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-[10.5px] font-bold text-slate-600 whitespace-nowrap">ทดลองระยะทาง</span>
+                            <input type="number" min="0" step="0.1" id="ss-test-km" value="2.5" oninput="previewStoreFeeCalc()" class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-center font-bold text-xs">
+                            <span class="text-[10.5px] text-slate-500">กม.</span>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[9.5px] text-slate-500">ค่าส่งที่ได้</div>
+                            <div id="ss-test-fee-result" class="text-sm font-black text-slate-950">฿10</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center gap-2">
+                <button type="button" onclick="closeStoreSettingsModal()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-xs cursor-pointer">ยกเลิก</button>
+                <button type="button" id="btn-save-store-settings" onclick="saveStoreSettings()" class="flex-1 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-extrabold text-xs cursor-pointer">บันทึกการตั้งค่า</button>
+            </div>
+        </div>
+    </div>
+    @endif
 
     <div id="promotions-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-[380px] rounded-[24px] p-4 shadow-2xl text-xs">
@@ -2045,6 +2374,28 @@
                     : [],
             ];
         })->values();
+        $storeMetaPayload = [
+            'name' => $ctx['name'],
+            'branch_name' => $ctx['branch_name'] ?? 'สาขาหลัก',
+            'branch_count' => $ctx['branch_count'] ?? 1,
+            'address' => $ctx['address'],
+            'hours' => $ctx['hours'],
+            'phone' => $ctx['phone'],
+            'delivery_note' => $ctx['delivery_note'] ?? 'ส่งเร็วถึงที่ภายใน ~15–20 นาที',
+            'map_url' => $ctx['map_url'] ?? '',
+            'store_lat' => (float) ($ctx['store_lat'] ?? 6.5986936),
+            'store_lng' => (float) ($ctx['store_lng'] ?? 101.3435207),
+            'delivery_config' => $ctx['delivery_config'] ?? [
+                'enabled' => true,
+                'free_km' => 1,
+                'rate_per_km' => 5,
+                'base_fee' => 0,
+                'max_km' => 0,
+                'rounding_mode' => 'ceil',
+                'tiers' => [],
+            ],
+            'delivery_fee_summary' => $ctx['delivery_fee_summary'] ?? 'ฟรี 1 กม. แรก • เกิน กม.ละ ฿5',
+        ];
     @endphp
 
     <!-- ========================================================================= -->
@@ -2060,6 +2411,8 @@
         const STORE_CHAT_URL = @json(route('online.chat', $storeParams));
         const STORE_VALIDATE_COUPON_URL = @json(route('online.validate_coupon', $storeParams));
         const STORE_SUBMIT_ORDER_URL = @json(route('online.submit', $storeParams));
+        const STORE_SETTINGS_SAVE_URL = @json(route('online.store_settings.save', $storeParams));
+        let STORE_META = @json($storeMetaPayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
         window.__QR_TABLE_CONTEXT__ = @json($qrTableContext ?? []);
         const rawProducts = @json($jsProducts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
         const productMap = {};
@@ -2793,8 +3146,9 @@
             } else if (activeCoupon === 'DISC10' && subtotal >= 150) discount = 10;
             else if (activeCoupon === 'DISC20' && subtotal >= 300) discount = 20;
 
-            let shipping = 0;
-            const grandTotal = Math.max(0, subtotal - discount + shipping);
+            const totals = getOnlineOrderTotals();
+            const shipping = totals.shipping;
+            const grandTotal = totals.grandTotal;
 
             const badge = document.getElementById('cart-item-badge');
             if (badge) badge.innerText = totalSticks;
@@ -2813,7 +3167,10 @@
             const summaryDisc = document.getElementById('summary-discount');
             if (summaryDisc) summaryDisc.innerText = '-฿' + discount.toFixed(0);
             const summaryShip = document.getElementById('summary-shipping');
-            if (summaryShip) summaryShip.innerText = shipping === 0 ? 'ฟรี' : '฿' + shipping.toFixed(0);
+            if (summaryShip) {
+                const distLabel = totals.distanceKm !== null ? ` (${totals.distanceKm.toFixed(2)} กม.)` : '';
+                summaryShip.innerText = (shipping === 0 ? 'ฟรี' : ('฿' + shipping.toFixed(0))) + distLabel;
+            }
             const summaryGrand = document.getElementById('summary-grand-total');
             if (summaryGrand) summaryGrand.innerText = '฿' + grandTotal.toFixed(0);
             const btnFinal = document.getElementById('btn-final-amount');
@@ -2981,6 +3338,62 @@
             if (elNote && pp.receipt_note) elNote.textContent = pp.receipt_note;
         }
 
+        function haversineDistanceKm(lat1, lng1, lat2, lng2) {
+            const R = 6371.0;
+            const toRad = d => (d * Math.PI) / 180;
+            const dLat = toRad(lat2 - lat1);
+            const dLng = toRad(lng2 - lng1);
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2))
+                * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+            return Math.round(R * c * 100) / 100;
+        }
+
+        function calculateDeliveryFeeClient(distanceKm, cfgOverride = null) {
+            const cfg = cfgOverride || STORE_META.delivery_config || {};
+            const dist = Math.max(0, Number(distanceKm) || 0);
+            const maxKm = Number(cfg.max_km || 0);
+            const exceedsMax = maxKm > 0 && dist > maxKm;
+            if (cfg.enabled === false) {
+                return { distanceKm: dist, fee: 0, isFree: true, exceedsMax };
+            }
+            const freeKm = Math.max(0, Number(cfg.free_km || 0));
+            if (dist <= freeKm) {
+                return { distanceKm: dist, fee: 0, isFree: true, exceedsMax };
+            }
+            const excess = dist - freeKm;
+            const billableExcess = cfg.rounding_mode === 'exact' ? excess : Math.ceil(excess - 1e-9);
+            const effectiveEnd = freeKm + billableExcess;
+            const rawTiers = Array.isArray(cfg.tiers) && cfg.tiers.length > 0
+                ? [...cfg.tiers].sort((a, b) => {
+                    const au = a.up_to_km === null || a.up_to_km === '' || a.up_to_km === undefined ? Infinity : Number(a.up_to_km);
+                    const bu = b.up_to_km === null || b.up_to_km === '' || b.up_to_km === undefined ? Infinity : Number(b.up_to_km);
+                    return au - bu;
+                })
+                : [{ up_to_km: null, rate_per_km: Number(cfg.rate_per_km || 0) }];
+
+            let fee = Math.max(0, Number(cfg.base_fee || 0));
+            let cursor = freeKm;
+            let matchedAny = false;
+            rawTiers.forEach(t => {
+                if (cursor >= effectiveEnd) return;
+                const upTo = t.up_to_km === null || t.up_to_km === '' || t.up_to_km === undefined ? Infinity : Number(t.up_to_km);
+                const rate = Math.max(0, Number(t.rate_per_km || 0));
+                const segEnd = Math.min(upTo, effectiveEnd);
+                if (segEnd > cursor) {
+                    fee += (segEnd - cursor) * rate;
+                    cursor = segEnd;
+                    matchedAny = true;
+                }
+            });
+            if (!matchedAny || cursor < effectiveEnd) {
+                fee += (effectiveEnd - cursor) * Math.max(0, Number(cfg.rate_per_km || 0));
+            }
+            const finalFee = Math.round(fee);
+            return { distanceKm: dist, fee: finalFee, isFree: finalFee <= 0, exceedsMax };
+        }
+
         function getOnlineOrderTotals() {
             const totalSticks = cart.reduce((sum, item) => sum + item.quantity, 0);
             const subtotal = cart.reduce((sum, item) => sum + (item.unit_price * item.quantity), 0);
@@ -2989,9 +3402,22 @@
                 discount = Math.min(activeCouponCustomDiscount, subtotal);
             } else if (activeCoupon === 'DISC10' && subtotal >= 150) discount = 10;
             else if (activeCoupon === 'DISC20' && subtotal >= 300) discount = 20;
-            const shipping = 0;
+
+            let shipping = 0;
+            let distanceKm = null;
+            let exceedsMax = false;
+            if (orderingMethod === 'delivery') {
+                const cLat = document.getElementById('cust-lat')?.value;
+                const cLng = document.getElementById('cust-lng')?.value;
+                if (cLat && cLng && STORE_META.store_lat && STORE_META.store_lng) {
+                    distanceKm = haversineDistanceKm(Number(STORE_META.store_lat), Number(STORE_META.store_lng), Number(cLat), Number(cLng));
+                    const calc = calculateDeliveryFeeClient(distanceKm);
+                    shipping = calc.fee;
+                    exceedsMax = calc.exceedsMax;
+                }
+            }
             const grandTotal = Math.max(0, subtotal - discount + shipping);
-            return { totalSticks, subtotal, discount, shipping, grandTotal };
+            return { totalSticks, subtotal, discount, shipping, distanceKm, exceedsMax, grandTotal };
         }
 
         function crc16Ccitt(payload) {
@@ -3072,8 +3498,10 @@
         let __pinMap = null;
         let __pinStreetLayer = null;
         let __pinSatLayer = null;
+        let __pinStoreOriginMarker = null;
         let __pinRevTimer = null;
         let __pinMapPlaceName = '';
+        let __pinModalTarget = 'customer';
 
         function updatePinReadout(lat, lng, fetchAddr = true) {
             const latStr = Number(lat).toFixed(6);
@@ -3082,8 +3510,27 @@
             if (readout) readout.textContent = `${latStr}, ${lngStr}`;
             const gLink = document.getElementById('pin-preview-google');
             const aLink = document.getElementById('pin-preview-apple');
-            if (gLink) gLink.href = `https://www.google.com/maps/dir/?api=1&destination=${latStr},${lngStr}`;
-            if (aLink) aLink.href = `https://maps.apple.com/?daddr=${latStr},${lngStr}&dirflg=d`;
+            const sLat = Number(STORE_META.store_lat || 6.5986936);
+            const sLng = Number(STORE_META.store_lng || 101.3435207);
+            if (__pinModalTarget === 'store') {
+                if (gLink) gLink.href = `https://www.google.com/maps/search/?api=1&query=${latStr},${lngStr}`;
+                if (aLink) aLink.href = `https://maps.apple.com/?ll=${latStr},${lngStr}&q=${encodeURIComponent(STORE_META.name || 'Store')}`;
+                document.getElementById('pin-distance-fee-preview')?.classList.add('hidden');
+            } else {
+                if (gLink) gLink.href = `https://www.google.com/maps/dir/?api=1&origin=${sLat},${sLng}&destination=${latStr},${lngStr}`;
+                if (aLink) aLink.href = `https://maps.apple.com/?saddr=${sLat},${sLng}&daddr=${latStr},${lngStr}&dirflg=d`;
+                const dist = haversineDistanceKm(sLat, sLng, Number(lat), Number(lng));
+                const feeRes = calculateDeliveryFeeClient(dist);
+                const prevWrap = document.getElementById('pin-distance-fee-preview');
+                const prevTxt = document.getElementById('pin-distance-fee-text');
+                if (prevWrap && prevTxt) {
+                    prevWrap.classList.remove('hidden');
+                    prevTxt.textContent = feeRes.exceedsMax
+                        ? `${dist.toFixed(2)} กม. · เกินระยะจัดส่งสูงสุด`
+                        : `${dist.toFixed(2)} กม. · ${feeRes.fee === 0 ? 'ส่งฟรี' : 'ค่าส่ง ฿' + feeRes.fee}`;
+                    prevTxt.className = feeRes.exceedsMax ? 'font-bold text-rose-600' : 'font-bold text-slate-950';
+                }
+            }
 
             if (fetchAddr) {
                 clearTimeout(__pinRevTimer);
@@ -3118,23 +3565,33 @@
             }
         }
 
-        function openDeliveryPinModal() {
+        function openDeliveryPinModal(target = 'customer') {
+            __pinModalTarget = target === 'store' ? 'store' : 'customer';
             const modal = document.getElementById('delivery-pin-modal');
             if (!modal) return;
             modal.classList.remove('hidden');
 
+            const extraWrap = document.getElementById('pin-extra-note-wrap');
+            const confirmBtn = document.getElementById('btn-confirm-pin-modal');
+            if (extraWrap) extraWrap.classList.toggle('hidden', __pinModalTarget === 'store');
+            if (confirmBtn) confirmBtn.textContent = __pinModalTarget === 'store' ? 'ยืนยันพิกัดร้านนี้' : 'ยืนยันตำแหน่งจัดส่งนี้';
+
             const addrInp = document.getElementById('pin-address-input');
             const existingExtraNote = document.getElementById('cust-address')?.value?.trim() || '';
-            if (addrInp) {
+            if (addrInp && __pinModalTarget === 'customer') {
                 addrInp.value = existingExtraNote;
             }
-            const existingMapPlace = document.getElementById('cust-map-address')?.value?.trim() || '';
+            const existingMapPlace = __pinModalTarget === 'store'
+                ? (document.getElementById('ss-address')?.value?.trim() || STORE_META.address || '')
+                : (document.getElementById('cust-map-address')?.value?.trim() || '');
             __pinMapPlaceName = existingMapPlace;
             const placeEl = document.getElementById('pin-map-place-name');
             if (placeEl) placeEl.textContent = existingMapPlace || 'เลื่อนแผนที่เพื่อเลือกตำแหน่ง';
 
-            const initLat = Number(document.getElementById('cust-lat')?.value || 6.5411);
-            const initLng = Number(document.getElementById('cust-lng')?.value || 101.2804);
+            const sLat = Number(document.getElementById('ss-lat')?.value || STORE_META.store_lat || 6.5986936);
+            const sLng = Number(document.getElementById('ss-lng')?.value || STORE_META.store_lng || 101.3435207);
+            const initLat = __pinModalTarget === 'store' ? sLat : Number(document.getElementById('cust-lat')?.value || STORE_META.store_lat || 6.5986936);
+            const initLng = __pinModalTarget === 'store' ? sLng : Number(document.getElementById('cust-lng')?.value || STORE_META.store_lng || 101.3435207);
 
             setTimeout(() => {
                 if (typeof L === 'undefined') {
@@ -3151,6 +3608,19 @@
                     });
                 } else {
                     __pinMap.setView([initLat, initLng], Math.max(__pinMap.getZoom(), 16));
+                }
+                // Show store origin marker when customer is picking a delivery pin
+                if (__pinStoreOriginMarker) {
+                    __pinMap.removeLayer(__pinStoreOriginMarker);
+                    __pinStoreOriginMarker = null;
+                }
+                if (__pinModalTarget === 'customer' && STORE_META.store_lat && STORE_META.store_lng) {
+                    const icon = L.divIcon({
+                        className: '',
+                        html: `<div style="padding:2px 7px;border-radius:999px;background:#020617;color:#fff;border:2px solid #fff;font-size:9.5px;font-weight:900;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35);">ร้าน</div>`,
+                        iconSize: [38, 22], iconAnchor: [19, 11]
+                    });
+                    __pinStoreOriginMarker = L.marker([Number(STORE_META.store_lat), Number(STORE_META.store_lng)], { icon }).addTo(__pinMap);
                 }
                 __pinMap.invalidateSize();
                 updatePinReadout(initLat, initLng, !existingMapPlace);
@@ -3209,12 +3679,32 @@
         }
 
         function confirmDeliveryPin() {
-            const c = __pinMap ? __pinMap.getCenter() : { lat: Number(document.getElementById('cust-lat')?.value || 6.5411), lng: Number(document.getElementById('cust-lng')?.value || 101.2804) };
+            const fallbackLat = Number(STORE_META.store_lat || 6.5986936);
+            const fallbackLng = Number(STORE_META.store_lng || 101.3435207);
+            const c = __pinMap ? __pinMap.getCenter() : { lat: Number(document.getElementById('cust-lat')?.value || fallbackLat), lng: Number(document.getElementById('cust-lng')?.value || fallbackLng) };
             const lat = Number(c.lat).toFixed(7);
             const lng = Number(c.lng).toFixed(7);
+
+            if (__pinModalTarget === 'store') {
+                const ssLat = document.getElementById('ss-lat');
+                const ssLng = document.getElementById('ss-lng');
+                const ssUrl = document.getElementById('ss-map-url');
+                if (ssLat) ssLat.value = lat;
+                if (ssLng) ssLng.value = lng;
+                if (ssUrl && !ssUrl.value.trim()) {
+                    ssUrl.value = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+                }
+                closeDeliveryPinModal();
+                showToast('อัปเดตพิกัดร้านแล้ว (กดบันทึกการตั้งค่าเพื่อใช้งาน)');
+                return;
+            }
+
             const mapAddr = (__pinMapPlaceName || '').trim();
             const extraNote = document.getElementById('pin-address-input')?.value?.trim() || '';
-            const coordsShort = `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
+            const dist = haversineDistanceKm(fallbackLat, fallbackLng, Number(lat), Number(lng));
+            const feeRes = calculateDeliveryFeeClient(dist);
+            const feeText = feeRes.exceedsMax ? 'เกินระยะส่ง' : (feeRes.fee === 0 ? 'ส่งฟรี' : `ค่าส่ง ฿${feeRes.fee}`);
+            const coordsShort = `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)} · ${dist.toFixed(2)} กม. (${feeText})`;
 
             document.getElementById('cust-lat').value = lat;
             document.getElementById('cust-lng').value = lng;
@@ -3238,8 +3728,9 @@
             if (coCoords) coCoords.textContent = coordsShort;
             document.getElementById('btn-clear-checkout-pin')?.classList.remove('hidden');
 
+            updateCartUI();
             closeDeliveryPinModal();
-            showToast('บันทึกหมุดตำแหน่งจัดส่งเรียบร้อยแล้ว');
+            showToast(feeRes.exceedsMax ? `ห่างจากร้าน ${dist.toFixed(2)} กม. (เกินระยะจัดส่งสูงสุด)` : `บันทึกหมุดแล้ว · ห่างจากร้าน ${dist.toFixed(2)} กม. (${feeText})`);
         }
 
         function pinCustomerGpsLocation() {
@@ -3261,6 +3752,7 @@
             if (coTitle) coTitle.textContent = 'ยังไม่ได้ปักหมุดตำแหน่งจัดส่ง';
             if (coCoords) coCoords.textContent = 'กด "ปักหมุด" เพื่อระบุละติจูด / ลองจิจูด';
             document.getElementById('btn-clear-checkout-pin')?.classList.add('hidden');
+            updateCartUI();
         }
 
         function onPaymentMethodChange() {
@@ -3425,7 +3917,7 @@
             document.getElementById('qr-summary-subtotal').innerText = '฿' + subtotal.toFixed(0);
             document.getElementById('qr-summary-discount').innerText = '-฿' + discount.toFixed(0);
             document.getElementById('qr-summary-method').innerText = orderingMethod === 'delivery' ? 'สั่งเดลิเวอรี่' : 'รับที่ร้าน';
-            document.getElementById('qr-summary-shipping').innerText = shipping === 0 ? 'ฟรี' : ('฿' + shipping.toFixed(0));
+            document.getElementById('qr-summary-shipping').innerText = (shipping === 0 ? 'ฟรี' : ('฿' + shipping.toFixed(0))) + (totalsOrDistLabel(getOnlineOrderTotals()));
             document.getElementById('qr-summary-grand-total').innerText = '฿' + finalAmount.toFixed(2);
 
             const emvPayload = generatePromptPayEmvPayload(STORE_PROMPTPAY_PAYLOAD, finalAmount);
@@ -3529,6 +4021,12 @@
             const custLngVal = document.getElementById('cust-lng')?.value;
             const mapAddrVal = document.getElementById('cust-map-address')?.value?.trim() || '';
             const combinedDeliveryAddr = [mapAddrVal, address].filter(Boolean).join(' · ') || (custLatVal ? `${Number(custLatVal).toFixed(6)}, ${Number(custLngVal).toFixed(6)}` : '');
+            const orderTotalsNow = getOnlineOrderTotals();
+            if (orderingMethod === 'delivery' && orderTotalsNow.exceedsMax) {
+                showToast('ตำแหน่งจัดส่งเกินระยะสูงสุดของร้าน กรุณาเลือกจุดส่งใหม่');
+                openDeliveryPinModal('customer');
+                return;
+            }
             const payload = {
                 customer_name: name,
                 customer_phone: phone,
@@ -3536,6 +4034,7 @@
                 delivery_address: orderingMethod === 'delivery' ? combinedDeliveryAddr : '',
                 delivery_lat: custLatVal ? Number(custLatVal) : null,
                 delivery_lng: custLngVal ? Number(custLngVal) : null,
+                delivery_fee: orderingMethod === 'delivery' ? orderTotalsNow.shipping : 0,
                 pickup_time: qrTablePrefix + (orderingMethod === 'delivery' ? ('เดลิเวอรี่: ' + combinedDeliveryAddr) : pickupTime),
                 awaiting_payment: Boolean(awaitingPayment),
                 is_cod: paymentMethod === 'cod',
@@ -3606,8 +4105,244 @@
         // Modals & Actions
         function openReviewsModal() { document.getElementById('reviews-modal')?.classList.remove('hidden'); }
         function closeReviewsModal() { document.getElementById('reviews-modal')?.classList.add('hidden'); }
-        function openStoreInfoModal() { document.getElementById('store-info-modal')?.classList.remove('hidden'); }
+        function totalsOrDistLabel(t) {
+            return (t && t.distanceKm !== null) ? ` (${t.distanceKm.toFixed(2)} กม.)` : '';
+        }
+
+        function openStoreInfoModal() {
+            syncStoreInfoDom();
+            document.getElementById('store-info-modal')?.classList.remove('hidden');
+        }
         function closeStoreInfoModal() { document.getElementById('store-info-modal')?.classList.add('hidden'); }
+
+        function openStoreMapChooser() {
+            const lat = Number(STORE_META.store_lat || 6.5986936);
+            const lng = Number(STORE_META.store_lng || 101.3435207);
+            const gHref = (STORE_META.map_url && STORE_META.map_url.trim())
+                ? STORE_META.map_url.trim()
+                : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+            const aHref = `https://maps.apple.com/?ll=${lat},${lng}&q=${encodeURIComponent(STORE_META.name || 'TRUST.')}`;
+            const coordsEl = document.getElementById('map-chooser-coords');
+            const gEl = document.getElementById('map-chooser-google');
+            const aEl = document.getElementById('map-chooser-apple');
+            if (coordsEl) coordsEl.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+            if (gEl) gEl.href = gHref;
+            if (aEl) aEl.href = aHref;
+            document.getElementById('store-map-chooser-modal')?.classList.remove('hidden');
+        }
+        function closeStoreMapChooser() {
+            document.getElementById('store-map-chooser-modal')?.classList.add('hidden');
+        }
+        async function copyStoreMapCoords() {
+            const lat = Number(STORE_META.store_lat || 6.5986936).toFixed(7);
+            const lng = Number(STORE_META.store_lng || 101.3435207).toFixed(7);
+            try {
+                await navigator.clipboard.writeText(`${lat}, ${lng}`);
+                showToast(`คัดลอกพิกัดร้านแล้ว (${lat}, ${lng})`);
+            } catch (e) {
+                showToast(`พิกัดร้าน: ${lat}, ${lng}`);
+            }
+        }
+
+        function syncStoreInfoDom() {
+            const m = STORE_META || {};
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('info-modal-store-name', `ข้อมูล ${m.name || ''}`);
+            setTxt('info-modal-branch-badge', `${m.branch_count || 1} สาขา`);
+            setTxt('info-modal-branch-count-text', String(m.branch_count || 1));
+            setTxt('info-modal-branch-name', m.branch_name || 'สาขาหลัก');
+            setTxt('info-modal-address', m.address || '-');
+            setTxt('info-modal-coords', `${Number(m.store_lat || 0).toFixed(6)}, ${Number(m.store_lng || 0).toFixed(6)}`);
+            setTxt('info-modal-hours', m.hours || '-');
+            setTxt('info-modal-phone', m.phone || '-');
+            const phoneTel = 'tel:' + String(m.phone || '').replace(/[^0-9+]/g, '');
+            const pEl = document.getElementById('info-modal-phone');
+            const pBtn = document.getElementById('info-modal-phone-btn');
+            if (pEl) pEl.href = phoneTel;
+            if (pBtn) pBtn.href = phoneTel;
+            setTxt('info-modal-delivery-note', m.delivery_note || 'ส่งเร็วถึงที่ภายใน ~15–20 นาที');
+            setTxt('info-modal-fee-summary', m.delivery_fee_summary || 'ฟรี 1 กม. แรก • เกิน กม.ละ ฿5');
+        }
+
+        let __editingDeliveryTiers = [];
+
+        function extractLatLngFromUrlClient(url) {
+            const u = String(url || '').trim();
+            if (!u) return null;
+            let m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+            if (!m) m = u.match(/[?&](?:q|query|destination|ll|daddr)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i);
+            if (!m) m = u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+            if (!m) m = u.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/);
+            if (!m) return null;
+            const lat = Number(m[1]), lng = Number(m[2]);
+            if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+            return { lat: Number(lat.toFixed(7)), lng: Number(lng.toFixed(7)) };
+        }
+
+        function openStoreSettingsModal() {
+            const modal = document.getElementById('store-settings-modal');
+            if (!modal) return;
+            const m = STORE_META || {};
+            const cfg = m.delivery_config || {};
+            document.getElementById('ss-store-name').value = m.name || '';
+            document.getElementById('ss-branch-name').value = m.branch_name || 'สาขาหลัก';
+            document.getElementById('ss-branch-count').value = m.branch_count || 1;
+            document.getElementById('ss-address').value = m.address || '';
+            document.getElementById('ss-hours').value = m.hours || '';
+            document.getElementById('ss-phone').value = m.phone || '';
+            document.getElementById('ss-delivery-note').value = m.delivery_note || '';
+            document.getElementById('ss-map-url').value = m.map_url || '';
+            document.getElementById('ss-lat').value = m.store_lat ?? 6.5986936;
+            document.getElementById('ss-lng').value = m.store_lng ?? 101.3435207;
+            document.getElementById('ss-deliv-enabled').checked = cfg.enabled !== false;
+            document.getElementById('ss-free-km').value = cfg.free_km ?? 1;
+            document.getElementById('ss-rate-per-km').value = cfg.rate_per_km ?? 5;
+            document.getElementById('ss-base-fee').value = cfg.base_fee ?? 0;
+            document.getElementById('ss-max-km').value = cfg.max_km ?? 0;
+            document.getElementById('ss-rounding-mode').value = cfg.rounding_mode === 'exact' ? 'exact' : 'ceil';
+            __editingDeliveryTiers = Array.isArray(cfg.tiers) ? cfg.tiers.map(t => ({ up_to_km: t.up_to_km ?? '', rate_per_km: t.rate_per_km ?? 5 })) : [];
+            renderDeliveryTierRows();
+            previewStoreFeeCalc();
+            modal.classList.remove('hidden');
+        }
+        function closeStoreSettingsModal() {
+            document.getElementById('store-settings-modal')?.classList.add('hidden');
+        }
+        function autoParseStoreMapUrl(showMsg = true) {
+            const url = document.getElementById('ss-map-url')?.value || '';
+            const coords = extractLatLngFromUrlClient(url);
+            if (coords) {
+                document.getElementById('ss-lat').value = coords.lat;
+                document.getElementById('ss-lng').value = coords.lng;
+                if (showMsg) showToast(`ดึงพิกัดสำเร็จ: ${coords.lat}, ${coords.lng}`);
+            } else if (showMsg) {
+                showToast('ไม่พบพิกัดในลิงก์ กรุณากด "ปักหมุดบนแผนที่" หรือกรอก Lat/Lng เอง');
+            }
+        }
+        function openStoreOriginPinPicker() {
+            openDeliveryPinModal('store');
+        }
+        function useGpsForStoreOrigin() {
+            if (!navigator.geolocation) {
+                showToast('อุปกรณ์นี้ไม่รองรับ GPS');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition((pos) => {
+                document.getElementById('ss-lat').value = pos.coords.latitude.toFixed(7);
+                document.getElementById('ss-lng').value = pos.coords.longitude.toFixed(7);
+                showToast('ดึงพิกัด GPS ปัจจุบันของร้านแล้ว');
+            }, () => showToast('กรุณาอนุญาตการเข้าถึง GPS'));
+        }
+        function renderDeliveryTierRows() {
+            const box = document.getElementById('ss-tiers-list');
+            if (!box) return;
+            if (!__editingDeliveryTiers.length) {
+                box.innerHTML = `<div class="text-[10px] text-slate-400">ยังไม่ได้เพิ่มช่วง (ระบบจะใช้อัตราเดียวตามช่อง "ค่าส่ง กม.ละ")</div>`;
+                return;
+            }
+            box.innerHTML = __editingDeliveryTiers.map((t, idx) => `
+                <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-1.5">
+                    <span class="text-[10px] text-slate-500 shrink-0">ถึง</span>
+                    <input type="number" min="0" step="0.5" placeholder="ไม่จำกัด" value="${t.up_to_km === null ? '' : t.up_to_km}"
+                           oninput="updateDeliveryTier(${idx}, 'up_to_km', this.value)"
+                           class="w-20 px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-bold">
+                    <span class="text-[10px] text-slate-500 shrink-0">กม. =</span>
+                    <input type="number" min="0" step="1" value="${t.rate_per_km}"
+                           oninput="updateDeliveryTier(${idx}, 'rate_per_km', this.value)"
+                           class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-bold">
+                    <span class="text-[10px] text-slate-500 shrink-0">฿/กม.</span>
+                    <button type="button" onclick="removeDeliveryTierRow(${idx})" class="ml-auto w-6 h-6 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold cursor-pointer">×</button>
+                </div>
+            `).join('');
+        }
+        function addDeliveryTierRow() {
+            const last = __editingDeliveryTiers[__editingDeliveryTiers.length - 1];
+            const nextRate = last ? Math.max(10, Number(last.rate_per_km || 5) + 5) : 5;
+            __editingDeliveryTiers.push({ up_to_km: last ? '' : 3, rate_per_km: nextRate });
+            renderDeliveryTierRows();
+            previewStoreFeeCalc();
+        }
+        function updateDeliveryTier(idx, key, val) {
+            if (!__editingDeliveryTiers[idx]) return;
+            __editingDeliveryTiers[idx][key] = val === '' ? (key === 'up_to_km' ? null : 0) : Number(val);
+            previewStoreFeeCalc();
+        }
+        function removeDeliveryTierRow(idx) {
+            __editingDeliveryTiers.splice(idx, 1);
+            renderDeliveryTierRows();
+            previewStoreFeeCalc();
+        }
+        function collectEditingDeliveryConfig() {
+            return {
+                enabled: Boolean(document.getElementById('ss-deliv-enabled')?.checked),
+                free_km: Number(document.getElementById('ss-free-km')?.value || 0),
+                rate_per_km: Number(document.getElementById('ss-rate-per-km')?.value || 0),
+                base_fee: Number(document.getElementById('ss-base-fee')?.value || 0),
+                max_km: Number(document.getElementById('ss-max-km')?.value || 0),
+                rounding_mode: document.getElementById('ss-rounding-mode')?.value === 'exact' ? 'exact' : 'ceil',
+                tiers: __editingDeliveryTiers.map(t => ({
+                    up_to_km: t.up_to_km === '' || t.up_to_km === null ? null : Number(t.up_to_km),
+                    rate_per_km: Number(t.rate_per_km || 0),
+                })),
+            };
+        }
+        function previewStoreFeeCalc() {
+            const testKm = Number(document.getElementById('ss-test-km')?.value || 0);
+            const cfg = collectEditingDeliveryConfig();
+            const res = calculateDeliveryFeeClient(testKm, cfg);
+            const out = document.getElementById('ss-test-fee-result');
+            if (!out) return;
+            out.textContent = res.exceedsMax ? 'เกินระยะส่ง' : (res.fee === 0 ? 'ฟรี' : `฿${res.fee}`);
+            out.className = res.exceedsMax ? 'text-xs font-black text-rose-600' : 'text-sm font-black text-slate-950';
+        }
+        async function saveStoreSettings() {
+            const btn = document.getElementById('btn-save-store-settings');
+            if (btn) btn.disabled = true;
+            try {
+                const deliv = collectEditingDeliveryConfig();
+                const payload = {
+                    store_name: document.getElementById('ss-store-name')?.value?.trim() || '',
+                    branch_name: document.getElementById('ss-branch-name')?.value?.trim() || '',
+                    branch_count: Number(document.getElementById('ss-branch-count')?.value || 1),
+                    address: document.getElementById('ss-address')?.value?.trim() || '',
+                    hours: document.getElementById('ss-hours')?.value?.trim() || '',
+                    phone: document.getElementById('ss-phone')?.value?.trim() || '',
+                    delivery_note: document.getElementById('ss-delivery-note')?.value?.trim() || '',
+                    map_url: document.getElementById('ss-map-url')?.value?.trim() || '',
+                    store_lat: document.getElementById('ss-lat')?.value !== '' ? Number(document.getElementById('ss-lat').value) : null,
+                    store_lng: document.getElementById('ss-lng')?.value !== '' ? Number(document.getElementById('ss-lng').value) : null,
+                    delivery_fee_enabled: deliv.enabled,
+                    delivery_free_km: deliv.free_km,
+                    delivery_rate_per_km: deliv.rate_per_km,
+                    delivery_base_fee: deliv.base_fee,
+                    delivery_max_km: deliv.max_km,
+                    delivery_rounding_mode: deliv.rounding_mode,
+                    delivery_fee_tiers: deliv.tiers,
+                };
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const res = await fetch(STORE_SETTINGS_SAVE_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                    body: JSON.stringify(payload),
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) {
+                    showToast(json.message || 'บันทึกไม่สำเร็จ');
+                    return;
+                }
+                if (json.store) {
+                    STORE_META = json.store;
+                    syncStoreInfoDom();
+                    updateCartUI();
+                }
+                closeStoreSettingsModal();
+                showToast('บันทึกการตั้งค่าร้าน & ค่าส่งระยะทางแล้ว');
+            } catch (e) {
+                showToast('ไม่สามารถบันทึกการตั้งค่าได้ กรุณาลองใหม่');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
         function openPromotionsModal() { document.getElementById('promotions-modal')?.classList.remove('hidden'); }
         function closePromotionsModal() { document.getElementById('promotions-modal')?.classList.add('hidden'); }
 

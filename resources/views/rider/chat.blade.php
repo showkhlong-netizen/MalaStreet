@@ -252,15 +252,17 @@
                         } else {
                             callBtn.classList.add('hidden');
                         }
+                        const sLat = Number(json.store?.lat || activeOrder.store_lat || 6.5986936);
+                        const sLng = Number(json.store?.lng || activeOrder.store_lng || 101.3435207);
                         const mapBtn = document.getElementById('chat-map-btn');
                         mapBtn.href = (activeOrder.delivery_lat && activeOrder.delivery_lng)
-                            ? `https://www.google.com/maps/dir/?api=1&destination=${activeOrder.delivery_lat},${activeOrder.delivery_lng}`
+                            ? `https://www.google.com/maps/dir/?api=1&origin=${sLat},${sLng}&destination=${activeOrder.delivery_lat},${activeOrder.delivery_lng}`
                             : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activeOrder.address || '')}`;
                         mapBtn.classList.remove('hidden'); mapBtn.classList.add('flex');
                         const appleBtn = document.getElementById('chat-apple-map-btn');
                         if (appleBtn) {
                             appleBtn.href = (activeOrder.delivery_lat && activeOrder.delivery_lng)
-                                ? `https://maps.apple.com/?daddr=${activeOrder.delivery_lat},${activeOrder.delivery_lng}&dirflg=d`
+                                ? `https://maps.apple.com/?saddr=${sLat},${sLng}&daddr=${activeOrder.delivery_lat},${activeOrder.delivery_lng}&dirflg=d`
                                 : `https://maps.apple.com/?q=${encodeURIComponent(activeOrder.address || '')}`;
                             appleBtn.classList.remove('hidden'); appleBtn.classList.add('flex');
                         }

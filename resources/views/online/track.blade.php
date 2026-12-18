@@ -154,15 +154,28 @@
             @endif
 
             <!-- Store Location & Contact -->
-            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 text-xs">
-                <div class="flex items-center justify-between">
-                    <span class="font-bold text-slate-800">📍 จุดรับรายการหน้าร้าน:</span>
+            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-slate-800 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-slate-800 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 9l1.5-5h15L21 9" />
+                            <path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9" />
+                        </svg>
+                        <span>จุดรับรายการหน้าร้าน</span>
+                    </span>
                     <span class="{{ !empty($ctx['is_cloned']) ? 'text-slate-900' : 'text-rose-600' }} font-bold">{{ $ctx['name'] }}</span>
                 </div>
-                <p class="text-[11px] text-slate-500">{{ $ctx['pickup_note'] }}</p>
+                <p class="text-[11px] text-slate-600">{{ $ctx['pickup_note'] }}</p>
+                <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200 text-[10.5px]">
+                    <span class="text-slate-500 font-semibold">{{ $ctx['branch_name'] ?? 'สาขาหลัก' }} ({{ $ctx['branch_count'] ?? 1 }} สาขา)</span>
+                    <div class="flex items-center gap-1.5">
+                        <a href="{{ $ctx['map_url'] ?? ('https://www.google.com/maps/search/?api=1&query=' . ($ctx['store_lat'] ?? 6.5986936) . ',' . ($ctx['store_lng'] ?? 101.3435207)) }}" target="_blank" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-900 font-bold">Google Maps</a>
+                        <a href="https://maps.apple.com/?ll={{ $ctx['store_lat'] ?? 6.5986936 }},{{ $ctx['store_lng'] ?? 101.3435207 }}&q={{ urlencode($ctx['name'] ?? 'Store') }}" target="_blank" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-900 font-bold">Apple Maps</a>
+                    </div>
+                </div>
                 <div class="pt-2 border-t border-slate-200 flex justify-between items-center text-xs">
                     <span class="text-slate-600">เบอร์โทรติดต่อร้าน:</span>
-                    <a href="tel:{{ preg_replace('/[^0-9]/', '', $ctx['phone']) }}" class="font-bold text-emerald-600">📞 {{ $ctx['phone'] }}</a>
+                    <a href="tel:{{ preg_replace('/[^0-9]/', '', $ctx['phone']) }}" class="font-bold text-slate-900">{{ $ctx['phone'] }}</a>
                 </div>
             </div>
 
@@ -190,6 +203,12 @@
                             <span class="font-bold">฿{{ number_format($item->subtotal, 2) }}</span>
                         </div>
                     @endforeach
+                    @if($order->delivery_distance_km !== null || (float) ($order->delivery_fee ?? 0) > 0)
+                        <div class="flex justify-between text-slate-600 text-xs pt-2 border-t border-slate-100">
+                            <span>ค่าจัดส่ง{{ $order->delivery_distance_km !== null ? ' (' . number_format((float) $order->delivery_distance_km, 2) . ' กม. จากร้าน)' : '' }}</span>
+                            <span class="font-bold text-slate-900">{{ (float) ($order->delivery_fee ?? 0) <= 0 ? 'ฟรี' : '฿' . number_format((float) $order->delivery_fee, 2) }}</span>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

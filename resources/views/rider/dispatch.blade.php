@@ -390,8 +390,8 @@
         function initMap() {
             const el = document.getElementById('rider-map');
             if (!el || typeof L === 'undefined' || riderMap) return;
-            const sLat = Number(riderState.store?.lat || 6.5411);
-            const sLng = Number(riderState.store?.lng || 101.2804);
+            const sLat = Number(riderState.store?.lat || 6.5986936);
+            const sLng = Number(riderState.store?.lng || 101.3435207);
             riderMap = L.map(el, { zoomControl: false, attributionControl: false }).setView([sLat, sLng], 14);
             riderStreetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(riderMap);
             riderSatLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 });
@@ -417,8 +417,8 @@
 
         function renderMapMarkers(force = false) {
             if (!riderMap || !mapMarkersLayer || typeof L === 'undefined') return;
-            const sLat = Number(riderState.store?.lat || 6.5411);
-            const sLng = Number(riderState.store?.lng || 101.2804);
+            const sLat = Number(riderState.store?.lat || 6.5986936);
+            const sLng = Number(riderState.store?.lng || 101.3435207);
             const activeOrders = (riderState.orders || []).filter(o => o.status !== 'completed' && o.status !== 'cancelled' && o.delivery_lat && o.delivery_lng);
             const mapSig = JSON.stringify({
                 sLat, sLng,
@@ -454,7 +454,7 @@
                     iconSize: [34, 22], iconAnchor: [17, 11]
                 });
                 L.marker([o.delivery_lat, o.delivery_lng], { icon: pin }).addTo(mapMarkersLayer)
-                    .bindPopup(`<b>${esc(o.queue_number)} · ${esc(o.customer_name)}</b><br>${esc(o.address)}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${o.delivery_lat},${o.delivery_lng}" target="_blank">Google Maps</a> · <a href="https://maps.apple.com/?daddr=${o.delivery_lat},${o.delivery_lng}&dirflg=d" target="_blank">Apple Maps</a>`);
+                    .bindPopup(`<b>${esc(o.queue_number)} · ${esc(o.customer_name)}</b>${o.distance_km !== null && o.distance_km !== undefined ? ` (${Number(o.distance_km).toFixed(2)} กม.)` : ''}<br>${esc(o.address)}<br><a href="https://www.google.com/maps/dir/?api=1&origin=${sLat},${sLng}&destination=${o.delivery_lat},${o.delivery_lng}" target="_blank">Google Maps</a> · <a href="https://maps.apple.com/?saddr=${sLat},${sLng}&daddr=${o.delivery_lat},${o.delivery_lng}&dirflg=d" target="_blank">Apple Maps</a>`);
                 L.polyline([[sLat, sLng], [o.delivery_lat, o.delivery_lng]], { color, weight: 2, dashArray: '4,6', opacity: 0.7 }).addTo(mapMarkersLayer);
             });
         }
@@ -465,7 +465,7 @@
             if (layers.length > 1) {
                 riderMap.fitBounds(L.featureGroup(layers).getBounds().pad(0.25));
             } else {
-                riderMap.setView([Number(riderState.store?.lat || 6.5411), Number(riderState.store?.lng || 101.2804)], 14);
+                riderMap.setView([Number(riderState.store?.lat || 6.5986936), Number(riderState.store?.lng || 101.3435207)], 14);
             }
         }
 
@@ -592,8 +592,8 @@
                     const oid = String(o.id);
                     const sig = JSON.stringify([
                         o.status, o.rider_status, o.is_paid, o.is_cod, o.total_amount,
-                        o.unread_chat, o.delivery_lat, o.delivery_lng, o.address, o.items_count,
-                        o.pickup_photo_url, o.pod_photo_url
+                        o.unread_chat, o.delivery_lat, o.delivery_lng, o.distance_km, o.delivery_fee, o.address, o.items_count,
+                        o.pickup_photo_url, o.pod_photo_url, riderState.store?.lat, riderState.store?.lng
                     ]);
                     const existing = container.querySelector(`article[data-order-id="${oid}"]`);
                     if (existing && existing.dataset.cardSig === sig) {
@@ -629,11 +629,13 @@
 
             const stepMap = { waiting: 1, assigned: 2, picked_up: 3, arrived: 4, delivered: 5 };
             const stepNum = stepMap[o.rider_status] || 1;
+            const sLat = Number(riderState.store?.lat || 6.5986936);
+            const sLng = Number(riderState.store?.lng || 101.3435207);
             const mapHref = (o.delivery_lat && o.delivery_lng)
-                ? `https://www.google.com/maps/dir/?api=1&destination=${o.delivery_lat},${o.delivery_lng}`
+                ? `https://www.google.com/maps/dir/?api=1&origin=${sLat},${sLng}&destination=${o.delivery_lat},${o.delivery_lng}`
                 : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address || '')}`;
             const appleMapHref = (o.delivery_lat && o.delivery_lng)
-                ? `https://maps.apple.com/?daddr=${o.delivery_lat},${o.delivery_lng}&dirflg=d`
+                ? `https://maps.apple.com/?saddr=${sLat},${sLng}&daddr=${o.delivery_lat},${o.delivery_lng}&dirflg=d`
                 : `https://maps.apple.com/?q=${encodeURIComponent(o.address || '')}`;
 
             const itemsHtml = (o.items || []).map(i => `<div class="flex justify-between text-[10.5px] text-slate-600"><span>${i.qty}x ${esc(i.name)}</span><span class="font-semibold">฿${fmt(i.subtotal)}</span></div>`).join('');
@@ -712,8 +714,11 @@
 
                     <div class="rounded-xl bg-slate-50 border border-slate-100 p-2 flex items-start gap-2 text-[10.5px] text-slate-700">
                         <svg class="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><circle cx="12" cy="11" r="3"/></svg>
-                        <div class="flex-1 min-w-0 leading-snug">${esc(o.address)}</div>
-                        ${o.delivery_lat ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 shrink-0">GPS</span>` : ''}
+                        <div class="flex-1 min-w-0 leading-snug">${esc(o.address)}${Number(o.delivery_fee || 0) > 0 ? `<div class="text-[9.5px] font-bold text-slate-500 mt-0.5">ค่าส่งตามระยะทาง ฿${fmt(o.delivery_fee)}</div>` : ''}</div>
+                        <div class="flex flex-col items-end gap-1 shrink-0">
+                            ${o.distance_km !== null && o.distance_km !== undefined ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-950 text-white">${Number(o.distance_km).toFixed(2)} กม.</span>` : ''}
+                            ${o.delivery_lat ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">GPS</span>` : ''}
+                        </div>
                     </div>
 
                     <!-- 4-step Rider Progress -->

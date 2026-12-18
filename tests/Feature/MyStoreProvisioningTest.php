@@ -3332,7 +3332,9 @@ class MyStoreProvisioningTest extends TestCase
 
         $orderNo = $submitRes->json('order_no');
         $orderId = (int) $submitRes->json('order_id');
-        $expectedTotal = (float) $product->price_per_stick * 2;
+        $computedDeliveryFee = (float) ($submitRes->json('delivery_fee') ?? 0);
+        $this->assertGreaterThan(0, (float) ($submitRes->json('delivery_distance_km') ?? 0));
+        $expectedTotal = (float) $product->price_per_stick * 2 + $computedDeliveryFee;
 
         // Minimal 1x1 PNG base64 for pickup & POD photo tests (strictly <= 500 KB)
         $tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -3479,5 +3481,143 @@ class MyStoreProvisioningTest extends TestCase
         $this->get('/rider/chat?_sc=trust-rider-test')->assertForbidden();
         $this->getJson("/rider/chat/messages?_sc=trust-rider-test&order_no={$orderNo}")->assertForbidden();
         $this->postJson('/rider/chat/send?_sc=trust-rider-test', ['order_no' => $orderNo, 'message' => 'blocked'])->assertForbidden();
+
+        // Non-admin employee cannot change store settings / delivery fee tiers
+        $this->postJson('/order/store-settings?store=trust-rider-test', [
+            'branch_name' => 'สาขาแฮ็ค',
+        ])->assertForbidden();
+    }
+
+    public function test_store_info_settings_google_maps_url_parse_distance_tiers_and_rider_sync(): void
+    {
+        // 1. Google Maps URL parser extracts exact !3d/!4d place marker over street-view camera @lat,lng
+        $fatoniUrl = \App\Support\StorefrontHelper::TRUST_DEFAULT_MAP_URL;
+        $parsed = \App\Support\StorefrontHelper::extractLatLngFromGoogleMapsUrl($fatoniUrl);
+        $this->assertNotNull($parsed);
+        $this->assertEqualsWithDelta(6.5986936, $parsed['lat'], 0.00001);
+        $this->assertEqualsWithDelta(101.3435207, $parsed['lng'], 0.00001);
+
+        // 2. Distance fee tier math (free 1 km, 1-3 km = 5 THB/km, >3 km = 10 THB/km, ceil)
+        $cfg = [
+            'enabled' => true,
+            'free_km' => 1.0,
+            'rate_per_km' => 5.0,
+            'base_fee' => 0.0,
+            'max_km' => 10.0,
+            'rounding_mode' => 'ceil',
+            'tiers' => [
+                ['up_to_km' => 3.0, 'rate_per_km' => 5.0],
+                ['up_to_km' => null, 'rate_per_km' => 10.0],
+            ],
+        ];
+        $this->assertSame(0.0, \App\Support\StorefrontHelper::calculateDeliveryFee(0.8, $cfg)['fee']);
+        $this->assertSame(5.0, \App\Support\StorefrontHelper::calculateDeliveryFee(2.0, $cfg)['fee']);
+        $this->assertSame(20.0, \App\Support\StorefrontHelper::calculateDeliveryFee(4.0, $cfg)['fee']);
+        $this->assertTrue(\App\Support\StorefrontHelper::calculateDeliveryFee(12.0, $cfg)['exceeds_max']);
+
+        // 3. Provision TRUST. store & verify default storefront displays Fatoni University + branch + chooser
+        $root = User::factory()->create([
+            'name' => 'Munib Root Map',
+            'email' => LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL,
+            'password' => Hash::make('RootMap99!'),
+        ]);
+        $trust = MyStore::create([
+            'code' => 'ST-098',
+            'slug' => 'trust-map-sync',
+            'name' => 'TRUST.',
+            'short_name' => 'TAWARUT',
+            'is_primary' => false,
+            'status' => 'ACTIVE',
+            'store_admin_name' => 'Owner Trust',
+            'store_admin_email' => 'owner.maps@trust.test',
+            'store_admin_password_hash' => Hash::make('TrustMap123!'),
+            'db_connection_type' => 'isolated_snapshot',
+            'db_name' => 'pos_trust_map_sync',
+            'sync_isolation_key' => 'iso_trust_map_98',
+        ]);
+
+        $this->actingAs($root)->get('/order?store=trust-map-sync')
+            ->assertOk()
+            ->assertSee('มหาวิทยาลัยฟาฏอนี')
+            ->assertSee('6.598694, 101.343521')
+            ->assertSee('1 สาขา')
+            ->assertSee('เปิดแผนที่')
+            ->assertSee('โลเคชั่นร้าน / นำทาง')
+            ->assertSee('store-map-chooser-modal', false)
+            ->assertSee('ตั้งค่าร้าน &amp; ค่าส่งระยะทาง', false);
+
+        // 4. Guest MUST receive 401 on /order/store-settings
+        auth()->logout();
+        $this->postJson('/order/store-settings?store=trust-map-sync', [
+            'branch_name' => 'Blocked',
+        ])->assertStatus(401);
+
+        // 5. Store Admin saves custom settings, map link, and tiered fee rules -> syncs with Rider Hub & Checkout
+        $this->post('/s/trust-map-sync/login', [
+            'email' => 'owner.maps@trust.test',
+            'password' => 'TrustMap123!',
+        ])->assertRedirect();
+
+        $saveRes = $this->postJson('/order/store-settings?store=trust-map-sync', [
+            'store_name' => 'TRUST.',
+            'branch_name' => 'สาขามหาวิทยาลัยฟาฏอนี',
+            'branch_count' => 1,
+            'address' => 'มหาวิทยาลัยฟาฏอนี ต.เขาตูม อ.ยะรัง จ.ปัตตานี',
+            'hours' => 'เปิดทุกวัน 08:00 – 21:00 น.',
+            'phone' => '081-222-3333',
+            'delivery_note' => 'ส่งด่วนรอบ ม.ฟาฏอนี ~15 นาที',
+            'map_url' => $fatoniUrl,
+            'delivery_fee_enabled' => true,
+            'delivery_free_km' => 1,
+            'delivery_rate_per_km' => 5,
+            'delivery_base_fee' => 0,
+            'delivery_max_km' => 5,
+            'delivery_rounding_mode' => 'ceil',
+            'delivery_fee_tiers' => [
+                ['up_to_km' => 3, 'rate_per_km' => 5],
+                ['up_to_km' => null, 'rate_per_km' => 10],
+            ],
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $this->assertEqualsWithDelta(6.5986936, (float) $saveRes->json('store.store_lat'), 0.00001);
+        $this->assertEqualsWithDelta(101.3435207, (float) $saveRes->json('store.store_lng'), 0.00001);
+
+        // Verify Rider Hub immediately uses the synced store origin coordinates
+        $riderState = $this->getJson('/rider/state?_sc=trust-map-sync')->assertOk();
+        $this->assertEqualsWithDelta(6.5986936, (float) $riderState->json('store.lat'), 0.00001);
+        $this->assertEqualsWithDelta(101.3435207, (float) $riderState->json('store.lng'), 0.00001);
+
+        // Verify Checkout calculates fee server-side & rejects exceeding max_km (5 km)
+        $product = null;
+        \App\Services\TenantDatabaseManager::runOnStore($trust, function () use (&$product) {
+            $product = Product::first();
+        });
+        $this->assertNotNull($product);
+
+        // ~1.8 km north of Fatoni University -> ceil(0.8) = 1 km -> ฿5
+        $nearRes = $this->postJson('/order/submit?store=trust-map-sync', [
+            'customer_name' => 'ลูกค้าใกล้มอ',
+            'customer_phone' => '0811112222',
+            'delivery_address' => 'หอพักหน้ามอ',
+            'delivery_lat' => 6.6150,
+            'delivery_lng' => 101.3435,
+            'pickup_time' => 'เดลิเวอรี่: หอพักหน้ามอ',
+            'payment_method' => 'cod',
+            'items' => [['product_id' => $product->id, 'quantity' => 1, 'cooking_type' => 'custom']],
+        ])->assertOk()->assertJsonPath('success', true);
+        $this->assertSame(5.0, (float) $nearRes->json('delivery_fee'));
+        $this->assertEquals((float) $product->price_per_stick + 5.0, (float) $nearRes->json('total_amount'));
+
+        // ~9 km away (exceeds max_km=5) -> 422
+        $this->postJson('/order/submit?store=trust-map-sync', [
+            'customer_name' => 'ลูกค้าไกล',
+            'customer_phone' => '0811113333',
+            'delivery_address' => 'นอกเขต',
+            'delivery_lat' => 6.5411,
+            'delivery_lng' => 101.2804,
+            'pickup_time' => 'เดลิเวอรี่: นอกเขต',
+            'payment_method' => 'cod',
+            'items' => [['product_id' => $product->id, 'quantity' => 1, 'cooking_type' => 'custom']],
+        ])->assertStatus(422);
     }
 }

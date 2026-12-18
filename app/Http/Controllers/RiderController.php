@@ -26,8 +26,8 @@ use Illuminate\View\View;
 class RiderController extends Controller
 {
     public const DEFAULT_COD_LIMIT = 2000.00;
-    public const DEFAULT_STORE_LAT = 6.541100; // Yala center fallback
-    public const DEFAULT_STORE_LNG = 101.280400;
+    public const DEFAULT_STORE_LAT = 6.5986936; // TRUST. default: Fatoni University
+    public const DEFAULT_STORE_LNG = 101.3435207;
 
     /**
      * Ensure Rider Hub is currently restricted to TRUST. store only (same pattern as Accounting Kit).
@@ -84,6 +84,7 @@ class RiderController extends Controller
                     'pod_lng' => fn () => $table->decimal('pod_lng', 10, 7)->nullable(),
                     'pod_note' => fn () => $table->text('pod_note')->nullable(),
                     'pickup_photo_url' => fn () => $table->string('pickup_photo_url', 500)->nullable(),
+                    'delivery_distance_km' => fn () => $table->decimal('delivery_distance_km', 8, 2)->nullable(),
                 ];
                 foreach ($cols as $colName => $define) {
                     if (!Schema::hasColumn('orders', $colName)) {
@@ -91,10 +92,21 @@ class RiderController extends Controller
                     }
                 }
             });
-        } elseif (Schema::hasTable('orders') && !Schema::hasColumn('orders', 'pickup_photo_url')) {
-            Schema::table('orders', function (Blueprint $table) {
-                $table->string('pickup_photo_url', 500)->nullable();
-            });
+        } elseif (Schema::hasTable('orders')) {
+            $missingCols = [];
+            if (!Schema::hasColumn('orders', 'pickup_photo_url')) {
+                $missingCols['pickup_photo_url'] = fn (Blueprint $table) => $table->string('pickup_photo_url', 500)->nullable();
+            }
+            if (!Schema::hasColumn('orders', 'delivery_distance_km')) {
+                $missingCols['delivery_distance_km'] = fn (Blueprint $table) => $table->decimal('delivery_distance_km', 8, 2)->nullable();
+            }
+            if (!empty($missingCols)) {
+                Schema::table('orders', function (Blueprint $table) use ($missingCols) {
+                    foreach ($missingCols as $define) {
+                        $define($table);
+                    }
+                });
+            }
         }
 
         if (Schema::hasTable('chat_messages') && !Schema::hasColumn('chat_messages', 'sender_role')) {
@@ -232,12 +244,13 @@ class RiderController extends Controller
             }
         }
 
-        $storeLat = (float) (Setting::get('rider_store_lat', (string) self::DEFAULT_STORE_LAT) ?: self::DEFAULT_STORE_LAT);
-        $storeLng = (float) (Setting::get('rider_store_lng', (string) self::DEFAULT_STORE_LNG) ?: self::DEFAULT_STORE_LNG);
+        $storeCtx = StorefrontHelper::resolveContext();
+        $storeLat = (float) ($storeCtx['store_lat'] ?? self::DEFAULT_STORE_LAT);
+        $storeLng = (float) ($storeCtx['store_lng'] ?? self::DEFAULT_STORE_LNG);
         $codLimit = (float) (Setting::get('rider_cod_limit', (string) self::DEFAULT_COD_LIMIT) ?: self::DEFAULT_COD_LIMIT);
         $isOnline = filter_var(Setting::get('rider_online_status', '1'), FILTER_VALIDATE_BOOLEAN);
 
-        $serialized = $deliveryOrders->map(function (Order $order) use ($unreadByOrder, $store) {
+        $serialized = $deliveryOrders->map(function (Order $order) use ($unreadByOrder, $store, $storeLat, $storeLng) {
             $isPaid = ($order->payment_status ?? '') === 'paid';
             $isCodFlag = (bool) ($order->is_cod ?? false)
                 || (!$isPaid && strtolower((string) ($order->payment_method ?? '')) === 'cash');
@@ -264,6 +277,11 @@ class RiderController extends Controller
                 'delivery_lat' => $order->delivery_lat !== null ? (float) $order->delivery_lat : null,
                 'delivery_lng' => $order->delivery_lng !== null ? (float) $order->delivery_lng : null,
                 'delivery_fee' => round((float) ($order->delivery_fee ?? 0), 2),
+                'distance_km' => $order->delivery_distance_km !== null
+                    ? round((float) $order->delivery_distance_km, 2)
+                    : (($order->delivery_lat !== null && $order->delivery_lng !== null)
+                        ? StorefrontHelper::calculateDistanceKm($storeLat, $storeLng, (float) $order->delivery_lat, (float) $order->delivery_lng)
+                        : null),
                 'notes' => (string) ($order->notes ?? ''),
                 'delivery_note' => (string) ($order->delivery_note ?? ''),
                 'status' => (string) $order->status,
@@ -339,13 +357,16 @@ class RiderController extends Controller
         return [
             'success' => true,
             'store' => [
-                'name' => $store->name,
+                'name' => $storeCtx['name'] ?: $store->name,
                 'short_name' => $store->short_name ?: $store->name,
+                'branch_name' => $storeCtx['branch_name'] ?? '',
                 'slug' => $store->slug,
-                'phone' => $store->phone ?: '',
-                'address' => $store->address ?: '',
+                'phone' => $storeCtx['phone'] ?: ($store->phone ?: ''),
+                'address' => $storeCtx['address'] ?: ($store->address ?: ''),
+                'map_url' => $storeCtx['map_url'] ?? '',
                 'lat' => $storeLat,
                 'lng' => $storeLng,
+                'delivery_config' => $storeCtx['delivery_config'] ?? [],
             ],
             'rider' => [
                 'name' => $riderProfile['name'] ?? ($riderUser?->name ?? 'ไรเดอร์ร้าน'),
@@ -963,8 +984,17 @@ class RiderController extends Controller
             ->where('is_read', false)
             ->update(['is_read' => true]);
 
+        $storeCtx = StorefrontHelper::resolveContext();
+        $storeLat = (float) ($storeCtx['store_lat'] ?? self::DEFAULT_STORE_LAT);
+        $storeLng = (float) ($storeCtx['store_lng'] ?? self::DEFAULT_STORE_LNG);
+
         return response()->json([
             'success' => true,
+            'store' => [
+                'lat' => $storeLat,
+                'lng' => $storeLng,
+                'map_url' => $storeCtx['map_url'] ?? '',
+            ],
             'order' => [
                 'id' => $order->id,
                 'order_no' => $order->order_no,
@@ -978,6 +1008,13 @@ class RiderController extends Controller
                 'rider_lng' => $order->rider_lng !== null ? (float) $order->rider_lng : null,
                 'delivery_lat' => $order->delivery_lat !== null ? (float) $order->delivery_lat : null,
                 'delivery_lng' => $order->delivery_lng !== null ? (float) $order->delivery_lng : null,
+                'store_lat' => $storeLat,
+                'store_lng' => $storeLng,
+                'distance_km' => $order->delivery_distance_km !== null
+                    ? round((float) $order->delivery_distance_km, 2)
+                    : (($order->delivery_lat !== null && $order->delivery_lng !== null)
+                        ? StorefrontHelper::calculateDistanceKm($storeLat, $storeLng, (float) $order->delivery_lat, (float) $order->delivery_lng)
+                        : null),
                 'total_amount' => round((float) $order->total_amount, 2),
                 'is_cod' => (bool) ($order->is_cod ?? false),
                 'items_count' => (int) $order->items->sum('quantity_sticks'),

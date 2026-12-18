@@ -11,6 +11,12 @@ use Illuminate\Support\Facades\Schema;
 
 class StorefrontHelper
 {
+    public const TRUST_DEFAULT_LAT = 6.5986936;
+    public const TRUST_DEFAULT_LNG = 101.3435207;
+    public const TRUST_DEFAULT_ADDRESS = 'มหาวิทยาลัยฟาฏอนี ต.เขาตูม อ.ยะรัง จ.ปัตตานี 94160';
+    public const TRUST_DEFAULT_BRANCH = 'สาขาหลัก (มหาวิทยาลัยฟาฏอนี)';
+    public const TRUST_DEFAULT_MAP_URL = 'https://www.google.com/maps/place/%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%97%E0%B8%A2%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2%E0%B8%9F%E0%B8%B2%E0%B8%8F%E0%B8%AD%E0%B8%99%E0%B8%B5/@6.6006789,101.3429998,27a,75y,110.75h,62.57t/data=!3m7!1e1!3m5!1sEq6dpSS-5ZqGfmOmSPc8Zw!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D27.430001330448697%26panoid%3DEq6dpSS-5ZqGfmOmSPc8Zw%26yaw%3D110.74806799994232!7i16384!8i8192!4m6!3m5!1s0x31b3752fbe66afa3:0x4544604609b0485f!8m2!3d6.5986936!4d101.3435207!16s%2Fg%2F1ym_l4ws3?entry=ttu&g_ep=EgoyMDI2MTIxNS4wIKXMDSoASAFQAw%3D%3D';
+
     /**
      * Resolve active store branding, copy, theme tokens, and media URLs
      * consistently across Customer 3-in-1 Hub, online screens, chat AI, and admin.
@@ -84,18 +90,30 @@ class StorefrontHelper
         $rawThemeHex = trim((string) ($store?->theme_color ?: ''));
 
         if ($isCloned) {
-            $storeName = $store->name ?: ($isTrust ? 'TRUST.' : 'สาขาหน้าร้าน');
+            $storeName = Setting::get('store_info_name', '') ?: ($store->name ?: ($isTrust ? 'TRUST.' : 'สาขาหน้าร้าน'));
             $shortName = $store->short_name ?: ($isTrust ? 'TRUST.' : $storeName);
             $badge = $store->short_name ?: ($store->code ?: ($isTrust ? 'TRUST CAFE' : 'สาขาออนไลน์'));
             $tagline = $store->tagline ?: ($store->business_type ?: 'Specialty Coffee, Matcha & All-Day Bistro');
-            $address = !empty($store->address)
-                ? (string) $store->address
-                : ($isTrust ? 'TRUST. Coffee & Bistro (เคาน์เตอร์รับออร์เดอร์หน้าร้าน)' : "หน้าร้าน {$shortName}");
-            $pickupNote = !empty($store->address)
-                ? ((string) $store->address . ' (แสดงหน้าจอนี้แก่พนักงาน)')
-                : 'แจ้งหมายเลขคิวที่เคาน์เตอร์รับออร์เดอร์ของร้าน';
-            $hours = 'เปิดบริการทุกวัน 07:30 – 20:00 น.';
-            $phone = !empty($store->phone) ? (string) $store->phone : '089-999-8888';
+            $defaultAddr = $isTrust
+                ? self::TRUST_DEFAULT_ADDRESS
+                : (!empty($store->address) ? (string) $store->address : "หน้าร้าน {$shortName}");
+            $address = trim((string) Setting::get('store_info_address', '')) ?: (!empty($store->address) ? (string) $store->address : $defaultAddr);
+            $branchName = trim((string) Setting::get('store_branch_name', '')) ?: ($isTrust ? self::TRUST_DEFAULT_BRANCH : "สาขาหลัก ({$shortName})");
+            $branchCount = max(1, (int) Setting::get('store_branch_count', '1'));
+            $pickupNote = $address . ' (แสดงหน้าจอนี้แก่พนักงาน)';
+            $hours = trim((string) Setting::get('store_info_hours', '')) ?: 'เปิดบริการทุกวัน 07:30 – 20:00 น.';
+            $phone = trim((string) Setting::get('store_phone', '')) ?: (!empty($store->phone) ? (string) $store->phone : '089-999-8888');
+            $deliveryNote = trim((string) Setting::get('store_delivery_note', '')) ?: 'ส่งเร็วถึงที่ภายใน ~15–20 นาที';
+            $defaultLat = $isTrust ? self::TRUST_DEFAULT_LAT : 6.5411;
+            $defaultLng = $isTrust ? self::TRUST_DEFAULT_LNG : 101.2804;
+            $rawLat = Setting::get('rider_store_lat', '');
+            $rawLng = Setting::get('rider_store_lng', '');
+            $storeLat = is_numeric($rawLat) ? (float) $rawLat : $defaultLat;
+            $storeLng = is_numeric($rawLng) ? (float) $rawLng : $defaultLng;
+            $defaultMapUrl = $isTrust
+                ? self::TRUST_DEFAULT_MAP_URL
+                : sprintf('https://www.google.com/maps/search/?api=1&query=%.7F,%.7F', $storeLat, $storeLng);
+            $mapUrl = trim((string) Setting::get('store_map_url', '')) ?: $defaultMapUrl;
             $unit = 'รายการ';
             $primaryHex = ($isTrust || $rawThemeHex === '' || strtoupper($rawThemeHex) === '#D97706')
                 ? '#0F172A'
@@ -150,14 +168,22 @@ class StorefrontHelper
                 'rating_default_title' => "บัตรสะสมแต้ม {$shortName}",
             ];
         } else {
-            $storeName = 'ร้านหม่าล่าสตรีท (Mala Street)';
+            $storeName = Setting::get('store_info_name', '') ?: 'ร้านหม่าล่าสตรีท (Mala Street)';
             $shortName = 'หม่าล่าสตรีท';
             $badge = 'ร้านหลัก';
             $tagline = 'หม่าล่าต้นตำรับ • ปิ้งย่าง • ต้มซุป';
-            $address = 'สาขาสุขุมวิท (ระยะทาง 2.3 กม.)';
+            $address = trim((string) Setting::get('store_info_address', '')) ?: 'สาขาสุขุมวิท (ซอยสตรีทฟู้ด หน้าตลาด ล็อค 12)';
+            $branchName = trim((string) Setting::get('store_branch_name', '')) ?: 'สาขาหลัก (สุขุมวิท)';
+            $branchCount = max(1, (int) Setting::get('store_branch_count', '1'));
             $pickupNote = 'ซอยสตรีทฟู้ด หน้าตลาด ล็อค 12 (แสดงหน้าจอนี้แก่พนักงาน)';
-            $hours = 'เปิดบริการทุกวัน 16:00 – 02:00 น.';
-            $phone = Setting::get('store_phone', '') ?: '089-123-4567';
+            $hours = trim((string) Setting::get('store_info_hours', '')) ?: 'เปิดบริการทุกวัน 16:00 – 02:00 น.';
+            $phone = trim((string) Setting::get('store_phone', '')) ?: '089-123-4567';
+            $deliveryNote = trim((string) Setting::get('store_delivery_note', '')) ?: 'ส่งเร็วถึงที่ภายใน ~15–20 นาที';
+            $rawLat = Setting::get('rider_store_lat', '');
+            $rawLng = Setting::get('rider_store_lng', '');
+            $storeLat = is_numeric($rawLat) ? (float) $rawLat : 13.736717;
+            $storeLng = is_numeric($rawLng) ? (float) $rawLng : 100.523186;
+            $mapUrl = trim((string) Setting::get('store_map_url', '')) ?: sprintf('https://www.google.com/maps/search/?api=1&query=%.7F,%.7F', $storeLat, $storeLng);
             $unit = 'ไม้';
 
             $theme = [
@@ -209,6 +235,8 @@ class StorefrontHelper
             ];
         }
 
+        $deliveryCfg = self::getDeliveryFeeConfig();
+
         return [
             'store' => $store,
             'store_id' => $store?->id,
@@ -220,9 +248,17 @@ class StorefrontHelper
             'badge' => $badge,
             'tagline' => $tagline,
             'address' => $address,
+            'branch_name' => $branchName,
+            'branch_count' => $branchCount,
             'pickup_note' => $pickupNote,
             'hours' => $hours,
             'phone' => $phone,
+            'delivery_note' => $deliveryNote,
+            'map_url' => $mapUrl,
+            'store_lat' => round($storeLat, 7),
+            'store_lng' => round($storeLng, 7),
+            'delivery_config' => $deliveryCfg,
+            'delivery_fee_summary' => self::formatDeliveryFeeSummary($deliveryCfg),
             'unit' => $unit,
             'cover_image_url' => $coverUrl,
             'has_custom_cover' => $hasCustomCover,
@@ -392,5 +428,204 @@ class StorefrontHelper
         return !empty($ctx['is_cloned']) && !empty($ctx['store_slug'])
             ? ['store' => $ctx['store_slug']]
             : [];
+    }
+
+    /**
+     * Resolve per-store delivery fee configuration from tenant settings.
+     */
+    public static function getDeliveryFeeConfig(): array
+    {
+        $enabled = Setting::get('delivery_fee_enabled', '1') !== '0';
+        $freeKm = max(0.0, (float) Setting::get('delivery_free_km', '1'));
+        $ratePerKm = max(0.0, (float) Setting::get('delivery_rate_per_km', '5'));
+        $baseFee = max(0.0, (float) Setting::get('delivery_base_fee', '0'));
+        $maxKm = max(0.0, (float) Setting::get('delivery_max_km', '0'));
+        $roundingMode = Setting::get('delivery_rounding_mode', 'ceil') === 'exact' ? 'exact' : 'ceil';
+
+        $rawTiers = json_decode((string) Setting::get('delivery_fee_tiers_json', '[]'), true);
+        $tiers = [];
+        if (is_array($rawTiers)) {
+            foreach ($rawTiers as $t) {
+                if (!is_array($t)) {
+                    continue;
+                }
+                $upTo = isset($t['up_to_km']) && $t['up_to_km'] !== '' && $t['up_to_km'] !== null
+                    ? max(0.0, (float) $t['up_to_km'])
+                    : null;
+                $rate = max(0.0, (float) ($t['rate_per_km'] ?? 0));
+                $tiers[] = ['up_to_km' => $upTo, 'rate_per_km' => $rate];
+            }
+            usort($tiers, function ($a, $b) {
+                if ($a['up_to_km'] === null && $b['up_to_km'] === null) return 0;
+                if ($a['up_to_km'] === null) return 1;
+                if ($b['up_to_km'] === null) return -1;
+                return $a['up_to_km'] <=> $b['up_to_km'];
+            });
+        }
+
+        return [
+            'enabled' => $enabled,
+            'free_km' => round($freeKm, 2),
+            'rate_per_km' => round($ratePerKm, 2),
+            'base_fee' => round($baseFee, 2),
+            'max_km' => round($maxKm, 2),
+            'rounding_mode' => $roundingMode,
+            'tiers' => $tiers,
+        ];
+    }
+
+    /**
+     * Extract accurate latitude/longitude from a Google Maps URL (preferring place marker !3d/!4d).
+     */
+    public static function extractLatLngFromGoogleMapsUrl(string $url): ?array
+    {
+        $u = trim($url);
+        if ($u === '') {
+            return null;
+        }
+        // Prefer exact place pin (!3dlat!4dlng) over street-view camera center (@lat,lng)
+        if (preg_match('/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/', $u, $m)) {
+            return self::normalizeLatLng((float) $m[1], (float) $m[2]);
+        }
+        if (preg_match('/[?&](?:q|query|destination|ll|daddr)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i', $u, $m)) {
+            return self::normalizeLatLng((float) $m[1], (float) $m[2]);
+        }
+        if (preg_match('/@(-?\d+\.\d+),(-?\d+\.\d+)/', $u, $m)) {
+            return self::normalizeLatLng((float) $m[1], (float) $m[2]);
+        }
+        if (preg_match('/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/', $u, $m)) {
+            return self::normalizeLatLng((float) $m[1], (float) $m[2]);
+        }
+        return null;
+    }
+
+    protected static function normalizeLatLng(float $lat, float $lng): ?array
+    {
+        if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) {
+            return null;
+        }
+        return ['lat' => round($lat, 7), 'lng' => round($lng, 7)];
+    }
+
+    /**
+     * Calculate Haversine distance in kilometers between two GPS coordinates.
+     */
+    public static function calculateDistanceKm(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $earthRadiusKm = 6371.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) * sin($dLat / 2)
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2))
+            * sin($dLng / 2) * sin($dLng / 2);
+        $c = 2 * atan2(sqrt($a), sqrt(max(0.0, 1.0 - $a)));
+        return round($earthRadiusKm * $c, 2);
+    }
+
+    /**
+     * Compute distance-based delivery fee from store origin using free km + optional tiered rates.
+     */
+    public static function calculateDeliveryFee(float $distanceKm, ?array $cfg = null): array
+    {
+        $cfg = $cfg ?? self::getDeliveryFeeConfig();
+        $dist = max(0.0, $distanceKm);
+        $exceedsMax = $cfg['max_km'] > 0 && $dist > $cfg['max_km'];
+
+        if (empty($cfg['enabled'])) {
+            return [
+                'distance_km' => round($dist, 2),
+                'billable_km' => 0.0,
+                'fee' => 0.0,
+                'is_free' => true,
+                'exceeds_max' => $exceedsMax,
+            ];
+        }
+
+        $freeKm = max(0.0, (float) $cfg['free_km']);
+        if ($dist <= $freeKm) {
+            return [
+                'distance_km' => round($dist, 2),
+                'billable_km' => 0.0,
+                'fee' => 0.0,
+                'is_free' => true,
+                'exceeds_max' => $exceedsMax,
+            ];
+        }
+
+        $excess = $dist - $freeKm;
+        $billableExcess = $cfg['rounding_mode'] === 'exact' ? $excess : (float) ceil($excess - 1e-9);
+        $effectiveEnd = $freeKm + $billableExcess;
+
+        $tiers = !empty($cfg['tiers']) && is_array($cfg['tiers'])
+            ? $cfg['tiers']
+            : [['up_to_km' => null, 'rate_per_km' => (float) $cfg['rate_per_km']]];
+
+        $fee = max(0.0, (float) $cfg['base_fee']);
+        $cursor = $freeKm;
+        $matchedAny = false;
+        foreach ($tiers as $tier) {
+            $upTo = isset($tier['up_to_km']) && $tier['up_to_km'] !== null ? (float) $tier['up_to_km'] : null;
+            $rate = max(0.0, (float) ($tier['rate_per_km'] ?? 0));
+            $segEnd = $upTo === null ? $effectiveEnd : min($upTo, $effectiveEnd);
+            if ($segEnd > $cursor) {
+                $fee += ($segEnd - $cursor) * $rate;
+                $cursor = $segEnd;
+                $matchedAny = true;
+            }
+            if ($cursor >= $effectiveEnd) {
+                break;
+            }
+        }
+        if (!$matchedAny || $cursor < $effectiveEnd) {
+            $fee += ($effectiveEnd - $cursor) * max(0.0, (float) $cfg['rate_per_km']);
+        }
+
+        $finalFee = (float) round($fee);
+        return [
+            'distance_km' => round($dist, 2),
+            'billable_km' => round($billableExcess, 2),
+            'fee' => $finalFee,
+            'is_free' => $finalFee <= 0,
+            'exceeds_max' => $exceedsMax,
+        ];
+    }
+
+    /**
+     * Format human-readable delivery fee rule summary for Store Info & Checkout.
+     */
+    public static function formatDeliveryFeeSummary(?array $cfg = null): string
+    {
+        $cfg = $cfg ?? self::getDeliveryFeeConfig();
+        if (empty($cfg['enabled'])) {
+            return 'ส่งฟรีทุกระยะทาง';
+        }
+        $parts = [];
+        $freeKm = (float) $cfg['free_km'];
+        if ($freeKm > 0) {
+            $parts[] = 'ฟรี ' . rtrim(rtrim(number_format($freeKm, 2), '0'), '.') . ' กม. แรก';
+        }
+        if (!empty($cfg['tiers']) && is_array($cfg['tiers'])) {
+            $prev = $freeKm;
+            foreach ($cfg['tiers'] as $t) {
+                $rate = (float) ($t['rate_per_km'] ?? 0);
+                $upTo = isset($t['up_to_km']) && $t['up_to_km'] !== null ? (float) $t['up_to_km'] : null;
+                $prevLabel = rtrim(rtrim(number_format($prev, 2), '0'), '.');
+                $rateLabel = rtrim(rtrim(number_format($rate, 2), '0'), '.');
+                if ($upTo !== null) {
+                    $upLabel = rtrim(rtrim(number_format($upTo, 2), '0'), '.');
+                    $parts[] = "{$prevLabel}–{$upLabel} กม. ฿{$rateLabel}/กม.";
+                    $prev = $upTo;
+                } else {
+                    $parts[] = ">{$prevLabel} กม. ฿{$rateLabel}/กม.";
+                }
+            }
+        } else {
+            $rateLabel = rtrim(rtrim(number_format((float) $cfg['rate_per_km'], 2), '0'), '.');
+            $parts[] = ($freeKm > 0 ? 'เกิน ' : '') . "กม.ละ ฿{$rateLabel}";
+        }
+        if ((float) $cfg['base_fee'] > 0) {
+            $parts[] = 'เริ่มต้น ฿' . rtrim(rtrim(number_format((float) $cfg['base_fee'], 2), '0'), '.');
+        }
+        return implode(' • ', $parts);
     }
 }
