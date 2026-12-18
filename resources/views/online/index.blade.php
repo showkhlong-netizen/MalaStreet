@@ -28,6 +28,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('fonts/mala-street-font.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -672,6 +673,24 @@
                 </button>
             </div>
 
+            <!-- Delivery Pinned Location Strip (opens Leaflet Map Modal) -->
+            <div id="storefront-delivery-pin-bar" class="mt-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[11px]">
+                <div class="flex items-center gap-2 min-w-0">
+                    <svg class="w-4 h-4 text-slate-900 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <circle cx="12" cy="11" r="3" />
+                    </svg>
+                    <div class="min-w-0">
+                        <div id="storefront-pin-title" class="font-bold text-slate-900 truncate">ยังไม่ได้ปักหมุดตำแหน่งจัดส่ง</div>
+                        <div id="storefront-pin-coords" class="text-[9.5px] text-slate-500 font-mono truncate">กด "ปักหมุด" เพื่อระบุละติจูด / ลองจิจูด</div>
+                    </div>
+                </div>
+                <button type="button" onclick="openDeliveryPinModal()"
+                        class="shrink-0 px-2.5 py-1 rounded-full bg-slate-950 hover:bg-slate-800 text-white text-[10px] font-bold cursor-pointer">
+                    ปักหมุด
+                </button>
+            </div>
+
             <!-- ================================================================= -->
             <!-- 6. FOOD CATEGORY NAVIGATION PILLS (Smooth Horizontal Scroll)      -->
             <!-- ================================================================= -->
@@ -1157,13 +1176,13 @@
                     <div id="delivery-address-group" class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                             <label class="text-[10.5px] text-[#596272] block">ที่อยู่จัดส่งเดลิเวอรี่ <span class="text-[#D90012]">*</span></label>
-                            <button type="button" id="btn-pin-customer-gps" onclick="pinCustomerGpsLocation()"
-                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-[9.5px] font-bold cursor-pointer">
+                            <button type="button" id="btn-pin-customer-gps" onclick="openDeliveryPinModal()"
+                                    class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-[9.5px] font-bold cursor-pointer">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                     <circle cx="12" cy="11" r="3" />
                                 </svg>
-                                <span>ปักหมุด GPS</span>
+                                <span>ปักหมุดแผนที่</span>
                             </button>
                         </div>
                         <textarea id="cust-address" rows="2" placeholder="บ้านเลขที่ / ซอย / จุดสังเกต..."
@@ -1289,6 +1308,102 @@
             </div>
         </div>
     </div>
+
+    <!-- ========================================================================= -->
+    <!-- 11.2 DELIVERY MAP PIN PICKER MODAL (Leaflet.js 1.9.4 + OSM / Satellite)   -->
+    <!-- ========================================================================= -->
+    <div id="delivery-pin-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-3">
+        <div class="w-full max-w-[430px] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+            <div class="bg-slate-950 text-white px-4 py-3 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <circle cx="12" cy="11" r="3" />
+                    </svg>
+                    <div>
+                        <div class="text-xs font-bold leading-tight">ปักหมุดตำแหน่งจัดส่ง</div>
+                        <div class="text-[9.5px] text-slate-300">เลื่อนแผนที่ให้หมุดตรงหน้าบ้าน (เชื่อม Google / Apple Maps)</div>
+                    </div>
+                </div>
+                <button type="button" onclick="closeDeliveryPinModal()" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer text-white text-sm">×</button>
+            </div>
+
+            <!-- Search Bar + Layer Switcher -->
+            <div class="p-2.5 bg-slate-50 border-b border-slate-200 space-y-2 shrink-0">
+                <div class="flex items-center gap-1.5">
+                    <input id="pin-search-input" type="text" placeholder="ค้นหาสถานที่ ถนน หรือตำบล..."
+                           onkeydown="if(event.key==='Enter'){event.preventDefault();searchPinAddress();}"
+                           class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs focus:outline-none focus:border-slate-950">
+                    <button type="button" onclick="searchPinAddress()"
+                            class="px-3 py-1.5 rounded-xl bg-slate-950 text-white text-[11px] font-bold shrink-0 cursor-pointer">
+                        ค้นหา
+                    </button>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <div class="inline-flex rounded-lg bg-slate-200 p-0.5 text-[10px] font-bold">
+                        <button type="button" id="pin-layer-street" onclick="setPinMapLayer('street')" class="px-2.5 py-1 rounded-md bg-slate-950 text-white cursor-pointer">แผนที่ถนน</button>
+                        <button type="button" id="pin-layer-sat" onclick="setPinMapLayer('satellite')" class="px-2.5 py-1 rounded-md text-slate-700 cursor-pointer">ดาวเทียม</button>
+                    </div>
+                    <button type="button" id="btn-pin-use-gps" onclick="locateUserOnPinMap()"
+                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-900 text-[10px] font-bold cursor-pointer">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+                        </svg>
+                        <span>ตำแหน่งฉัน</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Map with Fixed Center Pin -->
+            <div class="relative w-full h-[270px] bg-slate-200 shrink-0">
+                <div id="delivery-pin-leaflet-map" class="w-full h-full"></div>
+                <!-- Fixed Center Crosshair Pin (Grab/LINE MAN style) -->
+                <div class="pointer-events-none absolute inset-0 flex items-center justify-center z-[500]" style="padding-bottom: 28px;">
+                    <div class="flex flex-col items-center">
+                        <div class="w-9 h-9 rounded-full bg-slate-950 text-white border-2 border-white shadow-xl flex items-center justify-center">
+                            <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <circle cx="12" cy="11" r="2.5" />
+                            </svg>
+                        </div>
+                        <div class="w-1 h-2 bg-slate-950 -mt-0.5 rounded-b-full"></div>
+                        <div class="w-3 h-1 rounded-full bg-slate-950/35 blur-[1px]"></div>
+                    </div>
+                </div>
+                <div id="pin-accuracy-badge" class="hidden absolute bottom-2 left-2 z-[500] px-2 py-0.5 rounded-full bg-slate-950/85 text-white text-[9.5px] font-bold"></div>
+            </div>
+
+            <!-- Lat/Lng Readout + Address Input + Preview Nav Links -->
+            <div class="p-3.5 space-y-2.5 overflow-y-auto text-xs flex-1">
+                <div class="rounded-xl bg-slate-100 border border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-[9.5px] text-slate-500 font-semibold">พิกัดละติจูด / ลองจิจูด</div>
+                        <div id="pin-coords-readout" class="text-[11.5px] font-bold font-mono text-slate-950">6.541100, 101.280400</div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <a id="pin-preview-google" href="https://www.google.com/maps/dir/?api=1&destination=6.541100,101.280400" target="_blank"
+                           class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[9.5px] font-bold text-slate-900">Google</a>
+                        <a id="pin-preview-apple" href="https://maps.apple.com/?daddr=6.541100,101.280400&dirflg=d" target="_blank"
+                           class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[9.5px] font-bold text-slate-900">Apple</a>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-[10.5px] font-bold text-slate-700 block mb-1">ที่อยู่ / บ้านเลขที่ / จุดสังเกตสำหรับไรเดอร์</label>
+                    <textarea id="pin-address-input" rows="2" placeholder="ระบบช่วยเติมที่อยู่ให้ หรือระบุบ้านเลขที่/สีรั้ว/ซอย..."
+                              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950"></textarea>
+                </div>
+
+                <button type="button" onclick="confirmDeliveryPin()"
+                        class="w-full py-3 rounded-2xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-black tracking-wide cursor-pointer">
+                    ยืนยันตำแหน่งจัดส่งนี้
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
     <!-- ========================================================================= -->
     <!-- 11.5 PROMPTPAY QR SCAN MODAL (LOCKED EXACT AMOUNT)                        -->
@@ -2240,7 +2355,7 @@
         }
 
         // Ordering Method Switcher
-        function setOrderingMethod(method) {
+        function setOrderingMethod(method, openMap = true) {
             orderingMethod = method;
             ['delivery', 'pickup', 'booking'].forEach(m => {
                 const btn = document.getElementById('btn-method-' + m);
@@ -2277,19 +2392,27 @@
 
             const addrGroup = document.getElementById('delivery-address-group');
             const timeGroup = document.getElementById('pickup-time-group');
+            const pinBar = document.getElementById('storefront-delivery-pin-bar');
             const methodSummaryName = document.getElementById('summary-method-name');
             if (method === 'delivery') {
                 addrGroup?.classList.remove('hidden');
+                pinBar?.classList.remove('hidden');
                 timeGroup?.classList.add('hidden');
                 if (methodSummaryName) methodSummaryName.innerText = 'สั่งเดลิเวอรี่';
+                if (openMap) {
+                    openDeliveryPinModal();
+                }
             } else {
                 addrGroup?.classList.add('hidden');
+                pinBar?.classList.add('hidden');
                 timeGroup?.classList.remove('hidden');
                 if (methodSummaryName) methodSummaryName.innerText = method === 'pickup' ? 'รับที่ร้าน' : 'จองคิว';
             }
 
             updateCartUI();
-            showToast(method === 'delivery' ? 'เลือก: สั่งเดลิเวอรี่' : (method === 'pickup' ? 'เลือก: รับที่ร้าน' : 'เลือก: จองคิว'));
+            if (!(method === 'delivery' && openMap)) {
+                showToast(method === 'delivery' ? 'เลือก: สั่งเดลิเวอรี่' : (method === 'pickup' ? 'เลือก: รับที่ร้าน' : 'เลือก: จองคิว'));
+            }
         }
 
         // Category Filter
@@ -2897,32 +3020,179 @@
             return payload + crc16Ccitt(payload);
         }
 
-        function pinCustomerGpsLocation() {
+        let __pinMap = null;
+        let __pinStreetLayer = null;
+        let __pinSatLayer = null;
+        let __pinRevTimer = null;
+
+        function updatePinReadout(lat, lng, fetchAddr = true) {
+            const latStr = Number(lat).toFixed(6);
+            const lngStr = Number(lng).toFixed(6);
+            const readout = document.getElementById('pin-coords-readout');
+            if (readout) readout.textContent = `${latStr}, ${lngStr}`;
+            const gLink = document.getElementById('pin-preview-google');
+            const aLink = document.getElementById('pin-preview-apple');
+            if (gLink) gLink.href = `https://www.google.com/maps/dir/?api=1&destination=${latStr},${lngStr}`;
+            if (aLink) aLink.href = `https://maps.apple.com/?daddr=${latStr},${lngStr}&dirflg=d`;
+
+            if (fetchAddr) {
+                clearTimeout(__pinRevTimer);
+                __pinRevTimer = setTimeout(async () => {
+                    try {
+                        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latStr}&lon=${lngStr}&accept-language=th`);
+                        const j = await r.json();
+                        const addrInp = document.getElementById('pin-address-input');
+                        if (j && j.display_name && addrInp && !addrInp.dataset.userEdited) {
+                            addrInp.value = j.display_name;
+                        }
+                    } catch (e) {}
+                }, 550);
+            }
+        }
+
+        function setPinMapLayer(mode) {
+            if (!__pinMap || !__pinStreetLayer || !__pinSatLayer) return;
+            const bStreet = document.getElementById('pin-layer-street');
+            const bSat = document.getElementById('pin-layer-sat');
+            if (mode === 'satellite') {
+                __pinMap.removeLayer(__pinStreetLayer);
+                __pinSatLayer.addTo(__pinMap);
+                bSat.className = 'px-2.5 py-1 rounded-md bg-slate-950 text-white cursor-pointer';
+                bStreet.className = 'px-2.5 py-1 rounded-md text-slate-700 cursor-pointer';
+            } else {
+                __pinMap.removeLayer(__pinSatLayer);
+                __pinStreetLayer.addTo(__pinMap);
+                bStreet.className = 'px-2.5 py-1 rounded-md bg-slate-950 text-white cursor-pointer';
+                bSat.className = 'px-2.5 py-1 rounded-md text-slate-700 cursor-pointer';
+            }
+        }
+
+        function openDeliveryPinModal() {
+            const modal = document.getElementById('delivery-pin-modal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+
+            const addrInp = document.getElementById('pin-address-input');
+            const existingAddr = document.getElementById('cust-address')?.value?.trim() || '';
+            if (addrInp) {
+                addrInp.value = existingAddr;
+                addrInp.dataset.userEdited = existingAddr ? '1' : '';
+                addrInp.oninput = () => { addrInp.dataset.userEdited = '1'; };
+            }
+
+            const initLat = Number(document.getElementById('cust-lat')?.value || 6.5411);
+            const initLng = Number(document.getElementById('cust-lng')?.value || 101.2804);
+
+            setTimeout(() => {
+                if (typeof L === 'undefined') {
+                    showToast('กำลังโหลดแผนที่ กรุณาลองอีกครั้ง');
+                    return;
+                }
+                if (!__pinMap) {
+                    __pinMap = L.map('delivery-pin-leaflet-map', { zoomControl: true, attributionControl: false }).setView([initLat, initLng], 16);
+                    __pinStreetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(__pinMap);
+                    __pinSatLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 });
+                    __pinMap.on('moveend', () => {
+                        const c = __pinMap.getCenter();
+                        updatePinReadout(c.lat, c.lng, true);
+                    });
+                } else {
+                    __pinMap.setView([initLat, initLng], Math.max(__pinMap.getZoom(), 16));
+                }
+                __pinMap.invalidateSize();
+                updatePinReadout(initLat, initLng, !existingAddr);
+            }, 120);
+        }
+
+        function closeDeliveryPinModal() {
+            document.getElementById('delivery-pin-modal')?.classList.add('hidden');
+        }
+
+        function locateUserOnPinMap() {
             if (!navigator.geolocation) {
-                showToast('อุปกรณ์นี้ไม่รองรับการดึงพิกัด GPS');
+                showToast('อุปกรณ์นี้ไม่รองรับ GPS');
                 return;
             }
-            const btn = document.getElementById('btn-pin-customer-gps');
+            const btn = document.getElementById('btn-pin-use-gps');
             if (btn) btn.disabled = true;
             navigator.geolocation.getCurrentPosition((pos) => {
-                const lat = pos.coords.latitude.toFixed(7);
-                const lng = pos.coords.longitude.toFixed(7);
-                document.getElementById('cust-lat').value = lat;
-                document.getElementById('cust-lng').value = lng;
-                document.getElementById('cust-gps-text').textContent = `ปักหมุดแล้ว: ${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}`;
-                document.getElementById('cust-gps-badge')?.classList.remove('hidden');
                 if (btn) btn.disabled = false;
-                showToast('บันทึกพิกัด GPS สำหรับไรเดอร์แล้ว');
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                const acc = Math.round(pos.coords.accuracy || 0);
+                if (__pinMap) __pinMap.setView([lat, lng], 18);
+                const badge = document.getElementById('pin-accuracy-badge');
+                if (badge) {
+                    badge.textContent = acc ? `แม่นยำ ~${acc} ม.` : 'จับสัญญาณ GPS แล้ว';
+                    badge.classList.remove('hidden');
+                }
+                const addrInp = document.getElementById('pin-address-input');
+                if (addrInp) addrInp.dataset.userEdited = '';
+                updatePinReadout(lat, lng, true);
             }, () => {
                 if (btn) btn.disabled = false;
                 showToast('กรุณาอนุญาตการเข้าถึงตำแหน่ง (GPS)');
-            }, { enableHighAccuracy: true, timeout: 8000 });
+            }, { enableHighAccuracy: true, timeout: 10000 });
+        }
+
+        async function searchPinAddress() {
+            const q = document.getElementById('pin-search-input')?.value?.trim();
+            if (!q) return;
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=th&accept-language=th&q=${encodeURIComponent(q)}`);
+                const list = await res.json();
+                if (Array.isArray(list) && list[0]) {
+                    const lat = Number(list[0].lat);
+                    const lng = Number(list[0].lon);
+                    if (__pinMap) __pinMap.setView([lat, lng], 17);
+                    const addrInp = document.getElementById('pin-address-input');
+                    if (addrInp) { addrInp.value = list[0].display_name || q; addrInp.dataset.userEdited = ''; }
+                    updatePinReadout(lat, lng, false);
+                } else {
+                    showToast('ไม่พบสถานที่ที่ค้นหา ลองเลื่อนแผนที่ด้วยมือ');
+                }
+            } catch (e) {
+                showToast('ค้นหาสถานที่ไม่ได้ชั่วคราว');
+            }
+        }
+
+        function confirmDeliveryPin() {
+            const c = __pinMap ? __pinMap.getCenter() : { lat: Number(document.getElementById('cust-lat')?.value || 6.5411), lng: Number(document.getElementById('cust-lng')?.value || 101.2804) };
+            const lat = Number(c.lat).toFixed(7);
+            const lng = Number(c.lng).toFixed(7);
+            const addr = document.getElementById('pin-address-input')?.value?.trim() || '';
+
+            document.getElementById('cust-lat').value = lat;
+            document.getElementById('cust-lng').value = lng;
+            if (addr && document.getElementById('cust-address')) {
+                document.getElementById('cust-address').value = addr;
+            }
+            const gpsBadge = document.getElementById('cust-gps-badge');
+            const gpsText = document.getElementById('cust-gps-text');
+            if (gpsText) gpsText.textContent = `ปักหมุดแล้ว: ${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
+            gpsBadge?.classList.remove('hidden');
+
+            const barTitle = document.getElementById('storefront-pin-title');
+            const barCoords = document.getElementById('storefront-pin-coords');
+            if (barTitle) barTitle.textContent = addr ? addr : 'ปักหมุดตำแหน่งจัดส่งแล้ว';
+            if (barCoords) barCoords.textContent = `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
+
+            closeDeliveryPinModal();
+            showToast('บันทึกหมุดตำแหน่งจัดส่งเรียบร้อยแล้ว');
+        }
+
+        function pinCustomerGpsLocation() {
+            openDeliveryPinModal();
         }
 
         function clearCustomerGpsPin() {
             document.getElementById('cust-lat').value = '';
             document.getElementById('cust-lng').value = '';
             document.getElementById('cust-gps-badge')?.classList.add('hidden');
+            const barTitle = document.getElementById('storefront-pin-title');
+            const barCoords = document.getElementById('storefront-pin-coords');
+            if (barTitle) barTitle.textContent = 'ยังไม่ได้ปักหมุดตำแหน่งจัดส่ง';
+            if (barCoords) barCoords.textContent = 'กด "ปักหมุด" เพื่อระบุละติจูด / ลองจิจูด';
         }
 
         function onPaymentMethodChange() {
