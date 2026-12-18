@@ -114,6 +114,12 @@
         let riderState = @json($riderBoot);
         let activeOrderNo = @json($initialOrderNo);
         let activeOrder = null;
+        let lastThreadSig = '';
+        let lastOrderCardSig = '';
+        let renderedOrderNo = '';
+        let renderedMsgIds = new Set();
+        let msgPollInFlight = false;
+        let statePollInFlight = false;
 
         function esc(s) {
             return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -126,6 +132,9 @@
             if (!activeOrderNo && list.length > 0) {
                 activeOrderNo = list[0].order_no;
             }
+            const sig = JSON.stringify({ activeOrderNo, list: list.map(o => [o.order_no, o.queue_number, o.customer_name, o.unread_chat]) });
+            if (sig === lastThreadSig) return;
+            lastThreadSig = sig;
             const sw = document.getElementById('thread-switcher');
             if (!list.length) {
                 sw.innerHTML = `<span class="text-[10px] text-slate-400">ยังไม่มีออเดอร์เดลิเวอรี่</span>`;
@@ -142,95 +151,135 @@
             }).join('');
         }
         function selectOrder(orderNo) {
+            if (activeOrderNo === orderNo) return;
             activeOrderNo = orderNo;
+            renderedOrderNo = '';
+            renderedMsgIds = new Set();
+            lastOrderCardSig = '';
             renderThreads();
-            loadMessages();
+            loadMessages(true);
         }
-        async function loadMessages() {
-            if (!activeOrderNo) return;
-            const sep = URLS.messages.includes('?') ? '&' : '?';
-            const res = await fetch(`${URLS.messages}${sep}order_no=${encodeURIComponent(activeOrderNo)}`, { headers: { 'Accept': 'application/json' } });
-            const json = await res.json();
-            if (!json.success) return;
-            activeOrder = json.order;
-
-            if (activeOrder) {
-                document.getElementById('active-order-card').classList.remove('hidden');
-                document.getElementById('ao-queue').textContent = activeOrder.queue_number || 'Q';
-                document.getElementById('ao-order-no').textContent = activeOrder.order_no;
-                document.getElementById('ao-meta').textContent = `${activeOrder.customer_name} · ${activeOrder.items_count} ชิ้น · ฿${fmt(activeOrder.total_amount)}`;
-                const badge = document.getElementById('ao-pay-badge');
-                if (activeOrder.is_cod) {
-                    badge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0';
-                    badge.textContent = `COD ฿${fmt(activeOrder.total_amount)}`;
-                } else {
-                    badge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
-                    badge.textContent = 'โอนแล้ว';
-                }
-                const stepMap = { waiting: 1, assigned: 2, picked_up: 3, arrived: 4, delivered: 5 };
-                const s = stepMap[activeOrder.rider_status] || 1;
-                document.getElementById('ao-stepper').innerHTML = ['รอรับ','รับของ','ถึงจุดส่ง','เสร็จแล้ว'].map((lbl, idx) => {
-                    const cls = s > idx + 1 ? 'bg-slate-950 text-white' : (s === idx + 1 ? 'bg-slate-200 text-slate-950' : 'bg-white text-slate-400 border border-slate-200');
-                    return `<div class="py-0.5 rounded-md ${cls}">${lbl}</div>`;
-                }).join('');
-
-                const callBtn = document.getElementById('chat-call-btn');
-                if (activeOrder.customer_phone) {
-                    callBtn.href = 'tel:' + activeOrder.customer_phone.replace(/[^0-9+]/g, '');
-                    callBtn.classList.remove('hidden'); callBtn.classList.add('flex');
-                } else {
-                    callBtn.classList.add('hidden');
-                }
-                const mapBtn = document.getElementById('chat-map-btn');
-                mapBtn.href = (activeOrder.delivery_lat && activeOrder.delivery_lng)
-                    ? `https://www.google.com/maps/dir/?api=1&destination=${activeOrder.delivery_lat},${activeOrder.delivery_lng}`
-                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activeOrder.address || '')}`;
-                mapBtn.classList.remove('hidden'); mapBtn.classList.add('flex');
-            }
-
-            const feed = document.getElementById('chat-feed');
-            const msgs = json.messages || [];
-            if (!msgs.length) {
-                feed.innerHTML = `<div class="text-center py-8 text-[11px] text-slate-400">ยังไม่มีข้อความในออเดอร์นี้</div>`;
-                return;
-            }
-            feed.innerHTML = msgs.map(m => {
-                const isCust = m.sender === 'customer';
-                const isRider = m.sender_role === 'rider';
-                const img = m.image_url ? `<img src="${esc(m.image_url)}" class="mt-1.5 rounded-xl max-h-44 object-cover border border-white/20">` : '';
-                const mapLink = m.meta_payload?.map_url
-                    ? `<a href="${esc(m.meta_payload.map_url)}" target="_blank" class="mt-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/15 underline text-[10px] font-bold">เปิดดูพิกัดบน Google Maps</a>`
-                    : '';
-                if (isCust) {
-                    return `<div class="flex flex-col items-start max-w-[85%]">
-                        <div class="bg-white border border-slate-200 text-slate-900 rounded-2xl rounded-tl-xs px-3 py-2 text-[11.5px] leading-relaxed shadow-2xs">
-                            <div class="text-[9.5px] font-bold text-slate-500 mb-0.5">${esc(activeOrder?.customer_name || 'ลูกค้า')}</div>
-                            <div class="whitespace-pre-line">${esc(m.message || '')}</div>
-                            ${img}
-                            <div class="text-[9px] text-slate-400 text-right mt-1 font-mono">${esc(m.time)}</div>
-                        </div>
-                    </div>`;
-                }
-                if (isRider) {
-                    return `<div class="flex flex-col items-end ml-auto max-w-[85%]">
-                        <div class="bg-slate-950 text-white rounded-2xl rounded-tr-xs px-3 py-2 text-[11.5px] leading-relaxed shadow-2xs">
-                            <div class="text-[9.5px] font-bold text-emerald-400 mb-0.5">ไรเดอร์ · ${esc(m.sender_name || 'กำลังส่ง')}</div>
-                            <div class="whitespace-pre-line">${esc(m.message || '')}</div>
-                            ${img}${mapLink}
-                            <div class="text-[9px] text-slate-400 text-right mt-1 font-mono">${esc(m.time)}</div>
-                        </div>
-                    </div>`;
-                }
-                return `<div class="flex flex-col items-end ml-auto max-w-[85%]">
-                    <div class="bg-slate-700 text-white rounded-2xl rounded-tr-xs px-3 py-2 text-[11.5px] leading-relaxed">
-                        <div class="text-[9.5px] font-bold text-slate-200 mb-0.5">ร้านค้า</div>
+        function buildMsgBubbleHtml(m) {
+            const isCust = m.sender === 'customer';
+            const isRider = m.sender_role === 'rider';
+            const img = m.image_url ? `<img src="${esc(m.image_url)}" class="mt-1.5 rounded-xl max-h-44 object-cover border border-white/20">` : '';
+            const mapLink = m.meta_payload?.map_url
+                ? `<a href="${esc(m.meta_payload.map_url)}" target="_blank" class="mt-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/15 underline text-[10px] font-bold">เปิดดูพิกัดบน Google Maps</a>`
+                : '';
+            if (isCust) {
+                return `<div data-msg-id="${esc(m.id)}" class="flex flex-col items-start max-w-[85%]">
+                    <div class="bg-white border border-slate-200 text-slate-900 rounded-2xl rounded-tl-xs px-3 py-2 text-[11.5px] leading-relaxed shadow-2xs">
+                        <div class="text-[9.5px] font-bold text-slate-500 mb-0.5">${esc(activeOrder?.customer_name || 'ลูกค้า')}</div>
                         <div class="whitespace-pre-line">${esc(m.message || '')}</div>
                         ${img}
-                        <div class="text-[9px] text-slate-300 text-right mt-1 font-mono">${esc(m.time)}</div>
+                        <div class="text-[9px] text-slate-400 text-right mt-1 font-mono">${esc(m.time)}</div>
                     </div>
                 </div>`;
-            }).join('');
-            feed.scrollTop = feed.scrollHeight;
+            }
+            if (isRider) {
+                return `<div data-msg-id="${esc(m.id)}" class="flex flex-col items-end ml-auto max-w-[85%]">
+                    <div class="bg-slate-950 text-white rounded-2xl rounded-tr-xs px-3 py-2 text-[11.5px] leading-relaxed shadow-2xs">
+                        <div class="text-[9.5px] font-bold text-emerald-400 mb-0.5">ไรเดอร์ · ${esc((m.sender_name || 'กำลังส่ง').replace(/\s*\(ไรเดอร์\)\s*$/, ''))}</div>
+                        <div class="whitespace-pre-line">${esc(m.message || '')}</div>
+                        ${img}${mapLink}
+                        <div class="text-[9px] text-slate-400 text-right mt-1 font-mono">${esc(m.time)}</div>
+                    </div>
+                </div>`;
+            }
+            return `<div data-msg-id="${esc(m.id)}" class="flex flex-col items-end ml-auto max-w-[85%]">
+                <div class="bg-slate-700 text-white rounded-2xl rounded-tr-xs px-3 py-2 text-[11.5px] leading-relaxed">
+                    <div class="text-[9.5px] font-bold text-slate-200 mb-0.5">ร้านค้า</div>
+                    <div class="whitespace-pre-line">${esc(m.message || '')}</div>
+                    ${img}
+                    <div class="text-[9px] text-slate-300 text-right mt-1 font-mono">${esc(m.time)}</div>
+                </div>
+            </div>`;
+        }
+        async function loadMessages(forceScroll = false) {
+            if (!activeOrderNo || msgPollInFlight) return;
+            msgPollInFlight = true;
+            try {
+                const targetOrderNo = activeOrderNo;
+                const sep = URLS.messages.includes('?') ? '&' : '?';
+                const res = await fetch(`${URLS.messages}${sep}order_no=${encodeURIComponent(targetOrderNo)}`, { headers: { 'Accept': 'application/json' } });
+                const json = await res.json();
+                if (!json.success || targetOrderNo !== activeOrderNo) return;
+                activeOrder = json.order;
+
+                if (activeOrder) {
+                    const cardSig = JSON.stringify([activeOrder.order_no, activeOrder.rider_status, activeOrder.is_cod, activeOrder.total_amount, activeOrder.items_count, activeOrder.delivery_lat, activeOrder.delivery_lng]);
+                    if (cardSig !== lastOrderCardSig) {
+                        lastOrderCardSig = cardSig;
+                        document.getElementById('active-order-card').classList.remove('hidden');
+                        document.getElementById('ao-queue').textContent = activeOrder.queue_number || 'Q';
+                        document.getElementById('ao-order-no').textContent = activeOrder.order_no;
+                        document.getElementById('ao-meta').textContent = `${activeOrder.customer_name} · ${activeOrder.items_count} ชิ้น · ฿${fmt(activeOrder.total_amount)}`;
+                        const badge = document.getElementById('ao-pay-badge');
+                        if (activeOrder.is_cod) {
+                            badge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0';
+                            badge.textContent = `COD ฿${fmt(activeOrder.total_amount)}`;
+                        } else {
+                            badge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+                            badge.textContent = 'โอนแล้ว';
+                        }
+                        const stepMap = { waiting: 1, assigned: 2, picked_up: 3, arrived: 4, delivered: 5 };
+                        const s = stepMap[activeOrder.rider_status] || 1;
+                        document.getElementById('ao-stepper').innerHTML = ['รอรับ','รับของ','ถึงจุดส่ง','เสร็จแล้ว'].map((lbl, idx) => {
+                            const cls = s > idx + 1 ? 'bg-slate-950 text-white' : (s === idx + 1 ? 'bg-slate-200 text-slate-950' : 'bg-white text-slate-400 border border-slate-200');
+                            return `<div class="py-0.5 rounded-md ${cls}">${lbl}</div>`;
+                        }).join('');
+
+                        const callBtn = document.getElementById('chat-call-btn');
+                        if (activeOrder.customer_phone) {
+                            callBtn.href = 'tel:' + activeOrder.customer_phone.replace(/[^0-9+]/g, '');
+                            callBtn.classList.remove('hidden'); callBtn.classList.add('flex');
+                        } else {
+                            callBtn.classList.add('hidden');
+                        }
+                        const mapBtn = document.getElementById('chat-map-btn');
+                        mapBtn.href = (activeOrder.delivery_lat && activeOrder.delivery_lng)
+                            ? `https://www.google.com/maps/dir/?api=1&destination=${activeOrder.delivery_lat},${activeOrder.delivery_lng}`
+                            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activeOrder.address || '')}`;
+                        mapBtn.classList.remove('hidden'); mapBtn.classList.add('flex');
+                    }
+                }
+
+                const feed = document.getElementById('chat-feed');
+                const nearBottom = (feed.scrollHeight - feed.scrollTop - feed.clientHeight) < 80;
+                const msgs = json.messages || [];
+
+                if (renderedOrderNo !== targetOrderNo) {
+                    renderedOrderNo = targetOrderNo;
+                    renderedMsgIds = new Set();
+                    if (!msgs.length) {
+                        feed.innerHTML = `<div class="text-center py-8 text-[11px] text-slate-400">ยังไม่มีข้อความในออเดอร์นี้</div>`;
+                        return;
+                    }
+                    feed.innerHTML = msgs.map(m => {
+                        renderedMsgIds.add(String(m.id));
+                        return buildMsgBubbleHtml(m);
+                    }).join('');
+                    feed.scrollTop = feed.scrollHeight;
+                    return;
+                }
+
+                // Silent incremental append only for new messages (zero blink / image reload!)
+                let added = false;
+                msgs.forEach(m => {
+                    const idKey = String(m.id);
+                    if (!renderedMsgIds.has(idKey)) {
+                        if (renderedMsgIds.size === 0) feed.innerHTML = '';
+                        renderedMsgIds.add(idKey);
+                        feed.insertAdjacentHTML('beforeend', buildMsgBubbleHtml(m));
+                        added = true;
+                    }
+                });
+                if (added && (nearBottom || forceScroll)) {
+                    feed.scrollTop = feed.scrollHeight;
+                }
+            } finally {
+                msgPollInFlight = false;
+            }
         }
 
         async function sendPayload(body) {
@@ -241,9 +290,16 @@
                 body: JSON.stringify({ order_no: activeOrderNo, ...body }),
             });
             const json = await res.json();
-            if (json.success) {
-                loadMessages();
-                try { window.parent?.postMessage({ type: 'rider_state_updated' }, '*'); } catch (e) {}
+            if (json.success && json.message) {
+                const feed = document.getElementById('chat-feed');
+                const idKey = String(json.message.id);
+                if (!renderedMsgIds.has(idKey)) {
+                    if (renderedMsgIds.size === 0) feed.innerHTML = '';
+                    renderedMsgIds.add(idKey);
+                    feed.insertAdjacentHTML('beforeend', buildMsgBubbleHtml(json.message));
+                    feed.scrollTop = feed.scrollHeight;
+                }
+                try { window.parent?.postMessage({ type: 'rider_state_updated', silent: true }, '*'); } catch (e) {}
             }
         }
         function sendTextMessage() {
@@ -272,26 +328,42 @@
             }, () => alert('ไม่สามารถอ่านพิกัด GPS ได้'));
         }
         async function refreshState() {
-            const res = await fetch(URLS.state, { headers: { 'Accept': 'application/json' } });
-            const json = await res.json();
-            if (json.success) {
-                riderState = json;
-                renderThreads();
-                if (activeOrderNo) loadMessages();
+            if (statePollInFlight) return;
+            statePollInFlight = true;
+            try {
+                const res = await fetch(URLS.state, { headers: { 'Accept': 'application/json' } });
+                const json = await res.json();
+                if (json.success) {
+                    riderState = json;
+                    renderThreads();
+                    if (activeOrderNo) loadMessages(false);
+                }
+            } catch (e) {} finally {
+                statePollInFlight = false;
             }
         }
         window.addEventListener('message', (ev) => {
             if (ev?.data?.type === 'rider_open_chat' && ev.data.order_no) {
                 activeOrderNo = ev.data.order_no;
-                refreshState();
+                renderedOrderNo = '';
+                renderedMsgIds = new Set();
+                lastOrderCardSig = '';
+                renderThreads();
+                loadMessages(true);
             } else if (ev?.data?.type === 'rider_state_updated') {
-                refreshState();
+                if (ev.data.state && typeof ev.data.state === 'object') {
+                    riderState = ev.data.state;
+                    renderThreads();
+                    if (activeOrderNo) loadMessages(false);
+                } else {
+                    refreshState();
+                }
             }
         });
 
         renderThreads();
-        if (activeOrderNo) loadMessages();
-        setInterval(() => { if (activeOrderNo) loadMessages(); }, 5000);
+        if (activeOrderNo) loadMessages(true);
+        setInterval(() => { if (activeOrderNo) loadMessages(false); }, 5000);
     </script>
 </body>
 </html>

@@ -1274,6 +1274,15 @@
                     } catch (e) {}
                     return;
                 }
+                const riderDispatchFrame = document.getElementById('rider-frame-dispatch');
+                if (riderDispatchFrame) {
+                    ['rider-frame-dispatch', 'rider-frame-chat', 'rider-frame-wallet'].forEach((fid) => {
+                        try {
+                            document.getElementById(fid)?.contentWindow?.postMessage({ type: 'rider_state_updated', silent: true }, '*');
+                        } catch (e) {}
+                    });
+                    return;
+                }
 
                 // 2. Soft background DOM refresh for other pages if user is not currently typing in a form/modal
                 if (!isUserBusyEditing() && (Date.now() - lastSelfMutationMs > 3000)) {

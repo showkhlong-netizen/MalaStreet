@@ -100,7 +100,7 @@
         } else if (ev.data.type === 'rider_state_updated') {
             [dispatchFrame, chatFrame, walletFrame].forEach((f) => {
                 if (f && f.contentWindow && ev.source !== f.contentWindow) {
-                    f.contentWindow.postMessage(ev.data, '*');
+                    f.contentWindow.postMessage({ type: 'rider_state_updated', state: ev.data.state || null, silent: true }, '*');
                 }
             });
         } else if (ev.data.type === 'rider_focus_order' && ev.data.order_no) {

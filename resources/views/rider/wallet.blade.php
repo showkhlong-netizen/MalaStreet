@@ -125,6 +125,9 @@
             remit: @json(route('rider.cod.remit', $scParam)),
         };
         let riderState = @json($riderBoot);
+        let lastHistSig = '';
+        let lastSetSig = '';
+        let walletRefreshInFlight = false;
 
         function fmt(n) { return Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
         function fmt2(n) { return Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -158,41 +161,49 @@
             const delivered = (riderState.orders || []).filter(o => o.status === 'completed' && o.rider_status === 'delivered');
             document.getElementById('w-hist-count').textContent = `${delivered.length} รายการ`;
             const hList = document.getElementById('w-history-list');
-            if (!delivered.length) {
-                hList.innerHTML = `<div class="text-center py-4 text-[11px] text-slate-400">ยังไม่มีรายการส่งสำเร็จวันนี้</div>`;
-            } else {
-                hList.innerHTML = delivered.map(o => `
-                    <div class="rounded-xl bg-slate-50 border border-slate-100 p-2.5 flex items-center justify-between gap-2 text-[11px]">
-                        <div class="min-w-0">
-                            <div class="font-bold text-slate-900 flex items-center gap-1.5">
-                                <span class="px-1.5 py-0.5 rounded bg-slate-950 text-white text-[9.5px] font-black">${esc(o.queue_number || 'Q')}</span>
-                                <span class="truncate">${esc(o.customer_name)}</span>
+            const histSig = JSON.stringify(delivered.map(o => [o.id, o.total_amount, o.is_unremitted_cash, o.cod_remitted_at, o.pod_photo_url]));
+            if (histSig !== lastHistSig) {
+                lastHistSig = histSig;
+                if (!delivered.length) {
+                    hList.innerHTML = `<div class="text-center py-4 text-[11px] text-slate-400">ยังไม่มีรายการส่งสำเร็จวันนี้</div>`;
+                } else {
+                    hList.innerHTML = delivered.map(o => `
+                        <div class="rounded-xl bg-slate-50 border border-slate-100 p-2.5 flex items-center justify-between gap-2 text-[11px]">
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-900 flex items-center gap-1.5">
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-950 text-white text-[9.5px] font-black">${esc(o.queue_number || 'Q')}</span>
+                                    <span class="truncate">${esc(o.customer_name)}</span>
+                                </div>
+                                <div class="text-[9.5px] text-slate-500 mt-0.5">
+                                    ${esc(o.delivered_at || '')} น. · ${o.pod_mode === 'drop_door' ? 'วางหน้าประตู' : 'ส่งถึงมือ'}
+                                    ${o.is_unremitted_cash ? '<span class="text-rose-600 font-bold">· รอคืนร้าน</span>' : (o.cod_remitted_at ? '<span class="text-emerald-700 font-bold">· คืนแล้ว</span>' : '')}
+                                </div>
                             </div>
-                            <div class="text-[9.5px] text-slate-500 mt-0.5">
-                                ${esc(o.delivered_at || '')} น. · ${o.pod_mode === 'drop_door' ? 'วางหน้าประตู' : 'ส่งถึงมือ'}
-                                ${o.is_unremitted_cash ? '<span class="text-rose-600 font-bold">· รอคืนร้าน</span>' : (o.cod_remitted_at ? '<span class="text-emerald-700 font-bold">· คืนแล้ว</span>' : '')}
+                            <div class="text-right shrink-0 space-y-1">
+                                <div class="font-black text-slate-900">฿${fmt(o.total_amount)}</div>
+                                ${o.pod_photo_url ? `<button type="button" onclick="openLightbox('${esc(o.pod_photo_url)}')" class="text-[9.5px] font-bold text-blue-700 underline cursor-pointer">ดูรูป POD</button>` : ''}
                             </div>
-                        </div>
-                        <div class="text-right shrink-0 space-y-1">
-                            <div class="font-black text-slate-900">฿${fmt(o.total_amount)}</div>
-                            ${o.pod_photo_url ? `<button type="button" onclick="openLightbox('${esc(o.pod_photo_url)}')" class="text-[9.5px] font-bold text-blue-700 underline cursor-pointer">ดูรูป POD</button>` : ''}
-                        </div>
-                    </div>`).join('');
+                        </div>`).join('');
+                }
             }
 
             const sets = riderState.settlements || [];
             const sList = document.getElementById('w-settlement-list');
-            if (!sets.length) {
-                sList.innerHTML = `<div class="text-center py-3 text-[11px] text-slate-400">ยังไม่มีรอบส่งเงินสดคืนร้าน</div>`;
-            } else {
-                sList.innerHTML = sets.map(st => `
-                    <div class="rounded-xl bg-slate-50 border border-slate-100 p-2 flex items-center justify-between text-[10.5px]">
-                        <div class="min-w-0">
-                            <div class="font-bold text-slate-900 font-mono truncate">${esc(st.settlement_no)}</div>
-                            <div class="text-[9.5px] text-slate-500">${esc(st.remitted_at)} · รับโดย ${esc(st.received_by_name)} (${st.orders_count} บิล)</div>
-                        </div>
-                        <div class="font-black text-emerald-700 shrink-0">฿${fmt(st.total_cash_amount)}</div>
-                    </div>`).join('');
+            const setSig = JSON.stringify(sets.map(st => [st.id, st.total_cash_amount]));
+            if (setSig !== lastSetSig) {
+                lastSetSig = setSig;
+                if (!sets.length) {
+                    sList.innerHTML = `<div class="text-center py-3 text-[11px] text-slate-400">ยังไม่มีรอบส่งเงินสดคืนร้าน</div>`;
+                } else {
+                    sList.innerHTML = sets.map(st => `
+                        <div class="rounded-xl bg-slate-50 border border-slate-100 p-2 flex items-center justify-between text-[10.5px]">
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-900 font-mono truncate">${esc(st.settlement_no)}</div>
+                                <div class="text-[9.5px] text-slate-500">${esc(st.remitted_at)} · รับโดย ${esc(st.received_by_name)} (${st.orders_count} บิล)</div>
+                            </div>
+                            <div class="font-black text-emerald-700 shrink-0">฿${fmt(st.total_cash_amount)}</div>
+                        </div>`).join('');
+                }
             }
         }
 
@@ -218,19 +229,32 @@
                 riderState = json.state;
                 document.getElementById('remit-modal').classList.add('hidden');
                 render();
-                try { window.parent?.postMessage({ type: 'rider_state_updated' }, '*'); } catch (e) {}
+                try { window.parent?.postMessage({ type: 'rider_state_updated', state: json.state }, '*'); } catch (e) {}
                 toast('ปิดรอบส่งเงินสดคืนร้านเรียบร้อยแล้ว');
             } else {
                 toast(json.message || 'ไม่สามารถปิดรอบได้');
             }
         }
         async function refreshState() {
-            const res = await fetch(URLS.state, { headers: { 'Accept': 'application/json' } });
-            const json = await res.json();
-            if (json.success) { riderState = json; render(); }
+            if (walletRefreshInFlight) return;
+            walletRefreshInFlight = true;
+            try {
+                const res = await fetch(URLS.state, { headers: { 'Accept': 'application/json' } });
+                const json = await res.json();
+                if (json.success) { riderState = json; render(); }
+            } catch (e) {} finally {
+                walletRefreshInFlight = false;
+            }
         }
         window.addEventListener('message', (ev) => {
-            if (ev?.data?.type === 'rider_state_updated') refreshState();
+            if (ev?.data?.type === 'rider_state_updated') {
+                if (ev.data.state && typeof ev.data.state === 'object') {
+                    riderState = ev.data.state;
+                    render();
+                } else {
+                    refreshState();
+                }
+            }
         });
 
         render();

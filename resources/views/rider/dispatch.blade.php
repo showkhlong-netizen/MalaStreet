@@ -308,7 +308,10 @@
         let podPhotoBase64 = '';
         let riderMap = null;
         let mapMarkersLayer = null;
+        let lastMapSig = '';
+        let lastListKey = '';
         let latestGps = null;
+        let refreshInFlight = false;
 
         function fmt(n) {
             return Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -342,11 +345,20 @@
             renderMapMarkers();
         }
 
-        function renderMapMarkers() {
+        function renderMapMarkers(force = false) {
             if (!riderMap || !mapMarkersLayer || typeof L === 'undefined') return;
-            mapMarkersLayer.clearLayers();
             const sLat = Number(riderState.store?.lat || 6.5411);
             const sLng = Number(riderState.store?.lng || 101.2804);
+            const activeOrders = (riderState.orders || []).filter(o => o.status !== 'completed' && o.status !== 'cancelled' && o.delivery_lat && o.delivery_lng);
+            const mapSig = JSON.stringify({
+                sLat, sLng,
+                gps: latestGps ? [latestGps.lat.toFixed(5), latestGps.lng.toFixed(5)] : null,
+                pts: activeOrders.map(o => [o.id, o.delivery_lat, o.delivery_lng, o.is_cod, o.queue_number]),
+            });
+            if (!force && mapSig === lastMapSig) return;
+            lastMapSig = mapSig;
+
+            mapMarkersLayer.clearLayers();
 
             const storeIcon = L.divIcon({
                 className: '',
@@ -364,7 +376,6 @@
                 L.marker([latestGps.lat, latestGps.lng], { icon: riderIcon }).addTo(mapMarkersLayer).bindPopup('ตำแหน่งไรเดอร์');
             }
 
-            const activeOrders = (riderState.orders || []).filter(o => o.status !== 'completed' && o.status !== 'cancelled' && o.delivery_lat && o.delivery_lng);
             activeOrders.forEach(o => {
                 const color = o.is_cod ? '#dc2626' : '#059669';
                 const pin = L.divIcon({
@@ -481,15 +492,59 @@
             else if (activeFilter === 'delivered') filtered = deliveredList;
 
             const container = document.getElementById('rider-orders-list');
+            const filterChanged = lastListKey !== activeFilter;
+            lastListKey = activeFilter;
             if (!filtered.length) {
-                container.innerHTML = `
-                    <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-400 space-y-1">
-                        <svg class="w-8 h-8 mx-auto text-slate-300" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg>
-                        <div class="font-bold text-slate-600">ยังไม่มีรายการในหมวดนี้</div>
-                        <div class="text-[10.5px]">ออเดอร์เดลิเวอรี่ใหม่จะซิงค์ขึ้นอัตโนมัติ</div>
-                    </div>`;
+                const emptySig = 'empty_' + activeFilter;
+                if (container.dataset.listSig !== emptySig) {
+                    container.dataset.listSig = emptySig;
+                    container.innerHTML = `
+                        <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-400 space-y-1">
+                            <svg class="w-8 h-8 mx-auto text-slate-300" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg>
+                            <div class="font-bold text-slate-600">ยังไม่มีรายการในหมวดนี้</div>
+                            <div class="text-[10.5px]">ออเดอร์เดลิเวอรี่ใหม่จะซิงค์ขึ้นอัตโนมัติ</div>
+                        </div>`;
+                }
             } else {
-                container.innerHTML = filtered.map(renderOrderCard).join('');
+                const desiredIds = new Set(filtered.map(o => String(o.id)));
+                if (filterChanged || String(container.dataset.listSig || '').startsWith('empty_')) {
+                    container.innerHTML = '';
+                }
+                container.dataset.listSig = 'list_' + activeFilter;
+                // Remove stale cards no longer in filtered list
+                Array.from(container.children).forEach(node => {
+                    if (node.dataset?.orderId && !desiredIds.has(node.dataset.orderId)) {
+                        node.remove();
+                    }
+                });
+                // Patch only changed cards & preserve <details open> state
+                filtered.forEach(o => {
+                    const oid = String(o.id);
+                    const sig = JSON.stringify([
+                        o.status, o.rider_status, o.is_paid, o.is_cod, o.total_amount,
+                        o.unread_chat, o.delivery_lat, o.delivery_lng, o.address, o.items_count
+                    ]);
+                    const existing = container.querySelector(`article[data-order-id="${oid}"]`);
+                    if (existing && existing.dataset.cardSig === sig) {
+                        container.appendChild(existing);
+                        return;
+                    }
+                    const wasOpen = existing?.querySelector('details')?.open || false;
+                    const temp = document.createElement('div');
+                    temp.innerHTML = renderOrderCard(o).trim();
+                    const fresh = temp.firstElementChild;
+                    fresh.dataset.orderId = oid;
+                    fresh.dataset.cardSig = sig;
+                    if (wasOpen) {
+                        const det = fresh.querySelector('details');
+                        if (det) det.open = true;
+                    }
+                    if (existing) {
+                        container.replaceChild(fresh, existing);
+                    } else {
+                        container.appendChild(fresh);
+                    }
+                });
             }
             renderMapMarkers();
         }
@@ -579,6 +634,8 @@
         }
 
         async function refreshState() {
+            if (refreshInFlight) return;
+            refreshInFlight = true;
             try {
                 const res = await fetch(URLS.state, { headers: { 'Accept': 'application/json' } });
                 const json = await res.json();
@@ -586,7 +643,9 @@
                     riderState = json;
                     renderAll();
                 }
-            } catch (e) {}
+            } catch (e) {} finally {
+                refreshInFlight = false;
+            }
         }
 
         async function toggleRiderOnline() {
@@ -600,7 +659,7 @@
             if (json.success) {
                 riderState = json.state;
                 renderAll();
-                notifyParent('rider_state_updated');
+                notifyParent('rider_state_updated', { state: json.state });
                 toast(nextOnline ? 'เปิดโหมดพร้อมรับงานแล้ว' : 'พักรับงานชั่วคราวแล้ว');
             }
         }
@@ -620,7 +679,7 @@
                 } else {
                     renderAll();
                 }
-                notifyParent('rider_state_updated');
+                notifyParent('rider_state_updated', { state: json.state });
                 toast('อัปเดตสถานะจัดส่งเรียบร้อย');
             } else {
                 toast(json.message || 'อัปเดตสถานะไม่สำเร็จ');
@@ -736,7 +795,7 @@
                     riderState = json.state;
                     closeDeliverModal();
                     setFilter('delivered');
-                    notifyParent('rider_state_updated');
+                    notifyParent('rider_state_updated', { state: json.state });
                     toast('ส่งมอบสำเร็จ — ซิงค์บัญชี & กระเป๋า COD แล้ว');
                 } else {
                     toast(json.message || 'ปิดงานไม่สำเร็จ');
@@ -774,7 +833,7 @@
                 document.getElementById('settings-modal').classList.add('hidden');
                 renderAll();
                 fitMapBounds();
-                notifyParent('rider_state_updated');
+                notifyParent('rider_state_updated', { state: json.state });
                 toast('บันทึกพิกัดร้านและเพดาน COD แล้ว');
             }
         }
@@ -798,13 +857,20 @@
             if (json.success) {
                 riderState = json.state;
                 document.getElementById('issue-modal').classList.add('hidden');
-                notifyParent('rider_state_updated');
+                notifyParent('rider_state_updated', { state: json.state });
                 toast('แจ้งปัญหาและส่งเข้าแชทลูกค้าแล้ว');
             }
         }
 
         window.addEventListener('message', (ev) => {
-            if (ev?.data?.type === 'rider_state_updated') refreshState();
+            if (ev?.data?.type === 'rider_state_updated') {
+                if (ev.data.state && typeof ev.data.state === 'object') {
+                    riderState = ev.data.state;
+                    renderAll();
+                } else {
+                    refreshState();
+                }
+            }
             if (ev?.data?.type === 'rider_focus_order') {
                 setFilter('active');
                 refreshState();
