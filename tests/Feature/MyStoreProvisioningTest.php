@@ -4304,4 +4304,100 @@ class MyStoreProvisioningTest extends TestCase
         ])->assertStatus(422)
             ->assertJsonPath('success', false);
     }
+
+    public function test_instore_order_goes_to_draft_supports_table_assignment_and_approves_to_kitchen(): void
+    {
+        $users = $this->seedCoreUsers();
+        $cat = Category::firstOrCreate(['slug' => 'instore-test'], ['name' => 'เมนูหน้าร้านทดสอบ', 'sort_order' => 1]);
+        $product = Product::create([
+            'category_id' => $cat->id,
+            'name' => 'อเมริกาโน่เย็นทดสอบ',
+            'price_per_stick' => 60,
+            'stock_sticks' => 50,
+            'is_available' => true,
+            'sort_order' => 1,
+        ]);
+        Setting::set('pos_table_limit', '12', 'pos');
+        Setting::set('pos_table_statuses_json', '{}', 'pos');
+        Setting::set('pos_table_reservations_json', '{}', 'pos');
+
+        // 1. Storefront renames "จองคิว" -> "สั่งหน้าร้าน"
+        $this->get('/order')
+            ->assertOk()
+            ->assertSee('สั่งหน้าร้าน')
+            ->assertDontSee('>จองคิว<', false)
+            ->assertSee('ส่งเข้าบิลร่าง');
+
+        // 2. Submitting "สั่งหน้าร้าน" (ordering_method = booking) creates unpaid draft awaiting approval
+        $submitRes = $this->postJson('/order/submit', [
+            'customer_name' => 'คุณเมย์',
+            'customer_phone' => '0865554444',
+            'ordering_method' => 'booking',
+            'pickup_time' => 'สั่งหน้าร้าน (รออนุมัติ) · 14:30 น.',
+            'arrival_time' => '14:30',
+            'preorder_note' => 'หวานน้อย',
+            'payment_method' => 'promptpay',
+            'awaiting_payment' => true,
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 2,
+                'cooking_type' => 'custom',
+            ]],
+        ])->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('is_instore_draft', true);
+
+        $order = Order::where('order_no', $submitRes->json('order_no'))->firstOrFail();
+        $this->assertSame('pending', $order->status);
+        $this->assertSame('unpaid', $order->payment_status);
+        $this->assertStringContainsString('รออนุมัติ', (string) $order->pickup_time);
+
+        // 3. Before approval: appears in POS Drafts (flagged is_instore_online = true), NOT in Kitchen Display
+        $draftsRes = $this->actingAs($users['root'])->getJson('/pos/drafts')
+            ->assertOk()
+            ->assertJsonPath('count', 1)
+            ->assertJsonPath('drafts.0.is_instore_online', true)
+            ->assertJsonPath('drafts.0.order_no', $order->order_no);
+        $this->assertNotEmpty($draftsRes->json('drafts.0.id'));
+
+        $this->actingAs($users['root'])->get('/pos/kitchen')
+            ->assertOk()
+            ->assertDontSee($order->order_no, false);
+
+        // Check POS draft UI contains optional table picker & 2 instore buttons
+        $this->actingAs($users['root'])->get('/pos')
+            ->assertOk()
+            ->assertSee('openDraftTablePicker', false)
+            ->assertSee('อนุมัติออเดอร์')
+            ->assertSee('แก้ไขออเดอร์')
+            ->assertSee('pos-draft-table-picker-modal', false);
+
+        // 4. Optional table assignment works from draft modal and syncs POS table state
+        $this->actingAs($users['root'])->postJson("/pos/drafts/{$order->id}/assign-table", [
+            'table_number' => '7',
+        ])->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('table_number', '7');
+
+        $order->refresh();
+        $this->assertStringContainsString('โต๊ะ 7', (string) $order->pickup_time);
+        $statuses = json_decode((string) Setting::get('pos_table_statuses_json', '{}'), true);
+        $this->assertSame('reserved', $statuses['7'] ?? null);
+
+        // 5. Approve order -> leaves Drafts and enters normal Kitchen Display
+        $this->actingAs($users['root'])->postJson("/pos/drafts/{$order->id}/approve")
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('status', 'confirmed')
+            ->assertJsonPath('drafts_count', 0);
+
+        $order->refresh();
+        $this->assertSame('confirmed', $order->status);
+        $this->assertStringNotContainsString('รออนุมัติ', (string) $order->pickup_time);
+        $this->assertStringContainsString('โต๊ะ 7', (string) $order->pickup_time);
+
+        $this->actingAs($users['root'])->get('/pos/kitchen')
+            ->assertOk()
+            ->assertSee($order->order_no, false);
+    }
 }

@@ -132,10 +132,7 @@ class PosController extends Controller
         $nextQueueNumber = str_pad($nextDailySeq, 2, '0', STR_PAD_LEFT);
         $nextOrderRefPreview = $datePrefix . str_pad($nextDailySeq, 3, '0', STR_PAD_LEFT);
         $posTodayDateKey = $today->format('Ymd');
-        $posDraftsCount = Order::where('order_type', 'pos')
-            ->where('payment_status', 'unpaid')
-            ->whereNotIn('status', ['cancelled', 'completed'])
-            ->count();
+        $posDraftsCount = $this->draftOrdersQuery()->count();
         $posTableLimit = max(1, min(100, (int) Setting::get('pos_table_limit', 20)));
         $posTableConfig = [
             'table_limit' => $posTableLimit,
@@ -475,10 +472,7 @@ class PosController extends Controller
         $datePrefixAfter = 'MS-POS-' . $todayPosAfter->format('Ymd') . '-';
         $currentSeqNum = (int) ltrim((string) $order->queue_number, '0');
         $nextDailySeqAfter = max(1, $currentSeqNum + 1);
-        $draftsCountAfter = Order::where('order_type', 'pos')
-            ->where('payment_status', 'unpaid')
-            ->whereNotIn('status', ['cancelled', 'completed'])
-            ->count();
+        $draftsCountAfter = $this->draftOrdersQuery()->count();
 
         AuditLog::record(
             'pos',
@@ -513,14 +507,25 @@ class PosController extends Controller
     }
 
     /**
-     * List unpaid POS draft orders formatted for the Kitchen-style POS Drafts modal.
+     * Shared query for unpaid POS drafts and pending online in-store draft orders ("สั่งหน้าร้าน").
+     */
+    protected function draftOrdersQuery()
+    {
+        return Order::where('payment_status', 'unpaid')
+            ->whereNotIn('status', ['cancelled', 'completed'])
+            ->where(function ($q) {
+                $q->where('order_type', 'pos')
+                    ->orWhere('pickup_time', 'like', '%รออนุมัติ%');
+            });
+    }
+
+    /**
+     * List unpaid POS draft orders (and online "สั่งหน้าร้าน" drafts awaiting approval) formatted for the Kitchen-style POS Drafts modal.
      */
     public function getDraftOrders(): JsonResponse
     {
-        $drafts = Order::with('items')
-            ->where('order_type', 'pos')
-            ->where('payment_status', 'unpaid')
-            ->whereNotIn('status', ['cancelled', 'completed'])
+        $drafts = $this->draftOrdersQuery()
+            ->with('items')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(60)
@@ -535,13 +540,18 @@ class PosController extends Controller
             if (preg_match('/โต๊ะ\s*([A-Za-z0-9_-]+)/u', (string) ($order->pickup_time ?? ''), $tm)) {
                 $tableNo = $tm[1];
             }
+            $isInstoreOnline = ($order->order_type === 'online')
+                && str_contains((string) ($order->pickup_time ?? ''), 'รออนุมัติ');
 
             return [
                 'id' => $order->id,
                 'order_no' => $order->order_no,
                 'queue_number' => $order->queue_number,
+                'order_type' => $order->order_type,
+                'is_instore_online' => $isInstoreOnline,
                 'table_number' => $tableNo,
                 'customer_name' => $order->customer_name ?: 'ลูกค้าหน้าร้าน',
+                'customer_phone' => $order->customer_phone ?? '',
                 'pickup_time' => $order->pickup_time ?: 'บริการหน้าร้าน',
                 'status' => $order->status,
                 'payment_status' => $order->payment_status,
@@ -654,16 +664,157 @@ class PosController extends Controller
             ]
         );
 
-        $draftsRemaining = Order::where('order_type', 'pos')
-            ->where('payment_status', 'unpaid')
-            ->whereNotIn('status', ['cancelled', 'completed'])
-            ->count();
+        $draftsRemaining = $this->draftOrdersQuery()->count();
 
         return response()->json([
             'success' => true,
             'message' => 'รับชำระเงินจากบิลแบบร่างเรียบร้อยแล้ว',
             'order' => $order,
             'drafts_count' => $draftsRemaining,
+        ]);
+    }
+
+    /**
+     * Approve an online "สั่งหน้าร้าน" draft order so it enters the normal Kitchen Display queue.
+     */
+    public function approveDraftOrder(Order $order): JsonResponse
+    {
+        if (in_array($order->status, ['cancelled', 'completed'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ไม่สามารถอนุมัติออเดอร์ที่เสร็จสิ้นหรือยกเลิกแล้ว',
+            ], 422);
+        }
+
+        $cleanPickup = trim((string) preg_replace('/\s*\(รออนุมัติ\)/u', '', (string) ($order->pickup_time ?? '')));
+        $cleanPickup = trim((string) preg_replace('/\s{2,}/u', ' ', $cleanPickup));
+        if ($cleanPickup === '') {
+            $cleanPickup = 'สั่งหน้าร้าน';
+        }
+
+        $order->update([
+            'status' => 'confirmed',
+            'pickup_time' => mb_substr($cleanPickup, 0, 100),
+        ]);
+
+        if ($order->order_no) {
+            ChatMessage::create([
+                'session_id' => session()->getId(),
+                'order_id' => $order->id,
+                'order_no' => $order->order_no,
+                'customer_name' => $order->customer_name ?: 'ลูกค้า',
+                'customer_phone' => $order->customer_phone,
+                'sender' => 'shop',
+                'message' => "ทางร้านอนุมัติออเดอร์สั่งหน้าร้านคิว [{$order->queue_number}] ({$order->order_no}) เรียบร้อยแล้ว กำลังส่งเข้าครัวเพื่อจัดเตรียมครับ!",
+                'is_read' => false,
+            ]);
+        }
+
+        AuditLog::record(
+            'pos',
+            'update',
+            "อนุมัติออเดอร์สั่งหน้าร้านคิว {$order->queue_number} ({$order->order_no}) เข้าจอครัว",
+            "{$order->queue_number} ({$order->order_no})",
+            'order',
+            (string) $order->id,
+            ['status' => 'confirmed', 'pickup_time' => $order->pickup_time]
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => "อนุมัติออเดอร์คิว {$order->queue_number} ส่งเข้าจอครัวเรียบร้อยแล้ว",
+            'order_id' => $order->id,
+            'status' => $order->status,
+            'pickup_time' => $order->pickup_time,
+            'drafts_count' => $this->draftOrdersQuery()->count(),
+        ]);
+    }
+
+    /**
+     * Assign or clear an optional table number on any POS draft bill (synced with POS table state).
+     */
+    public function assignDraftTable(Request $request, Order $order): JsonResponse
+    {
+        $validated = $request->validate([
+            'table_number' => 'nullable|string|max:20',
+        ]);
+
+        $tableNo = trim((string) ($validated['table_number'] ?? ''));
+        $tableLimit = max(1, min(100, (int) Setting::get('pos_table_limit', 20)));
+        if ($tableNo !== '') {
+            if (!preg_match('/^[0-9A-Za-z_-]{1,12}$/', $tableNo) || (ctype_digit($tableNo) && ((int) $tableNo < 1 || (int) $tableNo > $tableLimit))) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "กรุณาเลือกโต๊ะระหว่าง 1 ถึง {$tableLimit}",
+                ], 422);
+            }
+        }
+
+        $basePickup = trim((string) preg_replace('/^โต๊ะ\s*[A-Za-z0-9_-]+\s*·\s*/u', '', (string) ($order->pickup_time ?? '')));
+        if ($basePickup === '') {
+            $basePickup = $order->order_type === 'online' ? 'สั่งหน้าร้าน (รออนุมัติ)' : 'บริการหน้าร้าน';
+        }
+        $newPickup = $tableNo !== '' ? "โต๊ะ {$tableNo} · {$basePickup}" : $basePickup;
+
+        $oldTableNo = '';
+        if (preg_match('/โต๊ะ\s*([A-Za-z0-9_-]+)/u', (string) ($order->pickup_time ?? ''), $tm)) {
+            $oldTableNo = $tm[1];
+        }
+
+        $order->update([
+            'pickup_time' => mb_substr($newPickup, 0, 100),
+        ]);
+
+        $statuses = $this->resolvePosTableStatuses();
+        $timers = json_decode((string) Setting::get('pos_table_timers_json', '{}'), true) ?: [];
+        $reservations = $this->resolvePosTableReservations();
+
+        if ($oldTableNo !== '' && $oldTableNo !== $tableNo) {
+            if (($reservations[$oldTableNo]['order_no'] ?? '') === $order->order_no) {
+                unset($reservations[$oldTableNo]);
+                if (($statuses[$oldTableNo] ?? '') === 'reserved') {
+                    unset($statuses[$oldTableNo]);
+                }
+            }
+        }
+
+        if ($tableNo !== '') {
+            $isOccupied = ($statuses[$tableNo] ?? '') === 'occupied'
+                || (is_array($timers[$tableNo] ?? null) && ($timers[$tableNo]['status'] ?? '') === 'running');
+            if (!$isOccupied) {
+                $statuses[$tableNo] = 'reserved';
+                $reservations[$tableNo] = [
+                    'table_no' => $tableNo,
+                    'reserved_date' => Carbon::today('Asia/Bangkok')->format('Y-m-d'),
+                    'reserved_time' => Carbon::now('Asia/Bangkok')->format('H:i'),
+                    'customer_name' => $order->customer_name ?: 'ลูกค้าหน้าร้าน',
+                    'customer_phone' => $order->customer_phone ?? '',
+                    'party_size' => 1,
+                    'menu_mode' => 'selected',
+                    'menu_items' => $order->items()->get()->map(fn (OrderItem $it) => [
+                        'name' => $it->product_name,
+                        'qty' => (int) ($it->quantity_sticks ?? 1),
+                        'price' => (float) ($it->unit_price ?? 0),
+                    ])->values()->all(),
+                    'notes' => $order->notes ?? '',
+                    'source' => 'draft_assign',
+                    'order_no' => $order->order_no,
+                    'created_at' => Carbon::now('Asia/Bangkok')->toIso8601String(),
+                ];
+            }
+        }
+
+        Setting::set('pos_table_statuses_json', json_encode($statuses, JSON_UNESCAPED_UNICODE), 'pos');
+        Setting::set('pos_table_reservations_json', json_encode($reservations, JSON_UNESCAPED_UNICODE), 'pos');
+
+        return response()->json([
+            'success' => true,
+            'message' => $tableNo !== '' ? "เลือกโต๊ะ {$tableNo} ให้บิลคิว {$order->queue_number} แล้ว" : "ล้างโต๊ะออกจากบิลคิว {$order->queue_number} แล้ว",
+            'order_id' => $order->id,
+            'table_number' => $tableNo,
+            'pickup_time' => $order->pickup_time,
+            'table_statuses' => $statuses,
+            'table_reservations' => $reservations,
         ]);
     }
 
@@ -821,10 +972,7 @@ class PosController extends Controller
             'next_queue_number' => str_pad($nextSeq, 2, '0', STR_PAD_LEFT),
             'next_order_ref_preview' => $datePrefix . str_pad($nextSeq, 3, '0', STR_PAD_LEFT),
             'today_date_key' => $today->format('Ymd'),
-            'drafts_count' => Order::where('order_type', 'pos')
-                ->where('payment_status', 'unpaid')
-                ->whereNotIn('status', ['cancelled', 'completed'])
-                ->count(),
+            'drafts_count' => $this->draftOrdersQuery()->count(),
         ]);
     }
 
@@ -990,6 +1138,10 @@ class PosController extends Controller
         $storeCtx = StorefrontHelper::resolveContext();
         $activeOrders = Order::with('items')
             ->whereIn('status', ['pending', 'confirmed', 'cooking', 'ready'])
+            ->where(function ($q) {
+                $q->whereNull('pickup_time')
+                    ->orWhere('pickup_time', 'not like', '%รออนุมัติ%');
+            })
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();

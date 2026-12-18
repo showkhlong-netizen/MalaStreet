@@ -344,16 +344,17 @@ class OnlineOrderController extends Controller
         // Ensure new rider/COD columns exist even on already-provisioned tenant schemas
         \App\Http\Controllers\RiderController::ensureSchemaReady();
 
-        $rawPayMethod = (string) ($validated['payment_method'] ?? 'promptpay');
-        $isCodOrder = $rawPayMethod === 'cod' || $request->boolean('is_cod', false);
-        $dbPaymentMethod = $isCodOrder ? 'cash' : $rawPayMethod;
-        $awaitingPayment = $request->boolean('awaiting_payment', false) && ($dbPaymentMethod === 'promptpay');
-
         $orderingMethodInput = (string) ($validated['ordering_method'] ?? '');
         $selectedTableNo = trim((string) ($validated['table_number'] ?? ''));
         $tableSource = (string) ($validated['table_source'] ?? '');
         $arrivalTimeInput = trim((string) ($validated['arrival_time'] ?? ''));
         $preorderNoteInput = trim((string) ($validated['preorder_note'] ?? ''));
+
+        $isInstoreDraft = $orderingMethodInput === 'booking';
+        $rawPayMethod = (string) ($validated['payment_method'] ?? 'promptpay');
+        $isCodOrder = !$isInstoreDraft && ($rawPayMethod === 'cod' || $request->boolean('is_cod', false));
+        $dbPaymentMethod = $isInstoreDraft ? 'cash' : ($isCodOrder ? 'cash' : $rawPayMethod);
+        $awaitingPayment = !$isInstoreDraft && $request->boolean('awaiting_payment', false) && ($dbPaymentMethod === 'promptpay');
 
         if ($selectedTableNo !== '') {
             if (!preg_match('/^[0-9A-Za-z_-]{1,12}$/', $selectedTableNo)) {
@@ -426,7 +427,7 @@ class OnlineOrderController extends Controller
             $computedDeliveryFee = round((float) $feeCalc['fee'], 2);
         }
 
-        $order = DB::transaction(function () use ($validated, $request, $awaitingPayment, $isCodOrder, $dbPaymentMethod, $storeCtx, $loyaltyConfig, $computedDistanceKm, $computedDeliveryFee, $isDelivOrder, $delivLat, $delivLng, $orderingMethodInput, $selectedTableNo, $arrivalTimeInput, $preorderNoteInput) {
+        $order = DB::transaction(function () use ($validated, $request, $awaitingPayment, $isCodOrder, $isInstoreDraft, $dbPaymentMethod, $storeCtx, $loyaltyConfig, $computedDistanceKm, $computedDeliveryFee, $isDelivOrder, $delivLat, $delivLng, $orderingMethodInput, $selectedTableNo, $arrivalTimeInput, $preorderNoteInput) {
             $today = Carbon::today('Asia/Bangkok');
             $dayStart = $today->copy()->startOfDay();
             $dayEnd = $today->copy()->endOfDay();
@@ -548,6 +549,16 @@ class OnlineOrderController extends Controller
                 $totalAmount = $candidateAmount;
             }
 
+            $normalizedPickupTime = mb_substr($validated['pickup_time'], 0, 100);
+            if ($isInstoreDraft && !str_contains($normalizedPickupTime, 'รออนุมัติ')) {
+                $normalizedPickupTime = mb_substr(
+                    ($selectedTableNo !== '' ? "โต๊ะ {$selectedTableNo} · " : '')
+                    . 'สั่งหน้าร้าน (รออนุมัติ)'
+                    . ($arrivalTimeInput !== '' && $arrivalTimeInput !== 'now' ? " · {$arrivalTimeInput} น." : ''),
+                    0,
+                    100
+                );
+            }
             $orderData = [
                 'order_no' => $orderNo,
                 'queue_number' => $queueNumber,
@@ -555,17 +566,17 @@ class OnlineOrderController extends Controller
                 'customer_name' => $validated['customer_name'],
                 'customer_phone' => $validated['customer_phone'],
                 'ip_address' => $clientIp,
-                'pickup_time' => mb_substr($validated['pickup_time'], 0, 100),
-                'status' => ($awaitingPayment || $isCodOrder) ? 'pending' : 'confirmed',
+                'pickup_time' => $normalizedPickupTime,
+                'status' => ($isInstoreDraft || $awaitingPayment || $isCodOrder) ? 'pending' : 'confirmed',
                 'payment_method' => $paymentMethod,
-                'payment_status' => ($awaitingPayment || $isCodOrder) ? 'unpaid' : 'paid',
+                'payment_status' => ($isInstoreDraft || $awaitingPayment || $isCodOrder) ? 'unpaid' : 'paid',
                 'subtotal' => $subtotal,
                 'soup_extra' => $soupExtraTotal,
                 'discount' => $discountAmount,
                 'total_amount' => $totalAmount,
                 'slip_image' => $slipPath,
                 'notes' => isset($validated['notes']) ? mb_substr((string) $validated['notes'], 0, 255) : null,
-                'paid_at' => ($awaitingPayment || $isCodOrder) ? null : Carbon::now(),
+                'paid_at' => ($isInstoreDraft || $awaitingPayment || $isCodOrder) ? null : Carbon::now(),
             ];
             if (Schema::hasColumn('orders', 'delivery_address')) {
                 $addrInput = $isDelivOrder ? trim((string) ($validated['delivery_address'] ?? $request->input('customer_address', ''))) : '';
@@ -713,9 +724,12 @@ class OnlineOrderController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => $isCodOrder
-                ? 'รับออเดอร์เก็บเงินปลายทาง (COD) เรียบร้อยแล้ว'
-                : ($awaitingPayment ? 'สร้างรายการรอชำระเงินแล้ว' : 'ส่งออเดอร์สำเร็จ ชำระเงินเรียบร้อยแล้ว'),
+            'message' => $isInstoreDraft
+                ? 'ส่งรายการสั่งหน้าร้านเข้าบิลร่างแล้ว รอพนักงานอนุมัติ'
+                : ($isCodOrder
+                    ? 'รับออเดอร์เก็บเงินปลายทาง (COD) เรียบร้อยแล้ว'
+                    : ($awaitingPayment ? 'สร้างรายการรอชำระเงินแล้ว' : 'ส่งออเดอร์สำเร็จ ชำระเงินเรียบร้อยแล้ว')),
+            'is_instore_draft' => $isInstoreDraft,
             'order_id' => $order->id,
             'order_no' => $order->order_no,
             'queue_number' => $order->queue_number,

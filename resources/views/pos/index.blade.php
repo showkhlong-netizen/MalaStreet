@@ -2035,6 +2035,35 @@
     </div>
 </div>
 
+<!-- MODAL 7B: OPTIONAL TABLE PICKER FOR DRAFT BILLS -->
+<div id="pos-draft-table-picker-modal" class="fixed inset-0 z-[80] bg-black/65 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeDraftTablePicker()">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200">
+        <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-2">
+            <div>
+                <h4 class="text-sm font-extrabold leading-tight">เลือกโต๊ะให้บิลร่าง (ไม่บังคับ)</h4>
+                <p id="draft-table-picker-sub" class="text-[11px] text-slate-300 mt-0.5">-</p>
+            </div>
+            <button type="button" onclick="closeDraftTablePicker()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <button type="button" onclick="assignDraftTable('')"
+                        class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold border border-slate-200 cursor-pointer">
+                    ไม่เลือกโต๊ะ (ล้างโต๊ะ)
+                </button>
+                <div class="flex items-center gap-2 text-[10px] font-semibold text-slate-500">
+                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-300"></span>ว่าง</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>มีคน</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>จอง</span>
+                </div>
+            </div>
+            <div id="draft-table-picker-grid" class="grid grid-cols-5 gap-2 max-h-[55vh] overflow-y-auto"></div>
+        </div>
+    </div>
+</div>
+
 <!-- Floating Real-time Sync Toast -->
 <div id="pos-sync-toast" class="fixed bottom-6 left-6 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900/95 text-white text-[12.5px] mala-font-mid-bold shadow-2xl border border-slate-700/80 backdrop-blur-sm pointer-events-none transition-all">
     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
@@ -5222,8 +5251,17 @@
                     <div class="-mt-4 rounded-t-[24px] bg-white relative z-20 px-4 pt-2.5 pb-3 flex-1 flex flex-col shadow-[0_-6px_24px_rgba(0,0,0,0.06)]">
                         <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-2.5 shrink-0"></div>
 
-                        <div class="text-[13.5px] font-extrabold text-slate-900 leading-tight">บิลร่างหน้าร้าน (รอรับชำระ)</div>
+                        <div class="text-[13.5px] font-extrabold text-slate-900 leading-tight">${d.is_instore_online ? 'บิลร่างหน้าร้าน (สั่งหน้าร้าน · รออนุมัติ)' : 'บิลร่างหน้าร้าน (รอรับชำระ)'}</div>
                         <div class="text-[11px] text-slate-500 mt-0.5">${d.customer_name || 'ลูกค้าหน้าร้าน'} ${d.table_number ? `· โต๊ะ ${d.table_number}` : ''}</div>
+                        <div class="mt-2">
+                            <button type="button" onclick="openDraftTablePicker(${d.id})"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border ${d.table_number ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-300'} text-[11px] font-bold transition cursor-pointer">
+                                <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 10h16M6 10v8M18 10v8M8 6h8" />
+                                </svg>
+                                <span>${d.table_number ? `โต๊ะ ${d.table_number} · เปลี่ยนโต๊ะ` : 'เลือกโต๊ะ (ไม่บังคับ)'}</span>
+                            </button>
+                        </div>
 
                         <!-- Live Progress Timeline -->
                         <div class="flex items-center gap-1.5 my-2.5">
@@ -5275,6 +5313,25 @@
                     </div>
 
                     <!-- Footer Actions -->
+                    ${d.is_instore_online ? `
+                    <div class="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-2">
+                        <button type="button" onclick="approveInstoreDraft(${d.id})" id="btn-approve-draft-${d.id}"
+                                class="flex-1 h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition">
+                            <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2.4" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>อนุมัติออเดอร์</span>
+                        </button>
+                        <button type="button" onclick="loadDraftIntoCart(${d.id})"
+                                title="แก้ไขออเดอร์ในหน้า POS ปกติ"
+                                class="px-3.5 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0">
+                            <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                            <span>แก้ไขออเดอร์</span>
+                        </button>
+                    </div>
+                    ` : `
                     <div class="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-2">
                         <button type="button" onclick="loadDraftIntoCart(${d.id})"
                                 title="ดึงรายการนี้ลงตะกร้าเพื่อแก้ไขหรือเพิ่มเมนู"
@@ -5293,11 +5350,131 @@
                             <span>รับชำระเงิน (฿${Number(d.total_amount || 0).toFixed(2)})</span>
                         </button>
                     </div>
+                    `}
                 </div>
             `;
         }).join('');
 
         container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">${cardsHtml}</div>`;
+    }
+
+    let posDraftTableTargetId = null;
+
+    function openDraftTablePicker(draftId) {
+        const draft = posDraftsList.find(x => Number(x.id) === Number(draftId));
+        if (!draft) return;
+        posDraftTableTargetId = draft.id;
+        const sub = document.getElementById('draft-table-picker-sub');
+        if (sub) sub.textContent = `${draft.customer_name || 'ลูกค้าหน้าร้าน'} · คิว ${draft.queue_number || '-'}${draft.table_number ? ` (โต๊ะปัจจุบัน: ${draft.table_number})` : ''}`;
+        const grid = document.getElementById('draft-table-picker-grid');
+        if (grid) {
+            const limit = Math.max(1, Math.min(100, Number(posTableConfig.table_limit || 20)));
+            const statuses = posTableConfig.table_statuses || {};
+            const timers = posTableConfig.table_timers || {};
+            const reservations = posTableConfig.table_reservations || {};
+            const btns = [];
+            for (let i = 1; i <= limit; i++) {
+                const no = String(i);
+                const isCurrent = String(draft.table_number || '') === no;
+                const isOccupied = statuses[no] === 'occupied' || (timers[no] && timers[no].status === 'running');
+                const isReserved = statuses[no] === 'reserved' || Boolean(reservations[no]);
+                let cls = 'bg-white border-slate-200 text-slate-900 hover:bg-slate-100';
+                let lbl = 'ว่าง';
+                if (isCurrent) {
+                    cls = 'bg-slate-900 border-slate-900 text-white shadow-sm';
+                    lbl = 'เลือกอยู่';
+                } else if (isOccupied) {
+                    cls = 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100';
+                    lbl = 'มีคน';
+                } else if (isReserved) {
+                    cls = 'bg-rose-50 border-rose-300 text-rose-800 hover:bg-rose-100';
+                    lbl = 'จอง';
+                }
+                btns.push(`<button type="button" onclick="assignDraftTable('${no}')" class="py-2 px-1 rounded-xl border text-center transition cursor-pointer ${cls}">
+                    <div class="text-xs font-extrabold leading-none">${no}</div>
+                    <div class="text-[9px] font-semibold mt-1 leading-none opacity-80">${lbl}</div>
+                </button>`);
+            }
+            grid.innerHTML = btns.join('');
+        }
+        const modal = document.getElementById('pos-draft-table-picker-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+
+    function closeDraftTablePicker() {
+        posDraftTableTargetId = null;
+        const modal = document.getElementById('pos-draft-table-picker-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    async function assignDraftTable(tableNo) {
+        if (!posDraftTableTargetId) return;
+        const targetId = posDraftTableTargetId;
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`/pos/drafts/${targetId}/assign-table`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ table_number: tableNo || null }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                showPosSyncToast(data.message || 'ไม่สามารถกำหนดโต๊ะได้');
+                return;
+            }
+            const draft = posDraftsList.find(x => Number(x.id) === Number(targetId));
+            if (draft) {
+                draft.table_number = data.table_number || '';
+                draft.pickup_time = data.pickup_time || draft.pickup_time;
+            }
+            if (data.table_statuses) posTableConfig.table_statuses = data.table_statuses;
+            if (data.table_reservations) posTableConfig.table_reservations = data.table_reservations;
+            closeDraftTablePicker();
+            renderPosDraftsGrid();
+            showPosSyncToast(data.message || 'อัปเดตโต๊ะเรียบร้อยแล้ว');
+        } catch (err) {
+            showPosSyncToast('เกิดข้อผิดพลาดในการบันทึกโต๊ะ');
+        }
+    }
+
+    async function approveInstoreDraft(draftId) {
+        const btn = document.getElementById(`btn-approve-draft-${draftId}`);
+        if (btn) btn.disabled = true;
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`/pos/drafts/${draftId}/approve`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                showPosSyncToast(data.message || 'ไม่สามารถอนุมัติออเดอร์ได้');
+                if (btn) btn.disabled = false;
+                return;
+            }
+            posDraftsList = posDraftsList.filter(x => Number(x.id) !== Number(draftId));
+            updatePosDraftsCountBadge(typeof data.drafts_count === 'number' ? data.drafts_count : posDraftsList.length);
+            const subEl = document.getElementById('pos-drafts-modal-sub');
+            if (subEl) subEl.textContent = `พบ ${posDraftsList.length} บิลที่บันทึกร่างและรอรับชำระเงิน`;
+            renderPosDraftsGrid();
+            showPosSyncToast(data.message || 'อนุมัติออเดอร์ส่งเข้าจอครัวเรียบร้อยแล้ว');
+        } catch (err) {
+            showPosSyncToast('เกิดข้อผิดพลาดในการอนุมัติออเดอร์');
+            if (btn) btn.disabled = false;
+        }
     }
 
     function loadDraftIntoCart(draftId) {

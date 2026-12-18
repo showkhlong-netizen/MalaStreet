@@ -68,6 +68,8 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
     Route::get('/orders/live', [PosController::class, 'liveOrders'])->name('orders.live');
     Route::get('/drafts', [PosController::class, 'getDraftOrders'])->name('drafts.index');
     Route::post('/drafts/{order}/pay', [PosController::class, 'payDraftOrder'])->name('drafts.pay');
+    Route::post('/drafts/{order}/approve', [PosController::class, 'approveDraftOrder'])->name('drafts.approve');
+    Route::post('/drafts/{order}/assign-table', [PosController::class, 'assignDraftTable'])->name('drafts.assign_table');
     Route::get('/table-state', [PosController::class, 'getTableState'])->name('table_state.get');
     Route::post('/table-state', [PosController::class, 'saveTableState'])->name('table_state.save');
     Route::get('/member-lookup', [PosController::class, 'lookupMember'])->name('member.lookup');

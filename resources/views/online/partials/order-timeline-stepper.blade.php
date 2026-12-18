@@ -47,7 +47,8 @@
         };
     }
 
-    $titleText = match ($status) {
+    $isInstorePendingDraft = $status === 'pending' && str_contains((string) ($order->pickup_time ?? ''), 'รออนุมัติ');
+    $titleText = $isInstorePendingDraft ? 'รอพนักงานอนุมัติออเดอร์' : match ($status) {
         'pending' => 'รอร้านค้ายืนยันออร์เดอร์',
         'confirmed' => 'ร้านรับออร์เดอร์แล้ว',
         'cooking' => $resolvedStoreCtx['copy']['kitchen_preparing'] ?? 'กำลังเตรียมออร์เดอร์ในครัว',
@@ -56,7 +57,7 @@
         'cancelled' => 'ยกเลิกออร์เดอร์แล้ว',
         default => 'กำลังดำเนินการ',
     };
-    $subtitleText = match ($status) {
+    $subtitleText = $isInstorePendingDraft ? 'รายการสั่งหน้าร้านถูกส่งเข้าบิลร่างแล้ว' : match ($status) {
         'pending' => 'กำลังดำเนินการ...',
         'confirmed' => !empty($resolvedStoreCtx['is_cloned']) ? 'กำลังจัดเตรียมเมนูและลำดับคิว...' : 'กำลังเตรียมวัตถุดิบและคิวเตาย่าง...',
         'cooking' => $resolvedStoreCtx['copy']['kitchen_cooking_step'] ?? 'กำลังย่างเตาถ่านและปรุงตามสั่ง...',

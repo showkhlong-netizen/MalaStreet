@@ -707,7 +707,7 @@
                     </div>
                 </button>
 
-                <!-- Method 3: จองคิว -->
+                <!-- Method 3: สั่งหน้าร้าน -->
                 <button type="button"
                         id="btn-method-booking"
                         onclick="setOrderingMethod('booking')"
@@ -723,8 +723,8 @@
                         <circle cx="8" cy="17.5" r="0.9" fill="currentColor" stroke="none" />
                     </svg>
                     <div class="min-w-0">
-                        <div class="method-title text-[11px] sm:text-[12px] font-bold leading-tight truncate text-[#101114]">จองคิว</div>
-                        <div class="method-sub text-[8.5px] sm:text-[9.5px] text-[#596272] leading-tight truncate mt-0.5 font-normal tracking-tight">เลือกเวลาเข้ารับ</div>
+                        <div class="method-title text-[11px] sm:text-[12px] font-bold leading-tight truncate text-[#101114]">สั่งหน้าร้าน</div>
+                        <div class="method-sub text-[8.5px] sm:text-[9.5px] text-[#596272] leading-tight truncate mt-0.5 font-normal tracking-tight">ส่งเข้าบิลร่าง</div>
                     </div>
                 </button>
             </div>
@@ -1269,8 +1269,8 @@
                                     <line x1="3.5" y1="10" x2="20.5" y2="10" />
                                 </svg>
                                 <div class="min-w-0">
-                                    <div class="method-title text-[10.5px] font-bold leading-tight truncate text-[#101114]">จองคิว</div>
-                                    <div class="method-sub text-[8px] text-[#596272] leading-tight truncate mt-0.5">เลือกเวลารับ</div>
+                                    <div class="method-title text-[10.5px] font-bold leading-tight truncate text-[#101114]">สั่งหน้าร้าน</div>
+                                    <div class="method-sub text-[8px] text-[#596272] leading-tight truncate mt-0.5">ส่งเข้าบิลร่าง</div>
                                 </div>
                             </button>
                         </div>
@@ -1381,12 +1381,16 @@
                         </div>
                     </div>
 
-                    <!-- Booking Time Panel (shown only when orderingMethod === 'booking') -->
+                    <!-- In-store Order Panel (shown only when orderingMethod === 'booking') -->
                     <div id="booking-time-group" class="hidden rounded-2xl bg-white border border-slate-200 p-3 space-y-2">
-                        <label for="booking-arrival-time" class="text-[10.5px] font-semibold text-slate-600 block">เวลาจองคิว</label>
+                        <div class="flex items-center gap-1.5 text-[11px] font-extrabold text-slate-950">
+                            <svg class="w-3.5 h-3.5 text-slate-900 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            <span>สั่งหน้าร้าน (ส่งเข้าบิลร่างก่อนรออนุมัติ)</span>
+                        </div>
+                        <label for="booking-arrival-time" class="text-[10.5px] font-semibold text-slate-600 block">เวลารับ / มานั่งทาน (ไม่บังคับ)</label>
                         <input type="time" id="booking-arrival-time"
                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-950 focus:border-slate-950 focus:outline-none">
-                        <input type="text" id="booking-note" maxlength="200" placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)"
+                        <input type="text" id="booking-note" maxlength="200" placeholder="รายละเอียดเพิ่มเติม / ฝากถึงร้าน (ไม่บังคับ)"
                                class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11.5px] text-slate-900 focus:border-slate-950 focus:outline-none">
                     </div>
                 </div>
@@ -3367,12 +3371,12 @@
                 preorderPanel?.classList.add('hidden');
                 bookingGroup?.classList.remove('hidden');
                 ensureDefaultTimeInputValue('booking-arrival-time', 30);
-                if (methodSummaryName) methodSummaryName.innerText = 'จองคิว';
+                if (methodSummaryName) methodSummaryName.innerText = 'สั่งหน้าร้าน';
             }
 
             updateCartUI();
             if (!(method === 'delivery' && openMap)) {
-                showToast(method === 'delivery' ? 'เลือก: สั่งเดลิเวอรี่' : (method === 'pickup' ? 'เลือก: รับที่ร้าน (สั่งล่วงหน้า)' : 'เลือก: จองคิว'));
+                showToast(method === 'delivery' ? 'เลือก: สั่งเดลิเวอรี่' : (method === 'pickup' ? 'เลือก: รับที่ร้าน (สั่งล่วงหน้า)' : 'เลือก: สั่งหน้าร้าน'));
             }
         }
 
@@ -4765,14 +4769,6 @@
                     return false;
                 }
             }
-            if (orderingMethod === 'booking') {
-                const bookTime = document.getElementById('booking-arrival-time')?.value?.trim();
-                if (!bookTime) {
-                    showToast('กรุณาเลือกเวลาจองคิว');
-                    document.getElementById('booking-arrival-time')?.focus();
-                    return false;
-                }
-            }
             return true;
         }
 
@@ -4793,6 +4789,12 @@
             if (cart.length === 0) return;
             if (!validateOnlineOrderFields()) return;
             resetPendingOrderIfCartChanged();
+
+            // สั่งหน้าร้าน -> ส่งไปที่บิลร่างใน POS ก่อนเสมอ รอพนักงานอนุมัติหรือแก้ไข
+            if (orderingMethod === 'booking') {
+                await executeSubmitOnlineOrder(false);
+                return;
+            }
 
             const paymentMethod = document.querySelector('input[name="payment_method"]:checked')?.value || 'promptpay';
             if (paymentMethod === 'promptpay') {
@@ -4840,7 +4842,7 @@
             const timePart = orderingMethod === 'pickup'
                 ? (preorderTimeMode === 'custom' && arrivalTimeVal ? `สั่งล่วงหน้า ${arrivalTimeVal} น.` : 'รับทันที (~15-20 นาที)')
                 : (orderingMethod === 'booking'
-                    ? (bookingTimeVal ? `จองคิว ${bookingTimeVal} น.` : 'จองคิว')
+                    ? `สั่งหน้าร้าน (รออนุมัติ)${bookingTimeVal ? ` · ${bookingTimeVal} น.` : ''}`
                     : '');
             const pickupTime = orderingMethod === 'pickup'
                 ? `${selectedTableNo ? `โต๊ะ ${selectedTableNo} · ` : ''}${timePart}`
@@ -4874,7 +4876,7 @@
             const composedNotes = orderingMethod === 'delivery'
                 ? ('จัดส่งที่: ' + combinedDeliveryAddr)
                 : [
-                    orderingMethod === 'pickup' ? 'รับที่ร้าน/สั่งล่วงหน้า' : 'จองคิว',
+                    orderingMethod === 'pickup' ? 'รับที่ร้าน/สั่งล่วงหน้า' : 'สั่งหน้าร้าน',
                     timePart,
                     selectedTableNo ? `โต๊ะ ${selectedTableNo}` : '',
                     activeNote ? `หมายเหตุ: ${activeNote}` : '',
