@@ -882,6 +882,68 @@ class RiderController extends Controller
         ]);
     }
 
+    public function cancelOrder(Request $request, Order $order): JsonResponse
+    {
+        $store = $this->ensureTrustStore();
+        $validated = $request->validate([
+            'cancel_reason' => 'required|in:customer_cancelled,unreachable,wait_over_10,wrong_address,out_of_stock,damaged,other',
+            'note' => 'nullable|string|max:500',
+        ]);
+
+        if ($order->status === 'completed') {
+            return response()->json([
+                'success' => false,
+                'message' => 'ไม่สามารถยกเลิกออเดอร์ที่ส่งมอบสำเร็จแล้ว',
+            ], 422);
+        }
+        if ($order->status === 'cancelled') {
+            return response()->json([
+                'success' => false,
+                'message' => 'ออเดอร์นี้ถูกยกเลิกไปแล้ว',
+            ], 422);
+        }
+
+        $labels = [
+            'customer_cancelled' => 'ลูกค้าขอยกเลิกออเดอร์',
+            'unreachable' => 'ติดต่อลูกค้าไม่ได้',
+            'wait_over_10' => 'รอลูกค้าเกิน 10 นาที / ไม่มีผู้รับ',
+            'wrong_address' => 'ที่อยู่นอกพื้นที่ / หมุดผิด',
+            'out_of_stock' => 'สินค้าหมด / ทำรายการไม่ทัน',
+            'damaged' => 'สินค้าเสียหายระหว่างจัดส่ง',
+            'other' => 'สาเหตุอื่น ๆ',
+        ];
+        $label = $labels[$validated['cancel_reason']] ?? 'ยกเลิกออเดอร์';
+        $note = trim((string) ($validated['note'] ?? ''));
+        $reasonText = "[ยกเลิกออเดอร์] {$label}" . ($note !== '' ? " — {$note}" : '');
+        $existingNotes = trim((string) ($order->notes ?? ''));
+        $updatedNotes = $existingNotes !== '' ? "{$existingNotes} | {$reasonText}" : $reasonText;
+
+        $order->update([
+            'status' => 'cancelled',
+            'notes' => mb_substr($updatedNotes, 0, 255),
+        ]);
+
+        AuditLog::record('rider', 'cancel', "ยกเลิกออเดอร์: {$label}", "คิว {$order->queue_number} ({$order->order_no})", [
+            'order_id' => $order->id,
+            'cancel_reason' => $validated['cancel_reason'],
+            'note' => $note,
+        ]);
+
+        if (Schema::hasTable('chat_messages')) {
+            $this->appendRiderChatMessage($order, $reasonText, null, $order->rider_lat, $order->rider_lng, Auth::user()?->name ?? 'ไรเดอร์ร้าน');
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "ยกเลิกออเดอร์คิว {$order->queue_number} เรียบร้อยแล้ว",
+            'order_id' => $order->id,
+            'status' => 'cancelled',
+            'cancel_reason' => $validated['cancel_reason'],
+            'cancel_reason_label' => $label,
+            'state' => $this->buildRiderStatePayload($store),
+        ]);
+    }
+
     public function remitCod(Request $request): JsonResponse
     {
         $store = $this->ensureTrustStore();

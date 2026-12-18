@@ -4400,4 +4400,108 @@ class MyStoreProvisioningTest extends TestCase
             ->assertOk()
             ->assertSee($order->order_no, false);
     }
+
+    public function test_rider_issue_modal_has_two_step_cancel_order_with_reason_options(): void
+    {
+        $users = $this->seedCoreUsers();
+        $trust = MyStore::create([
+            'code' => 'TRUST-CN',
+            'slug' => 'trust-cancel-test',
+            'name' => 'TRUST.',
+            'short_name' => 'TAWARUT',
+            'is_primary' => false,
+            'status' => 'ACTIVE',
+            'store_admin_name' => 'Admin',
+            'store_admin_email' => LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL,
+            'store_admin_password_hash' => Hash::make('TrustPass88!'),
+            'db_connection_type' => 'isolated_snapshot',
+            'db_name' => 'pos_trust_cancel_test',
+            'sync_isolation_key' => 'iso_trust_cancel_test',
+        ]);
+        $this->post('/login', [
+            'email' => LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL,
+            'password' => 'RootSecret99!',
+        ])->assertRedirect();
+        $this->get('/s/trust-cancel-test/enter')->assertRedirect();
+
+        $order = null;
+        $orderNo = 'MS-ONL-CANCEL-' . strtoupper(uniqid());
+        \App\Services\TenantDatabaseManager::runOnStore($trust, function () use (&$order, $orderNo) {
+            $cat = Category::firstOrCreate(['slug' => 'rider-cancel-cat'], ['name' => 'กาแฟทดสอบ', 'sort_order' => 1]);
+            $product = Product::create([
+                'category_id' => $cat->id,
+                'name' => 'ลาเต้ไรเดอร์ทดสอบ',
+                'price_per_stick' => 70,
+                'stock_sticks' => 50,
+                'is_available' => true,
+                'sort_order' => 1,
+            ]);
+            $order = Order::create([
+                'order_no' => $orderNo,
+                'queue_number' => 'G99',
+                'order_type' => 'online',
+                'customer_name' => 'คุณทดสอบยกเลิก',
+                'customer_phone' => '0811112222',
+                'pickup_time' => 'เดลิเวอรี่: หน้ามอ',
+                'delivery_address' => 'หน้ามอ',
+                'status' => 'confirmed',
+                'payment_method' => 'cash',
+                'payment_status' => 'unpaid',
+                'is_cod' => true,
+                'subtotal' => 70,
+                'total_amount' => 70,
+                'rider_status' => 'assigned',
+            ]);
+            $order->items()->create([
+                'product_id' => $product->id,
+                'product_name' => $product->name,
+                'quantity_sticks' => 1,
+                'unit_price' => 70,
+                'subtotal' => 70,
+                'cooking_type' => 'grill',
+                'spiciness_level' => 'none',
+            ]);
+        });
+
+        // 1. Dispatch view renders cancel button inside issue modal + confirmation modal with reasons
+        $this->get('/rider/dispatch?_sc=' . $trust->slug)
+            ->assertOk()
+            ->assertSee('btn-open-rider-cancel-modal', false)
+            ->assertSee('cancel-order-modal', false)
+            ->assertSee('ยืนยันยกเลิกออเดอร์')
+            ->assertSee('ลูกค้าขอยกเลิกออเดอร์')
+            ->assertSee('ติดต่อลูกค้าไม่ได้')
+            ->assertSee('ที่อยู่นอกพื้นที่ / หมุดผิด')
+            ->assertSee('สินค้าหมด / ทำรายการไม่ทัน');
+
+        // 2. Cancelling with reason updates status to cancelled, appends note, and logs chat message
+        $this->postJson("/rider/orders/{$order->id}/cancel?_sc=" . $trust->slug, [
+                'cancel_reason' => 'unreachable',
+                'note' => 'โทร 3 สายไม่รับ',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('status', 'cancelled')
+            ->assertJsonPath('cancel_reason', 'unreachable')
+            ->assertJsonPath('cancel_reason_label', 'ติดต่อลูกค้าไม่ได้');
+
+        \App\Services\TenantDatabaseManager::runOnStore($trust, function () use ($order, $orderNo) {
+            $fresh = Order::findOrFail($order->id);
+            $this->assertSame('cancelled', $fresh->status);
+            $this->assertStringContainsString('ติดต่อลูกค้าไม่ได้', (string) $fresh->notes);
+            $this->assertStringContainsString('โทร 3 สายไม่รับ', (string) $fresh->notes);
+            $this->assertTrue(
+                \App\Models\ChatMessage::where('order_no', $orderNo)
+                    ->where('message', 'like', '%ยกเลิกออเดอร์%')
+                    ->exists()
+            );
+        });
+
+        // 3. Cannot cancel twice
+        $this->postJson("/rider/orders/{$order->id}/cancel?_sc=" . $trust->slug, [
+                'cancel_reason' => 'other',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+    }
 }

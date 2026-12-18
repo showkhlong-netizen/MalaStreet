@@ -302,6 +302,7 @@ Route::prefix('rider')->name('rider.')->middleware(['auth', EnforceDailyEmployee
     Route::post('/orders/{order}/location', [RiderController::class, 'updateLocation'])->name('orders.location');
     Route::post('/orders/{order}/deliver', [RiderController::class, 'deliverOrder'])->name('orders.deliver');
     Route::post('/orders/{order}/issue', [RiderController::class, 'reportIssue'])->name('orders.issue');
+    Route::post('/orders/{order}/cancel', [RiderController::class, 'cancelOrder'])->name('orders.cancel');
     Route::post('/cod/remit', [RiderController::class, 'remitCod'])->name('cod.remit');
     Route::get('/chat/messages', [RiderController::class, 'getChatMessages'])->name('chat.messages');
     Route::post('/chat/send', [RiderController::class, 'sendChatMessage'])->name('chat.send');

@@ -387,6 +387,43 @@
                 </select>
                 <textarea id="issue-note" rows="2" placeholder="รายละเอียดเพิ่มเติม..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
                 <button type="button" onclick="submitIssueReport()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-bold cursor-pointer">ส่งแจ้งปัญหาเข้าแชท/บันทึก</button>
+                <div class="pt-2 border-t border-slate-100">
+                    <button type="button" id="btn-open-rider-cancel-modal" onclick="openCancelOrderConfirmModal()"
+                            class="w-full py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M15 9l-6 6M9 9l6 6"/></svg>
+                        <span>ยกเลิกออเดอร์</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cancel Order Confirm Modal (2-step with selectable reason) -->
+    <div id="cancel-order-modal" class="hidden fixed inset-0 z-[55] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3" onclick="if(event.target===this) closeCancelOrderConfirmModal()">
+        <div class="w-full max-w-[340px] bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+            <div class="bg-slate-950 text-white px-4 py-3 flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold">ยืนยันยกเลิกออเดอร์</span>
+                <button type="button" onclick="closeCancelOrderConfirmModal()" class="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center cursor-pointer">×</button>
+            </div>
+            <div class="p-4 space-y-2.5 text-xs">
+                <div id="cancel-order-summary" class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold text-[11px]">
+                    กรุณาเลือกสาเหตุที่ต้องยกเลิกออเดอร์นี้
+                </div>
+                <div class="text-[11px] font-bold text-slate-700">เลือกสาเหตุการยกเลิก</div>
+                <div id="cancel-reason-options" class="grid grid-cols-1 gap-1.5 max-h-[190px] overflow-y-auto pr-0.5">
+                    <button type="button" data-reason="customer_cancelled" onclick="selectCancelReason('customer_cancelled')" class="cancel-reason-btn w-full px-3 py-2 rounded-xl border border-slate-950 bg-slate-950 text-white text-left text-[11px] font-bold cursor-pointer">ลูกค้าขอยกเลิกออเดอร์</button>
+                    <button type="button" data-reason="unreachable" onclick="selectCancelReason('unreachable')" class="cancel-reason-btn w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-left text-[11px] font-semibold cursor-pointer">ติดต่อลูกค้าไม่ได้</button>
+                    <button type="button" data-reason="wait_over_10" onclick="selectCancelReason('wait_over_10')" class="cancel-reason-btn w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-left text-[11px] font-semibold cursor-pointer">รอลูกค้าเกิน 10 นาที / ไม่มีผู้รับ</button>
+                    <button type="button" data-reason="wrong_address" onclick="selectCancelReason('wrong_address')" class="cancel-reason-btn w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-left text-[11px] font-semibold cursor-pointer">ที่อยู่นอกพื้นที่ / หมุดผิด</button>
+                    <button type="button" data-reason="out_of_stock" onclick="selectCancelReason('out_of_stock')" class="cancel-reason-btn w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-left text-[11px] font-semibold cursor-pointer">สินค้าหมด / ทำรายการไม่ทัน</button>
+                    <button type="button" data-reason="damaged" onclick="selectCancelReason('damaged')" class="cancel-reason-btn w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-left text-[11px] font-semibold cursor-pointer">สินค้าเสียหายระหว่างจัดส่ง</button>
+                    <button type="button" data-reason="other" onclick="selectCancelReason('other')" class="cancel-reason-btn w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-left text-[11px] font-semibold cursor-pointer">สาเหตุอื่น ๆ</button>
+                </div>
+                <textarea id="cancel-order-note" rows="2" maxlength="500" placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-[11.5px]"></textarea>
+                <div class="flex items-center gap-2 pt-1">
+                    <button type="button" onclick="closeCancelOrderConfirmModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold cursor-pointer">กลับ</button>
+                    <button type="button" id="btn-confirm-rider-cancel" onclick="submitRiderCancelOrder()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold cursor-pointer">ยืนยันยกเลิกออเดอร์</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1322,6 +1359,68 @@
                 document.getElementById('issue-modal').classList.add('hidden');
                 notifyParent('rider_state_updated', { state: json.state });
                 toast('แจ้งปัญหาและส่งเข้าแชทลูกค้าแล้ว');
+            }
+        }
+
+        let selectedCancelReason = 'customer_cancelled';
+
+        function selectCancelReason(reason) {
+            selectedCancelReason = reason || 'customer_cancelled';
+            document.querySelectorAll('.cancel-reason-btn').forEach((btn) => {
+                const active = btn.getAttribute('data-reason') === selectedCancelReason;
+                btn.className = active
+                    ? 'cancel-reason-btn w-full px-3 py-2 rounded-xl border border-slate-950 bg-slate-950 text-white text-left text-[11px] font-bold cursor-pointer'
+                    : 'cancel-reason-btn w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-left text-[11px] font-semibold cursor-pointer';
+            });
+        }
+
+        function openCancelOrderConfirmModal() {
+            if (!issueOrderId) return;
+            const order = (riderState?.orders || []).find(o => Number(o.id) === Number(issueOrderId));
+            const sumEl = document.getElementById('cancel-order-summary');
+            if (sumEl) {
+                sumEl.textContent = order
+                    ? `ต้องการยกเลิกออเดอร์คิว ${order.queue_number || '-'} (${order.order_no || '-'}) ใช่หรือไม่? ระบบจะส่งเหตุผลเข้าแชทลูกค้าทันที`
+                    : 'ยืนยันการยกเลิกออเดอร์นี้และเลือกสาเหตุด้านล่าง';
+            }
+            const noteEl = document.getElementById('cancel-order-note');
+            if (noteEl) noteEl.value = document.getElementById('issue-note')?.value || '';
+            selectCancelReason('customer_cancelled');
+            document.getElementById('cancel-order-modal')?.classList.remove('hidden');
+        }
+
+        function closeCancelOrderConfirmModal() {
+            document.getElementById('cancel-order-modal')?.classList.add('hidden');
+        }
+
+        async function submitRiderCancelOrder() {
+            if (!issueOrderId) return;
+            const btn = document.getElementById('btn-confirm-rider-cancel');
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch(`${URLS.stepBase}/${issueOrderId}/cancel?_sc=${encodeURIComponent(SC)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF },
+                    body: JSON.stringify({
+                        cancel_reason: selectedCancelReason,
+                        note: document.getElementById('cancel-order-note')?.value || '',
+                    }),
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) {
+                    toast(json.message || 'ไม่สามารถยกเลิกออเดอร์ได้');
+                    return;
+                }
+                riderState = json.state;
+                document.getElementById('cancel-order-modal')?.classList.add('hidden');
+                document.getElementById('issue-modal')?.classList.add('hidden');
+                renderAll();
+                notifyParent('rider_state_updated', { state: json.state });
+                toast(json.message || 'ยกเลิกออเดอร์เรียบร้อยแล้ว');
+            } catch (err) {
+                toast('เกิดข้อผิดพลาดในการยกเลิกออเดอร์');
+            } finally {
+                if (btn) btn.disabled = false;
             }
         }
 
