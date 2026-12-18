@@ -172,10 +172,42 @@
         @endif
     </div>
 
+    @php
+        $dailyQueueNo = $order->daily_queue_number ?? '01';
+        $thaiOrderDate = $order->thai_order_date ?? now('Asia/Bangkok')->format('d/m/') . ((int) now('Asia/Bangkok')->format('Y') + 543);
+        $thaiOrderTime = $order->thai_order_time ?? now('Asia/Bangkok')->format('H:i');
+    @endphp
+
+    @if(!$isCompact)
+        <!-- Prominent Date, Time & Daily Queue Card -->
+        <div class="mt-3 mb-2.5 rounded-2xl border border-slate-200 bg-slate-50/90 px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <div class="text-[10px] font-bold text-slate-500 leading-none">คิวรายวัน</div>
+                <div class="flex items-baseline gap-1.5 mt-1">
+                    <span class="text-[22px] font-black font-mono text-slate-950 leading-none tracking-tight">#{{ $dailyQueueNo }}</span>
+                    <span class="px-1.5 py-0.5 rounded-md bg-slate-950 text-white text-[9.5px] font-extrabold leading-none">คิว {{ $order->queue_number }}</span>
+                </div>
+            </div>
+            <div class="text-right shrink-0 border-l border-slate-200 pl-3">
+                <div class="text-[10.5px] font-semibold text-slate-600 leading-none">{{ $thaiOrderDate }}</div>
+                <div class="text-[21px] font-black font-mono text-slate-950 leading-none mt-1 tracking-tight">{{ $thaiOrderTime }} <span class="text-[11px] font-extrabold text-slate-600">น.</span></div>
+            </div>
+        </div>
+    @endif
+
     <div class="flex items-center justify-between gap-2 min-w-0">
-        <span class="{{ $isCompact ? 'text-[10.5px]' : 'text-[11px]' }} text-slate-500 font-medium truncate min-w-0 font-mono">
-            Order no. {{ $order->order_no }}
-        </span>
+        <div class="min-w-0">
+            <span class="{{ $isCompact ? 'text-[10px]' : 'text-[11px]' }} text-slate-500 font-medium truncate block font-mono">
+                Order no. {{ $order->order_no }}
+            </span>
+            @if($isCompact)
+                <div class="mt-0.5 flex items-center gap-1.5 flex-wrap text-[10px] text-slate-600 leading-none">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-950 text-white font-black font-mono text-[9.5px]">#{{ $dailyQueueNo }}</span>
+                    <span>{{ $thaiOrderDate }}</span>
+                    <span class="text-[12px] font-black font-mono text-slate-950">{{ $thaiOrderTime }} น.</span>
+                </div>
+            @endif
+        </div>
         @if($isCompact)
             <span class="text-[10.5px] font-bold {{ $tlAccentText }} flex items-center gap-0.5 shrink-0">
                 <span>ดูรายการเต็ม</span>

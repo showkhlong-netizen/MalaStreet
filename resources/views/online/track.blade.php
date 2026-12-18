@@ -33,6 +33,16 @@
             <div class="p-6 bg-gradient-to-tr from-emerald-600 to-teal-700 rounded-3xl text-white text-center shadow-xl shadow-emerald-700/30 relative overflow-hidden">
                 <div class="text-xs font-bold text-emerald-100 uppercase tracking-widest">หมายเลขคิวรับอาหารของคุณ</div>
                 <div class="text-6xl font-black my-2 tracking-tight" id="live-queue-tag">{{ $order->queue_number }}</div>
+                <div class="my-2.5 mx-auto max-w-[280px] rounded-2xl bg-black/20 border border-white/25 backdrop-blur-xs px-3.5 py-2 flex items-center justify-between gap-2 text-left">
+                    <div>
+                        <div class="text-[9.5px] text-emerald-100 font-semibold leading-none">คิวรายวัน</div>
+                        <div class="text-xl font-black font-mono text-white leading-none mt-1">#{{ $order->daily_queue_number }}</div>
+                    </div>
+                    <div class="text-right border-l border-white/20 pl-3">
+                        <div class="text-[10.5px] text-emerald-100 font-semibold leading-none">{{ $order->thai_order_date }}</div>
+                        <div class="text-xl font-black font-mono text-white leading-none mt-1">{{ $order->thai_order_time }} <span class="text-[11px] font-bold text-emerald-100">น.</span></div>
+                    </div>
+                </div>
                 <div class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-white/20 backdrop-blur-xs">
                     <span class="w-2 h-2 mr-1.5 bg-emerald-200 rounded-full animate-ping"></span>
                     <span id="live-status-text">

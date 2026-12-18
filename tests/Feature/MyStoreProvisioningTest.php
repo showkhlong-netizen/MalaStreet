@@ -3919,4 +3919,55 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('data-real-phone="0897776655"', false)
             ->assertSee($reviewImgUrl, false);
     }
+
+    public function test_order_tracking_cards_show_thai_date_prominent_time_and_daily_queue_number(): void
+    {
+        $cat = \App\Models\Category::firstOrCreate(['slug' => 'trk-cat'], ['name' => 'หมวดทดสอบ', 'is_active' => true, 'sort_order' => 1]);
+        $product = Product::create([
+            'category_id' => $cat->id,
+            'name' => 'เอสเปรสโซ่เย็น',
+            'price_per_stick' => 65,
+            'stock_sticks' => 50,
+            'is_available' => true,
+            'sort_order' => 1,
+        ]);
+
+        $submitRes = $this->postJson('/order/submit', [
+            'customer_name' => 'ลูกค้าทดสอบเวลา',
+            'customer_phone' => '0812349999',
+            'pickup_time' => 'รับทันที',
+            'payment_method' => 'cod',
+            'items' => [['product_id' => $product->id, 'quantity' => 1, 'cooking_type' => 'custom']],
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $orderNo = $submitRes->json('order_no');
+        $dailyQ = $submitRes->json('daily_queue_number');
+        $dateTh = $submitRes->json('order_date_th');
+        $timeTh = $submitRes->json('order_time_th');
+
+        $this->assertNotEmpty($dailyQ);
+        $this->assertMatchesRegularExpression('/^\d{2}$/', $dailyQ);
+        $this->assertMatchesRegularExpression('/^\d{2}\/\d{2}\/\d{4}$/', $dateTh);
+        $this->assertMatchesRegularExpression('/^\d{2}:\d{2}$/', $timeTh);
+
+        $this->get('/order')
+            ->assertOk()
+            ->assertSee('success-daily-queue', false)
+            ->assertSee('success-order-date', false)
+            ->assertSee('success-order-time', false);
+
+        $this->get('/order/chat?order_no=' . urlencode($orderNo))
+            ->assertOk()
+            ->assertSee('คิวรายวัน')
+            ->assertSee('#' . $dailyQ)
+            ->assertSee($dateTh)
+            ->assertSee($timeTh);
+
+        $this->get('/order/track/' . urlencode($orderNo))
+            ->assertOk()
+            ->assertSee('คิวรายวัน')
+            ->assertSee('#' . $dailyQ)
+            ->assertSee($dateTh)
+            ->assertSee($timeTh);
+    }
 }

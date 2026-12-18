@@ -48,4 +48,28 @@ class Order extends Model
     {
         return $this->hasMany(OrderItem::class);
     }
+
+    public function getDailyQueueNumberAttribute(): string
+    {
+        $raw = trim((string) ($this->queue_number ?? ''));
+        if (preg_match('/(\d+)$/', $raw, $m)) {
+            return str_pad((string) (int) $m[1], 2, '0', STR_PAD_LEFT);
+        }
+        if (preg_match('/-\d{8}-(\d+)/', (string) ($this->order_no ?? ''), $m)) {
+            return str_pad((string) (int) $m[1], 2, '0', STR_PAD_LEFT);
+        }
+        return str_pad((string) max(1, ((int) ($this->id ?? 1)) % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    public function getThaiOrderDateAttribute(): string
+    {
+        $dt = ($this->created_at ?? now())->copy()->timezone('Asia/Bangkok');
+        return $dt->format('d/m/') . ((int) $dt->format('Y') + 543);
+    }
+
+    public function getThaiOrderTimeAttribute(): string
+    {
+        $dt = ($this->created_at ?? now())->copy()->timezone('Asia/Bangkok');
+        return $dt->format('H:i');
+    }
 }

@@ -1628,10 +1628,20 @@
             <h3 class="text-lg font-extrabold text-[#101114]">ส่งคำสั่งซื้อสำเร็จแล้ว!</h3>
             <p class="text-xs text-[#596272] mt-0.5">{{ $ctx['copy']['kitchen_sent'] }}</p>
 
-            <div class="my-3.5 p-3.5 rounded-2xl bg-[#F7F8FA] border border-slate-200">
+            <div class="my-3.5 p-3.5 rounded-2xl bg-[#F7F8FA] border border-slate-200 space-y-2">
                 <div class="text-[11px] text-[#596272]">หมายเลขคิวของคุณ</div>
                 <div class="text-3xl font-black {{ $accentPriceCls }}" id="success-queue-tag">G01</div>
-                <div class="text-[11px] text-[#374151] mt-0.5">เลขที่ออร์เดอร์: <span id="success-order-no" class="font-bold"></span></div>
+                <div class="rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center justify-between gap-2 text-left">
+                    <div>
+                        <div class="text-[9.5px] font-bold text-slate-500 leading-none">คิวรายวัน</div>
+                        <div id="success-daily-queue" class="text-lg font-black font-mono text-slate-950 leading-none mt-1">#01</div>
+                    </div>
+                    <div class="text-right border-l border-slate-200 pl-3">
+                        <div id="success-order-date" class="text-[10.5px] font-semibold text-slate-600 leading-none">-</div>
+                        <div id="success-order-time" class="text-lg font-black font-mono text-slate-950 leading-none mt-1">-</div>
+                    </div>
+                </div>
+                <div class="text-[11px] text-[#374151]">เลขที่ออร์เดอร์: <span id="success-order-no" class="font-bold font-mono"></span></div>
             </div>
 
             <!-- Store Pickup Map Card (shown automatically after "รับที่ร้าน" orders) -->
@@ -4347,8 +4357,9 @@
         }
 
         let lastSubmittedOrderMethod = 'delivery';
+        let lastSubmittedOrderMeta = null;
 
-        function showOnlineOrderSuccess(orderNo, queueNumber, methodOverride = null) {
+        function showOnlineOrderSuccess(orderNo, queueNumber, methodOverride = null, orderMeta = null) {
             stopOnlinePaymentPolling();
             pendingOnlineOrder = null;
             closePromptPayScanModal(false);
@@ -4361,8 +4372,33 @@
             const badge = document.getElementById('checkout-order-no-badge');
             if (badge) badge.textContent = 'ออกเลขใหม่อัตโนมัติเมื่อยืนยัน';
 
+            const meta = orderMeta || lastSubmittedOrderMeta || {};
+            const nowBkk = new Date();
+            const fallbackDate = (() => {
+                try {
+                    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(nowBkk);
+                    const d = parts.find(p => p.type === 'day')?.value || '01';
+                    const m = parts.find(p => p.type === 'month')?.value || '01';
+                    const y = String(Number(parts.find(p => p.type === 'year')?.value || nowBkk.getFullYear()) + 543);
+                    return `${d}/${m}/${y}`;
+                } catch (e) { return ''; }
+            })();
+            const fallbackTime = (() => {
+                try {
+                    return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false }).format(nowBkk);
+                } catch (e) { return ''; }
+            })();
+            const qDigits = (String(queueNumber || '').match(/(\d+)$/) || [])[1];
+            const dailyNo = meta.daily_queue_number || (qDigits ? String(parseInt(qDigits, 10)).padStart(2, '0') : '01');
+
             document.getElementById('success-queue-tag').innerText = queueNumber || 'G01';
             document.getElementById('success-order-no').innerText = orderNo || '-';
+            const dqEl = document.getElementById('success-daily-queue');
+            const dtEl = document.getElementById('success-order-date');
+            const tmEl = document.getElementById('success-order-time');
+            if (dqEl) dqEl.textContent = '#' + dailyNo;
+            if (dtEl) dtEl.textContent = meta.order_date_th || fallbackDate;
+            if (tmEl) tmEl.innerHTML = `${meta.order_time_th || fallbackTime} <span class="text-[11px] font-extrabold text-slate-600">น.</span>`;
 
             // Show Store Map Card automatically when order method is "รับที่ร้าน" (pickup)
             const completedMethod = methodOverride || lastSubmittedOrderMethod || orderingMethod;
@@ -4552,6 +4588,11 @@
                         syncOnlinePromptPaySettings(result.promptpay_settings);
                     }
                     lastSubmittedOrderMethod = orderingMethod;
+                    lastSubmittedOrderMeta = {
+                        daily_queue_number: result.daily_queue_number || null,
+                        order_date_th: result.order_date_th || null,
+                        order_time_th: result.order_time_th || null,
+                    };
                     if (awaitingPayment && result.awaiting_payment) {
                         pendingOnlineOrder = {
                             order_no: result.order_no,
@@ -4566,7 +4607,7 @@
                         startOnlinePaymentPolling(result.order_no, result.queue_number || 'G01', result.total_amount);
                     } else {
                         pendingOnlineOrder = null;
-                        showOnlineOrderSuccess(result.order_no, result.queue_number || 'G01', orderingMethod);
+                        showOnlineOrderSuccess(result.order_no, result.queue_number || 'G01', orderingMethod, lastSubmittedOrderMeta);
                     }
                 } else {
                     showToast(result.message || 'ไม่สามารถส่งออเดอร์ได้ กรุณาลองใหม่');

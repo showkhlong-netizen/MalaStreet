@@ -175,15 +175,16 @@
             <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
                 @if($activeOrder)
                     <div class="flex items-center gap-2 min-w-0">
-                        <span class="{{ !empty($ctx['is_cloned']) ? 'bg-slate-900 text-amber-300 border-slate-700' : 'bg-rose-50 text-rose-700 border-rose-200' }} font-extrabold px-2 py-0.5 rounded-md border shrink-0">
-                            คิว {{ $activeOrder->queue_number }}
+                        <span class="{{ !empty($ctx['is_cloned']) ? 'bg-slate-950 text-white border-slate-800' : 'bg-rose-50 text-rose-700 border-rose-200' }} font-extrabold px-2 py-0.5 rounded-md border shrink-0">
+                            #{{ $activeOrder->daily_queue_number }} · {{ $activeOrder->queue_number }}
                         </span>
                         <div class="min-w-0 leading-tight">
-                            <div class="font-bold text-slate-800 truncate text-[11.5px]">
-                                {{ $activeOrder->order_no }}
+                            <div class="font-bold text-slate-800 truncate text-[11.5px] flex items-center gap-1.5">
+                                <span class="truncate">{{ $activeOrder->order_no }}</span>
+                                <span class="text-[11px] font-black font-mono text-slate-950 shrink-0">{{ $activeOrder->thai_order_time }} น.</span>
                             </div>
                             <div class="text-[9.5px] text-slate-500 truncate">
-                                {{ $activeOrder->items->count() }} รายการ • รวม ฿{{ number_format($activeOrder->total_amount, 0) }}
+                                {{ $activeOrder->thai_order_date }} • {{ $activeOrder->items->count() }} รายการ • รวม ฿{{ number_format($activeOrder->total_amount, 0) }}
                                 (<span id="order-sync-status-label">{{ match($activeOrder->status) {
                                     'pending' => 'รอยืนยัน',
                                     'confirmed' => 'รับออร์เดอร์แล้ว',
@@ -474,13 +475,16 @@
                 @forelse($recentOrders as $ro)
                     <div onclick="selectOrderForChat('{{ $ro->order_no }}')"
                          class="p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-2 {{ ($activeOrder && $activeOrder->id === $ro->id) ? 'bg-rose-50 border-rose-300 text-rose-950' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800' }}">
-                        <div>
-                            <div class="flex items-center gap-1.5 font-bold text-xs">
-                                <span class="bg-slate-900 text-white px-1.5 py-0.2 rounded text-[10px]">คิว {{ $ro->queue_number }}</span>
-                                <span>{{ $ro->order_no }}</span>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 font-bold text-xs flex-wrap">
+                                <span class="bg-slate-950 text-white px-1.5 py-0.5 rounded text-[10px] font-black font-mono">คิวรายวัน #{{ $ro->daily_queue_number }}</span>
+                                <span class="bg-white border border-slate-300 text-slate-800 px-1.5 py-0.5 rounded text-[9.5px] font-bold">{{ $ro->queue_number }}</span>
+                                <span class="font-mono text-[10.5px] text-slate-700 truncate">{{ $ro->order_no }}</span>
                             </div>
-                            <div class="text-[10px] text-slate-500 mt-0.5">
-                                ผู้สั่ง: {{ $ro->customer_name ?: 'ลูกค้า' }} • ฿{{ number_format($ro->total_amount, 0) }} • {{ $ro->created_at->format('d/m H:i') }} น.
+                            <div class="text-[10px] text-slate-500 mt-1 flex items-center gap-1.5 flex-wrap">
+                                <span>{{ $ro->thai_order_date }}</span>
+                                <span class="text-[12px] font-black font-mono text-slate-950">{{ $ro->thai_order_time }} น.</span>
+                                <span>• {{ $ro->customer_name ?: 'ลูกค้า' }} • ฿{{ number_format($ro->total_amount, 0) }}</span>
                             </div>
                         </div>
                         <div class="text-[10px] font-bold text-emerald-600 shrink-0">
@@ -539,8 +543,10 @@
                             </svg>
                         </button>
 
-                        <span class="px-3.5 py-1.5 rounded-full bg-white {{ $shopText }} font-extrabold text-[11.5px] shadow-md border {{ $shopBorder }}">
-                            คิว {{ $activeOrder->queue_number }}
+                        <span class="px-3 py-1.5 rounded-full bg-white text-slate-950 font-extrabold text-[11px] shadow-md border border-slate-200 inline-flex items-center gap-1.5">
+                            <span class="font-mono font-black">#{{ $activeOrder->daily_queue_number }}</span>
+                            <span class="text-slate-300">|</span>
+                            <span>คิว {{ $activeOrder->queue_number }}</span>
                         </span>
                     </div>
 
