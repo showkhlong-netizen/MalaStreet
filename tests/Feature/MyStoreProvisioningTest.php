@@ -4193,17 +4193,26 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('closeSavedMapBillPreview', false)
             ->assertSee('<span>บันทึก</span>', false);
 
-        // Ensure the removed status/stepper section (Image 4) is NOT present inside saveStoreMapCard
+        // Ensure the removed status/stepper section (Image 4) and removed top skyline banner/logo
+        // are NOT present inside saveStoreMapCard, that output is high-DPI JPG with preserved aspect ratio,
         // and that saveStoreMapCard previews the image first before downloading on click.
         $html = $res->getContent();
         $fnStart = strpos($html, 'async function saveStoreMapCard()');
         $this->assertNotFalse($fnStart);
-        $fnSlice = substr($html, $fnStart, 13500);
-        $this->assertStringNotContainsString('รอร้านค้ายืนยันออร์เดอร์', $fnSlice);
-        $this->assertStringNotContainsString('กำลังดำเนินการ...', $fnSlice);
         $fnEnd = strpos($html, 'let __pendingSavedMapBill = null;', $fnStart);
         $this->assertNotFalse($fnEnd);
         $saveFnOnly = substr($html, $fnStart, $fnEnd - $fnStart);
+        $this->assertStringNotContainsString('รอร้านค้ายืนยันออร์เดอร์', $saveFnOnly);
+        $this->assertStringNotContainsString('กำลังดำเนินการ...', $saveFnOnly);
+        $this->assertStringNotContainsString('Soft Skyline Silhouette', $saveFnOnly);
+        $this->assertStringNotContainsString('bannerGrad', $saveFnOnly);
+        $this->assertStringNotContainsString('logoImg', $saveFnOnly);
+        $this->assertStringNotContainsString('.slice(0, 34)', $saveFnOnly);
+        $this->assertStringContainsString("canvas.toDataURL('image/jpeg', 0.95)", $saveFnOnly);
+        $this->assertStringContainsString('${fileTag}.jpg', $saveFnOnly);
+        $this->assertStringContainsString('const SCALE = 2;', $saveFnOnly);
+        $this->assertStringContainsString('document.fonts.ready', $saveFnOnly);
+        $this->assertStringContainsString('Math.min(maxQr / nw, maxQr / nh)', $saveFnOnly);
         $this->assertStringContainsString("previewModal.classList.remove('hidden')", $saveFnOnly);
         $this->assertStringNotContainsString('link.click()', $saveFnOnly);
     }

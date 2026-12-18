@@ -1964,8 +1964,8 @@
                 <img id="saved-map-bill-preview-img"
                      src=""
                      alt="ตัวอย่างบิลและ QR Code แผนที่นำทาง"
-                     class="w-full h-auto rounded-2xl shadow-lg border border-slate-200 bg-white block">
-                <p class="text-[10.5px] text-slate-500 text-center mt-2">กดปุ่ม &ldquo;บันทึก&rdquo; ด้านล่างเพื่อดาวน์โหลด หรือกดค้างที่ภาพเพื่อบันทึกบนมือถือ</p>
+                     class="w-full h-auto max-w-full object-contain rounded-2xl shadow-lg border border-slate-200 bg-white block mx-auto">
+                <p class="text-[10.5px] text-slate-500 text-center mt-2">กดปุ่ม &ldquo;บันทึก&rdquo; ด้านล่างเพื่อดาวน์โหลดไฟล์ JPG หรือกดค้างที่ภาพเพื่อบันทึกบนมือถือ</p>
             </div>
             <div class="px-4 py-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
                 <button type="button" onclick="closeSavedMapBillPreview()"
@@ -4910,100 +4910,87 @@
 
             try {
                 const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=460x460&margin=6&data=${encodeURIComponent(url)}`;
-                const logoSrc = m.logo_url || document.getElementById('online-profile-logo-img')?.src || '';
-                const [qrImg, logoImg] = await Promise.all([
+                const fontsPromise = (document.fonts && document.fonts.ready)
+                    ? Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 1500))])
+                    : Promise.resolve();
+                const [qrImg] = await Promise.all([
                     loadCanvasImageSafe(qrUrl, 5000),
-                    loadCanvasImageSafe(logoSrc, 3500),
+                    fontsPromise,
                 ]);
 
                 const W = 860;
+                const SCALE = 2;
+                const padX = 48;
+                const padTop = 44;
+                const padBottom = 44;
+                const innerW = W - padX * 2;
                 const items = Array.isArray(r?.items) ? r.items : [];
-                const itemBlockH = r ? (items.length * 76 + 170) : 0;
-                const queueCardH = r ? 170 : 0;
-                const storeCardH = 235;
-                const qrHeroH = 340;
-                const H = 200 + queueCardH + itemBlockH + storeCardH + qrHeroH + 96;
+                const fontFamily = '"Prompt", "Noto Sans Thai", system-ui, -apple-system, sans-serif';
+
+                // Measure pass so nothing clips, truncates, or stretches
+                const mCanvas = document.createElement('canvas');
+                mCanvas.width = 1;
+                mCanvas.height = 1;
+                const mCtx = mCanvas.getContext('2d');
+
+                const itemTextW = innerW - 56 - 140;
+                const measuredItems = r ? items.map((it) => {
+                    mCtx.font = `bold 20px ${fontFamily}`;
+                    const nameLines = wrapCanvasText(mCtx, String(it.name || '-'), itemTextW);
+                    mCtx.font = `500 16px ${fontFamily}`;
+                    const optLines = it.option_label ? wrapCanvasText(mCtx, String(it.option_label), itemTextW) : [];
+                    const rowH = Math.max(58, nameLines.length * 26 + (optLines.length ? 4 + optLines.length * 22 : 0) + 20);
+                    return { it, nameLines, optLines, rowH };
+                }) : [];
+
+                mCtx.font = `bold 21px ${fontFamily}`;
+                const storeTitleLines = wrapCanvasText(mCtx, `${name}  •  ${branch} (${branchCount} สาขา)`, innerW - 52);
+                mCtx.font = `500 18px ${fontFamily}`;
+                const addrLines = wrapCanvasText(mCtx, `ที่ตั้ง: ${addr}`, innerW - 52).slice(0, 3);
+                mCtx.font = `600 18px ${fontFamily}`;
+                const hoursLines = wrapCanvasText(mCtx, `เวลาทำการ: ${hours}`, innerW - 52).slice(0, 2);
+                const contactLines = wrapCanvasText(mCtx, `โทรติดต่อ: ${phone}${r?.customer_name ? `   •   ผู้สั่ง: ${r.customer_name}` : ''}`, innerW - 52).slice(0, 2);
+                const storeCardH = 30
+                    + storeTitleLines.length * 28 + 8
+                    + addrLines.length * 25 + 10
+                    + 24 + 8
+                    + hoursLines.length * 26 + 4
+                    + contactLines.length * 26
+                    + 24;
+
+                const qrFrame = 232;
+                const txOffset = 30 + qrFrame + 32;
+                const tw = innerW - txOffset - 26;
+                mCtx.font = `600 18px ${fontFamily}`;
+                const descLines = wrapCanvasText(mCtx, `คิวอาร์โค้ดนี้สำหรับพาโลเคชั่นไปยัง ${name} (${branch}) เปิดด้วยกล้องมือถือได้ทันที`, tw).slice(0, 4);
+                const qrRightH = 34 + 22 + 36 + 38 + 16 + descLines.length * 26 + 18 + 20;
+                const qBoxH = Math.max(292, qrRightH + 64);
+
+                // Compute exact total height matching the draw pass
+                let H = padTop;
+                if (r) {
+                    const itemsTotalH = measuredItems.reduce((sum, mi) => sum + mi.rowH, 0);
+                    H += 116 + 32 + 28 + 30; // queue card + order no + divider
+                    H += 42 + 36 + 36 + 38 + 26 + itemsTotalH + 14; // totals + dashed + items
+                }
+                H += storeCardH + 28;
+                H += qBoxH + padBottom;
 
                 const canvas = document.createElement('canvas');
-                canvas.width = W;
-                canvas.height = H;
+                canvas.width = Math.round(W * SCALE);
+                canvas.height = Math.round(H * SCALE);
                 const ctx = canvas.getContext('2d');
+                ctx.scale(SCALE, SCALE);
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
 
-                // Background
+                // Solid pure white background (clean for JPG export, no header/skyline banner)
                 ctx.fillStyle = '#FFFFFF';
                 ctx.fillRect(0, 0, W, H);
 
-                // 1. Top Skyline Banner (Image 3 style — NO status text / NO stepper per Image 4!)
-                const bannerGrad = ctx.createLinearGradient(0, 0, 0, 210);
-                if (STORE_IS_CLONED) {
-                    bannerGrad.addColorStop(0, '#E2E8F0');
-                    bannerGrad.addColorStop(1, '#F8FAFC');
-                } else {
-                    bannerGrad.addColorStop(0, '#FFE4E6');
-                    bannerGrad.addColorStop(1, '#FFF1F2');
-                }
-                ctx.fillStyle = bannerGrad;
-                ctx.fillRect(0, 0, W, 210);
+                let y = padTop;
 
-                // Soft Skyline Silhouette
-                ctx.fillStyle = STORE_IS_CLONED ? 'rgba(148,163,184,0.28)' : 'rgba(253,164,175,0.35)';
-                [[28, 86, 68, 124], [112, 118, 54, 92], [180, 62, 78, 148], [274, 108, 62, 102], [548, 92, 68, 118], [634, 54, 84, 156], [734, 112, 56, 98], [802, 78, 58, 132]].forEach(([bx, by, bw, bh]) => {
-                    ctx.beginPath();
-                    ctx.roundRect(bx, by, bw, bh, 6);
-                    ctx.fill();
-                });
-
-                // Centered Store Logo Square Card
-                const logoBox = 128;
-                const lx = (W - logoBox) / 2;
-                const ly = 36;
-                ctx.save();
-                ctx.shadowColor = 'rgba(15,23,42,0.18)';
-                ctx.shadowBlur = 24;
-                ctx.shadowOffsetY = 8;
-                ctx.fillStyle = '#09090B';
-                ctx.beginPath();
-                ctx.roundRect(lx, ly, logoBox, logoBox, 30);
-                ctx.fill();
-                ctx.restore();
-                ctx.lineWidth = 6;
-                ctx.strokeStyle = '#FFFFFF';
-                ctx.beginPath();
-                ctx.roundRect(lx, ly, logoBox, logoBox, 30);
-                ctx.stroke();
-
-                if (logoImg) {
-                    ctx.save();
-                    ctx.beginPath();
-                    ctx.roundRect(lx + 4, ly + 4, logoBox - 8, logoBox - 8, 26);
-                    ctx.clip();
-                    ctx.drawImage(logoImg, lx + 4, ly + 4, logoBox - 8, logoBox - 8);
-                    ctx.restore();
-                } else {
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.font = 'bold 26px Prompt, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(name.slice(0, 8), W / 2, ly + 72);
-                    ctx.textAlign = 'left';
-                }
-
-                // Rounded white sheet body
-                ctx.fillStyle = '#FFFFFF';
-                ctx.beginPath();
-                ctx.roundRect(0, 178, W, H - 178, [34, 34, 0, 0]);
-                ctx.fill();
-
-                // Sheet handle
-                ctx.fillStyle = '#E2E8F0';
-                ctx.beginPath();
-                ctx.roundRect(W / 2 - 44, 198, 88, 7, 4);
-                ctx.fill();
-
-                let y = 232;
-                const padX = 48;
-                const innerW = W - padX * 2;
-
-                // 2. Daily Queue + Date + Prominent Time Card (Image 3 style, NO stepper/status!)
+                // 1. Daily Queue + Date + Prominent Time Card (no skyline header, no stepper/status)
                 if (r) {
                     const qDigits = (String(r.queue_number || '').match(/(\d+)$/) || [])[1];
                     const dailyNo = r.daily_queue_number || (qDigits ? String(parseInt(qDigits, 10)).padStart(2, '0') : '01');
@@ -5014,242 +5001,258 @@
                     ctx.strokeStyle = '#E2E8F0';
                     ctx.lineWidth = 2;
                     ctx.beginPath();
-                    ctx.roundRect(padX, y, innerW, 112, 24);
+                    ctx.roundRect(padX, y, innerW, 116, 22);
                     ctx.fill();
                     ctx.stroke();
 
                     // Left: Daily queue
                     ctx.fillStyle = '#64748B';
-                    ctx.font = 'bold 17px Prompt, sans-serif';
+                    ctx.font = `600 17px ${fontFamily}`;
                     ctx.fillText('คิวรายวัน', padX + 26, y + 36);
                     ctx.fillStyle = '#020617';
-                    ctx.font = 'bold 46px monospace';
+                    ctx.font = `bold 44px ${fontFamily}`;
                     ctx.fillText('#' + dailyNo, padX + 24, y + 90);
+                    const dailyNumW = ctx.measureText('#' + dailyNo).width;
 
-                    // Black Queue Pill
+                    // Black Queue Pill positioned dynamically beside daily queue number
+                    const pillText = `คิว ${r.queue_number || 'G01'}`;
+                    ctx.font = `bold 18px ${fontFamily}`;
+                    const pillW = Math.max(104, Math.ceil(ctx.measureText(pillText).width + 32));
+                    const pillX = padX + 24 + dailyNumW + 18;
                     ctx.fillStyle = '#020617';
                     ctx.beginPath();
-                    ctx.roundRect(padX + 132, y + 54, 108, 36, 12);
+                    ctx.roundRect(pillX, y + 54, pillW, 36, 12);
                     ctx.fill();
                     ctx.fillStyle = '#FFFFFF';
-                    ctx.font = 'bold 19px Prompt, sans-serif';
                     ctx.textAlign = 'center';
-                    ctx.fillText(`คิว ${r.queue_number || 'G01'}`, padX + 186, y + 79);
+                    ctx.fillText(pillText, pillX + pillW / 2, y + 78);
                     ctx.textAlign = 'left';
 
                     // Divider
                     ctx.strokeStyle = '#CBD5E1';
                     ctx.lineWidth = 1.5;
                     ctx.beginPath();
-                    ctx.moveTo(W - padX - 240, y + 20);
-                    ctx.lineTo(W - padX - 240, y + 92);
+                    ctx.moveTo(W - padX - 246, y + 20);
+                    ctx.lineTo(W - padX - 246, y + 96);
                     ctx.stroke();
 
                     // Right: Date & Prominent Time
                     ctx.textAlign = 'right';
                     ctx.fillStyle = '#475569';
-                    ctx.font = '600 18px Prompt, sans-serif';
+                    ctx.font = `600 18px ${fontFamily}`;
                     ctx.fillText(dText, W - padX - 26, y + 36);
                     ctx.fillStyle = '#020617';
-                    ctx.font = 'bold 42px monospace';
-                    ctx.fillText(`${tText} น.`, W - padX - 26, y + 88);
+                    ctx.font = `bold 40px ${fontFamily}`;
+                    ctx.fillText(`${tText} น.`, W - padX - 26, y + 89);
                     ctx.textAlign = 'left';
 
-                    y += 140;
+                    y += 116 + 32;
                     ctx.fillStyle = '#64748B';
-                    ctx.font = '600 18px monospace';
+                    ctx.font = `500 18px ${fontFamily}`;
                     ctx.fillText(`Order no. ${r.order_no || '-'}`, padX, y);
                     y += 28;
-                }
 
-                // Thin divider
-                ctx.strokeStyle = '#F1F5F9';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.moveTo(padX, y);
-                ctx.lineTo(W - padX, y);
-                ctx.stroke();
-                y += 34;
-
-                // 3. Bill Totals & Itemized Lines (Image 3 style)
-                if (r) {
-                    ctx.fillStyle = '#020617';
-                    ctx.font = 'bold 28px Prompt, sans-serif';
-                    ctx.fillText(name, padX, y);
-                    y += 40;
-
-                    const payBadgeText = r.payment_method === 'promptpay' ? 'พร้อมเพย์' : (r.is_cod ? 'COD' : 'เงินสด');
-                    const payDesc = r.payment_method === 'promptpay' ? 'โอนชำระแล้ว' : (r.is_cod ? 'เก็บเงินปลายทาง' : 'ชำระหน้าร้าน');
-
-                    ctx.font = '500 20px Prompt, sans-serif';
-                    ctx.fillStyle = '#475569';
-                    ctx.fillText('ยอดรวมสุทธิ', padX, y);
-                    ctx.textAlign = 'right';
-                    ctx.fillStyle = '#020617';
-                    ctx.font = 'bold 26px Prompt, sans-serif';
-                    ctx.fillText(`฿${Number(r.total_amount || 0).toFixed(2)}`, W - padX, y);
-                    ctx.textAlign = 'left';
-                    y += 36;
-
-                    ctx.font = '500 20px Prompt, sans-serif';
-                    ctx.fillStyle = '#475569';
-                    ctx.fillText('คูปอง', padX, y);
-                    ctx.textAlign = 'right';
-                    ctx.fillStyle = r.discount > 0 ? '#059669' : '#334155';
-                    ctx.font = r.discount > 0 ? 'bold 20px Prompt, sans-serif' : '500 20px Prompt, sans-serif';
-                    ctx.fillText(r.discount > 0 ? `-฿${Number(r.discount).toFixed(2)}` : 'ไม่ได้ใช้คูปอง', W - padX, y);
-                    ctx.textAlign = 'left';
-                    y += 36;
-
-                    ctx.font = '500 20px Prompt, sans-serif';
-                    ctx.fillStyle = '#475569';
-                    ctx.fillText('วิธีชำระเงิน', padX, y);
-                    ctx.textAlign = 'right';
-                    ctx.fillStyle = '#0F172A';
-                    ctx.font = 'bold 20px Prompt, sans-serif';
-                    ctx.fillText(`[${payBadgeText}]  ${payDesc}`, W - padX, y);
-                    ctx.textAlign = 'left';
-                    y += 28;
-
-                    ctx.strokeStyle = '#E2E8F0';
-                    ctx.setLineDash([6, 6]);
+                    // Thin divider
+                    ctx.strokeStyle = '#F1F5F9';
+                    ctx.lineWidth = 2;
                     ctx.beginPath();
                     ctx.moveTo(padX, y);
                     ctx.lineTo(W - padX, y);
                     ctx.stroke();
+                    y += 30;
+
+                    // 2. Bill Totals & Itemized Lines
+                    ctx.fillStyle = '#020617';
+                    ctx.font = `bold 28px ${fontFamily}`;
+                    ctx.fillText(name, padX, y);
+                    y += 42;
+
+                    const payBadgeText = r.payment_method === 'promptpay' ? 'พร้อมเพย์' : (r.is_cod ? 'COD' : 'เงินสด');
+                    const payDesc = r.payment_method === 'promptpay' ? 'โอนชำระแล้ว' : (r.is_cod ? 'เก็บเงินปลายทาง' : 'ชำระหน้าร้าน');
+
+                    ctx.font = `500 20px ${fontFamily}`;
+                    ctx.fillStyle = '#475569';
+                    ctx.fillText('ยอดรวมสุทธิ', padX, y);
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = '#020617';
+                    ctx.font = `bold 26px ${fontFamily}`;
+                    ctx.fillText(`฿${Number(r.total_amount || 0).toFixed(2)}`, W - padX, y);
+                    ctx.textAlign = 'left';
+                    y += 36;
+
+                    ctx.font = `500 20px ${fontFamily}`;
+                    ctx.fillStyle = '#475569';
+                    ctx.fillText('คูปอง', padX, y);
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = r.discount > 0 ? '#059669' : '#334155';
+                    ctx.font = r.discount > 0 ? `bold 20px ${fontFamily}` : `500 20px ${fontFamily}`;
+                    ctx.fillText(r.discount > 0 ? `-฿${Number(r.discount).toFixed(2)}` : 'ไม่ได้ใช้คูปอง', W - padX, y);
+                    ctx.textAlign = 'left';
+                    y += 36;
+
+                    ctx.font = `500 20px ${fontFamily}`;
+                    ctx.fillStyle = '#475569';
+                    ctx.fillText('วิธีชำระเงิน', padX, y);
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = '#0F172A';
+                    ctx.font = `bold 20px ${fontFamily}`;
+                    ctx.fillText(`[${payBadgeText}]  ${payDesc}`, W - padX, y);
+                    ctx.textAlign = 'left';
+                    y += 38;
+
+                    ctx.strokeStyle = '#E2E8F0';
+                    ctx.lineWidth = 1.5;
+                    ctx.setLineDash([6, 6]);
+                    ctx.beginPath();
+                    ctx.moveTo(padX, y - 14);
+                    ctx.lineTo(W - padX, y - 14);
+                    ctx.stroke();
                     ctx.setLineDash([]);
                     y += 26;
 
-                    items.forEach((it) => {
+                    measuredItems.forEach(({ it, nameLines, optLines, rowH }) => {
                         // Qty box
                         ctx.fillStyle = '#FFFFFF';
                         ctx.strokeStyle = '#CBD5E1';
                         ctx.lineWidth = 2;
                         ctx.beginPath();
-                        ctx.roundRect(padX, y - 4, 38, 38, 8);
+                        ctx.roundRect(padX, y - 12, 38, 38, 9);
                         ctx.fill();
                         ctx.stroke();
                         ctx.fillStyle = '#020617';
-                        ctx.font = 'bold 19px Prompt, sans-serif';
+                        ctx.font = `bold 19px ${fontFamily}`;
                         ctx.textAlign = 'center';
-                        ctx.fillText(String(it.quantity || 1), padX + 19, y + 22);
+                        ctx.fillText(String(it.quantity || 1), padX + 19, y + 14);
                         ctx.textAlign = 'left';
 
-                        // Item name & option
+                        // Item name & option wrapped naturally (no truncation)
+                        let ly = y + 10;
                         ctx.fillStyle = '#020617';
-                        ctx.font = 'bold 20px Prompt, sans-serif';
-                        ctx.fillText(String(it.name || '').slice(0, 34), padX + 56, y + 17);
-                        if (it.option_label) {
+                        ctx.font = `bold 20px ${fontFamily}`;
+                        nameLines.forEach((ln) => {
+                            ctx.fillText(ln, padX + 56, ly);
+                            ly += 26;
+                        });
+                        if (optLines.length) {
+                            ly += 2;
                             ctx.fillStyle = '#64748B';
-                            ctx.font = '500 16px Prompt, sans-serif';
-                            ctx.fillText(String(it.option_label).slice(0, 44), padX + 56, y + 42);
+                            ctx.font = `500 16px ${fontFamily}`;
+                            optLines.forEach((ln) => {
+                                ctx.fillText(ln, padX + 56, ly);
+                                ly += 22;
+                            });
                         }
 
                         ctx.textAlign = 'right';
                         ctx.fillStyle = '#334155';
-                        ctx.font = 'bold 20px Prompt, sans-serif';
-                        ctx.fillText(`฿${Number(it.subtotal || 0).toFixed(2)}`, W - padX, y + 20);
+                        ctx.font = `bold 20px ${fontFamily}`;
+                        ctx.fillText(`฿${Number(it.subtotal || 0).toFixed(2)}`, W - padX, y + 11);
                         ctx.textAlign = 'left';
-                        y += 72;
+                        y += rowH;
                     });
-                    y += 10;
+                    y += 14;
                 }
 
-                // 4. Supporting Store Info Card (Image 5 style!)
+                // 3. Supporting Store Info Card
                 ctx.fillStyle = '#F8FAFC';
                 ctx.strokeStyle = '#E2E8F0';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.roundRect(padX, y, innerW, 206, 24);
+                ctx.roundRect(padX, y, innerW, storeCardH, 22);
                 ctx.fill();
                 ctx.stroke();
 
-                let sy = y + 36;
+                let sy = y + 42;
                 ctx.fillStyle = '#020617';
-                ctx.font = 'bold 21px Prompt, sans-serif';
-                ctx.fillText(`${name}  •  ${branch} (${branchCount} สาขา)`, padX + 26, sy);
-                sy += 34;
+                ctx.font = `bold 21px ${fontFamily}`;
+                storeTitleLines.forEach((ln) => { ctx.fillText(ln, padX + 26, sy); sy += 28; });
+                sy += 8;
 
-                const addrLines = wrapCanvasText(ctx, `ที่ตั้ง: ${addr}`, innerW - 52).slice(0, 2);
                 ctx.fillStyle = '#334155';
-                ctx.font = '500 18px Prompt, sans-serif';
-                addrLines.forEach((ln) => { ctx.fillText(ln, padX + 26, sy); sy += 26; });
+                ctx.font = `500 18px ${fontFamily}`;
+                addrLines.forEach((ln) => { ctx.fillText(ln, padX + 26, sy); sy += 25; });
+                sy += 10;
 
                 ctx.fillStyle = '#64748B';
-                ctx.font = '600 16px monospace';
+                ctx.font = `600 16px ${fontFamily}`;
                 ctx.fillText(`GPS: ${lat}, ${lng}`, padX + 26, sy);
-                sy += 30;
+                sy += 32;
 
                 ctx.fillStyle = '#0F172A';
-                ctx.font = '600 18px Prompt, sans-serif';
-                ctx.fillText(`เวลาทำการ: ${hours}`, padX + 26, sy);
-                sy += 28;
-                ctx.fillText(`โทรติดต่อ: ${phone}${r?.customer_name ? `   •   ผู้สั่ง: ${r.customer_name}` : ''}`, padX + 26, sy);
-                y += 236;
+                ctx.font = `600 18px ${fontFamily}`;
+                hoursLines.forEach((ln) => { ctx.fillText(ln, padX + 26, sy); sy += 26; });
+                sy += 4;
+                contactLines.forEach((ln) => { ctx.fillText(ln, padX + 26, sy); sy += 26; });
+                y += storeCardH + 28;
 
-                // 5. HERO PROMINENT QR CODE MAP SECTION (Bottom focal centerpiece!)
-                const qBoxH = 296;
+                // 4. HERO PROMINENT QR CODE MAP SECTION
                 ctx.fillStyle = '#020617';
                 ctx.beginPath();
-                ctx.roundRect(padX, y, innerW, qBoxH, 28);
+                ctx.roundRect(padX, y, innerW, qBoxH, 26);
                 ctx.fill();
 
-                // Left large crisp white QR frame
-                const qrFrame = 236;
+                // Left large crisp white 1:1 square QR frame (centered vertically)
                 const qx = padX + 30;
-                const qy = y + 30;
+                const qy = y + Math.round((qBoxH - qrFrame) / 2);
                 ctx.fillStyle = '#FFFFFF';
                 ctx.beginPath();
                 ctx.roundRect(qx, qy, qrFrame, qrFrame, 20);
                 ctx.fill();
                 if (qrImg) {
-                    ctx.drawImage(qrImg, qx + 12, qy + 12, qrFrame - 24, qrFrame - 24);
+                    const maxQr = qrFrame - 24;
+                    const nw = qrImg.naturalWidth || qrImg.width || 1;
+                    const nh = qrImg.naturalHeight || qrImg.height || 1;
+                    const ratio = Math.min(maxQr / nw, maxQr / nh);
+                    const dw = Math.round(nw * ratio);
+                    const dh = Math.round(nh * ratio);
+                    ctx.drawImage(qrImg, qx + Math.round((qrFrame - dw) / 2), qy + Math.round((qrFrame - dh) / 2), dw, dh);
                 } else {
                     ctx.fillStyle = '#020617';
-                    ctx.font = 'bold 16px Prompt, sans-serif';
+                    ctx.font = `bold 16px ${fontFamily}`;
                     ctx.textAlign = 'center';
                     ctx.fillText('QR MAP', qx + qrFrame / 2, qy + qrFrame / 2 - 6);
-                    ctx.font = '500 12px monospace';
-                    ctx.fillText(`${lat},${lng}`, qx + qrFrame / 2, qy + qrFrame / 2 + 16);
+                    ctx.font = `500 13px ${fontFamily}`;
+                    ctx.fillText(`${lat}, ${lng}`, qx + qrFrame / 2, qy + qrFrame / 2 + 16);
                     ctx.textAlign = 'left';
                 }
 
-                // Right Prominent Title & Clear Explanation
-                const tx = qx + qrFrame + 32;
-                const tw = innerW - (tx - padX) - 24;
+                // Right Prominent Title & Clear Explanation (vertically balanced)
+                const tx = padX + txOffset;
+                let ry = y + Math.round((qBoxH - qrRightH) / 2);
 
                 // Pill Badge
                 ctx.fillStyle = '#FFFFFF';
                 ctx.beginPath();
-                ctx.roundRect(tx, y + 38, 174, 34, 17);
+                ctx.roundRect(tx, ry, 174, 34, 17);
                 ctx.fill();
                 ctx.fillStyle = '#020617';
-                ctx.font = 'bold 17px Prompt, sans-serif';
+                ctx.font = `bold 17px ${fontFamily}`;
                 ctx.textAlign = 'center';
-                ctx.fillText('QR CODE MAP', tx + 87, y + 61);
+                ctx.fillText('QR CODE MAP', tx + 87, ry + 23);
                 ctx.textAlign = 'left';
+                ry += 34 + 22 + 24;
 
                 ctx.fillStyle = '#FFFFFF';
-                ctx.font = 'bold 31px Prompt, sans-serif';
-                ctx.fillText('สแกนเพื่อเปิดแผนที่', tx, y + 114);
-                ctx.fillText('นำทางไปร้าน', tx, y + 152);
+                ctx.font = `bold 31px ${fontFamily}`;
+                ctx.fillText('สแกนเพื่อเปิดแผนที่', tx, ry);
+                ry += 38;
+                ctx.fillText('นำทางไปร้าน', tx, ry);
+                ry += 34;
 
                 ctx.fillStyle = '#E2E8F0';
-                ctx.font = '600 18px Prompt, sans-serif';
-                const descLines = wrapCanvasText(ctx, `คิวอาร์โค้ดนี้สำหรับพาโลเคชั่นไปยัง ${name} (${branch}) เปิดด้วยกล้องมือถือได้ทันที`, tw);
-                let dy = y + 190;
-                descLines.slice(0, 3).forEach((ln) => {
-                    ctx.fillText(ln, tx, dy);
-                    dy += 25;
+                ctx.font = `600 18px ${fontFamily}`;
+                descLines.forEach((ln) => {
+                    ctx.fillText(ln, tx, ry);
+                    ry += 26;
                 });
 
                 ctx.fillStyle = '#94A3B8';
-                ctx.font = '500 14px monospace';
-                ctx.fillText(`${lat}, ${lng}`, tx, y + qBoxH - 22);
+                ctx.font = `500 14px ${fontFamily}`;
+                ctx.fillText(`${lat}, ${lng}`, tx, ry + 14);
 
                 const fileTag = r?.order_no ? `bill-map-${r.order_no}` : `map-${name.replace(/[^a-zA-Z0-9_-]/g, '') || 'store'}`;
-                const dataUrl = canvas.toDataURL('image/png');
-                __pendingSavedMapBill = { dataUrl, filename: `${fileTag}.png` };
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+                __pendingSavedMapBill = { dataUrl, filename: `${fileTag}.jpg` };
                 const previewImg = document.getElementById('saved-map-bill-preview-img');
                 const previewModal = document.getElementById('saved-map-bill-preview-modal');
                 if (previewImg && previewModal) {
@@ -5274,12 +5277,12 @@
         function downloadSavedMapBillPng() {
             if (!__pendingSavedMapBill || !__pendingSavedMapBill.dataUrl) return;
             const link = document.createElement('a');
-            link.download = __pendingSavedMapBill.filename || 'bill-map.png';
+            link.download = __pendingSavedMapBill.filename || 'bill-map.jpg';
             link.href = __pendingSavedMapBill.dataUrl;
             document.body.appendChild(link);
             link.click();
             link.remove();
-            showToast('บันทึกภาพบิล & QR Code แผนที่ลงเครื่องเรียบร้อยแล้ว');
+            showToast('บันทึกภาพบิล & QR Code แผนที่ (.JPG) ลงเครื่องเรียบร้อยแล้ว');
         }
 
         function syncStoreInfoDom() {
