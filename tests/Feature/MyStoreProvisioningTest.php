@@ -4044,7 +4044,8 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('deliver-keypad-panel', false)
             ->assertSee('ซ่อนแป้นพิมพ์')
             ->assertSee('ล้างค่า (C)')
-            ->assertSee('✓ เสร็จสิ้น');
+            ->assertSee('✓ เสร็จสิ้น')
+            ->assertSee('pod-btn aspect-square', false);
     }
 
     public function test_trust_iconic_avatar_system_tiers_2_shuffles_300kb_unlock_and_moderation(): void

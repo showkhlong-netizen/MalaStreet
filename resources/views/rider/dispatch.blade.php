@@ -248,9 +248,25 @@
                 <!-- Proof of Delivery -->
                 <div class="space-y-2 pt-2 border-t border-slate-100">
                     <label class="text-[11px] font-bold text-slate-800 block">หลักฐานการส่งมอบ (POD) <span class="text-rose-600">*บังคับถ่ายรูป</span></label>
-                    <div class="grid grid-cols-2 gap-1.5">
-                        <button type="button" data-pod="handover" onclick="selectPodMode('handover')" class="pod-btn py-2 px-2 rounded-xl border-2 border-slate-950 bg-slate-950 text-white text-[11px] font-bold cursor-pointer">ส่งถึงมือลูกค้า</button>
-                        <button type="button" data-pod="drop_door" onclick="selectPodMode('drop_door')" class="pod-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-[11px] font-bold cursor-pointer">วางหน้าประตู/จุดนัด</button>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" data-pod="handover" onclick="selectPodMode('handover')" class="pod-btn aspect-square p-3 rounded-2xl border-2 border-slate-950 bg-slate-950 text-white text-[11.5px] font-bold flex flex-col items-center justify-center gap-2 cursor-pointer transition">
+                            <svg class="w-10 h-10 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                                <polyline points="16 11 18 13 22 9"/>
+                            </svg>
+                            <span class="leading-tight text-center">ส่งถึงมือลูกค้า</span>
+                        </button>
+                        <button type="button" data-pod="drop_door" onclick="selectPodMode('drop_door')" class="pod-btn aspect-square p-3 rounded-2xl border border-slate-200 bg-white text-slate-800 text-[11.5px] font-bold flex flex-col items-center justify-center gap-2 cursor-pointer transition">
+                            <svg class="w-10 h-10 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M13 4h3a2 2 0 0 1 2 2v14"/>
+                                <path d="M2 20h20"/>
+                                <path d="M13 20V4a1 1 0 0 0-1-1L5.8 4.2A2 2 0 0 0 4 6.2V20"/>
+                                <circle cx="10" cy="12" r="0.8" fill="currentColor" stroke="none"/>
+                                <rect x="16" y="14" width="5" height="6" rx="1"/>
+                            </svg>
+                            <span class="leading-tight text-center">วางหน้าประตู/จุดนัด</span>
+                        </button>
                     </div>
                     <label id="pod-camera-label" class="flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 border-dashed border-slate-300 hover:border-slate-900 bg-slate-50 cursor-pointer text-[11px] font-bold text-slate-800">
                         <svg class="w-4 h-4 text-slate-900" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -1186,8 +1202,8 @@
             document.querySelectorAll('.pod-btn').forEach(b => {
                 const on = b.dataset.pod === mode;
                 b.className = on
-                    ? 'pod-btn py-2 px-2 rounded-xl border-2 border-slate-950 bg-slate-950 text-white text-[11px] font-bold cursor-pointer'
-                    : 'pod-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-[11px] font-bold cursor-pointer';
+                    ? 'pod-btn aspect-square p-3 rounded-2xl border-2 border-slate-950 bg-slate-950 text-white text-[11.5px] font-bold flex flex-col items-center justify-center gap-2 cursor-pointer transition shadow-sm'
+                    : 'pod-btn aspect-square p-3 rounded-2xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 text-[11.5px] font-bold flex flex-col items-center justify-center gap-2 cursor-pointer transition';
             });
         }
         async function handlePodPhoto(input) {
