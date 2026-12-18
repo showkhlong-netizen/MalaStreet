@@ -30,9 +30,8 @@
                 }
             } catch (e) {}
 
-            document.addEventListener('click', function (ev) {
-                var link = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
-                if (!link) return;
+            function stampLinkWithStoreContext(link) {
+                if (!link || !link.getAttribute) return;
                 var href = link.getAttribute('href');
                 if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
                 try {
@@ -40,12 +39,60 @@
                     if (u.origin !== window.location.origin) return;
                     var p = u.pathname || '';
                     if ((p.startsWith('/order') && p !== '/order/hub') || p.startsWith('/login') || p.startsWith('/mystore') || /^\/s\/[^/]+/.test(p)) return;
+                    var curSlug = window.__mystoreTabSlug || 'primary';
+                    var changed = false;
                     if (!u.searchParams.has('_sc')) {
-                        u.searchParams.set('_sc', window.__mystoreTabSlug || 'primary');
+                        u.searchParams.set('_sc', curSlug);
+                        changed = true;
+                    }
+                    if (p === '/order/hub' && curSlug !== 'primary' && !u.searchParams.has('store')) {
+                        u.searchParams.set('store', curSlug);
+                        changed = true;
+                    }
+                    if (changed) {
                         link.setAttribute('href', u.pathname + u.search + u.hash);
                     }
                 } catch (e) {}
-            }, true);
+            }
+
+            function stampAllLinksIn(root) {
+                if (!root || !root.querySelectorAll) return;
+                var links = root.querySelectorAll('a[href]');
+                for (var i = 0; i < links.length; i++) {
+                    stampLinkWithStoreContext(links[i]);
+                }
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function () { stampAllLinksIn(document); });
+            } else {
+                stampAllLinksIn(document);
+            }
+
+            if (typeof MutationObserver === 'function') {
+                var mo = new MutationObserver(function (mutations) {
+                    for (var i = 0; i < mutations.length; i++) {
+                        var added = mutations[i].addedNodes;
+                        for (var j = 0; j < added.length; j++) {
+                            var node = added[j];
+                            if (node && node.nodeType === 1) {
+                                if (node.tagName === 'A') stampLinkWithStoreContext(node);
+                                stampAllLinksIn(node);
+                            }
+                        }
+                    }
+                });
+                document.addEventListener('DOMContentLoaded', function () {
+                    if (document.body) mo.observe(document.body, { childList: true, subtree: true });
+                });
+            }
+
+            ['click', 'auxclick', 'contextmenu', 'pointerdown', 'mousedown'].forEach(function (evtName) {
+                document.addEventListener(evtName, function (ev) {
+                    var link = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+                    if (link) stampLinkWithStoreContext(link);
+                }, true);
+            });
 
             document.addEventListener('submit', function (ev) {
                 var form = ev.target;
@@ -195,11 +242,13 @@
                     $canNavRider = $isTrustActiveStore && (!$hasNavRestriction || in_array('kitchen.queue.view', $navPerms, true) || in_array('pos.orders.view', $navPerms, true) || in_array('dashboard.overview.view', $navPerms, true));
                     $canNavAccounting = $isTrustActiveStore && (!$hasNavRestriction || in_array('finance.daily.view', $navPerms, true) || in_array('dashboard.overview.view', $navPerms, true) || in_array('access.permissions.view', $navPerms, true));
                     $canNavAccess = (!$hasNavRestriction || in_array('access.users.view', $navPerms, true) || in_array('access.permissions.view', $navPerms, true)) && $tabOn('access');
+                    $navScParams = ['_sc' => $resolvedTabStoreSlug];
+                    $navHubParams = array_merge($activeStoreOrderParams ?? [], $navScParams);
                 @endphp
                 <nav class="hidden lg:flex items-center space-x-1.5 xl:space-x-2.5">
                     @if($canNavPos1)
                     <!-- 1. POS -->
-                    <a id="nav-tab-pos" href="{{ route('pos.index') }}"
+                    <a id="nav-tab-pos" href="{{ route('pos.index', $navScParams) }}"
                        onclick="return window.switchPosKitchenPane ? window.switchPosKitchenPane(event, 'pos') : true"
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('pos.index') ? 'bg-rose-600 text-white shadow-md shadow-rose-900/40 ring-1 ring-rose-400/30' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}">
                         <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('pos.index') ? 'text-white' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -210,7 +259,7 @@
                     @endif
                     @if($canNavPos2)
                     <!-- 1.2 POS 2 -->
-                    <a id="nav-tab-pos2" href="{{ route('pos.pos2') }}"
+                    <a id="nav-tab-pos2" href="{{ route('pos.pos2', $navScParams) }}"
                        onclick="return window.switchPosKitchenPane ? window.switchPosKitchenPane(event, 'pos2') : true"
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('pos.pos2') ? 'bg-rose-600 text-white shadow-md shadow-rose-900/40 ring-1 ring-rose-400/30' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}">
                         <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('pos.pos2') ? 'text-white' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -222,7 +271,7 @@
 
                     @if($canNavKitchen)
                     <!-- 2. จอครัว (KDS) -->
-                    <a id="nav-tab-kitchen" href="{{ route('pos.kitchen') }}"
+                    <a id="nav-tab-kitchen" href="{{ route('pos.kitchen', $navScParams) }}"
                        onclick="return window.switchPosKitchenPane ? window.switchPosKitchenPane(event, 'kitchen') : true"
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('pos.kitchen') ? 'bg-rose-600 text-white shadow-md shadow-rose-900/40 ring-1 ring-rose-400/30' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}">
                         <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('pos.kitchen') ? 'text-white' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -235,7 +284,7 @@
 
                     @if($canNavChat)
                     <!-- 2.5 Chat (Omnichannel Inbox) -->
-                    <a id="nav-tab-chat" href="{{ route('kitchen.omnichannel_chat') }}"
+                    <a id="nav-tab-chat" href="{{ route('kitchen.omnichannel_chat', $navScParams) }}"
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('kitchen.omnichannel_chat', 'pos.omnichannel.chat') ? 'bg-rose-600 text-white shadow-md shadow-rose-900/40 ring-1 ring-rose-400/30' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}"
                        title="ศูนย์รวมตอบแชททุกแพลตฟอร์ม (Omnichannel Inbox)">
                         <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('kitchen.omnichannel_chat', 'pos.omnichannel.chat') ? 'text-white' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -247,7 +296,7 @@
 
                     @if($canNavCustomer)
                     <!-- 3. หน้าลูกค้า (Customer Hub: รวมสั่งออนไลน์, แชทลูกค้า, แต้มสะสม เรียง 3 จอพร้อมกัน) -->
-                    <a id="nav-tab-customer-hub" href="{{ route('online.hub', $activeStoreOrderParams) }}"
+                    <a id="nav-tab-customer-hub" href="{{ route('online.hub', $navHubParams) }}"
                        class="group flex flex-col items-center justify-center px-4 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('online.hub') ? 'bg-white text-slate-950 ring-2 ring-amber-400' : 'bg-white hover:bg-slate-100 text-slate-950 shadow-md shadow-white/10 border-2 border-white' }}"
                        title="เปิดหน้าลูกค้า (รวมสั่งออนไลน์, แชทสด, แต้มสะสม เรียง 3 จอพร้อมกัน)">
                         <div class="relative flex items-center justify-center">
@@ -265,7 +314,7 @@
 
                     @if($canNavRider ?? false)
                     <!-- 3.5 ไรเดอร์ (Mobile-First 3 Frames: ส่งออเดอร์/Map, แชทไรเดอร์ Admin-Only, กระเป๋าเงิน COD เฉพาะร้าน TRUST.) -->
-                    <a id="nav-tab-rider" href="{{ route('rider.index') }}"
+                    <a id="nav-tab-rider" href="{{ route('rider.index', $navScParams) }}"
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('rider.*') ? 'bg-white text-slate-950 ring-2 ring-slate-400' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}"
                        title="ระบบไรเดอร์เฉพาะร้าน TRUST. (ส่งออเดอร์/Map, แชทไรเดอร์ Admin, กระเป๋าเงิน COD)">
                         <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('rider.*') ? 'text-slate-950' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
@@ -281,7 +330,7 @@
 
                     @if($canNavDashboard)
                     <!-- 4. ภาพรวมร้าน (มีปุ่ม GO LIVE และ ฟิกคอส & กำไร ด้านใน) -->
-                    <a href="{{ route('admin.dashboard') }}" 
+                    <a href="{{ route('admin.dashboard', $navScParams) }}" 
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('admin.dashboard') || request()->routeIs('admin.expenses.*') ? 'bg-slate-900 text-amber-400 border border-amber-500/40 shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}">
                         <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('admin.dashboard') || request()->routeIs('admin.expenses.*') ? 'text-amber-400' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 12a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z" />
@@ -292,7 +341,7 @@
 
                     @if($canNavInventory)
                     <!-- 5. สต๊อกสินค้า (มีปุ่ม แสกนใบเสร็จเพิ่ม & สต็อกไม้คงเหลือ ด้านใน) -->
-                    <a href="{{ route('admin.receipts.price_tracker') }}" 
+                    <a href="{{ route('admin.receipts.price_tracker', $navScParams) }}" 
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('admin.receipts.*') || request()->routeIs('admin.inventory.*') ? 'bg-slate-900 text-amber-400 border border-amber-500/40 shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}">
                         <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('admin.receipts.*') || request()->routeIs('admin.inventory.*') ? 'text-amber-400' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
@@ -303,7 +352,7 @@
 
                     @if($canNavEmployees)
                     <!-- 9. พนักงาน (สแกนหน้าเข้างาน & สรุปเงินเดือน) -->
-                    <a href="{{ route('admin.employees.index') }}" 
+                    <a href="{{ route('admin.employees.index', $navScParams) }}" 
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('admin.employees.*') ? 'bg-slate-900 text-rose-400 border border-rose-500/40 shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}">
                         <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('admin.employees.*') ? 'text-rose-400' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -314,7 +363,7 @@
 
                     @if($canNavUsers)
                     <!-- 9.5 ผู้ใช้งาน (ข้อมูลสมาชิกหน้าร้าน & ตั้งค่าระบบแต้มสะสม) -->
-                    <a id="nav-tab-users" href="{{ route('admin.users.index') }}"
+                    <a id="nav-tab-users" href="{{ route('admin.users.index', $navScParams) }}"
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('admin.users.*') ? 'bg-slate-900 text-amber-400 border border-amber-500/40 shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}">
                         <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('admin.users.*') ? 'text-amber-400' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
@@ -325,7 +374,7 @@
 
                     @if($canNavAccounting)
                     <!-- 9.6 จัดการบัญชี (Standalone 4-Tab Kit เฉพาะร้าน Trust) -->
-                    <a id="nav-tab-accounting" href="{{ route('admin.accounting.index') }}"
+                    <a id="nav-tab-accounting" href="{{ route('admin.accounting.index', $navScParams) }}"
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('admin.accounting.*') ? 'bg-slate-900 text-emerald-400 border border-emerald-500/40 shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}">
                         <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('admin.accounting.*') ? 'text-emerald-400' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
@@ -336,7 +385,7 @@
 
                     @if($canNavAccess)
                     <!-- 10. การเข้าถึง (จัดการพนักงาน แอดมิน และสิทธิ์การใช้งาน) -->
-                    <a href="{{ route('admin.access.index') }}" 
+                    <a href="{{ route('admin.access.index', $navScParams) }}" 
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('admin.access.*') ? 'bg-slate-900 text-blue-400 border border-blue-500/40 shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}">
                         <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('admin.access.*') ? 'text-blue-400' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
@@ -412,26 +461,26 @@
 
                             <!-- Menu Links -->
                             <div class="p-1 space-y-0.5 text-xs font-semibold text-slate-700">
-                                <a href="{{ route('admin.access.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors group">
+                                <a href="{{ route('admin.access.index', $navScParams) }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors group">
                                     <svg class="w-4 h-4 text-slate-500 group-hover:text-slate-900 transition-colors shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                                     </svg>
                                     <span>การเข้าถึง &amp; สิทธิ์การใช้งาน</span>
                                 </a>
-                                <a href="{{ route('admin.employees.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors group">
+                                <a href="{{ route('admin.employees.index', $navScParams) }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors group">
                                     <svg class="w-4 h-4 text-slate-500 group-hover:text-slate-900 transition-colors shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                                     </svg>
                                     <span>จัดการข้อมูลพนักงาน</span>
                                 </a>
-                                <a href="{{ route('admin.access.index', ['tab' => 'autologout']) }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors group">
+                                <a href="{{ route('admin.access.index', array_merge(['tab' => 'autologout'], $navScParams)) }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors group">
                                     <svg class="w-4 h-4 text-slate-500 group-hover:text-slate-900 transition-colors shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <circle cx="12" cy="12" r="9" />
                                         <path stroke-linecap="round" d="M12 7v5l3 2" />
                                     </svg>
                                     <span>ระบบเช็คเอาท์อัตโนมัติ</span>
                                 </a>
-                                <a href="{{ route('admin.access.index', ['tab' => 'audit']) }}" class="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-blue-50 text-blue-700 transition-colors group">
+                                <a href="{{ route('admin.access.index', array_merge(['tab' => 'audit'], $navScParams)) }}" class="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-blue-50 text-blue-700 transition-colors group">
                                     <div class="flex items-center gap-2.5">
                                         <svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -494,41 +543,41 @@
         <!-- Mobile sub-navigation bar -->
         <div class="app-nav-compact-2 lg:hidden flex overflow-x-auto py-2 px-3 space-x-2 border-t border-slate-800 bg-slate-950 text-xs scrollbar-none mx-auto">
             @if($canNavPos1 ?? true)
-                <a href="{{ route('pos.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.index') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">POS</a>
+                <a href="{{ route('pos.index', $navScParams) }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.index') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">POS</a>
             @endif
             @if($canNavPos2 ?? true)
-                <a href="{{ route('pos.pos2') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.pos2') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">POS 2</a>
+                <a href="{{ route('pos.pos2', $navScParams) }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.pos2') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">POS 2</a>
             @endif
             @if($canNavKitchen ?? true)
-                <a href="{{ route('pos.kitchen') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.kitchen') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">จอครัว</a>
+                <a href="{{ route('pos.kitchen', $navScParams) }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('pos.kitchen') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">จอครัว</a>
             @endif
             @if($canNavChat ?? true)
-                <a href="{{ route('kitchen.omnichannel_chat') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('kitchen.omnichannel_chat', 'pos.omnichannel.chat') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">Chat</a>
+                <a href="{{ route('kitchen.omnichannel_chat', $navScParams) }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('kitchen.omnichannel_chat', 'pos.omnichannel.chat') ? 'bg-rose-600 text-white font-bold' : 'text-slate-400' }}">Chat</a>
             @endif
             @if($canNavCustomer ?? true)
                 <a href="{{ route('online.index', $activeStoreOrderParams ?? []) }}" class="shrink-0 px-3 py-1.5 rounded-xl text-amber-400 border border-amber-500/30">สั่งออนไลน์</a>
             @endif
             @if($canNavRider ?? false)
-                <a href="{{ route('rider.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('rider.*') ? 'bg-white text-slate-950 font-bold' : 'text-slate-300 border border-slate-700' }}">ไรเดอร์</a>
+                <a href="{{ route('rider.index', $navScParams) }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('rider.*') ? 'bg-white text-slate-950 font-bold' : 'text-slate-300 border border-slate-700' }}">ไรเดอร์</a>
             @endif
             @if($canNavDashboard ?? true)
-                <a href="{{ route('admin.dashboard') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.dashboard') ? 'bg-slate-800 text-white font-bold' : 'text-slate-400' }}">ภาพรวม</a>
+                <a href="{{ route('admin.dashboard', $navScParams) }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.dashboard') ? 'bg-slate-800 text-white font-bold' : 'text-slate-400' }}">ภาพรวม</a>
             @endif
             @if($canNavInventory ?? true)
-                <a href="{{ route('admin.receipts.price_tracker') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.receipts.*') ? 'bg-slate-800 text-white font-bold' : 'text-slate-400' }}">สต๊อกสินค้า</a>
-                <a href="{{ route('admin.inventory.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.inventory.*') ? 'bg-slate-800 text-white font-bold' : 'text-slate-400' }}">สต็อกไม้</a>
+                <a href="{{ route('admin.receipts.price_tracker', $navScParams) }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.receipts.*') ? 'bg-slate-800 text-white font-bold' : 'text-slate-400' }}">สต๊อกสินค้า</a>
+                <a href="{{ route('admin.inventory.index', $navScParams) }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.inventory.*') ? 'bg-slate-800 text-white font-bold' : 'text-slate-400' }}">สต็อกไม้</a>
             @endif
             @if($canNavEmployees ?? true)
-                <a href="{{ route('admin.employees.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.employees.*') ? 'bg-slate-800 text-white font-bold' : 'text-slate-400' }}">พนักงาน</a>
+                <a href="{{ route('admin.employees.index', $navScParams) }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.employees.*') ? 'bg-slate-800 text-white font-bold' : 'text-slate-400' }}">พนักงาน</a>
             @endif
             @if($canNavUsers ?? true)
-                <a href="{{ route('admin.users.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.users.*') ? 'bg-amber-600 text-white font-bold' : 'text-slate-400' }}">ผู้ใช้งาน</a>
+                <a href="{{ route('admin.users.index', $navScParams) }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.users.*') ? 'bg-amber-600 text-white font-bold' : 'text-slate-400' }}">ผู้ใช้งาน</a>
             @endif
             @if($canNavAccounting ?? false)
-                <a href="{{ route('admin.accounting.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.accounting.*') ? 'bg-emerald-600 text-white font-bold' : 'text-slate-400' }}">จัดการบัญชี</a>
+                <a href="{{ route('admin.accounting.index', $navScParams) }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.accounting.*') ? 'bg-emerald-600 text-white font-bold' : 'text-slate-400' }}">จัดการบัญชี</a>
             @endif
             @if($canNavAccess ?? true)
-                <a href="{{ route('admin.access.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.access.*') ? 'bg-blue-600 text-white font-bold' : 'text-slate-400' }}">การเข้าถึง</a>
+                <a href="{{ route('admin.access.index', $navScParams) }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.access.*') ? 'bg-blue-600 text-white font-bold' : 'text-slate-400' }}">การเข้าถึง</a>
             @endif
             @if(!empty($isSuperAdmin))
                 <a href="{{ route('mystore.index') }}" id="mobile-nav-tab-mystore" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border {{ request()->routeIs('mystore.*') ? 'bg-[#FFD700]/20 border-[#FFD700] text-[#FFD700] mala-font-max-bold' : 'border-[#FFD700]/45 bg-[#FFD700]/10 text-[#FFD700] mala-font-mid-bold' }}">

@@ -1565,6 +1565,8 @@ class MyStoreProvisioningTest extends TestCase
             ->assertOk()
             ->assertSee('TRUST.')
             ->assertSee('name="mystore-tab-slug" content="trust"', false)
+            ->assertSee('_sc=trust', false)
+            ->assertSee(route('pos.kitchen', ['_sc' => 'trust']), false)
             ->assertDontSee('id="nav-tab-mystore"', false);
 
         $this->getJson('/system/sync-state', ['X-MyStore-Slug' => 'trust'])
