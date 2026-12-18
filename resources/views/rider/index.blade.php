@@ -29,7 +29,7 @@
             <!-- FRAME 1: ส่งออเดอร์ & แผนที่ -->
             <div class="w-full max-w-[387px] flex flex-col items-center">
                 <h2 class="text-lg sm:text-xl font-black text-slate-950 tracking-tight leading-none mb-2.5 text-center flex items-center gap-2 select-none">
-                    <x-rider-icon class="w-7 h-7 rounded-full ring-1 ring-emerald-400/80 shrink-0 shadow-xs" />
+                    <x-rider-icon class="w-7 h-7 rounded-full ring-1 ring-slate-200 shrink-0 shadow-xs" />
                     <span>1. ส่งออเดอร์ &amp; แผนที่</span>
                 </h2>
                 <div class="w-full h-[700px] lg:h-[calc((100vh-var(--app-header-h,74px)-4.5rem)*0.94)] min-h-[600px] flex flex-col bg-slate-950 rounded-[30px] border-[3px] border-slate-800 shadow-2xl overflow-hidden ring-1 ring-slate-700/60">

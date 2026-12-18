@@ -29,7 +29,7 @@
     <header class="sticky top-0 z-30 bg-slate-950 text-white px-3.5 py-2.5 shadow-md">
         <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-                <div class="w-9 h-9 rounded-full bg-slate-950 ring-1 ring-emerald-400/80 flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+                <div class="w-9 h-9 rounded-full bg-slate-950 ring-1 ring-white/20 flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
                     <x-rider-icon class="w-full h-full" />
                 </div>
                 <div class="min-w-0">

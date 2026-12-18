@@ -1817,7 +1817,7 @@
                 </div>
 
                 <div class="px-3 py-2.5 flex items-start gap-2.5">
-                    <x-rider-icon class="w-6 h-6 rounded-full ring-1 ring-emerald-400/70 shrink-0 mt-0.5" />
+                    <x-rider-icon class="w-6 h-6 rounded-full ring-1 ring-slate-200 shrink-0 mt-0.5" />
                     <div class="min-w-0 flex-1 space-y-1">
                         <div class="text-[10px] font-semibold text-slate-500">บริการจัดส่ง</div>
                         <div class="text-[11.5px] font-bold text-slate-900" id="info-modal-delivery-note">{{ $ctx['delivery_note'] ?? 'ส่งเร็วถึงที่ภายใน ~15–20 นาที' }}</div>
@@ -2005,7 +2005,7 @@
                     </div>
                     <div>
                         <label class="text-[10px] font-bold text-slate-600 flex items-center gap-1 mb-0.5">
-                            <x-rider-icon class="w-4 h-4 rounded-full ring-1 ring-emerald-400/60 shrink-0" />
+                            <x-rider-icon class="w-4 h-4 rounded-full ring-1 ring-slate-200 shrink-0" />
                             <span>ข้อความบริการจัดส่ง</span>
                         </label>
                         <input type="text" id="ss-delivery-note" value="{{ $ctx['delivery_note'] ?? 'ส่งเร็วถึงที่ภายใน ~15–20 นาที' }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-slate-900 focus:outline-none focus:border-slate-950 transition">
@@ -2073,7 +2073,7 @@
                 <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 space-y-2.5">
                     <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
                         <div class="flex items-center gap-2 min-w-0">
-                            <div class="w-7 h-7 rounded-full bg-slate-950 ring-1 ring-emerald-400/70 flex items-center justify-center shrink-0 overflow-hidden">
+                            <div class="w-7 h-7 rounded-full bg-slate-950 ring-1 ring-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
                                 <x-rider-icon class="w-full h-full" />
                             </div>
                             <div class="min-w-0">

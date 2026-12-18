@@ -114,7 +114,7 @@
                 <div class="p-4 bg-slate-950 text-white rounded-2xl space-y-2.5 text-xs shadow-md" id="rider-live-card">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
-                            <x-rider-icon class="w-7 h-7 rounded-full ring-1 ring-emerald-400/80 shrink-0" />
+                            <x-rider-icon class="w-7 h-7 rounded-full ring-1 ring-white/15 shrink-0" />
                             <span class="font-bold" id="rider-live-status">
                                 {{ match($order->rider_status ?? 'waiting') {
                                     'assigned' => 'ไรเดอร์รับงานแล้ว กำลังไปรับที่ร้าน',

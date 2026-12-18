@@ -317,7 +317,7 @@
                     <a id="nav-tab-rider" href="{{ route('rider.index', $navScParams) }}"
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('rider.*') ? 'bg-white text-slate-950 ring-2 ring-slate-400' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}"
                        title="ระบบไรเดอร์เฉพาะร้าน TRUST. (ส่งออเดอร์/Map, แชทไรเดอร์ Admin, กระเป๋าเงิน COD)">
-                        <x-rider-icon class="w-7 h-7 rounded-full ring-1 ring-emerald-400/70 transition-transform group-hover:scale-110" />
+                        <x-rider-icon class="w-7 h-7 rounded-full ring-1 ring-white/20 transition-transform group-hover:scale-110" />
                         <span class="text-[10.5px] font-medium mt-1 leading-none tracking-tight whitespace-nowrap">ไรเดอร์</span>
                     </a>
                     @endif
