@@ -1944,6 +1944,43 @@
         </div>
     </div>
 
+    <!-- Saved Map Bill & QR Code Preview Modal -->
+    <div id="saved-map-bill-preview-modal"
+         class="hidden fixed inset-0 z-[120] bg-slate-950/80 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4"
+         onclick="if(event.target===this) closeSavedMapBillPreview()">
+        <div class="bg-white w-full max-w-[430px] max-h-[92vh] rounded-[26px] shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+            <div class="px-4 py-3 bg-slate-950 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <svg class="w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                    <h3 class="text-sm font-extrabold truncate">บิล &amp; QR Code แผนที่นำทาง</h3>
+                </div>
+                <button type="button" onclick="closeSavedMapBillPreview()"
+                        class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer shrink-0"
+                        aria-label="ปิดตัวอย่าง">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-3 sm:p-4 bg-slate-100">
+                <img id="saved-map-bill-preview-img"
+                     src=""
+                     alt="ตัวอย่างบิลและ QR Code แผนที่นำทาง"
+                     class="w-full h-auto rounded-2xl shadow-lg border border-slate-200 bg-white block">
+                <p class="text-[10.5px] text-slate-500 text-center mt-2">กดปุ่ม &ldquo;บันทึก&rdquo; ด้านล่างเพื่อดาวน์โหลด หรือกดค้างที่ภาพเพื่อบันทึกบนมือถือ</p>
+            </div>
+            <div class="px-4 py-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+                <button type="button" onclick="closeSavedMapBillPreview()"
+                        class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+                    ปิด
+                </button>
+                <button type="button" id="btn-download-saved-map-bill" onclick="downloadSavedMapBillPng()"
+                        class="flex-1 py-2.5 px-4 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+                    <span>บันทึก</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Admin Store Settings & Distance-Based Delivery Fee Modal -->
     @if(auth()->check() || request()->has('admin'))
     <div id="store-settings-modal" class="hidden fixed inset-0 z-[65] bg-black/70 backdrop-blur-[1px] overflow-y-auto p-3 sm:p-4 flex items-start sm:items-center justify-center" onclick="if(event.target===this) closeStoreSettingsModal()">
@@ -5210,18 +5247,39 @@
                 ctx.font = '500 14px monospace';
                 ctx.fillText(`${lat}, ${lng}`, tx, y + qBoxH - 22);
 
-                const link = document.createElement('a');
                 const fileTag = r?.order_no ? `bill-map-${r.order_no}` : `map-${name.replace(/[^a-zA-Z0-9_-]/g, '') || 'store'}`;
-                link.download = `${fileTag}.png`;
-                link.href = canvas.toDataURL('image/png');
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                showToast('บันทึกบิล & QR Code แผนที่นำทางลงเครื่องเรียบร้อยแล้ว');
+                const dataUrl = canvas.toDataURL('image/png');
+                __pendingSavedMapBill = { dataUrl, filename: `${fileTag}.png` };
+                const previewImg = document.getElementById('saved-map-bill-preview-img');
+                const previewModal = document.getElementById('saved-map-bill-preview-modal');
+                if (previewImg && previewModal) {
+                    previewImg.src = dataUrl;
+                    previewModal.classList.remove('hidden');
+                } else {
+                    downloadSavedMapBillPng();
+                }
             } catch (e) {
                 console.error(e);
-                showToast(`บันทึกพิกัดร้านแล้ว (${lat}, ${lng})`);
+                showToast(`ไม่สามารถสร้างภาพบิลได้ (${lat}, ${lng})`);
             }
+        }
+
+        let __pendingSavedMapBill = null;
+
+        function closeSavedMapBillPreview() {
+            const modal = document.getElementById('saved-map-bill-preview-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function downloadSavedMapBillPng() {
+            if (!__pendingSavedMapBill || !__pendingSavedMapBill.dataUrl) return;
+            const link = document.createElement('a');
+            link.download = __pendingSavedMapBill.filename || 'bill-map.png';
+            link.href = __pendingSavedMapBill.dataUrl;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            showToast('บันทึกภาพบิล & QR Code แผนที่ลงเครื่องเรียบร้อยแล้ว');
         }
 
         function syncStoreInfoDom() {

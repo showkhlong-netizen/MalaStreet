@@ -4185,14 +4185,26 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('นำทางไปร้าน')
             ->assertSee('คิวอาร์โค้ดนี้สำหรับพาโลเคชั่นไปยัง')
             ->assertSee('loadCanvasImageSafe')
-            ->assertSee('api.qrserver.com/v1/create-qr-code/', false);
+            ->assertSee('api.qrserver.com/v1/create-qr-code/', false)
+            ->assertSee('saved-map-bill-preview-modal', false)
+            ->assertSee('saved-map-bill-preview-img', false)
+            ->assertSee('btn-download-saved-map-bill', false)
+            ->assertSee('downloadSavedMapBillPng', false)
+            ->assertSee('closeSavedMapBillPreview', false)
+            ->assertSee('<span>บันทึก</span>', false);
 
         // Ensure the removed status/stepper section (Image 4) is NOT present inside saveStoreMapCard
+        // and that saveStoreMapCard previews the image first before downloading on click.
         $html = $res->getContent();
         $fnStart = strpos($html, 'async function saveStoreMapCard()');
         $this->assertNotFalse($fnStart);
-        $fnSlice = substr($html, $fnStart, 13000);
+        $fnSlice = substr($html, $fnStart, 13500);
         $this->assertStringNotContainsString('รอร้านค้ายืนยันออร์เดอร์', $fnSlice);
         $this->assertStringNotContainsString('กำลังดำเนินการ...', $fnSlice);
+        $fnEnd = strpos($html, 'let __pendingSavedMapBill = null;', $fnStart);
+        $this->assertNotFalse($fnEnd);
+        $saveFnOnly = substr($html, $fnStart, $fnEnd - $fnStart);
+        $this->assertStringContainsString("previewModal.classList.remove('hidden')", $saveFnOnly);
+        $this->assertStringNotContainsString('link.click()', $saveFnOnly);
     }
 }
