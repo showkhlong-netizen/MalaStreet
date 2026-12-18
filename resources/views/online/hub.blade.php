@@ -75,6 +75,18 @@
                     f.contentWindow.postMessage(ev.data, '*');
                 }
             });
+        } else if (ev.data.type === 'online_order_created') {
+            [chatFrame, rewardsFrame].forEach((f) => {
+                if (f && f.contentWindow && ev.source !== f.contentWindow) {
+                    f.contentWindow.postMessage(ev.data, '*');
+                }
+            });
+        } else if (ev.data.type === 'online_state_updated') {
+            [orderFrame, rewardsFrame, chatFrame].forEach((f) => {
+                if (f && f.contentWindow && ev.source !== f.contentWindow) {
+                    f.contentWindow.postMessage({ type: 'online_state_updated', silent: true }, '*');
+                }
+            });
         }
     });
 </script>

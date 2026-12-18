@@ -175,16 +175,16 @@
             <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
                 @if($activeOrder)
                     <div class="flex items-center gap-2 min-w-0">
-                        <span class="{{ !empty($ctx['is_cloned']) ? 'bg-slate-950 text-white border-slate-800' : 'bg-rose-50 text-rose-700 border-rose-200' }} font-extrabold px-2 py-0.5 rounded-md border shrink-0">
+                        <span id="chat-order-queue-badge" class="{{ !empty($ctx['is_cloned']) ? 'bg-slate-950 text-white border-slate-800' : 'bg-rose-50 text-rose-700 border-rose-200' }} font-extrabold px-2 py-0.5 rounded-md border shrink-0">
                             #{{ $activeOrder->daily_queue_number }} · {{ $activeOrder->queue_number }}
                         </span>
                         <div class="min-w-0 leading-tight">
                             <div class="font-bold text-slate-800 truncate text-[11.5px] flex items-center gap-1.5">
-                                <span class="truncate">{{ $activeOrder->order_no }}</span>
-                                <span class="text-[11px] font-black font-mono text-slate-950 shrink-0">{{ $activeOrder->thai_order_time }} น.</span>
+                                <span id="chat-order-no-label" class="truncate">{{ $activeOrder->order_no }}</span>
+                                <span id="chat-order-time-label" class="text-[11px] font-black font-mono text-slate-950 shrink-0">{{ $activeOrder->thai_order_time }} น.</span>
                             </div>
                             <div class="text-[9.5px] text-slate-500 truncate">
-                                {{ $activeOrder->thai_order_date }} • {{ $activeOrder->items->count() }} รายการ • รวม ฿{{ number_format($activeOrder->total_amount, 0) }}
+                                <span id="chat-order-date-label">{{ $activeOrder->thai_order_date }}</span> • {{ $activeOrder->items->count() }} รายการ • รวม ฿{{ number_format($activeOrder->total_amount, 0) }}
                                 (<span id="order-sync-status-label">{{ match($activeOrder->status) {
                                     'pending' => 'รอยืนยัน',
                                     'confirmed' => 'รับออร์เดอร์แล้ว',
@@ -726,9 +726,11 @@
     <!-- JAVASCRIPT LOGIC -->
     <script>
         const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-        const ACTIVE_ORDER_NO = "{{ $activeOrder ? $activeOrder->order_no : '' }}";
-        const ACTIVE_ORDER_QUEUE = "{{ $activeOrder ? $activeOrder->queue_number : '' }}";
-        const ACTIVE_ORDER_STATUS_URL = @json($activeOrder ? route('online.status', array_merge(['order_no' => $activeOrder->order_no], $storeParams)) : '');
+        let ACTIVE_ORDER_NO = "{{ $activeOrder ? $activeOrder->order_no : '' }}";
+        let ACTIVE_ORDER_QUEUE = "{{ $activeOrder ? $activeOrder->queue_number : '' }}";
+        let ACTIVE_ORDER_STATUS_URL = @json($activeOrder ? route('online.status', array_merge(['order_no' => $activeOrder->order_no], $storeParams)) : '');
+        const CHAT_STATUS_URL_BASE = @json(url('/order/status'));
+        const CHAT_STORE_QS = @json(!empty($storeParams['store']) ? ('?store=' . urlencode($storeParams['store'])) : '');
         const CHAT_SEND_URL = @json(route('online.chat.send', $storeParams));
         const CHAT_MESSAGES_URL = @json(route('online.chat.messages', $storeParams));
         const CHAT_UPLOAD_IMAGE_URL = @json(route('online.chat.upload_image', $storeParams));
@@ -744,9 +746,13 @@
         const TL_ACCENT_BG_CLS = STORE_IS_CLONED ? 'bg-[#0F172A]' : 'bg-[#D90012]';
         let ACTIVE_ORDER_STATUS = "{{ $activeOrder ? $activeOrder->status : '' }}";
         const CUSTOMER_NAME = "{{ $activeOrder ? $activeOrder->customer_name : 'ลูกค้า' }}";
-        const CUSTOMER_PHONE = "{{ $phone }}";
+        let CUSTOMER_PHONE = "{{ $phone }}";
 
         let currentAttachedImageUrl = null;
+        let __chatPollInFlight = false;
+        let __statusPollInFlight = false;
+        let __chatPollBackoffUntil = 0;
+        let __statusPollBackoffUntil = 0;
 
         const renderedMessageIds = new Set();
 
@@ -762,9 +768,48 @@
                 if (id) renderedMessageIds.add(id);
             });
             scrollToBottom();
-            setInterval(pollCustomerChatMessages, 3000);
-            if (ACTIVE_ORDER_STATUS_URL) {
-                setInterval(pollActiveOrderStatus, 4000);
+            // Adaptive silent polling matching Rider Hub (pauses while tab is hidden, backs off on 502/503/504)
+            setInterval(() => {
+                if (!document.hidden) pollCustomerChatMessages();
+            }, 5500);
+            setInterval(() => {
+                if (!document.hidden && ACTIVE_ORDER_STATUS_URL) pollActiveOrderStatus();
+            }, 6500);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    pollCustomerChatMessages(true);
+                    if (ACTIVE_ORDER_STATUS_URL) pollActiveOrderStatus(true);
+                }
+            });
+        });
+
+        window.addEventListener('message', (ev) => {
+            if (!ev || !ev.data || typeof ev.data !== 'object') return;
+            if (ev.data.type === 'online_state_updated') {
+                pollCustomerChatMessages();
+                if (ACTIVE_ORDER_STATUS_URL) pollActiveOrderStatus();
+            } else if (ev.data.type === 'online_order_created' && ev.data.order_no) {
+                ACTIVE_ORDER_NO = String(ev.data.order_no);
+                ACTIVE_ORDER_QUEUE = String(ev.data.queue_number || ACTIVE_ORDER_QUEUE);
+                ACTIVE_ORDER_STATUS_URL = `${CHAT_STATUS_URL_BASE}/${encodeURIComponent(ACTIVE_ORDER_NO)}${CHAT_STORE_QS}`;
+                if (ev.data.customer_phone) CUSTOMER_PHONE = String(ev.data.customer_phone);
+
+                const qBadge = document.getElementById('chat-order-queue-badge');
+                const noLbl = document.getElementById('chat-order-no-label');
+                const tmLbl = document.getElementById('chat-order-time-label');
+                const dtLbl = document.getElementById('chat-order-date-label');
+                if (qBadge) qBadge.textContent = `#${ev.data.daily_queue_number || '01'} · ${ACTIVE_ORDER_QUEUE}`;
+                if (noLbl) noLbl.textContent = ACTIVE_ORDER_NO;
+                if (tmLbl && ev.data.order_time_th) tmLbl.textContent = `${ev.data.order_time_th} น.`;
+                if (dtLbl && ev.data.order_date_th) dtLbl.textContent = ev.data.order_date_th;
+
+                ACTIVE_ORDER_STATUS = 'pending';
+                updateOrderTimelineUI('pending');
+                pollCustomerChatMessages(true);
+                pollActiveOrderStatus(true);
+            } else if (ev.data.type === 'customer_profile_updated' && ev.data.profile?.customer_phone) {
+                CUSTOMER_PHONE = String(ev.data.profile.customer_phone);
+                pollCustomerChatMessages(true);
             }
         });
 
@@ -990,11 +1035,19 @@
             }
         }
 
-        async function pollCustomerChatMessages() {
+        async function pollCustomerChatMessages(force = false) {
+            if (__chatPollInFlight) return;
+            if (!force && Date.now() < __chatPollBackoffUntil) return;
+            __chatPollInFlight = true;
             try {
                 const sep = CHAT_MESSAGES_URL.includes('?') ? '&' : '?';
                 const url = `${CHAT_MESSAGES_URL}${sep}order_no=${encodeURIComponent(ACTIVE_ORDER_NO)}&phone=${encodeURIComponent(CUSTOMER_PHONE)}`;
-                const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                const response = await fetch(url, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+                if (response.status === 502 || response.status === 503 || response.status === 504) {
+                    __chatPollBackoffUntil = Date.now() + 12000;
+                    return;
+                }
+                if (!response.ok) return;
                 const data = await response.json();
                 if (data.success && Array.isArray(data.messages)) {
                     let appended = false;
@@ -1012,7 +1065,11 @@
                         scrollToBottom();
                     }
                 }
-            } catch (err) {}
+            } catch (err) {
+                __chatPollBackoffUntil = Date.now() + 12000;
+            } finally {
+                __chatPollInFlight = false;
+            }
         }
 
         function appendCustomerBubble(text, imageUrl, mediaType = 'image') {
@@ -1223,17 +1280,27 @@
             });
         }
 
-        async function pollActiveOrderStatus() {
-            if (!ACTIVE_ORDER_STATUS_URL) return;
+        async function pollActiveOrderStatus(force = false) {
+            if (!ACTIVE_ORDER_STATUS_URL || __statusPollInFlight) return;
+            if (!force && Date.now() < __statusPollBackoffUntil) return;
+            __statusPollInFlight = true;
             try {
-                const res = await fetch(ACTIVE_ORDER_STATUS_URL, { headers: { 'Accept': 'application/json' } });
+                const res = await fetch(ACTIVE_ORDER_STATUS_URL, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+                if (res.status === 502 || res.status === 503 || res.status === 504) {
+                    __statusPollBackoffUntil = Date.now() + 12000;
+                    return;
+                }
                 if (!res.ok) return;
                 const data = await res.json();
                 if (data.status && data.status !== ACTIVE_ORDER_STATUS) {
                     ACTIVE_ORDER_STATUS = data.status;
                     updateOrderTimelineUI(data.status);
                 }
-            } catch (err) {}
+            } catch (err) {
+                __statusPollBackoffUntil = Date.now() + 12000;
+            } finally {
+                __statusPollInFlight = false;
+            }
         }
     </script>
     <x-promo-popup :storeCtx="$ctx" />

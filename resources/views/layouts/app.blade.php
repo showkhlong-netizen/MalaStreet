@@ -1302,7 +1302,14 @@
             }
 
             async function handleRemoteStateChange(event, newVersion) {
-                showRealtimeUpdateToast(event);
+                const onlineHubFrame = document.getElementById('frame-order');
+                const riderDispatchFrame = document.getElementById('rider-frame-dispatch');
+                const isSilentIframeHub = Boolean(onlineHubFrame || riderDispatchFrame);
+
+                // Keep iframe hubs completely silent (zero toast spam, zero iframe HTML reload)
+                if (!isSilentIframeHub) {
+                    showRealtimeUpdateToast(event);
+                }
 
                 // 1. Page-specific targeted live refresh hooks (Zero page reload!)
                 if (typeof window.refreshPriceTrackerData === 'function') {
@@ -1319,7 +1326,6 @@
                     } catch (e) {}
                     return;
                 }
-                const riderDispatchFrame = document.getElementById('rider-frame-dispatch');
                 if (riderDispatchFrame) {
                     ['rider-frame-dispatch', 'rider-frame-chat', 'rider-frame-wallet'].forEach((fid) => {
                         try {
@@ -1328,8 +1334,20 @@
                     });
                     return;
                 }
+                if (onlineHubFrame) {
+                    ['frame-order', 'frame-chat', 'frame-rewards'].forEach((fid) => {
+                        try {
+                            document.getElementById(fid)?.contentWindow?.postMessage({ type: 'online_state_updated', event: event || null, silent: true }, '*');
+                        } catch (e) {}
+                    });
+                    return;
+                }
 
-                // 2. Soft background DOM refresh for other pages if user is not currently typing in a form/modal
+                // 2. Soft background DOM refresh for non-iframe pages if user is not currently typing in a form/modal
+                const currMainGuard = document.querySelector('main');
+                if (currMainGuard && currMainGuard.querySelector('iframe')) {
+                    return;
+                }
                 if (!isUserBusyEditing() && (Date.now() - lastSelfMutationMs > 3000)) {
                     try {
                         const res = await fetch(window.location.href, {
@@ -1341,7 +1359,7 @@
                             const doc = parser.parseFromString(html, 'text/html');
                             const newMain = doc.querySelector('main');
                             const currMain = document.querySelector('main');
-                            if (newMain && currMain && !isUserBusyEditing()) {
+                            if (newMain && currMain && !currMain.querySelector('iframe') && !isUserBusyEditing()) {
                                 const savedScroll = window.scrollY;
                                 currMain.innerHTML = newMain.innerHTML;
                                 if (window.MalaThaiTime) window.MalaThaiTime.normalizePageYearsToBE(currMain);

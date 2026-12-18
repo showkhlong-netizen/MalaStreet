@@ -3970,4 +3970,42 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee($dateTh)
             ->assertSee($timeTh);
     }
+
+    public function test_online_hub_uses_silent_realtime_sync_without_iframe_reload_or_502_burst(): void
+    {
+        $users = $this->seedCoreUsers();
+        $root = $users['root'];
+
+        $this->actingAs($root)->get('/order/hub')
+            ->assertOk()
+            ->assertSee('id="frame-order"', false)
+            ->assertSee('id="frame-chat"', false)
+            ->assertSee('id="frame-rewards"', false)
+            ->assertSee("type === 'online_order_created'", false)
+            ->assertSee("type === 'online_state_updated'", false)
+            ->assertSee("const onlineHubFrame = document.getElementById('frame-order')", false)
+            ->assertSee("currMainGuard.querySelector('iframe')", false);
+
+        $this->get('/order')
+            ->assertOk()
+            ->assertSee("type: 'online_order_created'", false)
+            ->assertSee('__catLiveInFlight', false)
+            ->assertSee('__catLiveBackoffUntil', false);
+
+        $this->get('/order/chat')
+            ->assertOk()
+            ->assertSee('let ACTIVE_ORDER_NO =', false)
+            ->assertSee('__chatPollInFlight', false)
+            ->assertSee('__statusPollInFlight', false)
+            ->assertSee("ev.data.type === 'online_order_created'", false)
+            ->assertSee("ev.data.type === 'online_state_updated'", false)
+            ->assertSee('if (!document.hidden) pollCustomerChatMessages()', false);
+
+        $this->get('/order/rewards')
+            ->assertOk()
+            ->assertSee('refreshRewardsSilent', false)
+            ->assertSee('MAX_REDEEM_SELECTABLE_LIVE', false)
+            ->assertSee("ev.data.type === 'online_order_created'", false)
+            ->assertDontSee('window.location.reload()', false);
+    }
 }

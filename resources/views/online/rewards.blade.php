@@ -729,8 +729,122 @@
         const MAX_REDEEM_SELECTABLE = {{ max(1, $maxSelectable) }};
         const HAS_REVIEW_BONUS = @json($reviewBonusOn);
         const REVIEW_BONUS_PTS = {{ $reviewBonusPts }};
-        const CUSTOMER_AVAILABLE_POINTS = {{ (int) $reward->points }};
+        const CUSTOMER_AVAILABLE_POINTS_INIT = {{ (int) $reward->points }};
+        let CUSTOMER_AVAILABLE_POINTS = CUSTOMER_AVAILABLE_POINTS_INIT;
         let currentPhone = @json($reward->customer_phone);
+        let MAX_REDEEM_SELECTABLE_LIVE = {{ max(1, $maxSelectable) }};
+        const MAX_REDEEM_LIMIT_CAP = {{ $maxLimit }};
+        let __rewardsRefreshInFlight = false;
+        let __rewardsBackoffUntil = 0;
+
+        function escapeRewardHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function applyRewardsStateToDom(reward, vouchers) {
+            if (!reward) return;
+            const pts = Math.max(0, Number(reward.points || 0));
+            CUSTOMER_AVAILABLE_POINTS = pts;
+            MAX_REDEEM_SELECTABLE_LIVE = MAX_REDEEM_LIMIT_CAP > 0 ? Math.min(pts, MAX_REDEEM_LIMIT_CAP) : pts;
+            const livePtsEl = document.getElementById('live-points-count');
+            if (livePtsEl) livePtsEl.textContent = String(pts);
+            if (reward.customer_name) {
+                const n1 = document.getElementById('display-member-name');
+                const n2 = document.getElementById('display-member-name-sub');
+                if (n1) n1.textContent = reward.customer_name;
+                if (n2) n2.textContent = reward.customer_name;
+            }
+            if (reward.customer_phone) {
+                currentPhone = String(reward.customer_phone);
+                const pEl = document.getElementById('display-phone');
+                if (pEl) pEl.textContent = currentPhone;
+            }
+            if (Array.isArray(vouchers)) {
+                const sec = document.getElementById('vouchers-section');
+                const listEl = document.getElementById('vouchers-list');
+                const badgeEl = document.getElementById('voucher-count-badge');
+                if (sec) sec.classList.toggle('hidden', vouchers.length === 0);
+                if (badgeEl) {
+                    const activeCount = vouchers.filter(v => v.status === 'active').length;
+                    badgeEl.textContent = `${activeCount} ใบพร้อมใช้`;
+                }
+                if (listEl) {
+                    listEl.innerHTML = vouchers.map(v => {
+                        const used = v.status !== 'active';
+                        const code = escapeRewardHtml(v.voucher_code || '');
+                        const title = escapeRewardHtml(v.reward_title || '');
+                        const exp = v.expires_at ? String(v.expires_at).slice(0, 10) : 'ไม่มีวันหมดอายุ';
+                        return `
+                            <div class="rounded-2xl p-3 flex items-center justify-between gap-2 shadow-2xs border ${used ? 'bg-slate-100 border-slate-200 opacity-70' : 'bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200/90'}">
+                                <div class="min-w-0">
+                                    <div class="text-[11.5px] font-extrabold ${used ? 'text-slate-600 line-through' : 'text-emerald-950'} truncate">${title}</div>
+                                    <div class="text-[10px] ${used ? 'text-slate-500' : 'text-emerald-700'} flex items-center gap-1.5 mt-0.5">
+                                        <span>รหัส:</span>
+                                        <strong class="font-mono bg-white px-1.5 py-0.2 rounded border border-emerald-300 font-bold tracking-wider select-all">${code}</strong>
+                                        ${used ? '<span class="px-1.5 py-0.2 rounded bg-slate-200 text-slate-600 text-[9px] font-bold">ใช้แล้ว</span>' : ''}
+                                    </div>
+                                    <div class="text-[9px] text-slate-400 mt-1">ใช้ได้ถึง: ${escapeRewardHtml(exp)}</div>
+                                </div>
+                                ${!used ? `
+                                    <div class="flex flex-col gap-1 shrink-0">
+                                        <button type="button" onclick="applyVoucherInStorefront('${code}')" class="bg-slate-900 hover:bg-black text-white font-bold text-[10px] px-2.5 py-1 rounded-xl shadow-xs active:scale-95 transition-all cursor-pointer">ใช้ลดทันที</button>
+                                        <button type="button" onclick="copyVoucherCode('${code}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-1 rounded-xl shadow-xs active:scale-95 transition-all cursor-pointer">คัดลอกรหัส</button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+            if (typeof syncRedeemPreviewUI === 'function') syncRedeemPreviewUI();
+        }
+
+        async function refreshRewardsSilent(phoneOverride = null, nameOverride = '', force = false) {
+            const targetPhone = String(phoneOverride || currentPhone || '').trim();
+            if (!targetPhone || __rewardsRefreshInFlight) return;
+            if (!force && Date.now() < __rewardsBackoffUntil) return;
+            __rewardsRefreshInFlight = true;
+            try {
+                const res = await fetch(REWARDS_LOOKUP_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        phone: targetPhone,
+                        customer_name: nameOverride || undefined,
+                        device_key: getCustomerDeviceKey(),
+                    })
+                });
+                if (res.status === 502 || res.status === 503 || res.status === 504) {
+                    __rewardsBackoffUntil = Date.now() + 12000;
+                    return;
+                }
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.success) {
+                    applyRewardsStateToDom(data.reward, data.vouchers);
+                }
+            } catch (e) {
+                __rewardsBackoffUntil = Date.now() + 12000;
+            } finally {
+                __rewardsRefreshInFlight = false;
+            }
+        }
+
+        window.addEventListener('message', (ev) => {
+            if (!ev || !ev.data || typeof ev.data !== 'object') return;
+            if (ev.data.type === 'online_order_created') {
+                refreshRewardsSilent(ev.data.customer_phone || currentPhone, '', true);
+            } else if (ev.data.type === 'online_state_updated') {
+                refreshRewardsSilent(currentPhone);
+            } else if (ev.data.type === 'customer_profile_updated' && ev.data.profile?.customer_phone) {
+                refreshRewardsSilent(ev.data.profile.customer_phone, ev.data.profile.customer_name || '', true);
+            }
+        });
         let selectedRedeemPoints = Math.min(Math.max(MIN_REDEEM_POINTS, 1), Math.max(1, MAX_REDEEM_SELECTABLE));
         let selectedDishes = [];
 
@@ -754,13 +868,13 @@
         });
 
         function adjustRedeemPoints(delta) {
-            const maxCap = Math.max(MIN_REDEEM_POINTS, MAX_REDEEM_SELECTABLE);
+            const maxCap = Math.max(MIN_REDEEM_POINTS, MAX_REDEEM_SELECTABLE_LIVE);
             selectedRedeemPoints = Math.min(maxCap, Math.max(MIN_REDEEM_POINTS, selectedRedeemPoints + delta));
             syncRedeemPreviewUI();
         }
 
         function setRedeemPointsMax() {
-            selectedRedeemPoints = Math.max(MIN_REDEEM_POINTS, MAX_REDEEM_SELECTABLE);
+            selectedRedeemPoints = Math.max(MIN_REDEEM_POINTS, MAX_REDEEM_SELECTABLE_LIVE);
             syncRedeemPreviewUI();
         }
 
@@ -968,8 +1082,41 @@
                     } catch (e) {}
 
                     alert(data.message + ' (แต้มของคุณ: ' + data.points + ' แต้ม)');
-                    const sep = REWARDS_INDEX_URL.includes('?') ? '&' : '?';
-                    window.location.href = REWARDS_INDEX_URL + sep + 'phone=' + encodeURIComponent(payload.customer_phone);
+                    document.getElementById('review-comment-input').value = '';
+                    clearReviewImage();
+                    if (data.review) {
+                        const feed = document.getElementById('reviews-feed');
+                        if (feed) {
+                            const r = data.review;
+                            const isAnon = Boolean(r.is_anonymous);
+                            const nameTxt = isAnon ? 'ไม่ระบุตัวตน' : escapeRewardHtml(r.customer_name || 'ลูกค้า');
+                            const ratingNum = Math.max(1, Math.min(5, Number(r.rating || 5)));
+                            const starsHtml = Array.from({ length: 5 }, (_, i) =>
+                                `<svg class="w-3 h-3 ${i < ratingNum ? 'text-slate-950' : 'text-slate-200'}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.08 6.7.92-4.88 4.68 1.2 6.66L12 17.64l-5.92 3.2 1.2-6.66L2.4 9.5l6.7-.92L12 2.5z"/></svg>`
+                            ).join('');
+                            const cardHtml = `
+                                <div class="bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xs space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <div class="w-7 h-7 rounded-full ${isAnon ? 'bg-slate-200 text-slate-700' : 'bg-slate-950 text-white'} flex items-center justify-center text-[10.5px] font-black shrink-0">
+                                                ${isAnon ? ANON_EYE_OFF_SVG : escapeRewardHtml((r.customer_name || '?').slice(0, 1))}
+                                            </div>
+                                            <div class="min-w-0">
+                                                <div class="text-[11px] font-bold text-slate-900 leading-tight">${nameTxt}</div>
+                                                <div class="text-[9px] text-slate-500">ล่าสุด • สั่งซื้อจริง</div>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-0.5">${starsHtml}</div>
+                                    </div>
+                                    ${r.favorite_dishes ? `<div class="text-[9.5px] text-slate-800 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md inline-block font-medium">เมนูโปรด: ${escapeRewardHtml(r.favorite_dishes)}</div>` : ''}
+                                    <p class="text-xs text-slate-700 leading-relaxed">${escapeRewardHtml(r.comment || '')}</p>
+                                    ${r.image_url ? `<div class="mt-1.5 relative rounded-xl overflow-hidden border border-slate-200 max-w-[220px] bg-slate-950 cursor-zoom-in" onclick="viewFullImage('${escapeRewardHtml(r.image_url)}', 'ภาพรีวิวจากลูกค้า')"><img src="${escapeRewardHtml(r.image_url)}" alt="รีวิวรูปภาพ" class="w-full h-32 object-cover"></div>` : ''}
+                                </div>
+                            `;
+                            feed.insertAdjacentHTML('afterbegin', cardHtml);
+                        }
+                    }
+                    await refreshRewardsSilent(payload.customer_phone, '', true);
                 } else {
                     alert('เกิดข้อผิดพลาด: ' + (data.message || ''));
                 }
@@ -1062,8 +1209,8 @@
                             window.parent?.postMessage({ type: 'apply_coupon_code', code: data.voucher.voucher_code }, '*');
                         } catch (e) {}
                     }
-                    alert('🎉 ' + data.message + '\nสามารถกดปุ่ม "ใช้ลดทันที" หรือนำรหัสไปกรอกในหน้าตะกร้าสั่งซื้อได้ทันที!');
-                    window.location.reload();
+                    alert(data.message + '\nสามารถกดปุ่ม "ใช้ลดทันที" หรือนำรหัสไปกรอกในหน้าตะกร้าสั่งซื้อได้ทันที!');
+                    await refreshRewardsSilent(currentPhone, '', true);
                 } else {
                     alert(data.message || 'ไม่สามารถแลกรับสิทธิ์ได้');
                 }
@@ -1141,11 +1288,16 @@
                             }
                         }, '*');
                     } catch (e) {}
+                    applyRewardsStateToDom(data.reward, data.vouchers);
+                    closePhoneLookupModal();
+                    const sep = REWARDS_INDEX_URL.includes('?') ? '&' : '?';
+                    history.replaceState(null, '', REWARDS_INDEX_URL + sep + 'phone=' + encodeURIComponent(phone));
+                    return;
                 }
             } catch (e) {}
 
-            const sep = REWARDS_INDEX_URL.includes('?') ? '&' : '?';
-            window.location.href = REWARDS_INDEX_URL + sep + 'phone=' + encodeURIComponent(phone);
+            await refreshRewardsSilent(phone, customerName, true);
+            closePhoneLookupModal();
         }
 
         function viewFullImage(url, titleText = 'ภาพรีวิว') {

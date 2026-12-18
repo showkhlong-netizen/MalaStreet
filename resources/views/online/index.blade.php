@@ -2884,6 +2884,8 @@
             } else if (ev.data.type === 'customer_profile_updated' && ev.data.profile) {
                 applyCustomerProfileToFields(ev.data.profile);
                 saveCustomerProfileBackupLocal(ev.data.profile);
+            } else if (ev.data.type === 'online_state_updated') {
+                refreshOnlineCategoriesLive();
             }
         });
 
@@ -4420,6 +4422,20 @@
             }
             document.getElementById('success-track-link').href = chatBaseUrl + chatTrackSep + chatTrackParams.toString();
             document.getElementById('success-modal').classList.remove('hidden');
+
+            // Notify sibling frames (Chat & Rewards) silently via hub event bus — zero iframe reload!
+            try {
+                window.parent?.postMessage({
+                    type: 'online_order_created',
+                    order_no: orderNo || '',
+                    queue_number: queueNumber || 'G01',
+                    daily_queue_number: dailyNo,
+                    order_date_th: meta.order_date_th || fallbackDate,
+                    order_time_th: meta.order_time_th || fallbackTime,
+                    customer_phone: document.getElementById('cust-phone')?.value?.trim() || '',
+                    silent: true,
+                }, '*');
+            } catch (e) {}
         }
 
         function openPromptPayScanModal(lockedAmountOverride = null) {
@@ -5719,11 +5735,23 @@
             section.classList.remove('hidden');
         }
 
-        async function refreshOnlineCategoriesLive() {
+        let __catLiveInFlight = false;
+        let __catLiveBackoffUntil = 0;
+
+        async function refreshOnlineCategoriesLive(force = false) {
+            if (__catLiveInFlight) return;
+            if (!force && Date.now() < __catLiveBackoffUntil) return;
+            __catLiveInFlight = true;
             try {
                 const res = await fetch(STORE_CATEGORIES_LIVE_URL, {
-                    headers: { 'Accept': 'application/json' }
+                    headers: { 'Accept': 'application/json' },
+                    cache: 'no-store'
                 });
+                if (res.status === 502 || res.status === 503 || res.status === 504) {
+                    __catLiveBackoffUntil = Date.now() + 15000;
+                    return;
+                }
+                if (!res.ok) return;
                 const data = await res.json();
                 if (data && data.success) {
                     if (Array.isArray(data.categories)) {
@@ -5808,7 +5836,11 @@
                         if (loyaltyStatusText) loyaltyStatusText.textContent = data.show_loyalty_banner ? 'กำลังแสดงแถบสะสมแต้ม' : 'ซ่อนแถบสะสมแต้มอยู่';
                     }
                 }
-            } catch (e) {}
+            } catch (e) {
+                __catLiveBackoffUntil = Date.now() + 12000;
+            } finally {
+                __catLiveInFlight = false;
+            }
         }
 
         function applyOnlineCategorySyncMessage(data) {
