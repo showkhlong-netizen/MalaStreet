@@ -61,7 +61,7 @@ class UploadedMedia extends Model
 
         $mime = 'image/jpeg';
         $ext = 'jpg';
-        if (preg_match('/^data:(image\/([a-zA-Z0-9\+\-\.]+));base64,/', $raw, $matches)) {
+        if (preg_match('/^data:((?:image|video)\/([a-zA-Z0-9\+\-\.]+));base64,/', $raw, $matches)) {
             $mime = strtolower($matches[1]);
             $ext = strtolower($matches[2]);
             if ($ext === 'jpeg' || $ext === 'pjpeg') {
@@ -69,6 +69,10 @@ class UploadedMedia extends Model
                 $mime = 'image/jpeg';
             } elseif ($ext === 'svg+xml') {
                 $ext = 'svg';
+            } elseif ($ext === 'quicktime') {
+                $ext = 'mov';
+            } elseif ($ext === 'x-m4v') {
+                $ext = 'm4v';
             }
             $raw = substr($raw, strpos($raw, ',') + 1);
         }

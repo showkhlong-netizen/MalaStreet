@@ -1047,6 +1047,8 @@ class RiderController extends Controller
             'order_no' => 'required|string|max:100',
             'message' => 'nullable|string|max:1000',
             'image_base64' => 'nullable|string',
+            'media_file' => 'nullable|file|max:8192|mimetypes:image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,video/x-m4v,video/3gpp,video/ogg',
+            'media_type' => 'nullable|in:image,video',
             'lat' => 'nullable|numeric|between:-90,90',
             'lng' => 'nullable|numeric|between:-180,180',
         ]);
@@ -1054,14 +1056,38 @@ class RiderController extends Controller
         $order = Order::where('order_no', $validated['order_no'])->firstOrFail();
         $msgText = trim((string) ($validated['message'] ?? ''));
         $imageUrl = null;
-        if (!empty($validated['image_base64'])) {
-            $imageUrl = UploadedMedia::storeBase64('rider_chat', $validated['image_base64'], 'rc_' . $order->id);
+        $mediaType = null;
+        if ($request->hasFile('media_file') && $request->file('media_file')->isValid()) {
+            $file = $request->file('media_file');
+            $mime = strtolower((string) ($file->getMimeType() ?: ''));
+            $isVideo = str_starts_with($mime, 'video/') || ($validated['media_type'] ?? '') === 'video';
+            $ext = strtolower($file->getClientOriginalExtension() ?: ($isVideo ? 'mp4' : 'jpg'));
+            if ($ext === 'jpeg') {
+                $ext = 'jpg';
+            }
+            $mediaType = $isVideo ? 'video' : 'image';
+            $key = 'rider_chat/rc_' . $order->id . '_' . time() . '_' . Str::lower(Str::random(6)) . '.' . $ext;
+            $imageUrl = UploadedMedia::storeUploadedFile($key, $file);
+        } elseif (!empty($validated['image_base64'])) {
+            $rawB64 = (string) $validated['image_base64'];
+            $isVideoB64 = str_starts_with(strtolower(trim($rawB64)), 'data:video/') || ($validated['media_type'] ?? '') === 'video';
+            $payloadPart = str_contains($rawB64, ',') ? substr($rawB64, strpos($rawB64, ',') + 1) : $rawB64;
+            $binLen = strlen((string) base64_decode($payloadPart, true));
+            $maxBytes = $isVideoB64 ? 8 * 1024 * 1024 : 2 * 1024 * 1024;
+            if ($binLen > $maxBytes) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $isVideoB64 ? 'ขนาดคลิปวีดีโอเกิน 8 MB กรุณาอัดคลิปให้สั้นลงครับ' : 'ขนาดไฟล์รูปภาพใหญ่เกินไป',
+                ], 422);
+            }
+            $mediaType = $isVideoB64 ? 'video' : 'image';
+            $imageUrl = UploadedMedia::storeBase64('rider_chat', $rawB64, 'rc_' . $order->id);
         }
 
         $lat = isset($validated['lat']) ? round((float) $validated['lat'], 7) : null;
         $lng = isset($validated['lng']) ? round((float) $validated['lng'], 7) : null;
         if ($msgText === '' && $imageUrl === null && ($lat === null || $lng === null)) {
-            return response()->json(['success' => false, 'message' => 'กรุณากรอกข้อความ แนบรูป หรือแชร์พิกัด'], 422);
+            return response()->json(['success' => false, 'message' => 'กรุณากรอกข้อความ แนบรูป/วีดีโอ หรือแชร์พิกัด'], 422);
         }
 
         if ($lat !== null && $lng !== null) {
@@ -1078,7 +1104,7 @@ class RiderController extends Controller
         $profile = LoginLandingResolver::resolveProfile($user, session('auth_user_profile'));
         $riderName = $profile['name'] ?? ($user?->name ?? 'ไรเดอร์ร้าน');
 
-        $chat = $this->appendRiderChatMessage($order, $msgText, $imageUrl, $lat, $lng, $riderName);
+        $chat = $this->appendRiderChatMessage($order, $msgText, $imageUrl, $lat, $lng, $riderName, $mediaType);
 
         return response()->json([
             'success' => true,
@@ -1101,7 +1127,8 @@ class RiderController extends Controller
         ?string $imageUrl,
         ?float $lat,
         ?float $lng,
-        string $riderName
+        string $riderName,
+        ?string $mediaType = null
     ): ChatMessage {
         $meta = [
             'sender_role' => 'rider',
@@ -1109,6 +1136,11 @@ class RiderController extends Controller
             'order_no' => $order->order_no,
             'queue_number' => $order->queue_number,
         ];
+        if ($mediaType) {
+            $meta['media_type'] = $mediaType;
+        } elseif ($imageUrl && preg_match('/\.(mp4|webm|mov|m4v|3gp|ogg)(\?|$)/i', $imageUrl)) {
+            $meta['media_type'] = 'video';
+        }
         if ($lat !== null && $lng !== null) {
             $meta['lat'] = $lat;
             $meta['lng'] = $lng;

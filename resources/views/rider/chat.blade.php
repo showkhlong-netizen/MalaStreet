@@ -105,10 +105,9 @@
 
     <!-- Composer Bar -->
     <footer class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-1.5 shrink-0">
-        <label class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center shrink-0 cursor-pointer" title="แนบรูปภาพ">
+        <button type="button" onclick="openRiderMediaChooser()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center shrink-0 cursor-pointer" title="ถ่ายรูป / อัดวีดีโอ / แนบไฟล์">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
-            <input type="file" accept="image/*" class="hidden" onchange="sendPhotoMessage(this)">
-        </label>
+        </button>
         <button type="button" onclick="sendGpsPin()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center shrink-0 cursor-pointer" title="ส่งพิกัด GPS ไรเดอร์">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><circle cx="12" cy="11" r="3"/></svg>
         </button>
@@ -118,6 +117,8 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 5l7 7-7 7"/></svg>
         </button>
     </footer>
+
+    <x-chat-media-tools />
 
     <script>
         const CSRF = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -178,7 +179,7 @@
         function buildMsgBubbleHtml(m) {
             const isCust = m.sender === 'customer';
             const isRider = m.sender_role === 'rider';
-            const img = m.image_url ? `<img src="${esc(m.image_url)}" class="mt-1.5 rounded-xl max-h-44 object-cover border border-white/20">` : '';
+            const img = m.image_url ? ChatMedia.renderInline(m.image_url, m.meta_payload, esc, !isCust) : '';
             const mapLink = m.meta_payload?.map_url
                 ? `<a href="${esc(m.meta_payload.map_url)}" target="_blank" class="mt-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/15 underline text-[10px] font-bold">เปิดดูพิกัดบน Google Maps</a>`
                 : '';
@@ -339,13 +340,61 @@
             if (!activeOrder) return;
             sendPayload({ message: `ยอดเก็บเงินปลายทางออเดอร์คิว ${activeOrder.queue_number} จำนวน ฿${fmt(activeOrder.total_amount)} บาท รบกวนเตรียมเงินสดพอดีหรือสแกนจ่ายได้ครับ` });
         }
+        function openRiderMediaChooser() {
+            if (!activeOrderNo) {
+                alert('กรุณาเลือกออเดอร์ก่อนส่งรูปหรือวีดีโอ');
+                return;
+            }
+            ChatMedia.openChooser(async (picked) => {
+                if (picked.type === 'video') {
+                    ChatMedia.showProgress(`กำลังส่งวีดีโอ (${picked.sizeKb} KB)...`);
+                    try {
+                        const fd = new FormData();
+                        fd.append('order_no', activeOrderNo);
+                        fd.append('message', 'คลิปวีดีโออัปเดตการจัดส่งครับ');
+                        fd.append('media_type', 'video');
+                        fd.append('media_file', picked.file);
+                        const res = await fetch(URLS.send, {
+                            method: 'POST',
+                            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF },
+                            body: fd,
+                        });
+                        const json = await res.json();
+                        if (json.success && json.message) {
+                            const feed = document.getElementById('chat-feed');
+                            const idKey = String(json.message.id);
+                            if (!renderedMsgIds.has(idKey)) {
+                                if (renderedMsgIds.size === 0) feed.innerHTML = '';
+                                renderedMsgIds.add(idKey);
+                                feed.insertAdjacentHTML('beforeend', buildMsgBubbleHtml(json.message));
+                                feed.scrollTop = feed.scrollHeight;
+                            }
+                            try { window.parent?.postMessage({ type: 'rider_state_updated', silent: true }, '*'); } catch (e) {}
+                        } else {
+                            alert(json.message || 'ส่งคลิปไม่สำเร็จ');
+                        }
+                    } catch (e) {
+                        alert('ส่งคลิปวีดีโอไม่สำเร็จ กรุณาลองใหม่');
+                    } finally {
+                        ChatMedia.showProgress('');
+                    }
+                } else if (picked.type === 'image') {
+                    ChatMedia.showProgress(`กำลังส่งรูป (${picked.sizeKb} KB)...`);
+                    try {
+                        await sendPayload({
+                            message: 'รูปอัปเดตการจัดส่งครับ',
+                            media_type: 'image',
+                            image_base64: picked.dataUrl,
+                        });
+                    } finally {
+                        ChatMedia.showProgress('');
+                    }
+                }
+            });
+        }
         function sendPhotoMessage(input) {
-            const file = input.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = ev => sendPayload({ message: 'รูปอัปเดตการจัดส่งครับ', image_base64: ev.target.result });
-            reader.readAsDataURL(file);
-            input.value = '';
+            openRiderMediaChooser();
+            if (input) input.value = '';
         }
         function sendGpsPin() {
             navigator.geolocation?.getCurrentPosition(pos => {

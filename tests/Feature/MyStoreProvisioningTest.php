@@ -3418,6 +3418,43 @@ class MyStoreProvisioningTest extends TestCase
             'lng' => 101.2852,
         ])->assertOk()->assertJsonPath('message.sender_role', 'rider');
 
+        // 6b. Rider sends a compressed video clip via base64 -> stored with media_type=video, served with Accept-Ranges & ?download=1
+        $tinyWebm = 'data:video/webm;base64,' . base64_encode('WEBM_TEST_VIDEO_PAYLOAD_BYTES_1234567890');
+        $vidRes = $this->postJson('/rider/chat/send?_sc=trust-rider-test', [
+            'order_no' => $orderNo,
+            'message' => 'คลิปวีดีโอจุดวางของครับ',
+            'media_type' => 'video',
+            'image_base64' => $tinyWebm,
+        ])->assertOk()->assertJsonPath('message.meta_payload.media_type', 'video');
+
+        $riderVideoUrl = (string) $vidRes->json('message.image_url');
+        $this->assertStringContainsString('/media/', $riderVideoUrl);
+        $this->assertStringEndsWith('.webm', $riderVideoUrl);
+
+        // Serve inline with Accept-Ranges + attachment download with ?download=1
+        $streamResp = $this->get($riderVideoUrl . '?_sc=trust-rider-test')->assertOk();
+        $this->assertSame('bytes', $streamResp->headers->get('Accept-Ranges'));
+        $dlResp = $this->get($riderVideoUrl . '?download=1&_sc=trust-rider-test')->assertOk();
+        $this->assertStringContainsString('attachment', (string) $dlResp->headers->get('Content-Disposition'));
+
+        // Customer upload-image endpoint also supports video base64 saved in UploadedMedia
+        $custVidUpload = $this->postJson('/order/chat/upload-image?store=trust-rider-test', [
+            'image_base64' => $tinyWebm,
+        ])->assertOk()->assertJsonPath('media_type', 'video');
+        $this->assertStringContainsString('/media/', (string) $custVidUpload->json('url'));
+
+        // Both Rider Chat & Customer Chat render ChatMedia viewer, recorder, chooser & save/download UI
+        $this->get('/rider/chat?_sc=trust-rider-test')
+            ->assertOk()
+            ->assertSee('cm-viewer-modal', false)
+            ->assertSee('cm-recorder-modal', false)
+            ->assertSee('cm-chooser-modal', false);
+        $this->get("/order/chat?store=trust-rider-test&order_no={$orderNo}")
+            ->assertOk()
+            ->assertSee('cm-viewer-modal', false)
+            ->assertSee('cm-recorder-modal', false)
+            ->assertSee('cm-chooser-modal', false);
+
         $custChat = $this->getJson("/order/chat/messages?store=trust-rider-test&order_no={$orderNo}")->assertOk();
         $riderPhotoMsgs = collect($custChat->json('messages'))->filter(fn ($m) => ($m['sender_role'] ?? '') === 'rider' && !empty($m['image_url']));
         $this->assertGreaterThanOrEqual(2, $riderPhotoMsgs->count());

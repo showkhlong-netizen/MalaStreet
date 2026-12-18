@@ -668,13 +668,14 @@ class OnlineOrderController extends Controller
         $validated = $request->validate([
             'message' => 'nullable|string|max:1000',
             'image_url' => 'nullable|string|max:500',
+            'media_type' => 'nullable|in:image,video',
             'order_no' => 'nullable|string|max:100',
             'customer_name' => 'nullable|string|max:100',
             'customer_phone' => 'nullable|string|max:50',
         ]);
 
         if (empty($validated['message']) && empty($validated['image_url'])) {
-            return response()->json(['success' => false, 'message' => 'กรุณากรอกข้อความหรือแนบรูปภาพ'], 422);
+            return response()->json(['success' => false, 'message' => 'กรุณากรอกข้อความหรือแนบรูป/วีดีโอ'], 422);
         }
 
         $sessionId = session()->getId();
@@ -684,8 +685,15 @@ class OnlineOrderController extends Controller
         }
 
         $clientIp = $this->getClientIp($request);
+        $mediaMeta = null;
+        $imgUrl = $validated['image_url'] ?? null;
+        if ($imgUrl) {
+            $isVid = ($validated['media_type'] ?? '') === 'video'
+                || preg_match('/\.(mp4|webm|mov|m4v|3gp|ogg)(\?|$)/i', $imgUrl);
+            $mediaMeta = ['media_type' => $isVid ? 'video' : 'image'];
+        }
 
-        $chatMsg = ChatMessage::create([
+        $chatPayload = [
             'session_id' => $sessionId,
             'order_id' => $order ? $order->id : null,
             'order_no' => $validated['order_no'] ?? ($order ? $order->order_no : null),
@@ -696,7 +704,11 @@ class OnlineOrderController extends Controller
             'message' => $validated['message'] ?? null,
             'image_url' => $validated['image_url'] ?? null,
             'is_read' => false,
-        ]);
+        ];
+        if ($mediaMeta && Schema::hasColumn('chat_messages', 'meta_payload')) {
+            $chatPayload['meta_payload'] = $mediaMeta;
+        }
+        $chatMsg = ChatMessage::create($chatPayload);
 
         // If order exists and has no ip_address, save it now
         if ($order && empty($order->ip_address)) {
@@ -762,54 +774,72 @@ class OnlineOrderController extends Controller
     }
 
     /**
-     * Upload and compress chat photo to URL.
+     * Upload and persist chat photo or compressed video via UploadedMedia (Cloud DB + Range streaming).
      */
     public function uploadChatImage(Request $request): JsonResponse
     {
-        $destDir = public_path('assets/chat');
-        if (!file_exists($destDir)) {
-            mkdir($destDir, 0777, true);
+        // 1. Direct Multipart Upload (preferred for compressed videos & images, max 8 MB)
+        $uploadedFile = $request->file('media_file') ?: $request->file('image_file') ?: $request->file('video_file');
+        if ($uploadedFile) {
+            if (!$uploadedFile->isValid()) {
+                return response()->json(['success' => false, 'message' => 'อัปโหลดไฟล์ไม่สำเร็จ กรุณาลองใหม่'], 422);
+            }
+            $mime = strtolower((string) ($uploadedFile->getMimeType() ?: ''));
+            $isVideo = str_starts_with($mime, 'video/')
+                || in_array(strtolower((string) $uploadedFile->getClientOriginalExtension()), ['mp4', 'webm', 'mov', 'm4v', '3gp', 'ogg'], true);
+            $isImage = str_starts_with($mime, 'image/');
+            if (!$isVideo && !$isImage) {
+                return response()->json(['success' => false, 'message' => 'รองรับเฉพาะไฟล์รูปภาพหรือวีดีโอเท่านั้น'], 422);
+            }
+            $maxBytes = $isVideo ? 8 * 1024 * 1024 : 5 * 1024 * 1024;
+            if ($uploadedFile->getSize() > $maxBytes) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $isVideo ? 'ขนาดคลิปวีดีโอเกิน 8 MB กรุณาอัดคลิปให้สั้นลงครับ' : 'ขนาดรูปภาพเกิน 5 MB',
+                ], 422);
+            }
+            $ext = strtolower($uploadedFile->getClientOriginalExtension() ?: ($isVideo ? 'mp4' : 'jpg'));
+            if ($ext === 'jpeg') {
+                $ext = 'jpg';
+            }
+            $filename = 'chat_' . time() . '_' . Str::lower(Str::random(8)) . '.' . $ext;
+            $url = UploadedMedia::storeUploadedFile('chat/' . $filename, $uploadedFile);
+
+            return response()->json([
+                'success' => true,
+                'url' => $url,
+                'media_type' => $isVideo ? 'video' : 'image',
+                'size_kb' => (int) ceil($uploadedFile->getSize() / 1024),
+                'filename' => $filename,
+            ]);
         }
 
-        // 1. Base64 (from HTML5 Canvas client compressor)
+        // 2. Base64 (from HTML5 Canvas image compressor or MediaRecorder video blob)
         if ($request->filled('image_base64')) {
-            $base64 = $request->input('image_base64');
-            $ext = 'jpg';
-            if (preg_match('/^data:image\/(\w+);base64,/', $base64, $matches)) {
-                $ext = strtolower($matches[1]);
-                if ($ext === 'jpeg') $ext = 'jpg';
-                $base64 = substr($base64, strpos($base64, ',') + 1);
+            $base64 = trim((string) $request->input('image_base64'));
+            $isVideo = str_starts_with(strtolower($base64), 'data:video/');
+            $payloadPart = str_contains($base64, ',') ? substr($base64, strpos($base64, ',') + 1) : $base64;
+            $decodedLen = strlen((string) base64_decode($payloadPart, true));
+            $maxBytes = $isVideo ? 8 * 1024 * 1024 : 5 * 1024 * 1024;
+            if ($decodedLen > $maxBytes) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $isVideo ? 'ขนาดคลิปวีดีโอเกิน 8 MB กรุณาอัดคลิปให้สั้นลงครับ' : 'ขนาดรูปภาพเกิน 5 MB',
+                ], 422);
             }
-            $decoded = base64_decode($base64);
-            if ($decoded !== false && strlen($decoded) > 50) {
-                $filename = 'chat_' . time() . '_' . Str::random(8) . '.' . $ext;
-                file_put_contents($destDir . '/' . $filename, $decoded);
-                $url = asset('assets/chat/' . $filename);
+            $url = UploadedMedia::storeBase64('chat', $base64, 'chat');
+            if ($url) {
                 return response()->json([
                     'success' => true,
                     'url' => $url,
-                    'filename' => $filename,
+                    'media_type' => $isVideo ? 'video' : 'image',
+                    'size_kb' => (int) ceil($decodedLen / 1024),
+                    'filename' => basename($url),
                 ]);
             }
         }
 
-        // 2. Direct File Upload
-        if ($request->hasFile('image_file')) {
-            $file = $request->file('image_file');
-            if ($file->isValid()) {
-                $ext = strtolower($file->getClientOriginalExtension()) ?: 'jpg';
-                $filename = 'chat_' . time() . '_' . Str::random(8) . '.' . $ext;
-                $file->move($destDir, $filename);
-                $url = asset('assets/chat/' . $filename);
-                return response()->json([
-                    'success' => true,
-                    'url' => $url,
-                    'filename' => $filename,
-                ]);
-            }
-        }
-
-        return response()->json(['success' => false, 'message' => 'ไม่พบไฟล์รูปภาพ'], 422);
+        return response()->json(['success' => false, 'message' => 'ไม่พบไฟล์รูปภาพหรือวีดีโอ'], 422);
     }
 
     /**

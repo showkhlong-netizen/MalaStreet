@@ -285,9 +285,25 @@
                                     <a href="{{ $msgMeta['map_url'] }}" target="_blank" class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/15 underline text-[10px] font-bold">ดูพิกัดไรเดอร์บน Google Maps</a>
                                 @endif
                                 @if($msg->image_url)
-                                    <div class="mt-2 rounded-xl overflow-hidden border border-slate-200">
-                                        <img src="{{ $msg->image_url }}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('{{ $msg->image_url }}')">
-                                    </div>
+                                    @php
+                                        $isMsgVideo = (($msgMeta['media_type'] ?? '') === 'video') || preg_match('/\.(mp4|webm|mov|m4v|3gp|ogg)(\?|$)/i', (string) $msg->image_url);
+                                    @endphp
+                                    @if($isMsgVideo)
+                                        <div class="mt-2 relative rounded-xl overflow-hidden border border-white/20 bg-black/40 cursor-pointer group" onclick="ChatMedia.openViewer('{{ $msg->image_url }}', 'video')">
+                                            <video src="{{ $msg->image_url }}#t=0.1" muted playsinline preload="metadata" class="w-full max-h-48 object-cover pointer-events-none"></video>
+                                            <div class="absolute inset-0 bg-black/30 flex items-center justify-center">
+                                                <div class="w-11 h-11 rounded-full bg-white/90 text-slate-950 flex items-center justify-center shadow-lg">
+                                                    <svg class="w-5 h-5 ml-0.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                                                </div>
+                                            </div>
+                                            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/75 text-white text-[9px] font-bold">คลิปวีดีโอ • แตะเพื่อดู/บันทึก</span>
+                                        </div>
+                                    @else
+                                        <div class="mt-2 relative rounded-xl overflow-hidden border border-slate-200 cursor-pointer" onclick="ChatMedia.openViewer('{{ $msg->image_url }}', 'image')">
+                                            <img src="{{ $msg->image_url }}" alt="ภาพแนบ" class="w-full max-h-48 object-cover">
+                                            <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/65 text-white text-[8.5px] font-semibold">แตะดู / บันทึก</span>
+                                        </div>
+                                    @endif
                                 @endif
                                 <div class="text-[9.5px] {{ $isRiderMsg ? 'text-slate-400' : 'text-slate-400' }} text-right mt-1 font-mono">
                                     {{ $msg->created_at->format('H:i') }} น.
@@ -300,9 +316,26 @@
                             <div class="relative text-white rounded-2xl rounded-tr-xs px-3.5 py-2 shadow-2xs bubble-tail-right text-[12.5px] leading-relaxed" style="background-color: {{ $chatPrimary }};">
                                 <div class="whitespace-pre-line">{!! nl2br(e($msg->message)) !!}</div>
                                 @if($msg->image_url)
-                                    <div class="mt-2 rounded-xl overflow-hidden border border-white/30 bg-black/20">
-                                        <img src="{{ $msg->image_url }}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('{{ $msg->image_url }}')">
-                                    </div>
+                                    @php
+                                        $custMeta = is_array($msg->meta_payload) ? $msg->meta_payload : [];
+                                        $isCustVideo = (($custMeta['media_type'] ?? '') === 'video') || preg_match('/\.(mp4|webm|mov|m4v|3gp|ogg)(\?|$)/i', (string) $msg->image_url);
+                                    @endphp
+                                    @if($isCustVideo)
+                                        <div class="mt-2 relative rounded-xl overflow-hidden border border-white/30 bg-black/30 cursor-pointer" onclick="ChatMedia.openViewer('{{ $msg->image_url }}', 'video')">
+                                            <video src="{{ $msg->image_url }}#t=0.1" muted playsinline preload="metadata" class="w-full max-h-48 object-cover pointer-events-none"></video>
+                                            <div class="absolute inset-0 bg-black/30 flex items-center justify-center">
+                                                <div class="w-11 h-11 rounded-full bg-white/90 text-slate-950 flex items-center justify-center shadow-lg">
+                                                    <svg class="w-5 h-5 ml-0.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                                                </div>
+                                            </div>
+                                            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/75 text-white text-[9px] font-bold">คลิปวีดีโอ • แตะเพื่อดู/บันทึก</span>
+                                        </div>
+                                    @else
+                                        <div class="mt-2 relative rounded-xl overflow-hidden border border-white/30 bg-black/20 cursor-pointer" onclick="ChatMedia.openViewer('{{ $msg->image_url }}', 'image')">
+                                            <img src="{{ $msg->image_url }}" alt="ภาพแนบ" class="w-full max-h-48 object-cover">
+                                            <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/65 text-white text-[8.5px] font-semibold">แตะดู / บันทึก</span>
+                                        </div>
+                                    @endif
                                 @endif
                                 <div class="text-[9.5px] text-white/70 text-right mt-1 font-mono flex items-center justify-end gap-1">
                                     <span>{{ $msg->created_at->format('H:i') }} น.</span>
@@ -337,29 +370,30 @@
         <div id="image-preview-container" class="hidden px-3.5 py-2 bg-amber-50 border-t border-amber-200 items-center justify-between">
             <div class="flex items-center gap-2">
                 <img id="image-preview-thumb" src="" alt="พรีวิว" class="w-12 h-12 object-cover rounded-lg border border-amber-300 shadow-xs">
+                <video id="video-preview-thumb" muted playsinline class="hidden w-12 h-12 object-cover rounded-lg border border-amber-300 shadow-xs bg-black"></video>
                 <div>
-                    <span class="text-[11px] font-bold text-amber-950 block">บีบอัดรูปและแปลงเป็น URL เรียบร้อย</span>
+                    <span id="image-preview-label" class="text-[11px] font-bold text-amber-950 block">บีบอัดไฟล์และอัปโหลดเรียบร้อย</span>
                     <span id="image-preview-url" class="text-[9px] text-amber-800 font-mono block truncate max-w-[200px]"></span>
                 </div>
             </div>
-            <button type="button" onclick="cancelImageAttachment()" class="w-6 h-6 rounded-full bg-slate-200 hover:bg-rose-100 hover:text-rose-600 text-slate-600 flex items-center justify-center text-xs font-bold">
+            <button type="button" onclick="cancelImageAttachment()" class="w-6 h-6 rounded-full bg-slate-200 hover:bg-rose-100 hover:text-rose-600 text-slate-600 flex items-center justify-center text-xs font-bold cursor-pointer">
                 ✕
             </button>
         </div>
 
         <!-- ================================================================= -->
-        <!-- 6. BOTTOM INPUT TOOLBAR (Camera + Canvas Compressor + Text Input)  -->
+        <!-- 6. BOTTOM INPUT TOOLBAR (Camera + Video Compressor + Text Input)  -->
         <!-- ================================================================= -->
         <footer class="bg-white border-t border-slate-200 px-3 py-2 shadow-lg z-30">
-            <!-- Hidden File Input for Image Upload -->
-            <input type="file" id="chat-file-input" accept="image/*" class="hidden" onchange="handleChatImageSelection(event)">
+            <!-- Hidden File Input kept for legacy compatibility -->
+            <input type="file" id="chat-file-input" accept="image/*,video/*" class="hidden" onchange="handleChatImageSelection(event)">
 
             <form id="chat-send-form" onsubmit="handleChatSubmit(event)" class="flex items-center gap-2">
-                <!-- Camera / Photo Attachment Button -->
+                <!-- Camera / Video Attachment Button -->
                 <button type="button"
-                        onclick="document.getElementById('chat-file-input').click()"
+                        onclick="openCustomerMediaChooser()"
                         class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
-                        title="ถ่ายภาพหรือแนบรูปภาพ (ระบบจะบีบอัดและแปลงเป็น URL)">
+                        title="ถ่ายภาพ / อัดวีดีโอ / แนบไฟล์ (บีบอัดอัตโนมัติ)">
                     <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -681,6 +715,8 @@
         </div>
     @endif
 
+    <x-chat-media-tools />
+
     <!-- JAVASCRIPT LOGIC -->
     <script>
         const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
@@ -818,9 +854,81 @@
             });
         }
 
+        let currentAttachedMediaType = 'image';
+
+        function openCustomerMediaChooser() {
+            ChatMedia.openChooser(async (picked) => {
+                const previewContainer = document.getElementById('image-preview-container');
+                const previewThumb = document.getElementById('image-preview-thumb');
+                const videoThumb = document.getElementById('video-preview-thumb');
+                const previewLabel = document.getElementById('image-preview-label');
+                const previewUrl = document.getElementById('image-preview-url');
+
+                previewContainer.classList.remove('hidden');
+                previewContainer.classList.add('flex');
+
+                if (picked.type === 'video') {
+                    previewThumb.classList.add('hidden');
+                    videoThumb.classList.remove('hidden');
+                    videoThumb.src = URL.createObjectURL(picked.file);
+                    previewLabel.textContent = `กำลังอัปโหลดวีดีโอ (${picked.sizeKb} KB)...`;
+                    previewUrl.innerText = picked.compressed ? 'บีบอัดให้ไฟล์เล็กแล้ว' : 'ไฟล์ขนาดเล็กพร้อมส่ง';
+
+                    const fd = new FormData();
+                    fd.append('media_file', picked.file);
+                    const res = await fetch(CHAT_UPLOAD_IMAGE_URL, {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+                        body: fd,
+                    });
+                    const data = await res.json();
+                    if (data.success && data.url) {
+                        currentAttachedImageUrl = data.url;
+                        currentAttachedMediaType = 'video';
+                        previewLabel.textContent = `แนบวีดีโอแล้ว (${data.size_kb || picked.sizeKb} KB) • กดส่งได้เลย`;
+                        previewUrl.innerText = data.url;
+                    } else {
+                        alert(data.message || 'อัปโหลดวีดีโอไม่สำเร็จ');
+                        cancelImageAttachment();
+                    }
+                } else {
+                    videoThumb.classList.add('hidden');
+                    previewThumb.classList.remove('hidden');
+                    previewThumb.src = picked.dataUrl;
+                    previewLabel.textContent = `กำลังอัปโหลดรูป (${picked.sizeKb} KB)...`;
+                    previewUrl.innerText = 'บีบอัดคมชัด ≤ 500 KB';
+
+                    const response = await fetch(CHAT_UPLOAD_IMAGE_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+                        body: JSON.stringify({ image_base64: picked.dataUrl }),
+                    });
+                    const data = await response.json();
+                    if (data.success && data.url) {
+                        currentAttachedImageUrl = data.url;
+                        currentAttachedMediaType = 'image';
+                        previewThumb.src = data.url;
+                        previewLabel.textContent = `บีบอัดรูปแล้ว (${data.size_kb || picked.sizeKb} KB) • กดส่งได้เลย`;
+                        previewUrl.innerText = data.url;
+                    } else {
+                        alert(data.message || 'อัปโหลดรูปไม่สำเร็จ');
+                        cancelImageAttachment();
+                    }
+                }
+            });
+        }
+
         function cancelImageAttachment() {
             currentAttachedImageUrl = null;
+            currentAttachedMediaType = 'image';
             document.getElementById('chat-file-input').value = '';
+            const videoThumb = document.getElementById('video-preview-thumb');
+            if (videoThumb) {
+                if (videoThumb.src) URL.revokeObjectURL(videoThumb.src);
+                videoThumb.removeAttribute('src');
+                videoThumb.classList.add('hidden');
+            }
+            document.getElementById('image-preview-thumb')?.classList.remove('hidden');
             const previewContainer = document.getElementById('image-preview-container');
             previewContainer.classList.add('hidden');
             previewContainer.classList.remove('flex');
@@ -833,13 +941,13 @@
 
             if (!text && !currentAttachedImageUrl) return;
 
-            submitChatMessage(text, currentAttachedImageUrl);
+            submitChatMessage(text, currentAttachedImageUrl, currentAttachedMediaType);
             input.value = '';
             cancelImageAttachment();
         }
 
-        async function submitChatMessage(text, imageUrl) {
-            appendCustomerBubble(text, imageUrl);
+        async function submitChatMessage(text, imageUrl, mediaType = 'image') {
+            appendCustomerBubble(text, imageUrl, mediaType);
             scrollToBottom();
 
             try {
@@ -853,6 +961,7 @@
                     body: JSON.stringify({
                         message: text,
                         image_url: imageUrl,
+                        media_type: imageUrl ? mediaType : null,
                         order_no: ACTIVE_ORDER_NO,
                         customer_name: CUSTOMER_NAME,
                         customer_phone: CUSTOMER_PHONE
@@ -900,15 +1009,12 @@
             } catch (err) {}
         }
 
-        function appendCustomerBubble(text, imageUrl) {
+        function appendCustomerBubble(text, imageUrl, mediaType = 'image') {
             const list = document.getElementById('messages-list');
             const now = new Date();
             const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`;
 
-            let imgHtml = '';
-            if (imageUrl) {
-                imgHtml = `<div class="mt-2 rounded-xl overflow-hidden border border-white/30 bg-black/20"><img src="${imageUrl}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('${imageUrl}')"></div>`;
-            }
+            let imgHtml = imageUrl ? ChatMedia.renderInline(imageUrl, { media_type: mediaType }, escapeHtml, true) : '';
 
             const html = `
                 <div class="flex items-end justify-end gap-1.5 ml-auto max-w-[85%] animate-in fade-in slide-in-from-bottom-2 duration-150">
@@ -933,7 +1039,7 @@
             const meta = (msgObj && msgObj.meta_payload) ? msgObj.meta_payload : {};
             const isRider = (msgObj && msgObj.sender_role === 'rider') || meta.sender_role === 'rider';
             const imgHtml = imageUrl
-                ? `<div class="mt-2 rounded-xl overflow-hidden border border-slate-200"><img src="${imageUrl}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('${imageUrl}')"></div>`
+                ? ChatMedia.renderInline(imageUrl, meta, escapeHtml, isRider)
                 : '';
             const mapHtml = meta.map_url
                 ? `<a href="${escapeHtml(meta.map_url)}" target="_blank" class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/15 underline text-[10px] font-bold">ดูพิกัดไรเดอร์บน Google Maps</a>`
@@ -1013,17 +1119,11 @@
         }
 
         function viewFullImage(url) {
-            const modal = document.getElementById('image-viewer-modal');
-            const img = document.getElementById('image-viewer-img');
-            img.src = url;
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            ChatMedia.openViewer(url);
         }
 
         function closeImageViewer() {
-            const modal = document.getElementById('image-viewer-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            ChatMedia.closeViewer();
         }
 
         function openOrderDetailSheet() {
