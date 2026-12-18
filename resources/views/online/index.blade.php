@@ -1173,25 +1173,83 @@
                         </div>
                     </div>
 
-                    <div id="delivery-address-group" class="space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <label class="text-[10.5px] text-[#596272] block">ที่อยู่จัดส่งเดลิเวอรี่ <span class="text-[#D90012]">*</span></label>
-                            <button type="button" id="btn-pin-customer-gps" onclick="openDeliveryPinModal()"
-                                    class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-[9.5px] font-bold cursor-pointer">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                    <circle cx="12" cy="11" r="3" />
+                    <div class="pt-1 space-y-2">
+                        <!-- Ordering Method Grid matching Image 2 (synced with storefront) -->
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" id="co-btn-method-delivery" onclick="setOrderingMethod('delivery', true)"
+                                    class="rounded-[14px] px-2 py-2 {{ $isClonedStore ? 'bg-gradient-to-r from-[#0F172A] to-[#1E293B] border-[#0F172A]' : 'bg-gradient-to-r from-[#D91A1E] via-[#CB1318] to-[#B80F13] border-[#E6282C]' }} text-white shadow-sm flex items-center gap-1.5 text-left transition-all cursor-pointer border">
+                                <svg class="method-icon w-4.5 h-auto text-white shrink-0" viewBox="0 0 100 85" fill="currentColor">
+                                    <rect x="18" y="29" width="27" height="9" rx="4.5" />
+                                    <path d="M22 38 C14 39 6 46 6 57 C6 64 12 65 19 65 C20 62 21 59 23 57 C27 52 35 52 39 57 C41 59 42 62 43 65 L48 65 C55 65 60 55 60 52 L50 52 C45 52 43 45 44 41 C44 38 30 38 22 38 Z" />
+                                    <path d="M51 16 H68 C71 16 73 18 73 21 C73 24 70 26 66 26 L63 26 L67 52 L61 54 L57 26 C54 26 51 23 51 19 Z" />
+                                    <path d="M64 45 C73 42 86 46 90 53 C85 58 74 61 64 56 Z" />
+                                    <circle cx="24" cy="63" r="11" />
+                                    <circle cx="24" cy="63" r="5" fill="{{ $themePrimary }}" class="scooter-hub" />
+                                    <circle cx="78" cy="63" r="11" />
+                                    <circle cx="78" cy="63" r="5" fill="{{ $themePrimary }}" class="scooter-hub" />
                                 </svg>
-                                <span>ปักหมุดแผนที่</span>
+                                <div class="min-w-0">
+                                    <div class="method-title text-[10.5px] font-bold leading-tight truncate text-white">สั่งเดลิเวอรี่</div>
+                                    <div class="method-sub text-[8px] text-white/90 leading-tight truncate mt-0.5">ส่งถึงที่ ~15–20 น.</div>
+                                </div>
+                            </button>
+                            <button type="button" id="co-btn-method-pickup" onclick="setOrderingMethod('pickup', false)"
+                                    class="rounded-[14px] px-2 py-2 bg-white text-[#101114] border border-[#E5E7EB] flex items-center gap-1.5 text-left transition-all cursor-pointer">
+                                <svg class="method-icon w-4 h-4 shrink-0 text-[#101114]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="4" y="8" width="16" height="13" rx="2.5" />
+                                    <path d="M8 11V6a4 4 0 0 1 8 0v5" />
+                                </svg>
+                                <div class="min-w-0">
+                                    <div class="method-title text-[10.5px] font-bold leading-tight truncate text-[#101114]">รับที่ร้าน</div>
+                                    <div class="method-sub text-[8px] text-[#596272] leading-tight truncate mt-0.5">สั่งล่วงหน้า</div>
+                                </div>
+                            </button>
+                            <button type="button" id="co-btn-method-booking" onclick="setOrderingMethod('booking', false)"
+                                    class="rounded-[14px] px-2 py-2 bg-white text-[#101114] border border-[#E5E7EB] flex items-center gap-1.5 text-left transition-all cursor-pointer">
+                                <svg class="method-icon w-4 h-4 shrink-0 text-[#101114]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3.5" y="5" width="17" height="16" rx="3" />
+                                    <line x1="8" y1="2.5" x2="8" y2="6.5" />
+                                    <line x1="16" y1="2.5" x2="16" y2="6.5" />
+                                    <line x1="3.5" y1="10" x2="20.5" y2="10" />
+                                </svg>
+                                <div class="min-w-0">
+                                    <div class="method-title text-[10.5px] font-bold leading-tight truncate text-[#101114]">จองคิว</div>
+                                    <div class="method-sub text-[8px] text-[#596272] leading-tight truncate mt-0.5">เลือกเวลารับ</div>
+                                </div>
                             </button>
                         </div>
-                        <textarea id="cust-address" rows="2" placeholder="บ้านเลขที่ / ซอย / จุดสังเกต..."
-                                  class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl focus:border-[#D90012] focus:outline-none">{{ $savedCustomerProfile['customer_address'] ?? '' }}</textarea>
-                        <input type="hidden" id="cust-lat" value="">
-                        <input type="hidden" id="cust-lng" value="">
-                        <div id="cust-gps-badge" class="hidden flex items-center justify-between px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[9.5px] text-slate-700 font-semibold">
-                            <span id="cust-gps-text">ปักหมุดพิกัดแล้ว</span>
-                            <button type="button" onclick="clearCustomerGpsPin()" class="text-rose-600 font-bold cursor-pointer">ลบหมุด</button>
+
+                        <div id="delivery-address-group" class="space-y-2">
+                            <!-- Map Pin Pill Bar matching Image 3 -->
+                            <div id="checkout-delivery-pin-bar" class="px-3 py-2 rounded-2xl bg-white border border-slate-200 shadow-2xs flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <svg class="w-4.5 h-4.5 text-slate-900 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                        <circle cx="12" cy="11" r="3" />
+                                    </svg>
+                                    <div class="min-w-0">
+                                        <div id="checkout-pin-title" class="text-[11px] font-bold text-slate-950 truncate">ยังไม่ได้ปักหมุดตำแหน่งจัดส่ง</div>
+                                        <div id="checkout-pin-coords" class="text-[9.5px] text-slate-500 font-mono truncate">กด "ปักหมุด" เพื่อระบุละติจูด / ลองจิจูด</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" id="btn-clear-checkout-pin" onclick="clearCustomerGpsPin()" class="hidden px-2 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-[9.5px] font-bold cursor-pointer">ลบ</button>
+                                    <button type="button" id="btn-pin-customer-gps" onclick="openDeliveryPinModal()"
+                                            class="px-3 py-1.5 rounded-full bg-slate-950 hover:bg-slate-800 text-white text-[10px] font-bold cursor-pointer">
+                                        ปักหมุด
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Separate customer extra directions input (NOT overwritten by map geocoder) -->
+                            <div>
+                                <label for="cust-address" class="text-[10.5px] text-[#596272] block mb-0.5 font-semibold">รายละเอียดเพิ่มเติมสำหรับไรเดอร์ (ไม่บังคับ)</label>
+                                <textarea id="cust-address" rows="2" placeholder="ระบุจุดสังเกต เช่น หอพักไหน ชั้นไหน ห้องอะไร ซอยอะไร สีรั้ว..."
+                                          class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl focus:border-slate-900 focus:outline-none text-[11.5px]">{{ $savedCustomerProfile['customer_address'] ?? '' }}</textarea>
+                            </div>
+                            <input type="hidden" id="cust-lat" value="">
+                            <input type="hidden" id="cust-lng" value="">
+                            <input type="hidden" id="cust-map-address" value="">
                         </div>
                     </div>
 
@@ -2358,36 +2416,36 @@
         function setOrderingMethod(method, openMap = true) {
             orderingMethod = method;
             ['delivery', 'pickup', 'booking'].forEach(m => {
-                const btn = document.getElementById('btn-method-' + m);
-                if (!btn) return;
-                const title = btn.querySelector('.method-title');
-                const sub = btn.querySelector('.method-sub');
-                const icon = btn.querySelector('.method-icon');
-                const scooterImg = document.getElementById('scooter-delivery-icon');
+                ['btn-method-', 'co-btn-method-'].forEach(prefix => {
+                    const btn = document.getElementById(prefix + m);
+                    if (!btn) return;
+                    const title = btn.querySelector('.method-title');
+                    const sub = btn.querySelector('.method-sub');
+                    const icon = btn.querySelector('.method-icon');
+                    const isCo = prefix === 'co-btn-method-';
 
-                if (m === method) {
-                    btn.className = STORE_IS_CLONED
-                        ? 'rounded-[14px] px-2 py-2 sm:px-2.5 sm:py-2.5 bg-gradient-to-r from-[#0F172A] to-[#1E293B] text-white shadow-md flex items-center gap-1.5 sm:gap-2 text-left transition-all cursor-pointer border border-[#0F172A]'
-                        : 'rounded-[14px] px-2 py-2 sm:px-2.5 sm:py-2.5 bg-gradient-to-r from-[#D91A1E] via-[#CB1318] to-[#B80F13] text-white shadow-[0_4px_14px_rgba(217,26,30,0.35)] flex items-center gap-1.5 sm:gap-2 text-left transition-all cursor-pointer border border-[#E6282C]';
-                    if (title) title.className = 'method-title text-[11px] sm:text-[12px] font-bold leading-tight truncate text-white';
-                    if (sub) sub.className = 'method-sub text-[8.5px] sm:text-[9.5px] text-white/95 leading-tight truncate mt-0.5 font-normal tracking-tight';
-                    if (icon) {
-                        icon.classList.remove('text-[#101114]');
-                        icon.classList.add('text-white');
+                    if (m === method) {
+                        btn.className = STORE_IS_CLONED
+                            ? `rounded-[14px] px-2 py-2 ${isCo ? '' : 'sm:px-2.5 sm:py-2.5'} bg-gradient-to-r from-[#0F172A] to-[#1E293B] text-white shadow-md flex items-center gap-1.5 ${isCo ? '' : 'sm:gap-2'} text-left transition-all cursor-pointer border border-[#0F172A]`
+                            : `rounded-[14px] px-2 py-2 ${isCo ? '' : 'sm:px-2.5 sm:py-2.5'} bg-gradient-to-r from-[#D91A1E] via-[#CB1318] to-[#B80F13] text-white shadow-[0_4px_14px_rgba(217,26,30,0.35)] flex items-center gap-1.5 ${isCo ? '' : 'sm:gap-2'} text-left transition-all cursor-pointer border border-[#E6282C]`;
+                        if (title) title.className = `method-title ${isCo ? 'text-[10.5px]' : 'text-[11px] sm:text-[12px]'} font-bold leading-tight truncate text-white`;
+                        if (sub) sub.className = `method-sub ${isCo ? 'text-[8px]' : 'text-[8.5px] sm:text-[9.5px]'} text-white/95 leading-tight truncate mt-0.5 font-normal tracking-tight`;
+                        if (icon) {
+                            icon.classList.remove('text-[#101114]');
+                            icon.classList.add('text-white');
+                        }
+                        btn.querySelectorAll('.scooter-hub').forEach(h => h.setAttribute('fill', STORE_IS_CLONED ? '#0F172A' : '#D91A1E'));
+                    } else {
+                        btn.className = `rounded-[14px] px-2 py-2 ${isCo ? '' : 'sm:px-2.5 sm:py-2.5'} bg-white text-[#101114] border border-[#E5E7EB] shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex items-center gap-1.5 ${isCo ? '' : 'sm:gap-2'} text-left transition-all cursor-pointer`;
+                        if (title) title.className = `method-title ${isCo ? 'text-[10.5px]' : 'text-[11px] sm:text-[12px]'} font-bold leading-tight truncate text-[#101114]`;
+                        if (sub) sub.className = `method-sub ${isCo ? 'text-[8px]' : 'text-[8.5px] sm:text-[9.5px]'} text-[#596272] leading-tight truncate mt-0.5 font-normal tracking-tight`;
+                        if (icon) {
+                            icon.classList.remove('text-white');
+                            icon.classList.add('text-[#101114]');
+                        }
+                        btn.querySelectorAll('.scooter-hub').forEach(h => h.setAttribute('fill', '#ffffff'));
                     }
-                    const hubs = btn.querySelectorAll('.scooter-hub');
-                    hubs.forEach(h => h.setAttribute('fill', STORE_IS_CLONED ? '#0F172A' : '#D91A1E'));
-                } else {
-                    btn.className = 'rounded-[14px] px-2 py-2 sm:px-2.5 sm:py-2.5 bg-white text-[#101114] border border-[#E5E7EB] shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex items-center gap-1.5 sm:gap-2 text-left transition-all cursor-pointer';
-                    if (title) title.className = 'method-title text-[11px] sm:text-[12px] font-bold leading-tight truncate text-[#101114]';
-                    if (sub) sub.className = 'method-sub text-[8.5px] sm:text-[9.5px] text-[#596272] leading-tight truncate mt-0.5 font-normal tracking-tight';
-                    if (icon) {
-                        icon.classList.remove('text-white');
-                        icon.classList.add('text-[#101114]');
-                    }
-                    const hubs = btn.querySelectorAll('.scooter-hub');
-                    hubs.forEach(h => h.setAttribute('fill', '#ffffff'));
-                }
+                });
             });
 
             const addrGroup = document.getElementById('delivery-address-group');
@@ -3160,22 +3218,25 @@
             const c = __pinMap ? __pinMap.getCenter() : { lat: Number(document.getElementById('cust-lat')?.value || 6.5411), lng: Number(document.getElementById('cust-lng')?.value || 101.2804) };
             const lat = Number(c.lat).toFixed(7);
             const lng = Number(c.lng).toFixed(7);
-            const addr = document.getElementById('pin-address-input')?.value?.trim() || '';
+            const mapAddr = document.getElementById('pin-address-input')?.value?.trim() || '';
+            const coordsShort = `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
 
             document.getElementById('cust-lat').value = lat;
             document.getElementById('cust-lng').value = lng;
-            if (addr && document.getElementById('cust-address')) {
-                document.getElementById('cust-address').value = addr;
-            }
-            const gpsBadge = document.getElementById('cust-gps-badge');
-            const gpsText = document.getElementById('cust-gps-text');
-            if (gpsText) gpsText.textContent = `ปักหมุดแล้ว: ${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
-            gpsBadge?.classList.remove('hidden');
+            const mapAddrHidden = document.getElementById('cust-map-address');
+            if (mapAddrHidden) mapAddrHidden.value = mapAddr;
 
+            // Update ONLY the pinned map bars (storefront + checkout); keep #cust-address strictly for customer's own extra notes!
             const barTitle = document.getElementById('storefront-pin-title');
             const barCoords = document.getElementById('storefront-pin-coords');
-            if (barTitle) barTitle.textContent = addr ? addr : 'ปักหมุดตำแหน่งจัดส่งแล้ว';
-            if (barCoords) barCoords.textContent = `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
+            if (barTitle) barTitle.textContent = mapAddr ? mapAddr : 'ปักหมุดตำแหน่งจัดส่งแล้ว';
+            if (barCoords) barCoords.textContent = coordsShort;
+
+            const coTitle = document.getElementById('checkout-pin-title');
+            const coCoords = document.getElementById('checkout-pin-coords');
+            if (coTitle) coTitle.textContent = mapAddr ? mapAddr : 'ปักหมุดตำแหน่งจัดส่งแล้ว';
+            if (coCoords) coCoords.textContent = coordsShort;
+            document.getElementById('btn-clear-checkout-pin')?.classList.remove('hidden');
 
             closeDeliveryPinModal();
             showToast('บันทึกหมุดตำแหน่งจัดส่งเรียบร้อยแล้ว');
@@ -3188,11 +3249,18 @@
         function clearCustomerGpsPin() {
             document.getElementById('cust-lat').value = '';
             document.getElementById('cust-lng').value = '';
-            document.getElementById('cust-gps-badge')?.classList.add('hidden');
+            const mapAddrHidden = document.getElementById('cust-map-address');
+            if (mapAddrHidden) mapAddrHidden.value = '';
             const barTitle = document.getElementById('storefront-pin-title');
             const barCoords = document.getElementById('storefront-pin-coords');
             if (barTitle) barTitle.textContent = 'ยังไม่ได้ปักหมุดตำแหน่งจัดส่ง';
             if (barCoords) barCoords.textContent = 'กด "ปักหมุด" เพื่อระบุละติจูด / ลองจิจูด';
+
+            const coTitle = document.getElementById('checkout-pin-title');
+            const coCoords = document.getElementById('checkout-pin-coords');
+            if (coTitle) coTitle.textContent = 'ยังไม่ได้ปักหมุดตำแหน่งจัดส่ง';
+            if (coCoords) coCoords.textContent = 'กด "ปักหมุด" เพื่อระบุละติจูด / ลองจิจูด';
+            document.getElementById('btn-clear-checkout-pin')?.classList.add('hidden');
         }
 
         function onPaymentMethodChange() {
@@ -3381,11 +3449,16 @@
         function validateOnlineOrderFields() {
             const name = document.getElementById('cust-name')?.value.trim();
             const phone = document.getElementById('cust-phone')?.value.trim();
-            const address = document.getElementById('cust-address')?.value.trim();
+            const extraNote = document.getElementById('cust-address')?.value.trim() || '';
+            const hasPin = Boolean(document.getElementById('cust-lat')?.value && document.getElementById('cust-lng')?.value);
 
             if (!name) { showToast('กรุณาระบุชื่อผู้สั่งอาหาร'); document.getElementById('cust-name')?.focus(); return false; }
             if (!phone) { showToast('กรุณาระบุเบอร์โทรศัพท์'); document.getElementById('cust-phone')?.focus(); return false; }
-            if (orderingMethod === 'delivery' && !address) { showToast('กรุณาระบุที่อยู่จัดส่ง'); document.getElementById('cust-address')?.focus(); return false; }
+            if (orderingMethod === 'delivery' && !hasPin && !extraNote) {
+                showToast('กรุณาปักหมุดแผนที่ หรือระบุรายละเอียดจุดส่ง');
+                openDeliveryPinModal();
+                return false;
+            }
             return true;
         }
 
@@ -3458,14 +3531,16 @@
 
             const custLatVal = document.getElementById('cust-lat')?.value;
             const custLngVal = document.getElementById('cust-lng')?.value;
+            const mapAddrVal = document.getElementById('cust-map-address')?.value?.trim() || '';
+            const combinedDeliveryAddr = [mapAddrVal, address].filter(Boolean).join(' · ') || (custLatVal ? `${Number(custLatVal).toFixed(6)}, ${Number(custLngVal).toFixed(6)}` : '');
             const payload = {
                 customer_name: name,
                 customer_phone: phone,
                 customer_address: address || '',
-                delivery_address: orderingMethod === 'delivery' ? (address || '') : '',
+                delivery_address: orderingMethod === 'delivery' ? combinedDeliveryAddr : '',
                 delivery_lat: custLatVal ? Number(custLatVal) : null,
                 delivery_lng: custLngVal ? Number(custLngVal) : null,
-                pickup_time: qrTablePrefix + (orderingMethod === 'delivery' ? ('เดลิเวอรี่: ' + address) : pickupTime),
+                pickup_time: qrTablePrefix + (orderingMethod === 'delivery' ? ('เดลิเวอรี่: ' + combinedDeliveryAddr) : pickupTime),
                 awaiting_payment: Boolean(awaitingPayment),
                 is_cod: paymentMethod === 'cod',
                 items: cart.map(item => ({
@@ -3480,7 +3555,7 @@
                 coupon_code: activeCoupon,
                 payment_method: paymentMethod,
                 device_key: getOrCreateCustomerDeviceKey(),
-                notes: orderingMethod === 'delivery' ? ('จัดส่งที่: ' + address) : ('รับที่ร้าน/จองคิว: ' + pickupTime),
+                notes: orderingMethod === 'delivery' ? ('จัดส่งที่: ' + combinedDeliveryAddr) : ('รับที่ร้าน/จองคิว: ' + pickupTime),
             };
 
             try {
