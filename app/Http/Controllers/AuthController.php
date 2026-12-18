@@ -29,7 +29,11 @@ class AuthController extends Controller
         if ($reason === 'timeout' || $reason === 'logout') {
             Auth::guard('web')->logout();
             if ($request->hasSession()) {
-                $request->session()->forget(['mystore_primary_auth', 'mystore_super_admin_central_user_id', 'mystore_profile_primary']);
+                $keysToForget = ['mystore_primary_auth', 'mystore_profile_primary'];
+                if (!$this->hasActiveViaMyStoreSessions($request)) {
+                    $keysToForget[] = 'mystore_super_admin_central_user_id';
+                }
+                $request->session()->forget($keysToForget);
                 if ($this->hasActiveClonedStoreSessions($request)) {
                     $request->session()->put('mystore_primary_logged_out', true);
                 } else {
@@ -68,6 +72,27 @@ class AuthController extends Controller
                 continue;
             }
             if (!empty($request->session()->get($keyStr))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    protected function hasActiveViaMyStoreSessions(Request $request, ?int $excludeStoreId = null): bool
+    {
+        if (!$request->hasSession()) {
+            return false;
+        }
+        foreach (array_keys($request->session()->all()) as $sKey) {
+            $keyStr = (string) $sKey;
+            if (!str_starts_with($keyStr, 'mystore_auth_')) {
+                continue;
+            }
+            if ($excludeStoreId !== null && $keyStr === "mystore_auth_{$excludeStoreId}") {
+                continue;
+            }
+            $val = $request->session()->get($keyStr);
+            if (is_array($val) && !empty($val['via_mystore'])) {
                 return true;
             }
         }
@@ -290,13 +315,16 @@ class AuthController extends Controller
 
         Auth::guard('web')->logout();
         if ($request->hasSession()) {
-            $request->session()->forget([
+            $primaryForgetKeys = [
                 'mystore_primary_auth',
-                'mystore_super_admin_central_user_id',
                 'mystore_profile_primary',
                 'mystore_active_store_id',
                 'mystore_active_store_slug',
-            ]);
+            ];
+            if (!$this->hasActiveViaMyStoreSessions($request)) {
+                $primaryForgetKeys[] = 'mystore_super_admin_central_user_id';
+            }
+            $request->session()->forget($primaryForgetKeys);
 
             if ($this->hasActiveClonedStoreSessions($request)) {
                 $request->session()->put('mystore_primary_logged_out', true);

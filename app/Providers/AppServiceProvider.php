@@ -164,11 +164,23 @@ class AppServiceProvider extends ServiceProvider
             if (!$isLoggedOut && $user) {
                 if ($activeMyStore && !$activeMyStore->is_primary) {
                     $storeAuth = session("mystore_auth_{$activeMyStore->id}");
-                    $centralSupId = session('mystore_super_admin_central_user_id');
-                    $primaryAuth = session('mystore_primary_auth');
-                    if (!empty($storeAuth['via_mystore']) && (!empty($centralSupId) || !empty($primaryAuth['user_id']))) {
-                        $isSuperAdminViewFlag = LoginLandingResolver::isSuperAdmin($user);
-                        $isRootSuperAdminViewFlag = LoginLandingResolver::isRootSuperAdmin($user);
+                    if (!empty($storeAuth['via_mystore'])) {
+                        $centralUser = null;
+                        $centralSupId = session('mystore_super_admin_central_user_id');
+                        $primaryAuth = session('mystore_primary_auth');
+                        $centralUid = $centralSupId ?: ($primaryAuth['user_id'] ?? null);
+                        if ($centralUid) {
+                            $centralUser = User::on(TenantDatabaseManager::centralConnectionName())->find($centralUid);
+                        }
+                        if (!$centralUser && !empty($user->email)) {
+                            $centralUser = User::on(TenantDatabaseManager::centralConnectionName())
+                                ->whereRaw('LOWER(email) = ?', [strtolower(trim((string) $user->email))])
+                                ->first();
+                        }
+                        if ($centralUser) {
+                            $isSuperAdminViewFlag = LoginLandingResolver::isSuperAdmin($centralUser);
+                            $isRootSuperAdminViewFlag = LoginLandingResolver::isRootSuperAdmin($centralUser);
+                        }
                     }
                 } else {
                     $isSuperAdminViewFlag = LoginLandingResolver::isSuperAdmin($user);

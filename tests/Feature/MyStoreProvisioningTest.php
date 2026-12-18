@@ -3194,4 +3194,63 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertArrayNotHasKey('07', $cancelRes->json('table_statuses') ?? []);
         $this->assertArrayNotHasKey('07', $cancelRes->json('table_reservations') ?? []);
     }
+
+    public function test_mystore_button_persists_in_bridged_cloned_store_even_when_primary_times_out_or_logs_out(): void
+    {
+        $root = User::factory()->create([
+            'name' => 'Munib Root',
+            'email' => LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL,
+            'password' => Hash::make('RootSecret99!'),
+        ]);
+
+        $trust = MyStore::create([
+            'code' => 'ST-088',
+            'slug' => 'trust-bridge',
+            'name' => 'TRUST.',
+            'short_name' => 'TAWARUT',
+            'is_primary' => false,
+            'status' => 'ACTIVE',
+            'store_admin_name' => 'Mn',
+            'store_admin_email' => LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL,
+            'store_admin_password_hash' => Hash::make('TrustPass88!'),
+            'db_connection_type' => 'isolated_snapshot',
+            'db_name' => 'pos_trust_bridge',
+            'sync_isolation_key' => 'iso_trust_bridge_88',
+        ]);
+
+        // 1. Login on Primary and enter cloned store via MyStore bridge (/s/{slug}/enter)
+        $this->post('/login', [
+            'email' => LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL,
+            'password' => 'RootSecret99!',
+        ])->assertRedirect();
+
+        $this->get('/s/trust-bridge/enter')->assertRedirect();
+
+        // Cloned store tab MUST see MyStore button
+        $this->get('/pos?_sc=trust-bridge')
+            ->assertOk()
+            ->assertSee('id="nav-tab-mystore"', false);
+
+        // 2. Primary tab hits Auto-Logout (/login?reason=timeout) while bridged cloned store tab is still open
+        $this->get('/login?reason=timeout')->assertOk();
+
+        // Bridged cloned store tab MUST STILL keep MyStore button & /mystore access
+        $this->get('/pos?_sc=trust-bridge')
+            ->assertOk()
+            ->assertSee('id="nav-tab-mystore"', false);
+        $this->get('/mystore')->assertOk();
+
+        // 3. Primary tab explicitly logs out; bridged cloned store tab STILL keeps MyStore button
+        $this->post('/logout?_sc=primary')->assertRedirect(route('login', ['reason' => 'logout']));
+        $this->get('/pos?_sc=trust-bridge')
+            ->assertOk()
+            ->assertSee('id="nav-tab-mystore"', false);
+        $this->get('/mystore')->assertOk();
+
+        // 4. Cloned store login page shows subtle shortcut back to Primary Mala Street login
+        $this->get('/s/trust-bridge/login')
+            ->assertOk()
+            ->assertSee('กลับหน้าร้านหลัก (หม่าล่าสตรีท / MyStore)')
+            ->assertSee(route('login'), false);
+    }
 }

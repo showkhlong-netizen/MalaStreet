@@ -17,14 +17,14 @@ class EnsureSuperAdmin
     {
         $user = Auth::user();
 
-        // Determine if the caller possesses a valid Central Primary authentication session.
+        // Determine if the caller possesses a valid Central Primary authentication session or bridged MyStore session.
         // Note: Do NOT punish Central Tab 1 (/mystore) just because another tab (Tab 2) logged into a cloned store!
         $primaryAuth = $request->hasSession() ? $request->session()->get('mystore_primary_auth') : null;
         $centralSupId = $request->hasSession() ? $request->session()->get('mystore_super_admin_central_user_id') : null;
         $hasPrimaryCentralAuth = (is_array($primaryAuth) && !empty($primaryAuth['user_id'])) || !empty($centralSupId);
 
         if ($request->hasSession() && !$hasPrimaryCentralAuth) {
-            // Legacy/PHPUnit actingAs() without mystore_primary_auth is allowed ONLY if not in an isolated direct store fallback session
+            // Check if any active store session was launched via MyStore bridge
             $activeStoreId = $request->session()->get('mystore_active_store_id');
             if (!empty($activeStoreId) && is_numeric($activeStoreId)) {
                 $storeAuth = $request->session()->get("mystore_auth_{$activeStoreId}");

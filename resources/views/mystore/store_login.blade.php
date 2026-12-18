@@ -116,7 +116,18 @@
                 </button>
             </form>
 
-            <div class="pt-4 border-t border-slate-100 text-center space-y-1.5">
+            <div class="pt-4 border-t border-slate-100 text-center space-y-2">
+                @if(!$store->is_primary)
+                    <div>
+                        <a href="{{ route('login') }}"
+                           class="inline-flex items-center gap-1.5 text-[11px] text-slate-600 hover:text-slate-900 mala-font-mid-bold transition-colors">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                            </svg>
+                            <span>กลับหน้าร้านหลัก (หม่าล่าสตรีท / MyStore)</span>
+                        </a>
+                    </div>
+                @endif
                 <div class="text-[11px] text-slate-500 mala-font-thin">
                     {{ $store->address ?: 'ระบบร้านค้าแยกส่วนอิสระ' }}
                     @if($store->phone) · โทร {{ $store->phone }} @endif
