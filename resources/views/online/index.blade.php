@@ -1294,41 +1294,31 @@
                 <!-- Payment Method -->
                 <div>
                     <label class="font-bold text-[#101114] block mb-1.5">วิธีชำระเงิน</label>
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <label class="flex flex-col items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 cursor-pointer has-checked:border-[#0F172A] has-checked:bg-slate-100 transition-colors text-center">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label class="group flex items-center justify-center gap-2.5 py-3 px-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-900 cursor-pointer has-checked:border-slate-950 has-checked:bg-slate-950 has-checked:text-white transition-all shadow-2xs">
                             <input type="radio" name="payment_method" value="promptpay" checked onchange="onPaymentMethodChange()" class="sr-only">
-                            <svg class="w-5 h-5 text-[#101114] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h6v6H3V3zm12 0h6v6h-6V3zM3 15h6v6H3v-6zm12 0h2v2h-2v-2zm4 0h2v2h-2v-2zm-4 4h2v2h-2v-2zm4 0h2v2h-2v-2zm-2-2h2v2h-2v-2z" />
+                            <svg class="w-5.5 h-5.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+                                <path d="M20 8V6a2 2 0 0 0-2-2h-2" />
+                                <path d="M4 16v2a2 2 0 0 0 2 2h2" />
+                                <path d="M20 16v2a2 2 0 0 1-2 2h-2" />
+                                <rect x="7.5" y="7.5" width="3.5" height="3.5" rx="0.6" />
+                                <rect x="13" y="7.5" width="3.5" height="3.5" rx="0.6" />
+                                <rect x="7.5" y="13" width="3.5" height="3.5" rx="0.6" />
+                                <path d="M13 13h1.5v1.5H13zM15.5 15.5h1v1h-1zM16.5 13v.01" />
                             </svg>
-                            <span class="font-bold text-[10.5px] text-[#101114]">พร้อมเพย์</span>
+                            <span class="font-bold text-xs tracking-tight whitespace-nowrap">พร้อมเพย์</span>
                         </label>
-                        <label class="flex flex-col items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 cursor-pointer has-checked:border-[#0F172A] has-checked:bg-slate-100 transition-colors text-center">
+                        <label class="group flex items-center justify-center gap-2.5 py-3 px-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-900 cursor-pointer has-checked:border-slate-950 has-checked:bg-slate-950 has-checked:text-white transition-all shadow-2xs">
                             <input type="radio" name="payment_method" value="cod" onchange="onPaymentMethodChange()" class="sr-only">
-                            <svg class="w-5 h-5 text-[#101114] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                <circle cx="5.5" cy="17.5" r="2.5" />
-                                <circle cx="18.5" cy="17.5" r="2.5" />
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 17.5h7.5L13 10H9l-1 4m4.5-4h3l2 4.5" />
+                            <svg class="w-5.5 h-5.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="2.5" y="5" width="19" height="11" rx="2" />
+                                <circle cx="12" cy="10.5" r="2.2" />
+                                <path d="M6.2 10.5h.01M17.8 10.5h.01" />
+                                <path d="M3 19.2h7.5a2.5 2.5 0 0 0 1.6-.6l1.3-1.1a1.5 1.5 0 0 1 2 .2c.4.5.3 1.2-.2 1.6l-1.9 1.6a3 3 0 0 1-1.9.7H3" />
                             </svg>
-                            <span class="font-bold text-[10.5px] text-[#101114]">เก็บปลายทาง (COD)</span>
+                            <span class="font-bold text-xs tracking-tight whitespace-nowrap">เก็บปลายทาง</span>
                         </label>
-                        <label class="flex flex-col items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 cursor-pointer has-checked:border-[#0F172A] has-checked:bg-slate-100 transition-colors text-center">
-                            <input type="radio" name="payment_method" value="cash" onchange="onPaymentMethodChange()" class="sr-only">
-                            <svg class="w-5 h-5 text-[#101114] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                <rect x="2" y="6" width="20" height="12" rx="2" />
-                                <circle cx="12" cy="12" r="2.5" />
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 10v4m12-4v4" />
-                            </svg>
-                            <span class="font-bold text-[10.5px] text-[#101114]">เงินสด</span>
-                        </label>
-                    </div>
-                    <div id="promptpay-preview-trigger-wrap" class="mt-2">
-                        <button type="button" onclick="openOrCreatePromptPayOrder()"
-                                class="w-full py-2 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer">
-                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h6v6H3V3zm12 0h6v6h-6V3zM3 15h6v6H3v-6zm12 4h6m-3-3v6" />
-                            </svg>
-                            <span>เปิดหน้าต่างสแกน QR พร้อมเพย์ (ล็อคยอดเงินอัตโนมัติ)</span>
-                        </button>
                     </div>
                 </div>
 
@@ -3274,11 +3264,7 @@
         }
 
         function onPaymentMethodChange() {
-            const paymentMethod = document.querySelector('input[name="payment_method"]:checked')?.value || 'promptpay';
-            const wrap = document.getElementById('promptpay-preview-trigger-wrap');
-            if (wrap) {
-                wrap.classList.toggle('hidden', paymentMethod !== 'promptpay');
-            }
+            // Kept for event hook compatibility; checkout submit button handles PromptPay QR & COD automatically.
         }
 
         let pendingOnlineOrder = null;
