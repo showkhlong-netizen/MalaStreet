@@ -1604,8 +1604,8 @@
     <!-- ========================================================================= -->
     <!-- 12. ORDER CONFIRMATION MODAL                                              -->
     <!-- ========================================================================= -->
-    <div id="success-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-2xs flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-[380px] rounded-[26px] p-5 text-center shadow-2xl">
+    <div id="success-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-2xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-[380px] max-h-[92vh] overflow-y-auto rounded-[26px] p-5 text-center shadow-2xl my-auto">
             <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto mb-2.5 font-bold">✓</div>
             <h3 class="text-lg font-extrabold text-[#101114]">ส่งคำสั่งซื้อสำเร็จแล้ว!</h3>
             <p class="text-xs text-[#596272] mt-0.5">{{ $ctx['copy']['kitchen_sent'] }}</p>
@@ -1616,10 +1616,73 @@
                 <div class="text-[11px] text-[#374151] mt-0.5">เลขที่ออร์เดอร์: <span id="success-order-no" class="font-bold"></span></div>
             </div>
 
+            <!-- Store Pickup Map Card (shown automatically after "รับที่ร้าน" orders) -->
+            <div id="success-pickup-store-map-card" class="hidden my-3 text-left rounded-2xl border border-slate-200 bg-slate-50/90 p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <svg class="w-4 h-4 text-slate-900 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 9l1.5-5h15L21 9" />
+                            <path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9" />
+                            <path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6" />
+                        </svg>
+                        <span class="text-[11px] font-extrabold text-slate-950 truncate">แผนที่มารับที่ร้าน</span>
+                    </div>
+                    <span id="success-map-branch-badge" class="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 shrink-0">{{ $ctx['branch_count'] ?? 1 }} สาขา</span>
+                </div>
+
+                <!-- Pill Card matching Store Info design -->
+                <div class="px-3 py-2.5 rounded-2xl bg-white border border-slate-200 shadow-2xs flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <svg class="w-4.5 h-4.5 text-slate-900 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                            <circle cx="12" cy="11" r="3" />
+                        </svg>
+                        <div class="min-w-0">
+                            <div id="success-map-address" class="text-[11px] font-bold text-slate-950 truncate">{{ $ctx['address'] }}</div>
+                            <div id="success-map-coords" class="text-[9.5px] text-slate-500 font-mono truncate">{{ number_format((float) ($ctx['store_lat'] ?? 6.5986936), 6) }}, {{ number_format((float) ($ctx['store_lng'] ?? 101.3435207), 6) }}</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="openStoreMapChooser()"
+                            class="px-3 py-1.5 rounded-full bg-slate-950 hover:bg-slate-800 text-white text-[10px] font-bold cursor-pointer shrink-0">
+                        เปิดแผนที่
+                    </button>
+                </div>
+
+                <div class="text-[10px] text-slate-600 px-0.5 truncate" id="success-map-branch-name">{{ $ctx['branch_name'] ?? 'สาขาหลัก' }}</div>
+
+                <!-- Save / Share / Copy Action Row (Monochrome Icons) -->
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" onclick="saveStoreMapCard()"
+                            class="py-2 px-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-900 text-[10px] font-bold flex flex-col items-center justify-center gap-1 cursor-pointer">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 3v12" />
+                            <path d="M7 10l5 5 5-5" />
+                            <path d="M5 21h14" />
+                        </svg>
+                        <span>บันทึกแมพ</span>
+                    </button>
+                    <button type="button" onclick="shareStoreMapLink()"
+                            class="py-2 px-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-900 text-[10px] font-bold flex flex-col items-center justify-center gap-1 cursor-pointer">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                        </svg>
+                        <span>แชร์แมพ</span>
+                    </button>
+                    <button type="button" onclick="copyStoreMapLink()"
+                            class="py-2 px-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-900 text-[10px] font-bold flex flex-col items-center justify-center gap-1 cursor-pointer">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="9" y="9" width="11" height="11" rx="2" />
+                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                        </svg>
+                        <span>คัดลอกลิงก์</span>
+                    </button>
+                </div>
+            </div>
+
             <div class="space-y-2">
                 <a id="success-track-link" href="#"
                    class="w-full block py-2.5 rounded-full {{ $btnBrandGrad }} text-white font-bold text-xs shadow-md">
-                    🛵 ติดตามสถานะออเดอร์เรียลไทม์
+                    ติดตามสถานะออเดอร์เรียลไทม์
                 </a>
                 <button type="button" onclick="resetAfterSuccess()"
                         class="w-full py-2 rounded-full bg-slate-100 text-[#374151] font-bold text-xs cursor-pointer">
@@ -1815,9 +1878,23 @@
                     </div>
                     <span class="text-slate-400 text-sm">›</span>
                 </a>
+                <div class="grid grid-cols-3 gap-1.5 pt-1">
+                    <button type="button" onclick="saveStoreMapCard()"
+                            class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-[10.5px] font-bold cursor-pointer">
+                        บันทึกแมพ
+                    </button>
+                    <button type="button" onclick="shareStoreMapLink()"
+                            class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-[10.5px] font-bold cursor-pointer">
+                        แชร์ลิงก์
+                    </button>
+                    <button type="button" onclick="copyStoreMapLink()"
+                            class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-[10.5px] font-bold cursor-pointer">
+                        คัดลอก
+                    </button>
+                </div>
                 <button type="button" onclick="copyStoreMapCoords()"
-                        class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold cursor-pointer">
-                    คัดลอกพิกัดร้าน
+                        class="w-full py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-semibold cursor-pointer">
+                    คัดลอกพิกัด (Lat, Lng)
                 </button>
             </div>
             <button type="button" onclick="closeStoreMapChooser()" class="w-full py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer">ยกเลิก</button>
@@ -3879,7 +3956,9 @@
             }, 2500);
         }
 
-        function showOnlineOrderSuccess(orderNo, queueNumber) {
+        let lastSubmittedOrderMethod = 'delivery';
+
+        function showOnlineOrderSuccess(orderNo, queueNumber, methodOverride = null) {
             stopOnlinePaymentPolling();
             pendingOnlineOrder = null;
             closePromptPayScanModal(false);
@@ -3894,6 +3973,19 @@
 
             document.getElementById('success-queue-tag').innerText = queueNumber || 'G01';
             document.getElementById('success-order-no').innerText = orderNo || '-';
+
+            // Show Store Map Card automatically when order method is "รับที่ร้าน" (pickup)
+            const completedMethod = methodOverride || lastSubmittedOrderMethod || orderingMethod;
+            const mapCard = document.getElementById('success-pickup-store-map-card');
+            if (mapCard) {
+                if (completedMethod === 'pickup') {
+                    syncStoreInfoDom();
+                    mapCard.classList.remove('hidden');
+                } else {
+                    mapCard.classList.add('hidden');
+                }
+            }
+
             const chatBaseUrl = STORE_CHAT_URL;
             const chatTrackSep = chatBaseUrl.includes('?') ? '&' : '?';
             const chatTrackParams = new URLSearchParams({ order_no: orderNo || '' });
@@ -4069,11 +4161,13 @@
                     if (result.promptpay_settings) {
                         syncOnlinePromptPaySettings(result.promptpay_settings);
                     }
+                    lastSubmittedOrderMethod = orderingMethod;
                     if (awaitingPayment && result.awaiting_payment) {
                         pendingOnlineOrder = {
                             order_no: result.order_no,
                             queue_number: result.queue_number || 'G01',
                             total_amount: result.total_amount,
+                            method: orderingMethod,
                             cartSignature: getCurrentCartSignature(),
                         };
                         const badge = document.getElementById('checkout-order-no-badge');
@@ -4082,7 +4176,7 @@
                         startOnlinePaymentPolling(result.order_no, result.queue_number || 'G01', result.total_amount);
                     } else {
                         pendingOnlineOrder = null;
-                        showOnlineOrderSuccess(result.order_no, result.queue_number || 'G01');
+                        showOnlineOrderSuccess(result.order_no, result.queue_number || 'G01', orderingMethod);
                     }
                 } else {
                     showToast(result.message || 'ไม่สามารถส่งออเดอร์ได้ กรุณาลองใหม่');
@@ -4133,14 +4227,140 @@
         function closeStoreMapChooser() {
             document.getElementById('store-map-chooser-modal')?.classList.add('hidden');
         }
+        function getCanonicalStoreMapUrl() {
+            const lat = Number(STORE_META.store_lat || 6.5986936);
+            const lng = Number(STORE_META.store_lng || 101.3435207);
+            return (STORE_META.map_url && String(STORE_META.map_url).trim())
+                ? String(STORE_META.map_url).trim()
+                : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+        }
+
+        async function copyTextWithFallback(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch (e) {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    const ok = document.execCommand('copy');
+                    ta.remove();
+                    return ok;
+                } catch (e2) {
+                    return false;
+                }
+            }
+        }
+
         async function copyStoreMapCoords() {
             const lat = Number(STORE_META.store_lat || 6.5986936).toFixed(7);
             const lng = Number(STORE_META.store_lng || 101.3435207).toFixed(7);
+            const ok = await copyTextWithFallback(`${lat}, ${lng}`);
+            showToast(ok ? `คัดลอกพิกัดร้านแล้ว (${lat}, ${lng})` : `พิกัดร้าน: ${lat}, ${lng}`);
+        }
+
+        async function copyStoreMapLink() {
+            const url = getCanonicalStoreMapUrl();
+            const ok = await copyTextWithFallback(url);
+            showToast(ok ? 'คัดลอกลิงก์แผนที่ร้านแล้ว' : 'ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาลองใหม่');
+        }
+
+        async function shareStoreMapLink() {
+            const name = STORE_META.name || 'TRUST.';
+            const branch = STORE_META.branch_name || 'สาขาหลัก';
+            const addr = STORE_META.address || '';
+            const lat = Number(STORE_META.store_lat || 6.5986936).toFixed(6);
+            const lng = Number(STORE_META.store_lng || 101.3435207).toFixed(6);
+            const url = getCanonicalStoreMapUrl();
+            const shareText = `แผนที่ร้าน ${name} (${branch})\n${addr}\nพิกัด: ${lat}, ${lng}`;
+
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title: `แผนที่ร้าน ${name}`, text: shareText, url });
+                    return;
+                } catch (e) {
+                    if (e && e.name === 'AbortError') return;
+                }
+            }
+            const ok = await copyTextWithFallback(`${shareText}\n${url}`);
+            showToast(ok ? 'คัดลอกลิงก์แผนที่ร้านไว้แล้ว ส่งต่อให้เพื่อนได้เลย!' : 'ไม่สามารถแชร์ได้ กรุณากดคัดลอกลิงก์');
+        }
+
+        function saveStoreMapCard() {
+            const m = STORE_META || {};
+            const name = m.name || 'TRUST.';
+            const branch = m.branch_name || 'สาขาหลัก';
+            const addr = m.address || '-';
+            const hours = m.hours || '-';
+            const phone = m.phone || '-';
+            const lat = Number(m.store_lat || 6.5986936).toFixed(6);
+            const lng = Number(m.store_lng || 101.3435207).toFixed(6);
+            const url = getCanonicalStoreMapUrl();
+
+            // Persist bookmark locally in browser storage
             try {
-                await navigator.clipboard.writeText(`${lat}, ${lng}`);
-                showToast(`คัดลอกพิกัดร้านแล้ว (${lat}, ${lng})`);
+                localStorage.setItem('saved_store_map_' + name, JSON.stringify({ name, branch, addr, hours, phone, lat, lng, url, savedAt: new Date().toISOString() }));
+            } catch (e) {}
+
+            // Render downloadable crisp PNG Location Card (no CORS dependency)
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 760;
+                canvas.height = 440;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#0F172A';
+                ctx.fillRect(0, 0, 760, 440);
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.roundRect(24, 24, 712, 392, 28);
+                ctx.fill();
+
+                ctx.fillStyle = '#0F172A';
+                ctx.font = 'bold 34px Prompt, sans-serif';
+                ctx.fillText(name, 56, 88);
+                ctx.fillStyle = '#475569';
+                ctx.font = '600 20px Prompt, sans-serif';
+                ctx.fillText(branch, 56, 124);
+
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(56, 148);
+                ctx.lineTo(704, 148);
+                ctx.stroke();
+
+                ctx.fillStyle = '#0F172A';
+                ctx.font = 'bold 19px Prompt, sans-serif';
+                ctx.fillText('ที่ตั้งร้าน:', 56, 190);
+                ctx.fillStyle = '#334155';
+                ctx.font = '500 18px Prompt, sans-serif';
+                ctx.fillText(addr.slice(0, 56), 56, 222);
+
+                ctx.fillStyle = '#0F172A';
+                ctx.font = 'bold 19px Prompt, sans-serif';
+                ctx.fillText(`พิกัด GPS:  ${lat}, ${lng}`, 56, 272);
+                ctx.fillStyle = '#475569';
+                ctx.font = '500 18px Prompt, sans-serif';
+                ctx.fillText(`เวลาทำการ: ${hours}`, 56, 314);
+                ctx.fillText(`โทรติดต่อ: ${phone}`, 56, 350);
+
+                ctx.fillStyle = '#64748B';
+                ctx.font = '500 13px monospace';
+                ctx.fillText(url.slice(0, 82), 56, 392);
+
+                const link = document.createElement('a');
+                link.download = `map-${name.replace(/[^a-zA-Z0-9_-]/g, '') || 'store'}.png`;
+                link.href = canvas.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                showToast('บันทึกการ์ดแผนที่ร้านลงเครื่องเรียบร้อยแล้ว');
             } catch (e) {
-                showToast(`พิกัดร้าน: ${lat}, ${lng}`);
+                showToast(`บันทึกพิกัดร้านแล้ว (${lat}, ${lng})`);
             }
         }
 
@@ -4153,6 +4373,10 @@
             setTxt('info-modal-branch-name', m.branch_name || 'สาขาหลัก');
             setTxt('info-modal-address', m.address || '-');
             setTxt('info-modal-coords', `${Number(m.store_lat || 0).toFixed(6)}, ${Number(m.store_lng || 0).toFixed(6)}`);
+            setTxt('success-map-branch-badge', `${m.branch_count || 1} สาขา`);
+            setTxt('success-map-branch-name', m.branch_name || 'สาขาหลัก');
+            setTxt('success-map-address', m.address || '-');
+            setTxt('success-map-coords', `${Number(m.store_lat || 0).toFixed(6)}, ${Number(m.store_lng || 0).toFixed(6)}`);
             setTxt('info-modal-hours', m.hours || '-');
             setTxt('info-modal-phone', m.phone || '-');
             const phoneTel = 'tel:' + String(m.phone || '').replace(/[^0-9+]/g, '');

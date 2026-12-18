@@ -3544,6 +3544,10 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('เปิดแผนที่')
             ->assertSee('โลเคชั่นร้าน / นำทาง')
             ->assertSee('store-map-chooser-modal', false)
+            ->assertSee('success-pickup-store-map-card', false)
+            ->assertSee('บันทึกแมพ')
+            ->assertSee('แชร์แมพ')
+            ->assertSee('คัดลอกลิงก์')
             ->assertSee('ตั้งค่าร้าน &amp; ค่าส่งระยะทาง', false);
 
         // 4. Guest MUST receive 401 on /order/store-settings
