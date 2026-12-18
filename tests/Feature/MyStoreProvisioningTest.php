@@ -4008,4 +4008,42 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee("ev.data.type === 'online_order_created'", false)
             ->assertDontSee('window.location.reload()', false);
     }
+
+    public function test_rider_dispatch_buttons_split_card_and_fast_numeric_keypad(): void
+    {
+        $users = $this->seedCoreUsers();
+        $root = $users['root'];
+
+        MyStore::create([
+            'code' => 'TRUST-KP',
+            'name' => 'TRUST.',
+            'slug' => 'trust-kp',
+            'is_primary' => false,
+            'status' => 'ACTIVE',
+            'store_admin_name' => 'Owner',
+            'store_admin_email' => 'owner.kp@trust.test',
+            'store_admin_password_hash' => Hash::make('TrustKp123!'),
+            'db_connection_type' => 'isolated_snapshot',
+            'db_name' => 'pos_trust_kp',
+            'sync_isolation_key' => 'iso_trust_kp',
+        ]);
+
+        $this->actingAs($root)->get('/rider/dispatch?_sc=trust-kp')
+            ->assertOk()
+            ->assertSee('bg-emerald-500 hover:bg-emerald-600 text-white text-[11.5px] font-bold shadow-xs cursor-pointer transition">รับงานส่ง</button>', false)
+            ->assertSee('bg-rose-600 hover:bg-rose-700 text-white text-[11.5px] font-bold shadow-xs cursor-pointer transition">รับอาหารแล้ว / ออกส่ง</button>', false)
+            ->assertDontSee('data-pm="already_paid"', false)
+            ->assertDontSee('สด + โอน')
+            ->assertSee('data-pm="split"', false)
+            ->assertSee('แบ่งจ่าย')
+            ->assertSee('deliver-amount-card', false)
+            ->assertSee('รับเงินสด (บาท)')
+            ->assertSee('ยอดเงินโอน (บาท)')
+            ->assertDontSee('รับเงินสดจากลูกค้า (บาท)')
+            ->assertDontSee('ยอดโอนเข้าบัญชีร้าน (บาท)')
+            ->assertSee('deliver-keypad-panel', false)
+            ->assertSee('ซ่อนแป้นพิมพ์')
+            ->assertSee('ล้างค่า (C)')
+            ->assertSee('✓ เสร็จสิ้น');
+    }
 }

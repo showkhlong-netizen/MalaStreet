@@ -163,40 +163,85 @@
                     <span id="deliver-order-total" class="text-lg font-black">฿0.00</span>
                 </div>
 
-                <!-- Payment Settlement Mode -->
-                <div id="deliver-payment-section" class="space-y-2">
+                <!-- Payment Settlement Mode (3 Clean Buttons matching POS) -->
+                <div id="deliver-payment-section" class="space-y-2.5">
                     <label class="text-[11px] font-bold text-slate-800 block">วิธีรับชำระจากลูกค้า</label>
-                    <div class="grid grid-cols-2 gap-1.5" id="deliver-mode-buttons">
-                        <button type="button" data-pm="already_paid" onclick="selectPayMode('already_paid')" class="pm-btn py-2 px-2 rounded-xl border border-slate-200 text-[11px] font-bold cursor-pointer">โอนแล้ว</button>
-                        <button type="button" data-pm="cod_cash" onclick="selectPayMode('cod_cash')" class="pm-btn py-2 px-2 rounded-xl border border-slate-200 text-[11px] font-bold cursor-pointer">เงินสด COD</button>
+                    <div class="grid grid-cols-3 gap-1.5" id="deliver-mode-buttons">
                         <button type="button" data-pm="transfer" onclick="selectPayMode('transfer')" class="pm-btn py-2 px-2 rounded-xl border border-slate-200 text-[11px] font-bold cursor-pointer">โอนพร้อมเพย์</button>
-                        <button type="button" data-pm="split" onclick="selectPayMode('split')" class="pm-btn py-2 px-2 rounded-xl border border-slate-200 text-[11px] font-bold cursor-pointer">สด + โอน</button>
+                        <button type="button" data-pm="cod_cash" onclick="selectPayMode('cod_cash')" class="pm-btn py-2 px-2 rounded-xl border border-slate-200 text-[11px] font-bold cursor-pointer">เงินสด COD</button>
+                        <button type="button" data-pm="split" onclick="selectPayMode('split')" class="pm-btn py-2 px-2 rounded-xl border border-slate-200 text-[11px] font-bold cursor-pointer">แบ่งจ่าย</button>
                     </div>
 
-                    <!-- Cash Calculator -->
-                    <div id="deliver-cash-box" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold text-slate-700">รับเงินสดจากลูกค้า (บาท)</span>
-                            <div class="flex gap-1">
-                                <button type="button" onclick="setQuickCash('exact')" class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[9.5px] font-bold cursor-pointer">พอดี</button>
-                                <button type="button" onclick="setQuickCash(100)" class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-[9.5px] font-bold cursor-pointer">100</button>
-                                <button type="button" onclick="setQuickCash(500)" class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-[9.5px] font-bold cursor-pointer">500</button>
-                                <button type="button" onclick="setQuickCash(1000)" class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-[9.5px] font-bold cursor-pointer">1,000</button>
+                    <!-- Unified Cash & Transfer Card (Single Card, Fast Keypad) -->
+                    <div id="deliver-amount-card" class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2.5">
+                        <!-- Cash Section -->
+                        <div id="deliver-cash-section" class="hidden space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold text-slate-800">รับเงินสด (บาท)</span>
+                                <div class="flex gap-1 shrink-0">
+                                    <button type="button" onclick="setQuickCash('exact')" class="px-2 py-0.5 rounded-lg bg-slate-950 text-white text-[9.5px] font-bold cursor-pointer">พอดี</button>
+                                    <button type="button" onclick="setQuickCash(100)" class="px-2 py-0.5 rounded-lg bg-white border border-slate-300 text-slate-800 text-[9.5px] font-bold cursor-pointer">฿100</button>
+                                    <button type="button" onclick="setQuickCash(500)" class="px-2 py-0.5 rounded-lg bg-white border border-slate-300 text-slate-800 text-[9.5px] font-bold cursor-pointer">฿500</button>
+                                    <button type="button" onclick="setQuickCash(1000)" class="px-2 py-0.5 rounded-lg bg-white border border-slate-300 text-slate-800 text-[9.5px] font-bold cursor-pointer">฿1,000</button>
+                                </div>
                             </div>
+                            <input type="text" readonly inputmode="none" id="deliver-cash-input"
+                                   onclick="openDeliverKeypad('cash')"
+                                   placeholder="0"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-base font-black text-slate-950 cursor-pointer focus:outline-none transition">
                         </div>
-                        <input type="number" step="0.01" id="deliver-cash-input" oninput="recalcDeliverChange()"
-                               class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-slate-900">
-                        <div class="flex items-center justify-between text-[11px]">
-                            <span class="text-slate-600">เงินทอน</span>
-                            <span id="deliver-change-out" class="font-black text-emerald-700 text-sm">฿0.00</span>
+
+                        <div id="deliver-split-divider" class="hidden border-t border-dashed border-slate-300"></div>
+
+                        <!-- Transfer Section -->
+                        <div id="deliver-transfer-section" class="hidden space-y-1.5">
+                            <label class="text-[11px] font-bold text-slate-800 block">ยอดเงินโอน (บาท)</label>
+                            <input type="text" readonly inputmode="none" id="deliver-transfer-input"
+                                   onclick="openDeliverKeypad('transfer')"
+                                   placeholder="0.00"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-base font-black text-slate-950 cursor-pointer focus:outline-none transition">
+                        </div>
+
+                        <!-- Change Summary Row -->
+                        <div id="deliver-change-row" class="hidden flex items-center justify-between pt-2 border-t border-slate-200/80 text-[11.5px]">
+                            <span class="font-semibold text-slate-600">เงินทอน:</span>
+                            <span id="deliver-change-out" class="font-black text-emerald-600 text-base font-mono">฿0.00</span>
                         </div>
                     </div>
 
-                    <!-- Transfer input -->
-                    <div id="deliver-transfer-box" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-1.5">
-                        <label class="text-[11px] font-bold text-slate-700 block">ยอดโอนเข้าบัญชีร้าน (บาท)</label>
-                        <input type="number" step="0.01" id="deliver-transfer-input" oninput="recalcDeliverChange()"
-                               class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-slate-900">
+                    <!-- Fast Touch Numeric Keypad (Image 5 Style) -->
+                    <div id="deliver-keypad-panel" class="hidden rounded-2xl bg-slate-100/90 border border-slate-200 p-2.5 space-y-2">
+                        <div class="flex items-center justify-between px-1">
+                            <span id="deliver-keypad-title" class="text-[11px] font-extrabold text-slate-800">พิมพ์ยอดรับเงินสด (บาท)</span>
+                            <button type="button" onclick="closeDeliverKeypad()" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-[10px] font-bold text-slate-700 cursor-pointer">
+                                ซ่อนแป้นพิมพ์
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" onclick="deliverKeypadPress('1')" class="h-11 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-base font-black text-slate-950 shadow-2xs cursor-pointer transition">1</button>
+                            <button type="button" onclick="deliverKeypadPress('2')" class="h-11 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-base font-black text-slate-950 shadow-2xs cursor-pointer transition">2</button>
+                            <button type="button" onclick="deliverKeypadPress('3')" class="h-11 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-base font-black text-slate-950 shadow-2xs cursor-pointer transition">3</button>
+                            <button type="button" onclick="deliverKeypadPress('4')" class="h-11 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-base font-black text-slate-950 shadow-2xs cursor-pointer transition">4</button>
+                            <button type="button" onclick="deliverKeypadPress('5')" class="h-11 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-base font-black text-slate-950 shadow-2xs cursor-pointer transition">5</button>
+                            <button type="button" onclick="deliverKeypadPress('6')" class="h-11 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-base font-black text-slate-950 shadow-2xs cursor-pointer transition">6</button>
+                            <button type="button" onclick="deliverKeypadPress('7')" class="h-11 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-base font-black text-slate-950 shadow-2xs cursor-pointer transition">7</button>
+                            <button type="button" onclick="deliverKeypadPress('8')" class="h-11 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-base font-black text-slate-950 shadow-2xs cursor-pointer transition">8</button>
+                            <button type="button" onclick="deliverKeypadPress('9')" class="h-11 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-base font-black text-slate-950 shadow-2xs cursor-pointer transition">9</button>
+                            <button type="button" onclick="deliverKeypadPress('.')" class="h-11 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-base font-black text-slate-950 shadow-2xs cursor-pointer transition">.</button>
+                            <button type="button" onclick="deliverKeypadPress('0')" class="h-11 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-base font-black text-slate-950 shadow-2xs cursor-pointer transition">0</button>
+                            <button type="button" onclick="deliverKeypadBackspace()" class="h-11 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 border border-rose-200 text-xs font-extrabold text-rose-600 inline-flex items-center justify-center gap-1 cursor-pointer transition">
+                                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/>
+                                    <line x1="18" y1="9" x2="12" y2="15"/>
+                                    <line x1="12" y1="9" x2="18" y2="15"/>
+                                </svg>
+                                <span>ลบ</span>
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" onclick="deliverKeypadClear()" class="py-2 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200 text-xs font-bold text-slate-800 cursor-pointer transition">ล้างค่า (C)</button>
+                            <button type="button" onclick="closeDeliverKeypad()" class="py-2 rounded-xl bg-slate-950 hover:bg-slate-800 active:scale-95 text-xs font-extrabold text-white cursor-pointer transition">✓ เสร็จสิ้น</button>
+                        </div>
                     </div>
                 </div>
 
@@ -639,9 +684,9 @@
             let primaryBtn = '';
             if (o.status !== 'completed' && o.status !== 'cancelled') {
                 if (o.rider_status === 'waiting') {
-                    primaryBtn = `<button type="button" onclick="sendStep(${o.id}, 'accept')" class="flex-1 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-[11.5px] font-bold cursor-pointer">รับงานส่ง</button>`;
+                    primaryBtn = `<button type="button" onclick="sendStep(${o.id}, 'accept')" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[11.5px] font-bold shadow-xs cursor-pointer transition">รับงานส่ง</button>`;
                 } else if (o.rider_status === 'assigned') {
-                    primaryBtn = `<button type="button" onclick="sendStep(${o.id}, 'pickup')" class="flex-1 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-[11.5px] font-bold cursor-pointer">รับอาหารแล้ว / ออกส่ง</button>`;
+                    primaryBtn = `<button type="button" onclick="sendStep(${o.id}, 'pickup')" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11.5px] font-bold shadow-xs cursor-pointer transition">รับอาหารแล้ว / ออกส่ง</button>`;
                 } else if (o.rider_status === 'picked_up') {
                     primaryBtn = `<button type="button" onclick="sendStep(${o.id}, 'arrived')" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11.5px] font-bold cursor-pointer">ถึงจุดส่งแล้ว</button>`;
                 } else if (o.rider_status === 'arrived') {
@@ -988,16 +1033,106 @@
             document.getElementById('deliver-modal-title').textContent = `ปิดงานคิว ${deliveringOrder.queue_number}`;
             document.getElementById('deliver-modal-sub').textContent = `${deliveringOrder.customer_name} · ${deliveringOrder.order_no}`;
             document.getElementById('deliver-order-total').textContent = '฿' + fmt2(deliveringOrder.total_amount);
-            document.getElementById('deliver-cash-input').value = deliveringOrder.total_amount;
-            document.getElementById('deliver-transfer-input').value = deliveringOrder.total_amount;
+            document.getElementById('deliver-cash-input').value = String(deliveringOrder.total_amount);
+            document.getElementById('deliver-transfer-input').value = Number(deliveringOrder.total_amount).toFixed(2);
+            closeDeliverKeypad();
             selectPodMode('handover');
-            selectPayMode(deliveringOrder.is_paid ? 'already_paid' : (deliveringOrder.is_cod ? 'cod_cash' : 'transfer'));
+            selectPayMode(deliveringOrder.is_cod ? 'cod_cash' : 'transfer');
             document.getElementById('deliver-modal').classList.remove('hidden');
         }
         function closeDeliverModal() {
+            closeDeliverKeypad();
             document.getElementById('deliver-modal').classList.add('hidden');
             deliveringOrder = null;
         }
+        let deliverKeypadTarget = 'cash';
+        let deliverKeypadFresh = true;
+
+        function highlightActiveDeliverInput() {
+            const cEl = document.getElementById('deliver-cash-input');
+            const tEl = document.getElementById('deliver-transfer-input');
+            const kpOpen = !document.getElementById('deliver-keypad-panel')?.classList.contains('hidden');
+            const activeCls = 'w-full px-3.5 py-2.5 rounded-xl border-2 border-rose-500 ring-2 ring-rose-100 bg-white text-base font-black text-slate-950 cursor-pointer focus:outline-none transition';
+            const idleCls = 'w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-base font-black text-slate-950 cursor-pointer focus:outline-none transition';
+            if (cEl) cEl.className = (kpOpen && deliverKeypadTarget === 'cash') ? activeCls : idleCls;
+            if (tEl) tEl.className = (kpOpen && deliverKeypadTarget === 'transfer') ? activeCls : idleCls;
+        }
+
+        function openDeliverKeypad(target) {
+            deliverKeypadTarget = target === 'transfer' ? 'transfer' : 'cash';
+            deliverKeypadFresh = true;
+            const titleEl = document.getElementById('deliver-keypad-title');
+            if (titleEl) {
+                titleEl.textContent = deliverKeypadTarget === 'transfer'
+                    ? 'พิมพ์ยอดเงินโอน (บาท)'
+                    : 'พิมพ์ยอดรับเงินสด (บาท)';
+            }
+            const panel = document.getElementById('deliver-keypad-panel');
+            if (panel) {
+                panel.classList.remove('hidden');
+                panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+            highlightActiveDeliverInput();
+        }
+
+        function closeDeliverKeypad() {
+            document.getElementById('deliver-keypad-panel')?.classList.add('hidden');
+            highlightActiveDeliverInput();
+        }
+
+        function syncDeliverInputAfterKeypad(valStr) {
+            if (!deliveringOrder) return;
+            const total = Number(deliveringOrder.total_amount || 0);
+            const cEl = document.getElementById('deliver-cash-input');
+            const tEl = document.getElementById('deliver-transfer-input');
+            if (deliverKeypadTarget === 'cash') {
+                if (cEl) cEl.value = valStr;
+                if (selectedPayMode === 'split' && tEl) {
+                    const numCash = Number(valStr || 0);
+                    tEl.value = Math.max(0, total - numCash).toFixed(2);
+                }
+            } else {
+                if (tEl) tEl.value = valStr;
+                if (selectedPayMode === 'split' && cEl) {
+                    const numTr = Number(valStr || 0);
+                    const rem = Math.max(0, total - numTr);
+                    cEl.value = Number.isInteger(rem) ? String(rem) : rem.toFixed(2);
+                }
+            }
+            recalcDeliverChange();
+        }
+
+        function deliverKeypadPress(ch) {
+            const el = document.getElementById(deliverKeypadTarget === 'transfer' ? 'deliver-transfer-input' : 'deliver-cash-input');
+            if (!el) return;
+            let cur = deliverKeypadFresh ? '' : String(el.value || '');
+            deliverKeypadFresh = false;
+            if (ch === '.') {
+                if (cur.includes('.')) return;
+                cur = cur === '' ? '0.' : (cur + '.');
+            } else {
+                if (cur === '0') cur = ch;
+                else cur += ch;
+                const dotIdx = cur.indexOf('.');
+                if (dotIdx >= 0 && cur.length - dotIdx - 1 > 2) return;
+            }
+            if (cur.length > 10) return;
+            syncDeliverInputAfterKeypad(cur);
+        }
+
+        function deliverKeypadBackspace() {
+            const el = document.getElementById(deliverKeypadTarget === 'transfer' ? 'deliver-transfer-input' : 'deliver-cash-input');
+            if (!el) return;
+            deliverKeypadFresh = false;
+            const cur = String(el.value || '').slice(0, -1);
+            syncDeliverInputAfterKeypad(cur);
+        }
+
+        function deliverKeypadClear() {
+            deliverKeypadFresh = false;
+            syncDeliverInputAfterKeypad('');
+        }
+
         function selectPayMode(mode) {
             selectedPayMode = mode;
             document.querySelectorAll('.pm-btn').forEach(b => {
@@ -1006,17 +1141,35 @@
                     ? 'pm-btn py-2 px-2 rounded-xl border-2 border-slate-950 bg-slate-950 text-white text-[11px] font-bold cursor-pointer'
                     : 'pm-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-[11px] font-bold cursor-pointer';
             });
-            document.getElementById('deliver-cash-box').classList.toggle('hidden', !['cod_cash','split'].includes(mode));
-            document.getElementById('deliver-transfer-box').classList.toggle('hidden', !['transfer','split'].includes(mode));
+            const showCash = ['cod_cash', 'split'].includes(mode);
+            const showTransfer = ['transfer', 'split'].includes(mode);
+            document.getElementById('deliver-cash-section').classList.toggle('hidden', !showCash);
+            document.getElementById('deliver-transfer-section').classList.toggle('hidden', !showTransfer);
+            document.getElementById('deliver-split-divider').classList.toggle('hidden', mode !== 'split');
+            document.getElementById('deliver-change-row').classList.toggle('hidden', !showCash);
             if (mode === 'split' && deliveringOrder) {
-                document.getElementById('deliver-cash-input').value = Math.round(deliveringOrder.total_amount / 2);
-                document.getElementById('deliver-transfer-input').value = (deliveringOrder.total_amount - Math.round(deliveringOrder.total_amount / 2)).toFixed(2);
+                const halfCash = Math.round(deliveringOrder.total_amount / 2);
+                document.getElementById('deliver-cash-input').value = String(halfCash);
+                document.getElementById('deliver-transfer-input').value = (deliveringOrder.total_amount - halfCash).toFixed(2);
+            } else if (mode === 'transfer' && deliveringOrder) {
+                document.getElementById('deliver-transfer-input').value = Number(deliveringOrder.total_amount).toFixed(2);
+            } else if (mode === 'cod_cash' && deliveringOrder) {
+                document.getElementById('deliver-cash-input').value = String(deliveringOrder.total_amount);
             }
+            if ((deliverKeypadTarget === 'cash' && !showCash) || (deliverKeypadTarget === 'transfer' && !showTransfer)) {
+                deliverKeypadTarget = showCash ? 'cash' : 'transfer';
+            }
+            highlightActiveDeliverInput();
             recalcDeliverChange();
         }
         function setQuickCash(val) {
             if (!deliveringOrder) return;
-            document.getElementById('deliver-cash-input').value = val === 'exact' ? deliveringOrder.total_amount : val;
+            const amt = val === 'exact' ? deliveringOrder.total_amount : val;
+            document.getElementById('deliver-cash-input').value = String(amt);
+            if (selectedPayMode === 'split') {
+                document.getElementById('deliver-transfer-input').value = Math.max(0, Number(deliveringOrder.total_amount) - Number(amt)).toFixed(2);
+            }
+            deliverKeypadFresh = true;
             recalcDeliverChange();
         }
         function recalcDeliverChange() {
