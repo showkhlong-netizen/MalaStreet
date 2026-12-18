@@ -2094,30 +2094,30 @@
 </div>
 
 <!-- MODAL 7B: OPTIONAL TABLE PICKER FOR DRAFT BILLS -->
-<div id="pos-draft-table-picker-modal" class="fixed inset-0 z-[80] bg-black/65 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeDraftTablePicker()">
-    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200">
-        <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-2">
+<div id="pos-draft-table-picker-modal" class="fixed inset-0 z-[80] bg-black/65 backdrop-blur-xs hidden items-center justify-center p-4 sm:p-6" onclick="if(event.target===this) closeDraftTablePicker()">
+    <div class="bg-white rounded-[32px] max-w-3xl w-full shadow-2xl overflow-hidden border border-slate-200">
+        <div class="px-7 py-5 bg-slate-900 text-white flex items-center justify-between gap-3">
             <div>
-                <h4 class="text-sm font-extrabold leading-tight">เลือกโต๊ะให้บิลร่าง (ไม่บังคับ)</h4>
-                <p id="draft-table-picker-sub" class="text-[11px] text-slate-300 mt-0.5">-</p>
+                <h4 class="text-xl font-extrabold leading-tight">เลือกโต๊ะให้บิลร่าง (ไม่บังคับ)</h4>
+                <p id="draft-table-picker-sub" class="text-sm text-slate-300 mt-1">-</p>
             </div>
-            <button type="button" onclick="closeDraftTablePicker()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button type="button" onclick="closeDraftTablePicker()" class="w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
-        <div class="p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="p-6 sm:p-7 space-y-5">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
                 <button type="button" onclick="assignDraftTable('')"
-                        class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold border border-slate-200 cursor-pointer">
+                        class="px-5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold border border-slate-200 cursor-pointer">
                     ไม่เลือกโต๊ะ (ล้างโต๊ะ)
                 </button>
-                <div class="flex items-center gap-2 text-[10px] font-semibold text-slate-500">
-                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-300"></span>ว่าง</span>
-                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>มีคน</span>
-                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>จอง</span>
+                <div class="flex items-center gap-4 text-sm font-semibold text-slate-600">
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-white border border-slate-300"></span>ว่าง</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-emerald-400"></span>มีคน</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-rose-400"></span>จอง</span>
                 </div>
             </div>
-            <div id="draft-table-picker-grid" class="grid grid-cols-5 gap-2 max-h-[55vh] overflow-y-auto"></div>
+            <div id="draft-table-picker-grid" class="grid grid-cols-5 gap-3 sm:gap-3.5 max-h-[68vh] overflow-y-auto pr-1"></div>
         </div>
     </div>
 </div>
@@ -5553,9 +5553,9 @@
                     cls = 'bg-rose-50 border-rose-300 text-rose-800 hover:bg-rose-100';
                     lbl = 'จอง';
                 }
-                btns.push(`<button type="button" onclick="assignDraftTable('${no}')" class="py-2 px-1 rounded-xl border text-center transition cursor-pointer ${cls}">
-                    <div class="text-xs font-extrabold leading-none">${no}</div>
-                    <div class="text-[9px] font-semibold mt-1 leading-none opacity-80">${lbl}</div>
+                btns.push(`<button type="button" onclick="assignDraftTable('${no}')" class="py-4 px-2 rounded-2xl border-2 text-center transition cursor-pointer ${cls}">
+                    <div class="text-xl font-black leading-none">${no}</div>
+                    <div class="text-xs font-bold mt-1.5 leading-none opacity-85">${lbl}</div>
                 </button>`);
             }
             grid.innerHTML = btns.join('');
