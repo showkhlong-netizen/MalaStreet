@@ -29,12 +29,8 @@
     <header class="sticky top-0 z-30 bg-slate-950 text-white px-3.5 py-2.5 shadow-md">
         <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-                <div class="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="5.5" cy="17.5" r="3" />
-                        <circle cx="18.5" cy="17.5" r="3" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 17.5H15l-2.5-7H9l-1 4m4.5-4h3l2 4.5M10 7.5h3.5" />
-                    </svg>
+                <div class="w-9 h-9 rounded-full bg-slate-950 ring-1 ring-emerald-400/80 flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+                    <x-rider-icon class="w-full h-full" />
                 </div>
                 <div class="min-w-0">
                     <div class="text-[12px] font-bold leading-tight truncate flex items-center gap-1.5">

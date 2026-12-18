@@ -29,11 +29,7 @@
             <!-- FRAME 1: ส่งออเดอร์ & แผนที่ -->
             <div class="w-full max-w-[387px] flex flex-col items-center">
                 <h2 class="text-lg sm:text-xl font-black text-slate-950 tracking-tight leading-none mb-2.5 text-center flex items-center gap-2 select-none">
-                    <svg class="w-5 h-5 text-slate-900 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="5.5" cy="17.5" r="3" />
-                        <circle cx="18.5" cy="17.5" r="3" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 17.5H15l-2.5-7H9l-1 4m4.5-4h3l2 4.5M10 7.5h3.5" />
-                    </svg>
+                    <x-rider-icon class="w-7 h-7 rounded-full ring-1 ring-emerald-400/80 shrink-0 shadow-xs" />
                     <span>1. ส่งออเดอร์ &amp; แผนที่</span>
                 </h2>
                 <div class="w-full h-[700px] lg:h-[calc((100vh-var(--app-header-h,74px)-4.5rem)*0.94)] min-h-[600px] flex flex-col bg-slate-950 rounded-[30px] border-[3px] border-slate-800 shadow-2xl overflow-hidden ring-1 ring-slate-700/60">

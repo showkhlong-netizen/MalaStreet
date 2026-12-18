@@ -317,11 +317,7 @@
                     <a id="nav-tab-rider" href="{{ route('rider.index', $navScParams) }}"
                        class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('rider.*') ? 'bg-white text-slate-950 ring-2 ring-slate-400' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}"
                        title="ระบบไรเดอร์เฉพาะร้าน TRUST. (ส่งออเดอร์/Map, แชทไรเดอร์ Admin, กระเป๋าเงิน COD)">
-                        <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('rider.*') ? 'text-slate-950' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                            <circle cx="5.5" cy="17.5" r="3" />
-                            <circle cx="18.5" cy="17.5" r="3" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 17.5H15l-2.5-7H9l-1 4m4.5-4h3l2 4.5M10 7.5h3.5" />
-                        </svg>
+                        <x-rider-icon class="w-7 h-7 rounded-full ring-1 ring-emerald-400/70 transition-transform group-hover:scale-110" />
                         <span class="text-[10.5px] font-medium mt-1 leading-none tracking-tight whitespace-nowrap">ไรเดอร์</span>
                     </a>
                     @endif
