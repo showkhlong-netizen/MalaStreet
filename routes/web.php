@@ -132,24 +132,6 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
     Route::post('/accounting/categories', [AdminAccountingKitController::class, 'saveCategories'])->name('accounting.categories.save');
 });
 
-// 3.8 ระบบไรเดอร์เฉพาะร้าน TRUST. (Mobile-First 3 Frames: ส่งออเดอร์/Map, แชทไรเดอร์ Admin-Only, กระเป๋าเงิน COD)
-Route::prefix('rider')->name('rider.')->middleware(['auth', EnforceDailyEmployeeLanding::class])->group(function () {
-    Route::get('/', [RiderController::class, 'index'])->name('index');
-    Route::get('/dispatch', [RiderController::class, 'dispatchFrame'])->name('dispatch');
-    Route::get('/chat', [RiderController::class, 'chatFrame'])->name('chat');
-    Route::get('/wallet', [RiderController::class, 'walletFrame'])->name('wallet');
-    Route::get('/state', [RiderController::class, 'stateJson'])->name('state');
-    Route::post('/toggle-online', [RiderController::class, 'toggleOnline'])->name('toggle_online');
-    Route::post('/store-pin', [RiderController::class, 'saveStorePin'])->name('store_pin');
-    Route::post('/orders/{order}/step', [RiderController::class, 'updateOrderStep'])->name('orders.step');
-    Route::post('/orders/{order}/location', [RiderController::class, 'updateLocation'])->name('orders.location');
-    Route::post('/orders/{order}/deliver', [RiderController::class, 'deliverOrder'])->name('orders.deliver');
-    Route::post('/orders/{order}/issue', [RiderController::class, 'reportIssue'])->name('orders.issue');
-    Route::post('/cod/remit', [RiderController::class, 'remitCod'])->name('cod.remit');
-    Route::get('/chat/messages', [RiderController::class, 'getChatMessages'])->name('chat.messages');
-    Route::post('/chat/send', [RiderController::class, 'sendChatMessage'])->name('chat.send');
-});
-
 // Top-level alias for Kitchen Chat & Omnichannel Chat Hub + External Webhooks
 Route::post('/webhooks/android-payment', [PaymentWebhookController::class, 'handleAndroidPayment'])->name('webhooks.android_payment');
 Route::post('/webhooks/chat/line', [OmnichannelController::class, 'handleLineWebhook'])->name('webhooks.chat.line');
@@ -294,6 +276,7 @@ Route::prefix('rider')->name('rider.')->middleware(['auth', EnforceDailyEmployee
     Route::post('/toggle-online', [RiderController::class, 'toggleOnline'])->name('toggle_online');
     Route::post('/store-pin', [RiderController::class, 'saveStorePin'])->name('store_pin');
     Route::post('/orders/{order}/step', [RiderController::class, 'updateOrderStep'])->name('orders.step');
+    Route::post('/orders/{order}/photo', [RiderController::class, 'uploadOrderPhoto'])->name('orders.photo');
     Route::post('/orders/{order}/location', [RiderController::class, 'updateLocation'])->name('orders.location');
     Route::post('/orders/{order}/deliver', [RiderController::class, 'deliverOrder'])->name('orders.deliver');
     Route::post('/orders/{order}/issue', [RiderController::class, 'reportIssue'])->name('orders.issue');

@@ -206,22 +206,23 @@
 
                 <!-- Proof of Delivery -->
                 <div class="space-y-2 pt-2 border-t border-slate-100">
-                    <label class="text-[11px] font-bold text-slate-800 block">หลักฐานการส่งมอบ (POD)</label>
+                    <label class="text-[11px] font-bold text-slate-800 block">หลักฐานการส่งมอบ (POD) <span class="text-rose-600">*บังคับถ่ายรูป</span></label>
                     <div class="grid grid-cols-2 gap-1.5">
                         <button type="button" data-pod="handover" onclick="selectPodMode('handover')" class="pod-btn py-2 px-2 rounded-xl border-2 border-slate-950 bg-slate-950 text-white text-[11px] font-bold cursor-pointer">ส่งถึงมือลูกค้า</button>
                         <button type="button" data-pod="drop_door" onclick="selectPodMode('drop_door')" class="pod-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-[11px] font-bold cursor-pointer">วางหน้าประตู/จุดนัด</button>
                     </div>
-                    <label class="flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 border-dashed border-slate-300 hover:border-slate-900 bg-slate-50 cursor-pointer text-[11px] font-bold text-slate-800">
+                    <label id="pod-camera-label" class="flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 border-dashed border-slate-300 hover:border-slate-900 bg-slate-50 cursor-pointer text-[11px] font-bold text-slate-800">
                         <svg class="w-4 h-4 text-slate-900" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                             <circle cx="12" cy="13" r="3" />
                         </svg>
-                        <span>ถ่ายรูปหลักฐานส่งของ (กล้อง / อัลบั้ม)</span>
-                        <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePodPhoto(this)">
+                        <span id="pod-camera-label-text">ถ่ายรูปหลักฐานส่งของ (บีบอัด ≤ 500 KB)</span>
+                        <input id="pod-photo-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePodPhoto(this)">
                     </label>
-                    <div id="pod-preview-wrap" class="hidden relative rounded-xl overflow-hidden border border-slate-200">
-                        <img id="pod-preview-img" src="" alt="POD preview" class="w-full max-h-36 object-cover">
-                        <button type="button" onclick="clearPodPhoto()" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-950/80 text-white text-xs flex items-center justify-center cursor-pointer">×</button>
+                    <div id="pod-preview-wrap" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950/5">
+                        <img id="pod-preview-img" src="" alt="POD preview" class="w-full max-h-40 object-cover">
+                        <div class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-full bg-slate-950/85 text-white text-[9.5px] font-bold" id="pod-size-badge">-</div>
+                        <button type="button" onclick="retakePodPhoto()" class="absolute top-1.5 right-1.5 px-2.5 py-1 rounded-full bg-slate-950/85 hover:bg-slate-950 text-white text-[10px] font-bold cursor-pointer">ถ่ายใหม่</button>
                     </div>
                     <textarea id="deliver-pod-note" rows="2" placeholder="หมายเหตุส่งมอบ (เช่น วางไว้โต๊ะหน้าบ้าน)"
                               class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-[11.5px] focus:outline-none focus:bg-white focus:border-slate-900"></textarea>
@@ -232,6 +233,51 @@
                         class="w-full py-3 rounded-2xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-black tracking-wide cursor-pointer flex items-center justify-center gap-2">
                     <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                     <span>ยืนยันส่งมอบสำเร็จ &amp; ซิงค์บัญชีทันที</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Smart Camera Photo Capture Modal (Pickup & Delivery, auto-compressed <= 500KB + Retake + Auto-Send to Customer Chat) -->
+    <div id="photo-capture-modal" class="hidden fixed inset-0 z-[55] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3">
+        <div class="w-full max-w-[360px] bg-white rounded-3xl shadow-2xl overflow-hidden">
+            <div class="bg-slate-950 text-white px-4 py-3 flex items-center justify-between">
+                <div>
+                    <div id="photo-modal-title" class="text-xs font-bold">ถ่ายรูปยืนยันขั้นตอน</div>
+                    <div id="photo-modal-sub" class="text-[9.5px] text-slate-300">บีบอัดอัตโนมัติคมชัด ≤ 500 KB และส่งเข้าแชทลูกค้า</div>
+                </div>
+                <button type="button" onclick="closePhotoCaptureModal()" class="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center cursor-pointer text-white">×</button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+                <div id="photo-capture-dropzone">
+                    <label class="flex flex-col items-center justify-center gap-2 py-7 rounded-2xl border-2 border-dashed border-slate-300 hover:border-slate-950 bg-slate-50 cursor-pointer text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-950 text-white flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+                        </div>
+                        <span class="font-bold text-slate-900">กดเพื่อเปิดกล้อง / เลือกรูปภาพ</span>
+                        <span class="text-[10px] text-slate-500">ระบบจะลดขนาดไฟล์ให้ต่ำกว่า 500 KB โดยอัตโนมัติ</span>
+                        <input id="step-photo-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleStepPhotoPicked(this)">
+                    </label>
+                </div>
+
+                <div id="photo-capture-preview-box" class="hidden space-y-2">
+                    <div class="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+                        <img id="step-photo-preview-img" src="" alt="Preview" class="w-full max-h-56 object-cover">
+                        <div id="step-photo-size-badge" class="absolute bottom-2 left-2 px-2.5 py-0.5 rounded-full bg-slate-950/85 text-emerald-300 text-[10px] font-bold">-</div>
+                    </div>
+                    <button type="button" onclick="retakeStepPhoto()"
+                            class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <span>ถ่ายใหม่ (หากยังไม่ชอบรูปนี้)</span>
+                    </button>
+                </div>
+
+                <input id="step-photo-note" type="text" placeholder="หมายเหตุเพิ่มเติมถึงลูกค้า (ไม่บังคับ)"
+                       class="w-full px-3 py-2 rounded-xl border border-slate-300 text-[11.5px] focus:outline-none focus:border-slate-950">
+
+                <button type="button" id="btn-submit-step-photo" onclick="submitStepPhoto()"
+                        class="w-full py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer">
+                    บันทึกรูป &amp; ส่งเข้าแชทลูกค้าทันที
                 </button>
             </div>
         </div>
@@ -546,7 +592,8 @@
                     const oid = String(o.id);
                     const sig = JSON.stringify([
                         o.status, o.rider_status, o.is_paid, o.is_cod, o.total_amount,
-                        o.unread_chat, o.delivery_lat, o.delivery_lng, o.address, o.items_count
+                        o.unread_chat, o.delivery_lat, o.delivery_lng, o.address, o.items_count,
+                        o.pickup_photo_url, o.pod_photo_url
                     ]);
                     const existing = container.querySelector(`article[data-order-id="${oid}"]`);
                     if (existing && existing.dataset.cardSig === sig) {
@@ -604,9 +651,45 @@
                 }
             }
 
+            const googleMapsIconSvg = `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#EA4335" d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84L12 10l5.59-3.84C16.45 3.69 14.37 2 12 2z"/>
+                <path fill="#FBBC04" d="M5.41 13.84A7 7 0 0 0 5 9c0 2.9 1.65 5.36 4.02 7.82L12 10z"/>
+                <path fill="#34A853" d="M12 22s7-6.25 7-13c0-.99-.18-1.94-.5-2.82L9.02 16.82C10.58 18.42 12 20.1 12 22z"/>
+                <path fill="#4285F4" d="M12 6.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/>
+                <circle cx="12" cy="9" r="2.1" fill="#ffffff"/>
+            </svg>`;
+            const appleMapsIconSvg = `<svg class="w-4 h-4 shrink-0 rounded-[4px]" viewBox="0 0 24 24" aria-hidden="true">
+                <rect width="24" height="24" rx="5.5" fill="#F1F5F9"/>
+                <path d="M0 15h24v9H0z" fill="#86EFAC" opacity="0.75"/>
+                <path d="M0 6h24v4H0z" fill="#E2E8F0"/>
+                <path d="M10 0h4v24h-4z" fill="#FDE047"/>
+                <circle cx="12" cy="12" r="6" fill="#0A84FF" stroke="#ffffff" stroke-width="1.5"/>
+                <path d="M12 8.2l2.6 6.2L12 13.1l-2.6 1.3z" fill="#ffffff"/>
+            </svg>`;
+
+            const isPickupStage = !['picked_up', 'arrived', 'delivered'].includes(o.rider_status);
+            const photoStage = isPickupStage ? 'pickup' : 'delivery';
+            const hasStagePhoto = isPickupStage ? Boolean(o.pickup_photo_url) : Boolean(o.pod_photo_url);
+            const photoBtnLabel = hasStagePhoto
+                ? (isPickupStage ? 'รูปรับของแล้ว ✓ (ถ่ายใหม่)' : 'รูปส่งของแล้ว ✓ (ถ่ายใหม่)')
+                : (isPickupStage ? 'ถ่ายรูปรับของ' : 'ถ่ายรูปส่งของ');
+            const photoBtnCls = hasStagePhoto
+                ? 'bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800'
+                : 'bg-slate-950 hover:bg-slate-800 border border-slate-950 text-white';
+
+            const cameraBtn = o.status !== 'completed'
+                ? `<button type="button" onclick="openPhotoCaptureModal(${o.id}, '${photoStage}', false)"
+                    class="${IS_ADMIN ? 'w-[65%]' : 'w-full'} py-2 px-3 rounded-xl text-[10.5px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${photoBtnCls}">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+                    <span class="truncate">${photoBtnLabel}</span>
+                  </button>`
+                : (o.pod_photo_url ? `<a href="${esc(o.pod_photo_url)}" target="_blank" class="${IS_ADMIN ? 'w-[65%]' : 'w-full'} py-2 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-bold flex items-center justify-center gap-1.5">ดูรูปหลักฐานส่งของ</a>` : '');
+
             const chatBtn = IS_ADMIN
-                ? `<button type="button" onclick="notifyParent('rider_open_chat', { order_no: '${esc(o.order_no)}' })" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-[10.5px] font-bold flex items-center gap-1 relative cursor-pointer">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 11.5c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.882 9 7.5z"/></svg>
+                ? `<button type="button" onclick="notifyParent('rider_open_chat', { order_no: '${esc(o.order_no)}' })"
+                    class="${(o.status !== 'completed' || o.pod_photo_url) ? 'w-[35%]' : 'w-full'} py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-900 text-[10.5px] font-bold flex items-center justify-center gap-1 relative cursor-pointer">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 11.5c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.882 9 7.5z"/></svg>
+                    <span>แชท</span>
                     ${o.unread_chat > 0 ? `<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] flex items-center justify-center font-black">${o.unread_chat}</span>` : ''}
                   </button>`
                 : '';
@@ -648,19 +731,24 @@
                         <div class="mt-1.5 pt-1.5 border-t border-slate-100 space-y-1">${itemsHtml || '<div class="text-slate-400">ไม่มีรายละเอียดสินค้า</div>'}</div>
                     </details>
 
-                    <div class="flex items-center gap-1.5 pt-1">
-                        ${primaryBtn}
-                        ${o.customer_phone ? `<a href="tel:${esc(o.customer_phone.replace(/[^0-9+]/g,''))}" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 flex items-center justify-center" title="โทรหาลูกค้า"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg></a>` : ''}
-                        <a href="${mapHref}" target="_blank" class="px-2 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-[9.5px] font-bold flex items-center gap-0.5 shrink-0" title="นำทาง Google Maps">
-                            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-                            <span>G</span>
-                        </a>
-                        <a href="${appleMapHref}" target="_blank" class="px-2 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-[9.5px] font-bold flex items-center gap-0.5 shrink-0" title="นำทาง Apple Maps">
-                            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><circle cx="12" cy="11" r="3"/></svg>
-                            <span>A</span>
-                        </a>
-                        ${chatBtn}
-                        ${o.status !== 'completed' ? `<button type="button" onclick="openIssueModal(${o.id})" class="px-2 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer" title="แจ้งปัญหา"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z"/></svg></button>` : ''}
+                    <div class="space-y-1.5 pt-1">
+                        <!-- Row 1: Primary step + Call + Real Google Maps + Real Apple Maps + Issue -->
+                        <div class="flex items-center gap-1.5">
+                            ${primaryBtn}
+                            ${o.customer_phone ? `<a href="tel:${esc(o.customer_phone.replace(/[^0-9+]/g,''))}" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 flex items-center justify-center shrink-0" title="โทรหาลูกค้า"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg></a>` : ''}
+                            <a href="${mapHref}" target="_blank" class="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 shadow-2xs" title="นำทาง Google Maps">
+                                ${googleMapsIconSvg}
+                            </a>
+                            <a href="${appleMapHref}" target="_blank" class="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 shadow-2xs" title="นำทาง Apple Maps">
+                                ${appleMapsIconSvg}
+                            </a>
+                            ${o.status !== 'completed' ? `<button type="button" onclick="openIssueModal(${o.id})" class="w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 cursor-pointer" title="แจ้งปัญหา"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z"/></svg></button>` : ''}
+                        </div>
+                        <!-- Row 2: 65% Camera Photo + 35% Chat Box -->
+                        <div class="flex items-center gap-1.5">
+                            ${cameraBtn}
+                            ${chatBtn}
+                        </div>
                     </div>
                 </article>`;
         }
@@ -696,7 +784,165 @@
             }
         }
 
+        // Smart JPEG compressor: guarantees crisp photo strictly <= 500 KB (target <= 480 KB binary)
+        async function compressImageUnder500KB(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('อ่านไฟล์ภาพไม่ได้'));
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('ไฟล์ไม่ใช่รูปภาพที่ถูกต้อง'));
+                    img.onload = () => {
+                        const MAX_BYTES = 490 * 1024;
+                        let maxDim = 1280;
+                        let quality = 0.86;
+                        let dataUrl = '';
+                        let byteLen = 0;
+
+                        for (let attempt = 0; attempt < 12; attempt++) {
+                            let w = img.width, h = img.height;
+                            if (w > maxDim || h > maxDim) {
+                                if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                                else { w = Math.round(w * maxDim / h); h = maxDim; }
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w; canvas.height = h;
+                            const ctx = canvas.getContext('2d');
+                            ctx.imageSmoothingEnabled = true;
+                            ctx.imageSmoothingQuality = 'high';
+                            ctx.drawImage(img, 0, 0, w, h);
+                            dataUrl = canvas.toDataURL('image/jpeg', quality);
+                            const b64 = dataUrl.split(',')[1] || '';
+                            byteLen = Math.floor((b64.length * 3) / 4);
+                            if (byteLen <= MAX_BYTES) break;
+                            if (quality > 0.56) {
+                                quality -= 0.08;
+                            } else {
+                                maxDim = Math.round(maxDim * 0.8);
+                                quality = 0.72;
+                            }
+                        }
+                        resolve({ dataUrl, kb: Math.max(1, Math.round(byteLen / 1024)) });
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        let photoModalCtx = { orderId: null, stage: 'pickup', advancePickup: false, base64: '', kb: 0 };
+
+        function openPhotoCaptureModal(orderId, stage = 'pickup', advancePickup = false) {
+            const ord = (riderState.orders || []).find(o => o.id === orderId);
+            if (!ord) return;
+            photoModalCtx = { orderId, stage, advancePickup, base64: '', kb: 0 };
+            document.getElementById('photo-modal-title').textContent = stage === 'pickup'
+                ? `ถ่ายรูปยืนยันรับของ · คิว ${ord.queue_number}`
+                : `ถ่ายรูปยืนยันส่งของ · คิว ${ord.queue_number}`;
+            document.getElementById('photo-modal-sub').textContent = advancePickup
+                ? 'จำเป็นต้องถ่ายรูปยืนยันรับของก่อนออกส่ง (≤ 500 KB)'
+                : 'บีบอัดอัตโนมัติ ≤ 500 KB และส่งเข้าแชทลูกค้าอัตโนมัติ';
+            document.getElementById('step-photo-note').value = '';
+            document.getElementById('step-photo-input').value = '';
+            document.getElementById('photo-capture-dropzone').classList.remove('hidden');
+            document.getElementById('photo-capture-preview-box').classList.add('hidden');
+            document.getElementById('btn-submit-step-photo').textContent = advancePickup
+                ? 'บันทึกรูป ส่งเข้าแชท & ออกส่งทันที'
+                : 'บันทึกรูป & ส่งเข้าแชทลูกค้าทันที';
+            document.getElementById('photo-capture-modal').classList.remove('hidden');
+        }
+
+        function closePhotoCaptureModal() {
+            document.getElementById('photo-capture-modal').classList.add('hidden');
+        }
+
+        async function handleStepPhotoPicked(input) {
+            const file = input.files?.[0];
+            if (!file) return;
+            try {
+                const { dataUrl, kb } = await compressImageUnder500KB(file);
+                photoModalCtx.base64 = dataUrl;
+                photoModalCtx.kb = kb;
+                document.getElementById('step-photo-preview-img').src = dataUrl;
+                document.getElementById('step-photo-size-badge').textContent = `${kb} KB · ≤ 500 KB ✓`;
+                document.getElementById('photo-capture-dropzone').classList.add('hidden');
+                document.getElementById('photo-capture-preview-box').classList.remove('hidden');
+            } catch (e) {
+                toast('ไม่สามารถประมวลผลรูปภาพได้');
+            }
+        }
+
+        function retakeStepPhoto() {
+            photoModalCtx.base64 = '';
+            photoModalCtx.kb = 0;
+            const inp = document.getElementById('step-photo-input');
+            if (inp) { inp.value = ''; inp.click(); }
+            document.getElementById('photo-capture-dropzone').classList.remove('hidden');
+            document.getElementById('photo-capture-preview-box').classList.add('hidden');
+        }
+
+        async function submitStepPhoto() {
+            if (!photoModalCtx.base64) {
+                toast(photoModalCtx.stage === 'pickup' ? 'กรุณาถ่ายรูปยืนยันรับของก่อน' : 'กรุณาถ่ายรูปยืนยันส่งของก่อน');
+                return;
+            }
+            const btn = document.getElementById('btn-submit-step-photo');
+            btn.disabled = true;
+            try {
+                if (photoModalCtx.advancePickup) {
+                    const res = await fetch(`${URLS.stepBase}/${photoModalCtx.orderId}/step?_sc=${encodeURIComponent(SC)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF },
+                        body: JSON.stringify({
+                            action: 'pickup',
+                            pickup_photo_base64: photoModalCtx.base64,
+                            ...(latestGps || {}),
+                        }),
+                    });
+                    const json = await res.json();
+                    if (json.success) {
+                        riderState = json.state;
+                        closePhotoCaptureModal();
+                        setFilter('active');
+                        notifyParent('rider_state_updated', { state: json.state });
+                        toast('ถ่ายรูปรับของ & ส่งเข้าแชทลูกค้าแล้ว');
+                    } else {
+                        toast(json.message || 'ไม่สามารถบันทึกได้');
+                    }
+                } else {
+                    const res = await fetch(`${URLS.stepBase}/${photoModalCtx.orderId}/photo?_sc=${encodeURIComponent(SC)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF },
+                        body: JSON.stringify({
+                            stage: photoModalCtx.stage,
+                            photo_base64: photoModalCtx.base64,
+                            note: document.getElementById('step-photo-note').value || null,
+                            send_chat: true,
+                        }),
+                    });
+                    const json = await res.json();
+                    if (json.success) {
+                        riderState = json.state;
+                        closePhotoCaptureModal();
+                        renderAll();
+                        notifyParent('rider_state_updated', { state: json.state });
+                        toast('บันทึกรูป (≤ 500 KB) & ส่งเข้าแชทลูกค้าแล้ว');
+                    } else {
+                        toast(json.message || 'อัปโหลดรูปไม่สำเร็จ');
+                    }
+                }
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
         async function sendStep(orderId, action) {
+            const ord = (riderState.orders || []).find(o => o.id === orderId);
+            if (action === 'pickup' && ord && !ord.pickup_photo_url) {
+                toast('กรุณาถ่ายรูปยืนยันตอนรับของก่อนออกส่ง');
+                openPhotoCaptureModal(orderId, 'pickup', true);
+                return;
+            }
             const payload = { action, ...(latestGps || {}) };
             const res = await fetch(`${URLS.stepBase}/${orderId}/step?_sc=${encodeURIComponent(SC)}`, {
                 method: 'POST',
@@ -713,6 +959,9 @@
                 }
                 notifyParent('rider_state_updated', { state: json.state });
                 toast('อัปเดตสถานะจัดส่งเรียบร้อย');
+            } else if (json.require_photo === 'pickup') {
+                toast(json.message);
+                openPhotoCaptureModal(orderId, 'pickup', true);
             } else {
                 toast(json.message || 'อัปเดตสถานะไม่สำเร็จ');
             }
@@ -722,7 +971,18 @@
             deliveringOrder = (riderState.orders || []).find(o => o.id === orderId);
             if (!deliveringOrder) return;
             podPhotoBase64 = '';
-            document.getElementById('pod-preview-wrap').classList.add('hidden');
+            const previewWrap = document.getElementById('pod-preview-wrap');
+            const previewImg = document.getElementById('pod-preview-img');
+            const sizeBadge = document.getElementById('pod-size-badge');
+            const camLbl = document.getElementById('pod-camera-label');
+            if (camLbl) camLbl.classList.remove('border-rose-500', 'bg-rose-50');
+            if (deliveringOrder.pod_photo_url) {
+                previewImg.src = deliveringOrder.pod_photo_url;
+                sizeBadge.textContent = 'มีรูปส่งของแล้ว ✓';
+                previewWrap.classList.remove('hidden');
+            } else {
+                previewWrap.classList.add('hidden');
+            }
             document.getElementById('deliver-pod-note').value = '';
             document.getElementById('deliver-modal-title').textContent = `ปิดงานคิว ${deliveringOrder.queue_number}`;
             document.getElementById('deliver-modal-sub').textContent = `${deliveringOrder.customer_name} · ${deliveringOrder.order_no}`;
@@ -776,29 +1036,24 @@
                     : 'pod-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-[11px] font-bold cursor-pointer';
             });
         }
-        function handlePodPhoto(input) {
+        async function handlePodPhoto(input) {
             const file = input.files?.[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const img = new Image();
-                img.onload = () => {
-                    const canvas = document.createElement('canvas');
-                    const maxDim = 900;
-                    let w = img.width, h = img.height;
-                    if (w > maxDim || h > maxDim) {
-                        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-                        else { w = Math.round(w * maxDim / h); h = maxDim; }
-                    }
-                    canvas.width = w; canvas.height = h;
-                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                    podPhotoBase64 = canvas.toDataURL('image/jpeg', 0.78);
-                    document.getElementById('pod-preview-img').src = podPhotoBase64;
-                    document.getElementById('pod-preview-wrap').classList.remove('hidden');
-                };
-                img.src = ev.target.result;
-            };
-            reader.readAsDataURL(file);
+            try {
+                const { dataUrl, kb } = await compressImageUnder500KB(file);
+                podPhotoBase64 = dataUrl;
+                document.getElementById('pod-preview-img').src = podPhotoBase64;
+                document.getElementById('pod-size-badge').textContent = `${kb} KB · ≤ 500 KB ✓`;
+                document.getElementById('pod-preview-wrap').classList.remove('hidden');
+                document.getElementById('pod-camera-label')?.classList.remove('border-rose-500', 'bg-rose-50');
+            } catch (e) {
+                toast('ประมวลผลรูปภาพไม่สำเร็จ');
+            }
+        }
+        function retakePodPhoto() {
+            podPhotoBase64 = '';
+            const inp = document.getElementById('pod-photo-input');
+            if (inp) { inp.value = ''; inp.click(); }
         }
         function clearPodPhoto() {
             podPhotoBase64 = '';
@@ -806,6 +1061,12 @@
         }
         async function confirmDeliverOrder() {
             if (!deliveringOrder) return;
+            if (!podPhotoBase64 && !deliveringOrder.pod_photo_url) {
+                toast('กรุณาถ่ายรูปหลักฐานการส่งของก่อนปิดงาน');
+                const camLbl = document.getElementById('pod-camera-label');
+                if (camLbl) camLbl.classList.add('border-rose-500', 'bg-rose-50');
+                return;
+            }
             const btn = document.getElementById('btn-confirm-deliver');
             btn.disabled = true;
             try {

@@ -47,13 +47,24 @@
                 <a id="chat-call-btn" href="#" class="hidden w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 items-center justify-center" title="โทรหาลูกค้า">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
                 </a>
-                <a id="chat-map-btn" href="#" target="_blank" class="hidden px-2 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 items-center justify-center gap-0.5 text-[10px] font-bold" title="เปิดนำทาง Google Maps">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-                    <span>G</span>
+                <a id="chat-map-btn" href="#" target="_blank" class="hidden w-8 h-8 rounded-full bg-white hover:bg-slate-100 border border-slate-200 items-center justify-center shadow-2xs" title="เปิดนำทาง Google Maps">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#EA4335" d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84L12 10l5.59-3.84C16.45 3.69 14.37 2 12 2z"/>
+                        <path fill="#FBBC04" d="M5.41 13.84A7 7 0 0 0 5 9c0 2.9 1.65 5.36 4.02 7.82L12 10z"/>
+                        <path fill="#34A853" d="M12 22s7-6.25 7-13c0-.99-.18-1.94-.5-2.82L9.02 16.82C10.58 18.42 12 20.1 12 22z"/>
+                        <path fill="#4285F4" d="M12 6.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/>
+                        <circle cx="12" cy="9" r="2.1" fill="#ffffff"/>
+                    </svg>
                 </a>
-                <a id="chat-apple-map-btn" href="#" target="_blank" class="hidden px-2 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 items-center justify-center gap-0.5 text-[10px] font-bold" title="เปิดนำทาง Apple Maps">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><circle cx="12" cy="11" r="3"/></svg>
-                    <span>A</span>
+                <a id="chat-apple-map-btn" href="#" target="_blank" class="hidden w-8 h-8 rounded-full bg-white hover:bg-slate-100 border border-slate-200 items-center justify-center shadow-2xs" title="เปิดนำทาง Apple Maps">
+                    <svg class="w-4 h-4 shrink-0 rounded-[4px]" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect width="24" height="24" rx="5.5" fill="#F1F5F9"/>
+                        <path d="M0 15h24v9H0z" fill="#86EFAC" opacity="0.75"/>
+                        <path d="M0 6h24v4H0z" fill="#E2E8F0"/>
+                        <path d="M10 0h4v24h-4z" fill="#FDE047"/>
+                        <circle cx="12" cy="12" r="6" fill="#0A84FF" stroke="#ffffff" stroke-width="1.5"/>
+                        <path d="M12 8.2l2.6 6.2L12 13.1l-2.6 1.3z" fill="#ffffff"/>
+                    </svg>
                 </a>
             </div>
         </div>

@@ -83,12 +83,17 @@ class RiderController extends Controller
                     'pod_lat' => fn () => $table->decimal('pod_lat', 10, 7)->nullable(),
                     'pod_lng' => fn () => $table->decimal('pod_lng', 10, 7)->nullable(),
                     'pod_note' => fn () => $table->text('pod_note')->nullable(),
+                    'pickup_photo_url' => fn () => $table->string('pickup_photo_url', 500)->nullable(),
                 ];
                 foreach ($cols as $colName => $define) {
                     if (!Schema::hasColumn('orders', $colName)) {
                         $define();
                     }
                 }
+            });
+        } elseif (Schema::hasTable('orders') && !Schema::hasColumn('orders', 'pickup_photo_url')) {
+            Schema::table('orders', function (Blueprint $table) {
+                $table->string('pickup_photo_url', 500)->nullable();
             });
         }
 
@@ -283,6 +288,7 @@ class RiderController extends Controller
                     && $order->rider_delivered_at !== null
                     && $order->cod_remitted_at === null
                     && $netCashHeld > 0,
+                'pickup_photo_url' => (string) ($order->pickup_photo_url ?? ''),
                 'pod_mode' => (string) ($order->pod_mode ?? ''),
                 'pod_photo_url' => (string) ($order->pod_photo_url ?? ''),
                 'pod_note' => (string) ($order->pod_note ?? ''),
@@ -462,11 +468,93 @@ class RiderController extends Controller
         ]);
     }
 
+    protected function decodeAndValidatePhotoUnder500KB(string $base64Input): ?string
+    {
+        $raw = trim($base64Input);
+        if ($raw === '') {
+            return null;
+        }
+        $data = str_contains($raw, ',') ? substr($raw, strpos($raw, ',') + 1) : $raw;
+        $bin = base64_decode($data, true);
+        if ($bin === false) {
+            return null;
+        }
+        if (strlen($bin) > 512000) {
+            return 'TOO_LARGE';
+        }
+        return $raw;
+    }
+
+    public function uploadOrderPhoto(Request $request, Order $order): JsonResponse
+    {
+        $store = $this->ensureTrustStore();
+        $validated = $request->validate([
+            'stage' => 'required|in:pickup,delivery',
+            'photo_base64' => 'required|string',
+            'note' => 'nullable|string|max:400',
+            'send_chat' => 'nullable|boolean',
+        ]);
+
+        $checked = $this->decodeAndValidatePhotoUnder500KB($validated['photo_base64']);
+        if ($checked === 'TOO_LARGE') {
+            return response()->json([
+                'success' => false,
+                'message' => 'ขนาดไฟล์รูปเกิน 500 KB กรุณาถ่ายใหม่อีกครั้ง',
+            ], 422);
+        }
+        if ($checked === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'รูปแบบไฟล์รูปภาพไม่ถูกต้อง',
+            ], 422);
+        }
+
+        $stage = $validated['stage'];
+        $folder = $stage === 'pickup' ? 'rider_pickup' : 'pod';
+        $prefix = ($stage === 'pickup' ? 'pickup_' : 'pod_') . $order->id;
+        $url = UploadedMedia::storeBase64($folder, $checked, $prefix);
+        if (!$url) {
+            return response()->json(['success' => false, 'message' => 'บันทึกรูปไม่สำเร็จ'], 500);
+        }
+
+        if ($stage === 'pickup') {
+            $order->pickup_photo_url = $url;
+        } else {
+            $order->pod_photo_url = $url;
+        }
+        $order->save();
+
+        $user = Auth::user();
+        $profile = LoginLandingResolver::resolveProfile($user, session('auth_user_profile'));
+        $riderName = $profile['name'] ?? ($user?->name ?? 'ไรเดอร์ร้าน');
+        $note = trim((string) ($validated['note'] ?? ''));
+
+        if ($request->boolean('send_chat', true) && Schema::hasTable('chat_messages')) {
+            $label = $stage === 'pickup'
+                ? "ไรเดอร์ ({$riderName}) ถ่ายรูปยืนยันรับออเดอร์คิว {$order->queue_number} เรียบร้อยแล้วครับ"
+                : "ไรเดอร์ ({$riderName}) ถ่ายรูปยืนยันการจัดส่งออเดอร์คิว {$order->queue_number} เรียบร้อยแล้วครับ";
+            if ($note !== '') {
+                $label .= "\nหมายเหตุ: {$note}";
+            }
+            $this->appendRiderChatMessage($order, $label, $url, $order->rider_lat, $order->rider_lng, $riderName);
+        }
+
+        AuditLog::record('rider', 'photo', $stage === 'pickup' ? 'ถ่ายรูปยืนยันรับของ' : 'ถ่ายรูปยืนยันส่งของ', "คิว {$order->queue_number} ({$order->order_no})");
+
+        return response()->json([
+            'success' => true,
+            'stage' => $stage,
+            'photo_url' => $url,
+            'state' => $this->buildRiderStatePayload($store),
+        ]);
+    }
+
     public function updateOrderStep(Request $request, Order $order): JsonResponse
     {
         $store = $this->ensureTrustStore();
         $validated = $request->validate([
             'action' => 'required|in:accept,pickup,arrived,release',
+            'pickup_photo_base64' => 'nullable|string',
             'lat' => 'nullable|numeric|between:-90,90',
             'lng' => 'nullable|numeric|between:-180,180',
         ]);
@@ -476,6 +564,7 @@ class RiderController extends Controller
         $riderName = $profile['name'] ?? ($user?->name ?? 'ไรเดอร์ร้าน');
         $now = Carbon::now('Asia/Bangkok');
         $action = $validated['action'];
+        $pickupPhotoUrl = $order->pickup_photo_url;
 
         if ($action === 'accept') {
             $order->rider_status = 'assigned';
@@ -487,6 +576,23 @@ class RiderController extends Controller
             }
             $label = 'ไรเดอร์รับงานจัดส่ง';
         } elseif ($action === 'pickup') {
+            if (!empty($validated['pickup_photo_base64'])) {
+                $checked = $this->decodeAndValidatePhotoUnder500KB($validated['pickup_photo_base64']);
+                if ($checked === 'TOO_LARGE') {
+                    return response()->json(['success' => false, 'message' => 'ขนาดไฟล์รูปเกิน 500 KB กรุณาถ่ายใหม่'], 422);
+                }
+                if ($checked !== null) {
+                    $pickupPhotoUrl = UploadedMedia::storeBase64('rider_pickup', $checked, 'pickup_' . $order->id);
+                    $order->pickup_photo_url = $pickupPhotoUrl;
+                }
+            }
+            if (empty($order->pickup_photo_url)) {
+                return response()->json([
+                    'success' => false,
+                    'require_photo' => 'pickup',
+                    'message' => 'กรุณาถ่ายรูปยืนยันตอนรับของก่อนกดรับอาหารออกจากร้าน',
+                ], 422);
+            }
             $order->rider_status = 'picked_up';
             $order->rider_user_id = $order->rider_user_id ?: $user?->id;
             $order->rider_name = $order->rider_name ?: $riderName;
@@ -517,12 +623,13 @@ class RiderController extends Controller
 
         $order->save();
 
-        // Notify customer chat thread automatically on pickup / arrival
+        // Notify customer chat thread automatically on pickup / arrival (with pickup photo attached!)
         if (in_array($action, ['pickup', 'arrived'], true) && Schema::hasTable('chat_messages')) {
             $autoText = $action === 'pickup'
                 ? "ไรเดอร์ ({$riderName}) รับออเดอร์คิว {$order->queue_number} ออกจากร้านแล้ว กำลังเดินทางไปส่งครับ"
                 : "ไรเดอร์ ({$riderName}) เดินทางถึงจุดส่งแล้วครับ กรุณารับสายหรือเตรียมรับออเดอร์คิว {$order->queue_number}";
-            $this->appendRiderChatMessage($order, $autoText, null, null, null, $riderName);
+            $attachImg = $action === 'pickup' ? $pickupPhotoUrl : null;
+            $this->appendRiderChatMessage($order, $autoText, $attachImg, $order->rider_lat, $order->rider_lng, $riderName);
         }
 
         AuditLog::record('rider', 'step', $label, "คิว {$order->queue_number} ({$order->order_no})", [
@@ -585,10 +692,26 @@ class RiderController extends Controller
 
         $podPhotoUrl = $order->pod_photo_url;
         if (!empty($validated['pod_photo_base64'])) {
-            $saved = UploadedMedia::storeBase64('pod', $validated['pod_photo_base64'], 'pod_' . $order->id);
-            if ($saved) {
-                $podPhotoUrl = $saved;
+            $checked = $this->decodeAndValidatePhotoUnder500KB($validated['pod_photo_base64']);
+            if ($checked === 'TOO_LARGE') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'ขนาดไฟล์รูปเกิน 500 KB กรุณาถ่ายใหม่อีกครั้ง',
+                ], 422);
             }
+            if ($checked !== null) {
+                $saved = UploadedMedia::storeBase64('pod', $checked, 'pod_' . $order->id);
+                if ($saved) {
+                    $podPhotoUrl = $saved;
+                }
+            }
+        }
+        if (empty($podPhotoUrl)) {
+            return response()->json([
+                'success' => false,
+                'require_photo' => 'delivery',
+                'message' => 'กรุณาถ่ายรูปหลักฐานการส่งของก่อนกดยืนยันส่งมอบสำเร็จ',
+            ], 422);
         }
 
         $cashCollected = null;
@@ -966,6 +1089,9 @@ class RiderController extends Controller
             'image_url' => $imageUrl,
             'is_read' => false,
         ];
+        if (Schema::hasColumn('chat_messages', 'ip_address') && !empty($order->ip_address)) {
+            $payload['ip_address'] = $order->ip_address;
+        }
         if (Schema::hasColumn('chat_messages', 'sender_role')) {
             $payload['sender_role'] = 'rider';
         }

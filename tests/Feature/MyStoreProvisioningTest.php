@@ -3334,18 +3334,62 @@ class MyStoreProvisioningTest extends TestCase
         $orderId = (int) $submitRes->json('order_id');
         $expectedTotal = (float) $product->price_per_stick * 2;
 
-        // 4. Rider runs step flow: accept -> pickup -> arrived -> location -> deliver (COD + POD photo)
+        // Minimal 1x1 PNG base64 for pickup & POD photo tests (strictly <= 500 KB)
+        $tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+        $oversizedBase64 = 'data:image/jpeg;base64,' . base64_encode(str_repeat('A', 520000));
+
+        // 4. Rider runs step flow: accept -> enforce pickup photo -> upload <=500KB -> pickup -> location -> arrived -> enforce delivery photo -> deliver (COD + POD photo)
         $this->postJson("/rider/orders/{$orderId}/step?_sc=trust-rider-test", ['action' => 'accept', 'lat' => 6.5411, 'lng' => 101.2804])
             ->assertOk()->assertJsonPath('success', true);
+
+        // Mandatory pickup photo enforcement (422)
         $this->postJson("/rider/orders/{$orderId}/step?_sc=trust-rider-test", ['action' => 'pickup', 'lat' => 6.5420, 'lng' => 101.2815])
-            ->assertOk()->assertJsonPath('success', true);
+            ->assertStatus(422)->assertJsonPath('require_photo', 'pickup');
+
+        // Reject > 500 KB photo payload on dedicated photo endpoint
+        $this->postJson("/rider/orders/{$orderId}/photo?_sc=trust-rider-test", [
+            'stage' => 'pickup',
+            'photo_base64' => $oversizedBase64,
+        ])->assertStatus(422)->assertJsonPath('success', false);
+
+        // Reject > 500 KB on pickup step directly
+        $this->postJson("/rider/orders/{$orderId}/step?_sc=trust-rider-test", [
+            'action' => 'pickup',
+            'pickup_photo_base64' => $oversizedBase64,
+            'lat' => 6.5420,
+            'lng' => 101.2815,
+        ])->assertStatus(422)->assertJsonPath('success', false);
+
+        // Advance pickup WITH valid <=500KB photo -> auto-attaches photo to customer chat
+        $pickupRes = $this->postJson("/rider/orders/{$orderId}/step?_sc=trust-rider-test", [
+            'action' => 'pickup',
+            'pickup_photo_base64' => $tinyPng,
+            'lat' => 6.5420,
+            'lng' => 101.2815,
+        ])->assertOk()->assertJsonPath('success', true);
+        $this->assertNotEmpty(collect($pickupRes->json('state.orders'))->firstWhere('id', $orderId)['pickup_photo_url'] ?? '');
+
+        // Retake/replace pickup photo via /photo endpoint (auto-sends to customer chat)
+        $this->postJson("/rider/orders/{$orderId}/photo?_sc=trust-rider-test", [
+            'stage' => 'pickup',
+            'photo_base64' => $tinyPng,
+            'note' => 'ถ่ายใหม่ชัดเจนแล้วครับ',
+            'send_chat' => true,
+        ])->assertOk()->assertJsonPath('success', true);
+
         $this->postJson("/rider/orders/{$orderId}/location?_sc=trust-rider-test", ['lat' => 6.5435, 'lng' => 101.2830])
             ->assertOk()->assertJsonPath('success', true);
         $this->postJson("/rider/orders/{$orderId}/step?_sc=trust-rider-test", ['action' => 'arrived'])
             ->assertOk()->assertJsonPath('success', true);
 
-        // Minimal 1x1 PNG base64 for POD test
-        $tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+        // Mandatory delivery photo enforcement (422)
+        $this->postJson("/rider/orders/{$orderId}/deliver?_sc=trust-rider-test", [
+            'payment_mode' => 'cod_cash',
+            'cash_received' => $expectedTotal + 100,
+            'pod_mode' => 'drop_door',
+            'pod_note' => 'วางไว้โต๊ะหน้าบ้าน',
+        ])->assertStatus(422)->assertJsonPath('require_photo', 'delivery');
+
         $deliverRes = $this->postJson("/rider/orders/{$orderId}/deliver?_sc=trust-rider-test", [
             'payment_mode' => 'cod_cash',
             'cash_received' => $expectedTotal + 100,
@@ -3373,7 +3417,16 @@ class MyStoreProvisioningTest extends TestCase
         ])->assertOk()->assertJsonPath('message.sender_role', 'rider');
 
         $custChat = $this->getJson("/order/chat/messages?store=trust-rider-test&order_no={$orderNo}")->assertOk();
-        $this->assertTrue(collect($custChat->json('messages'))->contains(fn ($m) => ($m['sender_role'] ?? '') === 'rider'));
+        $riderPhotoMsgs = collect($custChat->json('messages'))->filter(fn ($m) => ($m['sender_role'] ?? '') === 'rider' && !empty($m['image_url']));
+        $this->assertGreaterThanOrEqual(2, $riderPhotoMsgs->count());
+
+        // Verify chat_messages preserves customer order IP address on rider auto-messages
+        \App\Services\TenantDatabaseManager::runOnStore($trust, function () use ($orderNo) {
+            $orderIp = \App\Models\Order::where('order_no', $orderNo)->value('ip_address');
+            if ($orderIp && \Illuminate\Support\Facades\Schema::hasColumn('chat_messages', 'ip_address')) {
+                $this->assertTrue(\App\Models\ChatMessage::where('order_no', $orderNo)->where('sender_role', 'rider')->where('ip_address', $orderIp)->exists());
+            }
+        });
 
         // Customer tracker API & HTML reflect rider status + POD photo
         $this->getJson("/order/status/{$orderNo}?store=trust-rider-test")
