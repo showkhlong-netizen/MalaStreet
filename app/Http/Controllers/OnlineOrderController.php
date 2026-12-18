@@ -1016,6 +1016,29 @@ class OnlineOrderController extends Controller
 
         $recentOrders = Order::where('customer_phone', $phone)->orWhere('customer_phone', $cleanPhone)->latest('id')->take(5)->get();
 
+        $isStoreAdmin = $this->isCurrentUserStoreAdmin();
+        $hasAnonCol = Schema::hasColumn('customer_reviews', 'is_anonymous');
+        $anonFallbackIds = json_decode((string) Setting::get('anonymous_review_ids_json', '[]'), true);
+        $anonFallbackIds = is_array($anonFallbackIds) ? array_map('intval', $anonFallbackIds) : [];
+
+        $reviews->transform(function (CustomerReview $rev) use ($isStoreAdmin, $hasAnonCol, $anonFallbackIds) {
+            $isAnon = $hasAnonCol
+                ? (bool) $rev->is_anonymous
+                : in_array((int) $rev->id, $anonFallbackIds, true);
+            $rev->effective_is_anonymous = $isAnon;
+            if ($isAnon && $isStoreAdmin) {
+                $rev->real_author_name = (string) $rev->customer_name;
+                $rev->real_author_phone = (string) $rev->customer_phone;
+            } elseif ($isAnon && !$isStoreAdmin) {
+                // Never leak identity of anonymous reviewers to non-admin clients
+                $rev->customer_name = 'ไม่ระบุตัวตน';
+                $rev->customer_phone = '';
+                $rev->real_author_name = null;
+                $rev->real_author_phone = null;
+            }
+            return $rev;
+        });
+
         return view('online.rewards', compact(
             'reward',
             'vouchers',
@@ -1024,7 +1047,8 @@ class OnlineOrderController extends Controller
             'phone',
             'hasIpSavedPhone',
             'storeCtx',
-            'loyaltyConfig'
+            'loyaltyConfig',
+            'isStoreAdmin'
         ));
     }
 
@@ -1086,6 +1110,83 @@ class OnlineOrderController extends Controller
     }
 
     /**
+     * Check whether current authenticated user is Store Admin, Super Admin, or active cloned store owner.
+     */
+    protected function isCurrentUserStoreAdmin(): bool
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return false;
+        }
+        $profile = LoginLandingResolver::resolveProfile($user, session('auth_user_profile'));
+        $activeStore = \App\Services\TenantDatabaseManager::activeStore();
+        $ownerEmail = strtolower(trim((string) ($activeStore?->store_admin_email ?? '')));
+        $isStoreOwner = $ownerEmail !== '' && strtolower(trim((string) $user->email)) === $ownerEmail;
+        return LoginLandingResolver::isAdmin($user, $profile) || LoginLandingResolver::isSuperAdmin($user) || $isStoreOwner;
+    }
+
+    /**
+     * Upload a compressed review image strictly <= 500 KB persisted in Cloud DB (/media/reviews/...).
+     */
+    public function uploadReviewImage(Request $request): JsonResponse
+    {
+        $maxBytes = 500 * 1024; // 512,000 bytes (strictly 500 KB)
+
+        if ($request->hasFile('image_file')) {
+            $file = $request->file('image_file');
+            if (!$file || !$file->isValid()) {
+                return response()->json(['success' => false, 'message' => 'อัปโหลดรูปภาพไม่สำเร็จ กรุณาลองใหม่'], 422);
+            }
+            $mime = strtolower((string) ($file->getMimeType() ?: ''));
+            if (!str_starts_with($mime, 'image/')) {
+                return response()->json(['success' => false, 'message' => 'รองรับเฉพาะไฟล์รูปภาพเท่านั้น'], 422);
+            }
+            if ($file->getSize() > $maxBytes) {
+                return response()->json(['success' => false, 'message' => 'รูปภาพรีวิวต้องมีขนาดไม่เกิน 500 KB'], 422);
+            }
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            if ($ext === 'jpeg') {
+                $ext = 'jpg';
+            }
+            $filename = 'review_' . time() . '_' . Str::lower(Str::random(8)) . '.' . $ext;
+            $url = UploadedMedia::storeUploadedFile('reviews/' . $filename, $file);
+            return response()->json([
+                'success' => true,
+                'url' => $url,
+                'size_kb' => (int) ceil($file->getSize() / 1024),
+                'filename' => $filename,
+            ]);
+        }
+
+        $base64 = trim((string) $request->input('image_base64', ''));
+        if ($base64 === '') {
+            return response()->json(['success' => false, 'message' => 'ไม่พบไฟล์รูปภาพรีวิว'], 422);
+        }
+        $raw = $base64;
+        if (preg_match('/^data:image\/[a-zA-Z0-9\+\-\.]+;base64,/', $raw)) {
+            $raw = substr($raw, strpos($raw, ',') + 1);
+        }
+        $decoded = base64_decode($raw, true);
+        if ($decoded === false || strlen($decoded) < 20) {
+            return response()->json(['success' => false, 'message' => 'ไฟล์รูปภาพไม่ถูกต้อง กรุณาอัปโหลดใหม่'], 422);
+        }
+        if (strlen($decoded) > $maxBytes) {
+            return response()->json(['success' => false, 'message' => 'รูปภาพรีวิวต้องมีขนาดไม่เกิน 500 KB (ระบบจะบีบอัดให้อัตโนมัติ)'], 422);
+        }
+        $url = UploadedMedia::storeBase64('reviews', $base64, 'review');
+        if (!$url) {
+            return response()->json(['success' => false, 'message' => 'ไม่สามารถบันทึกรูปภาพรีวิวได้'], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'url' => $url,
+            'size_kb' => (int) ceil(strlen($decoded) / 1024),
+            'filename' => basename($url),
+        ]);
+    }
+
+    /**
      * Submit customer review and optionally award bonus points (controlled by Users tab toggle).
      */
     public function submitReview(Request $request): JsonResponse
@@ -1098,9 +1199,34 @@ class OnlineOrderController extends Controller
             'comment' => 'required|string|max:1000',
             'favorite_dishes' => 'nullable|string|max:255',
             'image_url' => 'nullable|string|max:500',
+            'image_base64' => 'nullable|string',
+            'is_anonymous' => 'nullable|boolean',
             'order_no' => 'nullable|string|max:100',
             'device_key' => 'nullable|string|max:120',
         ]);
+
+        $finalImageUrl = trim((string) ($validated['image_url'] ?? ''));
+        $rawImageBase64 = trim((string) ($validated['image_base64'] ?? ''));
+        if ($rawImageBase64 !== '') {
+            $raw = $rawImageBase64;
+            if (preg_match('/^data:image\/[a-zA-Z0-9\+\-\.]+;base64,/', $raw)) {
+                $raw = substr($raw, strpos($raw, ',') + 1);
+            }
+            $decoded = base64_decode($raw, true);
+            if ($decoded === false || strlen($decoded) < 20) {
+                return response()->json(['success' => false, 'message' => 'ไฟล์รูปภาพไม่ถูกต้อง กรุณาอัปโหลดใหม่'], 422);
+            }
+            if (strlen($decoded) > 500 * 1024) {
+                return response()->json(['success' => false, 'message' => 'รูปภาพรีวิวต้องมีขนาดไม่เกิน 500 KB'], 422);
+            }
+            $stored = UploadedMedia::storeBase64('reviews', $rawImageBase64, 'review');
+            if ($stored) {
+                $finalImageUrl = $stored;
+            }
+        }
+
+        $isAnonymous = !empty($validated['is_anonymous']);
+        $hasAnonCol = Schema::hasColumn('customer_reviews', 'is_anonymous');
 
         $phone = trim($validated['customer_phone']);
         $awardBonus = !empty($loyaltyConfig['enabled'])
@@ -1108,16 +1234,29 @@ class OnlineOrderController extends Controller
             && (int) $loyaltyConfig['review_bonus_points'] > 0;
         $bonusPoints = $awardBonus ? (int) $loyaltyConfig['review_bonus_points'] : 0;
 
-        $review = CustomerReview::create([
+        $createData = [
             'customer_name' => $validated['customer_name'],
             'customer_phone' => $phone,
             'rating' => (int) $validated['rating'],
             'comment' => $validated['comment'],
             'favorite_dishes' => $validated['favorite_dishes'] ?? null,
-            'image_url' => $validated['image_url'] ?? null,
+            'image_url' => $finalImageUrl !== '' ? $finalImageUrl : null,
             'order_no' => $validated['order_no'] ?? null,
             'bonus_points' => $bonusPoints,
-        ]);
+        ];
+        if ($hasAnonCol) {
+            $createData['is_anonymous'] = $isAnonymous;
+        }
+        $review = CustomerReview::create($createData);
+
+        if (!$hasAnonCol && $isAnonymous) {
+            $anonIds = json_decode((string) Setting::get('anonymous_review_ids_json', '[]'), true);
+            $anonIds = is_array($anonIds) ? array_map('intval', $anonIds) : [];
+            if (!in_array((int) $review->id, $anonIds, true)) {
+                $anonIds[] = (int) $review->id;
+                Setting::set('anonymous_review_ids_json', json_encode(array_values($anonIds)), 'storefront');
+            }
+        }
 
         $reward = CustomerReward::firstOrCreate(
             ['customer_phone' => $phone],
@@ -1145,11 +1284,18 @@ class OnlineOrderController extends Controller
             ? "ขอบคุณสำหรับรีวิว! คุณได้รับแต้มสะสมเพิ่ม +{$bonusPoints} แต้มเรียบร้อยแล้ว"
             : 'ขอบคุณสำหรับรีวิวและความคิดเห็นของคุณ!';
 
+        $reviewPayload = $review->toArray();
+        $reviewPayload['is_anonymous'] = $isAnonymous;
+        if ($isAnonymous && !$this->isCurrentUserStoreAdmin()) {
+            $reviewPayload['customer_name'] = 'ไม่ระบุตัวตน';
+            $reviewPayload['customer_phone'] = '';
+        }
+
         return response()->json([
             'success' => true,
             'message' => $msg,
             'bonus_points' => $bonusPoints,
-            'review' => $review,
+            'review' => $reviewPayload,
             'points' => $reward->points,
             'total_stamps' => $reward->total_stamps,
         ]);
@@ -1682,15 +1828,10 @@ class OnlineOrderController extends Controller
      */
     protected function authorizeStoreAdmin(string $guestMsg, string $forbiddenMsg): ?JsonResponse
     {
-        $user = Auth::user();
-        if (!$user) {
+        if (!Auth::user()) {
             return response()->json(['success' => false, 'message' => $guestMsg], 401);
         }
-        $profile = LoginLandingResolver::resolveProfile($user, session('auth_user_profile'));
-        $activeStore = \App\Services\TenantDatabaseManager::activeStore();
-        $ownerEmail = strtolower(trim((string) ($activeStore?->store_admin_email ?? '')));
-        $isStoreOwner = $ownerEmail !== '' && strtolower(trim((string) $user->email)) === $ownerEmail;
-        if (!LoginLandingResolver::isAdmin($user, $profile) && !LoginLandingResolver::isSuperAdmin($user) && !$isStoreOwner) {
+        if (!$this->isCurrentUserStoreAdmin()) {
             return response()->json(['success' => false, 'message' => $forbiddenMsg], 403);
         }
         return null;

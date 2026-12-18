@@ -3842,4 +3842,81 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertNotContains('FLAT15', $afterCodes);
         $this->assertContains('THAI20', $afterCodes);
     }
+
+    public function test_reviews_monochrome_anonymous_admin_reveal_and_500kb_photo(): void
+    {
+        $users = $this->seedCoreUsers();
+        $root = $users['root'];
+        $employee = $users['somchai'];
+
+        // Upload > 500 KB MUST be rejected with 422
+        $tooBig = 'data:image/jpeg;base64,' . base64_encode(str_repeat('B', 520000));
+        $this->postJson('/order/rewards/upload-image', [
+            'image_base64' => $tooBig,
+        ])->assertStatus(422);
+
+        // Valid tiny PNG <= 500 KB persists to /media/reviews/ and is viewable/downloadable
+        $tinyPng = 'data:image/png;base64,' . base64_encode(base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+        ));
+        $upRes = $this->postJson('/order/rewards/upload-image', [
+            'image_base64' => $tinyPng,
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $reviewImgUrl = $upRes->json('url');
+        $this->assertStringStartsWith('/media/reviews/', $reviewImgUrl);
+        $this->get($reviewImgUrl . '?download=1')->assertOk();
+
+        // Guest customer submits anonymous review with uploaded image
+        $subRes = $this->postJson('/order/rewards/review', [
+            'customer_name' => 'ซ่อนลับพิเศษ',
+            'customer_phone' => '0897776655',
+            'rating' => 5,
+            'comment' => 'กาแฟหอมอร่อยมากครับ รีวิวไม่ระบุตัวตน',
+            'favorite_dishes' => 'ลาเต้เย็น',
+            'image_url' => $reviewImgUrl,
+            'is_anonymous' => true,
+        ])->assertOk()->assertJsonPath('success', true);
+
+        // JSON response for guest MUST mask identity
+        $this->assertSame('ไม่ระบุตัวตน', $subRes->json('review.customer_name'));
+        $this->assertSame('', $subRes->json('review.customer_phone'));
+        $this->assertTrue((bool) $subRes->json('review.is_anonymous'));
+
+        // Different guest IP MUST mask identity completely across entire HTML, hide admin reveal switch, and allow fullscreen image view
+        $guestHtml = $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.55'])
+            ->get('/order/rewards?phone=0810000000')
+            ->assertOk()
+            ->assertSee('review-anonymous-switch', false)
+            ->assertSee('image-viewer-modal', false)
+            ->assertSee('image-viewer-download', false)
+            ->assertSee('ไม่ระบุตัวตน')
+            ->assertSee($reviewImgUrl, false)
+            ->assertDontSee('admin-reveal-anon-switch', false)
+            ->assertDontSee('data-real-name=', false)
+            ->assertDontSee('ซ่อนลับพิเศษ')
+            ->assertDontSee('0897776655')
+            ->assertDontSee('📷')
+            ->assertDontSee('🚀')
+            ->getContent();
+        $this->assertStringNotContainsString('รับทันที +1 แต้ม 🎁', $guestHtml);
+
+        // Non-admin employee (different IP) MUST NOT see admin reveal switch or real identity
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.56'])
+            ->actingAs($employee)->get('/order/rewards?phone=0810000000')
+            ->assertOk()
+            ->assertDontSee('admin-reveal-anon-switch', false)
+            ->assertDontSee('ซ่อนลับพิเศษ')
+            ->assertDontSee('0897776655')
+            ->assertSee($reviewImgUrl, false);
+
+        // Admin MUST see admin reveal switch, real identity inside hidden data attributes, and clickable image
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.57'])
+            ->actingAs($root)->get('/order/rewards?phone=0810000000')
+            ->assertOk()
+            ->assertSee('admin-reveal-anon-switch', false)
+            ->assertSee('data-real-name="ซ่อนลับพิเศษ"', false)
+            ->assertSee('data-real-phone="0897776655"', false)
+            ->assertSee($reviewImgUrl, false);
+    }
 }

@@ -319,8 +319,11 @@
             <!-- ============================================================= -->
             <section id="vouchers-section" class="{{ $vouchers->isEmpty() ? 'hidden' : 'block' }} space-y-2">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-xs font-extrabold text-slate-900 flex items-center gap-1">
-                        <span>🎟️</span>
+                    <h3 class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-slate-900 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+                            <path d="M13 5v2M13 17v2M13 11v2"/>
+                        </svg>
                         <span>คูปองส่วนลดจากแต้มสะสม</span>
                     </h3>
                     <span id="voucher-count-badge" class="text-[9.5px] bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.2 rounded-full">
@@ -367,43 +370,55 @@
             </section>
 
             <!-- ============================================================= -->
-            <!-- 5. REVIEW FORM                                                -->
+            <!-- 5. REVIEW FORM (Monochrome Icons + Anonymous + <=500KB Photo) -->
             <!-- ============================================================= -->
-            <section class="bg-white rounded-3xl p-4 border {{ !empty($ctx['is_cloned']) ? 'border-slate-200' : 'border-rose-200/80' }} shadow-sm relative overflow-hidden">
-                <div class="flex items-center justify-between gap-1">
-                    <div class="flex items-center gap-1.5">
-                        <div class="w-7 h-7 rounded-full {{ !empty($ctx['is_cloned']) ? 'bg-slate-900 text-amber-400' : 'bg-gradient-to-tr from-amber-400 to-rose-500 text-white' }} flex items-center justify-center font-black text-xs shrink-0">
-                            ★
+            <section class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm relative overflow-hidden">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-slate-950 text-white flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M12 2.5l2.9 6.08 6.7.92-4.88 4.68 1.2 6.66L12 17.64l-5.92 3.2 1.2-6.66L2.4 9.5l6.7-.92L12 2.5z"/>
+                            </svg>
                         </div>
-                        <div>
-                            <h3 class="text-xs font-black text-slate-900 leading-tight">เขียนรีวิว & ให้คะแนนร้าน</h3>
-                            <p class="text-[9.5px] text-slate-500 leading-tight">แชร์ความประทับใจให้เพื่อนๆ ทราบ</p>
+                        <div class="min-w-0">
+                            <h3 class="text-xs font-black text-slate-950 leading-tight truncate">เขียนรีวิว &amp; ให้คะแนนร้าน</h3>
+                            <p class="text-[9.5px] text-slate-500 leading-tight truncate">แชร์ความประทับใจให้เพื่อนๆ ทราบ</p>
                         </div>
                     </div>
                     @if($reviewBonusOn)
-                        <span class="bg-gradient-to-r from-rose-600 to-amber-600 text-white text-[9.5px] font-black px-2 py-0.5 rounded-full shadow-2xs animate-pulse">
-                            รับทันที +{{ $reviewBonusPts }} แต้ม 🎁
+                        <span class="inline-flex items-center gap-1 bg-slate-950 text-white text-[9.5px] font-black px-2.5 py-1 rounded-full shrink-0 shadow-2xs">
+                            <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="8" width="18" height="4" rx="1"/>
+                                <path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>
+                                <path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>
+                            </svg>
+                            <span>รับทันที +{{ $reviewBonusPts }} แต้ม</span>
                         </span>
                     @else
-                        <span class="bg-slate-100 text-slate-600 text-[9.5px] font-bold px-2 py-0.5 rounded-full border border-slate-200">
-                            รีวิวร้านค้า ✨
+                        <span class="inline-flex items-center gap-1 bg-slate-100 text-slate-700 text-[9.5px] font-bold px-2.5 py-1 rounded-full border border-slate-200 shrink-0">
+                            <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                            </svg>
+                            <span>รีวิวร้านค้า</span>
                         </span>
                     @endif
                 </div>
 
-                <form id="review-form" onsubmit="handleReviewSubmit(event)" class="mt-3 space-y-2.5">
-                    <!-- Rating Stars -->
+                <form id="review-form" onsubmit="handleReviewSubmit(event)" class="mt-3.5 space-y-2.5">
+                    <!-- Rating Stars (Monochrome SVG) -->
                     <div>
-                        <label class="block text-[10.5px] font-bold text-slate-700 mb-1">ให้คะแนนความพึงพอใจ:</label>
+                        <label class="block text-[10.5px] font-bold text-slate-800 mb-1">ให้คะแนนความพึงพอใจ:</label>
                         <div class="flex items-center gap-2">
                             <div class="flex items-center gap-1" id="star-rating-group">
                                 @for($s = 1; $s <= 5; $s++)
-                                    <button type="button" onclick="setReviewRating({{ $s }})" class="star-btn text-2xl text-amber-400 transition-transform hover:scale-125 focus:outline-none" data-rating="{{ $s }}">
-                                        ★
+                                    <button type="button" onclick="setReviewRating({{ $s }})" class="star-btn text-slate-950 transition-transform hover:scale-110 focus:outline-none cursor-pointer" data-rating="{{ $s }}" aria-label="ให้คะแนน {{ $s }} ดาว">
+                                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                            <path d="M12 2.5l2.9 6.08 6.7.92-4.88 4.68 1.2 6.66L12 17.64l-5.92 3.2 1.2-6.66L2.4 9.5l6.7-.92L12 2.5z"/>
+                                        </svg>
                                     </button>
                                 @endfor
                             </div>
-                            <span id="rating-label" class="text-xs font-bold text-amber-600 ml-1">5 ดาว (ประทับใจมาก)</span>
+                            <span id="rating-label" class="text-xs font-extrabold text-slate-900 ml-1">5 ดาว (ประทับใจมาก)</span>
                             <input type="hidden" id="review-rating-input" value="5">
                         </div>
                     </div>
@@ -411,21 +426,43 @@
                     <!-- Customer Name & Phone -->
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">ชื่อของคุณ *</label>
-                            <input type="text" id="review-name-input" required placeholder="เช่น คุณเอ" value="{{ $reward->customer_name ?: 'ลูกค้า' }}" class="w-full bg-slate-50 text-slate-900 text-xs px-2.5 py-1.5 rounded-xl border border-slate-200 focus:border-rose-500 focus:bg-white outline-none">
+                            <label class="block text-[10px] font-bold text-slate-700 mb-0.5">ชื่อของคุณ *</label>
+                            <input type="text" id="review-name-input" required placeholder="เช่น คุณเอ" value="{{ $reward->customer_name ?: 'ลูกค้า' }}" class="w-full bg-slate-50 text-slate-900 text-xs px-2.5 py-2 rounded-xl border border-slate-200 focus:border-slate-950 focus:bg-white outline-none transition">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">เบอร์โทรศัพท์ (รับแต้ม) *</label>
-                            <input type="tel" id="review-phone-input" required placeholder="08x-xxx-xxxx" value="{{ $reward->customer_phone }}" class="w-full bg-slate-50 text-slate-900 text-xs px-2.5 py-1.5 rounded-xl border border-slate-200 focus:border-rose-500 focus:bg-white outline-none font-mono">
+                            <label class="block text-[10px] font-bold text-slate-700 mb-0.5">เบอร์โทรศัพท์ (รับแต้ม) *</label>
+                            <input type="tel" id="review-phone-input" required placeholder="08x-xxx-xxxx" value="{{ $reward->customer_phone }}" class="w-full bg-slate-50 text-slate-900 text-xs px-2.5 py-2 rounded-xl border border-slate-200 focus:border-slate-950 focus:bg-white outline-none font-mono transition">
                         </div>
+                    </div>
+
+                    <!-- Anonymous Switch -->
+                    <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-900 flex items-center justify-center shrink-0">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                                    <line x1="1" y1="1" x2="23" y2="23"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-bold text-slate-900 leading-tight">ไม่ระบุตัวตน</div>
+                                <div class="text-[9.5px] text-slate-500 leading-tight">ซ่อนชื่อจากลูกค้าทั่วไป (ยังได้รับแต้มปกติ)</div>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input type="checkbox" id="review-anonymous-switch" class="sr-only peer">
+                            <div class="w-10 h-5.5 bg-slate-300 rounded-full peer peer-checked:bg-slate-950 peer-checked:after:translate-x-[18px] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-[18px] after:w-[18px] after:transition-all"></div>
+                        </label>
                     </div>
 
                     <!-- Favorite Dishes Quick Selector -->
                     <div>
-                        <label class="block text-[10px] font-bold text-slate-600 mb-1">เมนูโปรดที่คุณแนะนำ (แตะเลือกได้):</label>
+                        <label class="block text-[10px] font-bold text-slate-700 mb-1">เมนูโปรดที่คุณแนะนำ (แตะเลือกได้):</label>
                         <div class="flex flex-wrap gap-1" id="fav-dishes-chips">
                             @foreach($ctx['copy']['favorite_chips'] as $dish)
-                                <button type="button" onclick="toggleDishChip(this, '{{ $dish }}')" class="dish-chip text-[9.5px] bg-slate-100 hover:bg-amber-50 text-slate-700 px-2 py-0.5 rounded-lg border border-slate-200 transition-all cursor-pointer">
+                                <button type="button" onclick="toggleDishChip(this, '{{ $dish }}')" class="dish-chip text-[9.5px] bg-slate-100 hover:bg-slate-200 text-slate-800 px-2 py-0.5 rounded-lg border border-slate-200 transition-all cursor-pointer font-medium">
                                     + {{ $dish }}
                                 </button>
                             @endforeach
@@ -435,35 +472,44 @@
 
                     <!-- Review Comment Textarea -->
                     <div>
-                        <label class="block text-[10px] font-bold text-slate-600 mb-0.5">ความคิดเห็นของคุณ *</label>
-                        <textarea id="review-comment-input" rows="2" required placeholder="{{ $ctx['copy']['review_placeholder'] }}" class="w-full bg-slate-50 text-slate-900 text-xs p-2.5 rounded-xl border border-slate-200 focus:border-amber-500 focus:bg-white outline-none resize-none"></textarea>
+                        <label class="block text-[10px] font-bold text-slate-700 mb-0.5">ความคิดเห็นของคุณ *</label>
+                        <textarea id="review-comment-input" rows="2" required placeholder="{{ $ctx['copy']['review_placeholder'] }}" class="w-full bg-slate-50 text-slate-900 text-xs p-2.5 rounded-xl border border-slate-200 focus:border-slate-950 focus:bg-white outline-none resize-none transition"></textarea>
                     </div>
 
-                    <!-- Photo Upload with Client-Side Canvas Compression & URL Conversion -->
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-600 mb-1">{{ $ctx['copy']['photo_label'] }}</label>
+                    <!-- Photo Upload with Client-Side Compression <= 500 KB & Fullscreen Preview -->
+                    <div class="space-y-1.5">
+                        <label class="block text-[10px] font-bold text-slate-700">{{ $ctx['copy']['photo_label'] }} <span class="text-slate-400 font-medium">(บีบอัด ≤ 500 KB)</span></label>
                         <input type="file" id="review-file-input" accept="image/*" class="hidden" onchange="handleReviewImageSelection(event)">
 
                         <div class="flex items-center gap-2">
-                            <button type="button" onclick="document.getElementById('review-file-input').click()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95">
-                                <span>📷</span>
+                            <button type="button" onclick="document.getElementById('review-file-input').click()" class="bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shrink-0">
+                                <svg class="w-4 h-4 text-slate-900 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                    <circle cx="12" cy="13" r="4"/>
+                                </svg>
                                 <span>{{ $ctx['copy']['photo_btn'] }}</span>
                             </button>
-                            <span id="review-img-status" class="text-[9.5px] text-slate-400 truncate max-w-[200px]">ยังไม่ได้เลือกรูป</span>
+                            <span id="review-img-status" class="text-[9.5px] text-slate-500 truncate min-w-0 flex-1">ยังไม่ได้เลือกรูป</span>
                         </div>
 
-                        <!-- Preview Thumbnail -->
-                        <div id="review-img-preview-box" class="hidden mt-2 relative w-16 h-16 rounded-xl overflow-hidden border border-slate-200 shadow-2xs">
-                            <img id="review-img-preview" src="" alt="รีวิวพรีวิว" class="w-full h-full object-cover">
-                            <button type="button" onclick="clearReviewImage()" class="absolute top-0 right-0 bg-black/60 text-white w-4 h-4 text-[9px] flex items-center justify-center">✕</button>
+                        <!-- Preview Thumbnail (Tap to View Fullscreen & Download) -->
+                        <div id="review-img-preview-box" class="hidden mt-1.5 relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200 shadow-2xs bg-slate-950 group">
+                            <img id="review-img-preview" src="" alt="รีวิวพรีวิว" class="w-full h-full object-cover cursor-zoom-in" onclick="viewFullImage(this.src, 'ภาพรีวิวของคุณ')">
+                            <span class="pointer-events-none absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[8.5px] font-semibold">แตะดูเต็มจอ</span>
+                            <button type="button" onclick="clearReviewImage()" aria-label="ลบรูป" class="absolute top-1 right-1 bg-black/75 hover:bg-black text-white w-5 h-5 rounded-full text-[10px] flex items-center justify-center cursor-pointer">
+                                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                            </button>
                         </div>
                         <input type="hidden" id="review-image-url-input" value="">
                     </div>
 
-                    <!-- Submit Review Button -->
-                    <button type="submit" id="btn-submit-review" class="w-full py-2.5 rounded-2xl {{ $accentBgCls }} active:scale-95 text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                        <span>🚀</span>
-                        <span>{{ $reviewBonusOn ? "ส่งรีวิวเพื่อรับ +{$reviewBonusPts} แต้มทันที" : 'ส่งรีวิวให้คะแนนร้านค้า' }}</span>
+                    <!-- Submit Review Button (Monochrome SVG Send Icon) -->
+                    <button type="submit" id="btn-submit-review" class="w-full py-2.5 rounded-2xl bg-slate-950 hover:bg-black active:scale-95 text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="22" y1="2" x2="11" y2="13"/>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                        </svg>
+                        <span id="btn-submit-review-label">{{ $reviewBonusOn ? "ส่งรีวิวเพื่อรับ +{$reviewBonusPts} แต้มทันที" : 'ส่งรีวิวให้คะแนนร้านค้า' }}</span>
                     </button>
                 </form>
             </section>
@@ -472,40 +518,101 @@
             <!-- 6. COMMUNITY REVIEWS FEED                                     -->
             <!-- ============================================================= -->
             <section class="space-y-2.5">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h3 class="text-xs font-extrabold text-slate-900">รีวิวจากลูกค้าตัวจริง</h3>
-                        <p class="text-[9.5px] text-slate-500">คะแนนเฉลี่ย 4.9 ★ จากลูกค้ากว่า 500+ ท่าน</p>
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <h3 class="text-xs font-extrabold text-slate-950">รีวิวจากลูกค้าตัวจริง</h3>
+                        <p class="text-[9.5px] text-slate-500">คะแนนเฉลี่ย 4.9 จากลูกค้ากว่า 500+ ท่าน</p>
                     </div>
-                    <span class="text-xs font-black text-amber-500 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                        ★ 4.9 / 5.0
+                    <span class="inline-flex items-center gap-1 text-[11px] font-black text-white bg-slate-950 px-2.5 py-1 rounded-full shrink-0">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12 2.5l2.9 6.08 6.7.92-4.88 4.68 1.2 6.66L12 17.64l-5.92 3.2 1.2-6.66L2.4 9.5l6.7-.92L12 2.5z"/>
+                        </svg>
+                        <span>4.9 / 5.0</span>
                     </span>
                 </div>
 
+                @if(!empty($isStoreAdmin))
+                    <!-- Admin-only Reveal Switch for Anonymous Reviews -->
+                    <div class="px-3 py-2 rounded-2xl bg-slate-950 text-white flex items-center justify-between gap-2.5 shadow-sm">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <svg class="w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <div class="min-w-0">
+                                <div class="text-[10.5px] font-extrabold leading-tight">แสดงตัวตนผู้รีวิวไม่ระบุตัวตน</div>
+                                <div class="text-[9px] text-slate-300 leading-tight">สวิทนี้เห็นและใช้งานได้เฉพาะแอดมินเท่านั้น</div>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input type="checkbox" id="admin-reveal-anon-switch" class="sr-only peer" onchange="toggleAdminRevealAnonymous(this.checked)">
+                            <div class="w-10 h-5.5 bg-white/25 rounded-full peer peer-checked:bg-emerald-500 peer-checked:after:translate-x-[18px] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-[18px] after:w-[18px] after:transition-all"></div>
+                        </label>
+                    </div>
+                @endif
+
                 <div id="reviews-feed" class="space-y-2">
                     @foreach($reviews as $rev)
-                        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-2xs space-y-1.5">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-1.5">
-                                    <div class="w-6 h-6 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center text-[10px] font-black">
-                                        {{ mb_substr($rev->customer_name, 0, 1) }}
+                        @php
+                            $isAnonRev = !empty($rev->effective_is_anonymous);
+                            $displayAuthor = $isAnonRev ? 'ไม่ระบุตัวตน' : (string) $rev->customer_name;
+                            $displayInitial = $isAnonRev ? '' : mb_substr((string) $rev->customer_name, 0, 1);
+                            $realNameAttr = ($isAnonRev && !empty($isStoreAdmin)) ? (string) ($rev->real_author_name ?? '') : '';
+                            $realPhoneAttr = ($isAnonRev && !empty($isStoreAdmin)) ? (string) ($rev->real_author_phone ?? '') : '';
+                        @endphp
+                        <div class="bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xs space-y-1.5"
+                             @if($isAnonRev && !empty($isStoreAdmin)) data-anon-review="1" data-real-name="{{ $realNameAttr }}" data-real-phone="{{ $realPhoneAttr }}" data-revealed="0" @endif>
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <div class="w-7 h-7 rounded-full {{ $isAnonRev ? 'bg-slate-200 text-slate-700' : 'bg-slate-950 text-white' }} flex items-center justify-center text-[10.5px] font-black shrink-0" data-anon-avatar>
+                                        @if($isAnonRev)
+                                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                                                <line x1="1" y1="1" x2="23" y2="23"/>
+                                            </svg>
+                                        @else
+                                            {{ $displayInitial }}
+                                        @endif
                                     </div>
-                                    <div>
-                                        <div class="text-[11px] font-bold text-slate-800 leading-tight">
-                                            {{ $rev->customer_name }}
+                                    <div class="min-w-0">
+                                        <div class="text-[11px] font-bold text-slate-900 leading-tight flex items-center gap-1.5 flex-wrap">
+                                            <span data-anon-name>{{ $displayAuthor }}</span>
+                                            @if($isAnonRev && !empty($isStoreAdmin))
+                                                <span class="px-1.5 py-0.2 rounded bg-slate-100 border border-slate-200 text-[8.5px] font-bold text-slate-600">ไม่ระบุตัวตน</span>
+                                            @endif
                                         </div>
-                                        <div class="text-[9px] text-slate-400">
-                                            {{ $rev->created_at ? $rev->created_at->format('d/m/Y') : 'ล่าสุด' }} • <span class="text-emerald-600 font-bold">✓ สั่งซื้อจริง</span>
+                                        <div class="text-[9px] text-slate-500 flex items-center gap-1 flex-wrap mt-0.5">
+                                            <span>{{ $rev->created_at ? $rev->created_at->format('d/m/Y') : 'ล่าสุด' }}</span>
+                                            <span>•</span>
+                                            <span class="inline-flex items-center gap-0.5 text-slate-700 font-bold">
+                                                <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                                <span>สั่งซื้อจริง</span>
+                                            </span>
+                                            @if($isAnonRev && !empty($isStoreAdmin))
+                                                <span data-anon-phone class="hidden font-mono text-slate-800 font-bold">• {{ $realPhoneAttr }}</span>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
-                                <div class="text-amber-400 text-xs">
-                                    {{ str_repeat('★', $rev->rating) }}
+                                <div class="flex items-center gap-1 shrink-0">
+                                    @if($isAnonRev && !empty($isStoreAdmin))
+                                        <button type="button" onclick="toggleSingleAnonReview(this)" class="px-1.5 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[9px] font-bold text-slate-800 inline-flex items-center gap-0.5 cursor-pointer" title="เฉพาะแอดมิน: เปิดดูตัวตน">
+                                            <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <span data-anon-btn-label>เปิดดู</span>
+                                        </button>
+                                    @endif
+                                    <div class="flex items-center gap-0.5 text-slate-950" aria-label="{{ $rev->rating }} ดาว">
+                                        @for($rs = 1; $rs <= 5; $rs++)
+                                            <svg class="w-3 h-3 {{ $rs <= (int) $rev->rating ? 'text-slate-950' : 'text-slate-200' }}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                                <path d="M12 2.5l2.9 6.08 6.7.92-4.88 4.68 1.2 6.66L12 17.64l-5.92 3.2 1.2-6.66L2.4 9.5l6.7-.92L12 2.5z"/>
+                                            </svg>
+                                        @endfor
+                                    </div>
                                 </div>
                             </div>
 
                             @if($rev->favorite_dishes)
-                                <div class="text-[9.5px] text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md inline-block font-medium">
+                                <div class="text-[9.5px] text-slate-800 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md inline-block font-medium">
                                     เมนูโปรด: {{ $rev->favorite_dishes }}
                                 </div>
                             @endif
@@ -515,8 +622,12 @@
                             </p>
 
                             @if($rev->image_url)
-                                <div class="mt-1.5 rounded-xl overflow-hidden border border-slate-200 max-w-[200px]">
-                                    <img src="{{ $rev->image_url }}" alt="รีวิวรูปภาพ" class="w-full h-28 object-cover cursor-pointer hover:opacity-95" onclick="viewFullImage('{{ $rev->image_url }}')">
+                                <div class="mt-1.5 relative rounded-xl overflow-hidden border border-slate-200 max-w-[220px] bg-slate-950 cursor-zoom-in" onclick="viewFullImage('{{ $rev->image_url }}', 'ภาพรีวิวจากลูกค้า')">
+                                    <img src="{{ $rev->image_url }}" alt="รีวิวรูปภาพ" class="w-full h-32 object-cover hover:opacity-95 transition">
+                                    <span class="pointer-events-none absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-black/70 text-white text-[9px] font-semibold inline-flex items-center gap-0.5">
+                                        <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+                                        <span>ดูภาพ</span>
+                                    </span>
                                 </div>
                             @endif
                         </div>
@@ -530,16 +641,26 @@
         <!-- 7. BOTTOM MOBILE NAVIGATION BAR (3 Clean Tabs)                    -->
         <!-- ================================================================= -->
         <nav class="fixed bottom-0 z-30 w-full {{ request()->has('hub') ? 'max-w-none' : 'max-w-[430px]' }} bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-3 py-1.5 shadow-lg">
-            <a href="{{ route('online.index', $storeParams) }}" class="flex flex-col items-center justify-center text-slate-500 hover:text-slate-900">
-                <span class="text-base">{{ !empty($ctx['is_cloned']) ? '☕' : '🍢' }}</span>
+            <a href="{{ route('online.index', $storeParams) }}" class="flex flex-col items-center justify-center text-slate-500 hover:text-slate-950 transition">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8h1a4 4 0 0 1 0 8h-1"/>
+                    <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/>
+                    <line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/>
+                </svg>
                 <span class="text-[9.5px] font-medium mt-0.5">{{ !empty($ctx['is_cloned']) ? 'สั่งเมนู' : 'สั่งอาหาร' }}</span>
             </a>
-            <a href="{{ route('online.chat', $storeParams) }}" class="flex flex-col items-center justify-center text-slate-500 hover:text-slate-900">
-                <span class="text-base">💬</span>
+            <a href="{{ route('online.chat', $storeParams) }}" class="flex flex-col items-center justify-center text-slate-500 hover:text-slate-950 transition">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
                 <span class="text-[9.5px] font-medium mt-0.5">แชทกับร้าน</span>
             </a>
-            <a href="{{ route('online.rewards', $storeParams) }}" class="flex flex-col items-center justify-center {{ $accentTextCls }} font-bold">
-                <span class="text-base">🎁</span>
+            <a href="{{ route('online.rewards', $storeParams) }}" class="flex flex-col items-center justify-center text-slate-950 font-bold">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="8" width="18" height="4" rx="1"/>
+                    <path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>
+                    <path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>
+                </svg>
                 <span class="text-[9.5px] mt-0.5">สะสมแต้ม</span>
             </a>
         </nav>
@@ -573,11 +694,25 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODAL 2: FULLSCREEN IMAGE VIEWER                                      -->
+    <!-- MODAL 2: FULLSCREEN IMAGE VIEWER (Everyone can open & save photo)     -->
     <!-- ===================================================================== -->
-    <div id="image-viewer-modal" class="fixed inset-0 z-50 bg-black/90 hidden items-center justify-center p-4" onclick="closeImageViewer()">
-        <img id="image-viewer-img" src="" alt="รูปภาพขนาดเต็ม" class="max-w-full max-h-[85vh] rounded-2xl object-contain shadow-2xl">
-        <button type="button" class="absolute top-4 right-4 text-white text-2xl font-bold bg-black/50 w-10 h-10 rounded-full flex items-center justify-center">✕</button>
+    <div id="image-viewer-modal" class="fixed inset-0 z-[130] bg-black/95 hidden flex-col items-center justify-between p-4" onclick="if (event.target === this) closeImageViewer()">
+        <div class="w-full max-w-[480px] flex items-center justify-between gap-2 text-white">
+            <div id="image-viewer-title" class="text-xs font-bold truncate">ภาพรีวิว</div>
+            <button type="button" onclick="closeImageViewer()" aria-label="ปิดภาพ" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="flex-1 w-full flex items-center justify-center py-3 overflow-hidden" onclick="if (event.target === this) closeImageViewer()">
+            <img id="image-viewer-img" src="" alt="รูปภาพขนาดเต็ม" class="max-w-full max-h-[78vh] rounded-2xl object-contain shadow-2xl select-none">
+        </div>
+        <div class="w-full max-w-[420px] flex items-center gap-2">
+            <a id="image-viewer-download" href="#" download="review-photo.jpg" class="flex-1 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-lg transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>บันทึกรูปภาพ</span>
+            </a>
+            <button type="button" onclick="closeImageViewer()" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer">ปิด</button>
+        </div>
     </div>
 
     <!-- JAVASCRIPT LOGIC -->
@@ -586,6 +721,7 @@
         const REWARDS_INDEX_URL = @json(route('online.rewards', $storeParams));
         const REWARDS_LOOKUP_URL = @json(route('online.rewards.lookup', $storeParams));
         const REWARDS_REVIEW_URL = @json(route('online.rewards.review', $storeParams));
+        const REWARDS_UPLOAD_URL = @json(route('online.rewards.upload_image', $storeParams));
         const REWARDS_REDEEM_URL = @json(route('online.rewards.redeem', $storeParams));
         const CHAT_UPLOAD_URL = @json(route('online.chat.upload_image', $storeParams));
         const POINT_VALUE_BAHT = {{ $pointValue }};
@@ -651,32 +787,85 @@
             document.querySelectorAll('.star-btn').forEach(btn => {
                 const s = parseInt(btn.getAttribute('data-rating'));
                 if (s <= star) {
-                    btn.classList.add('text-amber-400');
+                    btn.classList.add('text-slate-950');
                     btn.classList.remove('text-slate-300');
                 } else {
-                    btn.classList.remove('text-amber-400');
+                    btn.classList.remove('text-slate-950');
                     btn.classList.add('text-slate-300');
                 }
             });
         }
 
-        // 2. Favorite Dish Chip Toggle
+        // 2. Favorite Dish Chip Toggle (Monochrome)
         function toggleDishChip(btn, dish) {
             if (selectedDishes.includes(dish)) {
                 selectedDishes = selectedDishes.filter(d => d !== dish);
-                btn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600');
-                btn.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
+                btn.classList.remove('bg-slate-950', 'text-white', 'border-slate-950');
+                btn.classList.add('bg-slate-100', 'text-slate-800', 'border-slate-200');
                 btn.innerText = '+ ' + dish;
             } else {
                 selectedDishes.push(dish);
-                btn.classList.add('bg-rose-600', 'text-white', 'border-rose-600');
-                btn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
+                btn.classList.add('bg-slate-950', 'text-white', 'border-slate-950');
+                btn.classList.remove('bg-slate-100', 'text-slate-800', 'border-slate-200');
                 btn.innerText = '✓ ' + dish;
             }
             document.getElementById('fav-dishes-input').value = selectedDishes.join(', ');
         }
 
-        // 3. Compress Review Image using HTML5 Canvas & Upload to URL
+        function base64DecodedBytes(dataUrl) {
+            const idx = dataUrl.indexOf(',');
+            const b64 = idx >= 0 ? dataUrl.slice(idx + 1) : dataUrl;
+            const pad = b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0);
+            return Math.max(0, Math.floor((b64.length * 3) / 4) - pad);
+        }
+
+        // 3. Compress Review Image strictly <= 500 KB using HTML5 Canvas & Upload
+        async function compressReviewImageUnder500KB(file) {
+            const TARGET_MAX_BYTES = 490 * 1024; // strictly <= 500 KB (512,000 bytes)
+            const img = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const image = new Image();
+                    image.onload = () => resolve(image);
+                    image.onerror = () => reject(new Error('invalid_image'));
+                    image.src = reader.result;
+                };
+                reader.onerror = () => reject(new Error('read_failed'));
+                reader.readAsDataURL(file);
+            });
+
+            const maxEdges = [1400, 1200, 1000, 820, 640];
+            const qualities = [0.84, 0.74, 0.64, 0.54, 0.44, 0.34];
+            let bestUrl = '';
+            let bestBytes = Infinity;
+
+            for (const maxEdge of maxEdges) {
+                const scale = Math.min(1, maxEdge / Math.max(img.width, img.height, 1));
+                const w = Math.max(1, Math.round(img.width * scale));
+                const h = Math.max(1, Math.round(img.height * scale));
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+
+                for (const q of qualities) {
+                    const url = canvas.toDataURL('image/jpeg', q);
+                    const bytes = base64DecodedBytes(url);
+                    if (bytes < bestBytes) {
+                        bestUrl = url;
+                        bestBytes = bytes;
+                    }
+                    if (bytes <= TARGET_MAX_BYTES) {
+                        return { dataUrl: url, bytes };
+                    }
+                }
+            }
+            return { dataUrl: bestUrl, bytes: bestBytes };
+        }
+
         async function handleReviewImageSelection(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -685,15 +874,21 @@
             const previewBox = document.getElementById('review-img-preview-box');
             const previewImg = document.getElementById('review-img-preview');
 
-            status.innerText = 'กำลังบีบอัดรูปภาพ...';
+            status.innerText = 'กำลังบีบอัดรูปภาพให้ ≤ 500 KB...';
 
             try {
-                const compressedBase64 = await compressImageFile(file, 1200, 1200, 0.82);
-                previewImg.src = compressedBase64;
+                const origKb = file.size / 1024;
+                const compressed = await compressReviewImageUnder500KB(file);
+                if (compressed.bytes > 500 * 1024) {
+                    alert('ไม่สามารถบีบอัดรูปภาพให้ต่ำกว่า 500 KB ได้ กรุณาเลือกรูปอื่น');
+                    clearReviewImage();
+                    return;
+                }
+                previewImg.src = compressed.dataUrl;
                 previewBox.classList.remove('hidden');
-                status.innerText = 'กำลังแปลงเป็น URL...';
+                status.innerText = 'กำลังอัปโหลด...';
 
-                const response = await fetch(CHAT_UPLOAD_URL, {
+                const response = await fetch(REWARDS_UPLOAD_URL, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -701,14 +896,16 @@
                         'Accept': 'application/json'
                     },
                     body: JSON.stringify({
-                        image_base64: compressedBase64
+                        image_base64: compressed.dataUrl
                     })
                 });
 
                 const data = await response.json();
-                if (data.success && data.url) {
+                if (response.ok && data.success && data.url) {
                     document.getElementById('review-image-url-input').value = data.url;
-                    status.innerText = 'แปลงเป็น URL สำเร็จ ✓';
+                    previewImg.src = data.url;
+                    const origText = origKb >= 1024 ? `${(origKb / 1024).toFixed(2)} MB` : `${Math.round(origKb)} KB`;
+                    status.innerText = `พร้อมส่ง (${origText} → ${data.size_kb || Math.round(compressed.bytes / 1024)} KB)`;
                 } else {
                     alert('อัปโหลดรูปไม่สำเร็จ: ' + (data.message || ''));
                     clearReviewImage();
@@ -718,40 +915,6 @@
                 alert('เกิดข้อผิดพลาดในการบีบอัดรูป: ' + err.message);
                 clearReviewImage();
             }
-        }
-
-        function compressImageFile(file, maxWidth, maxHeight, quality) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.readAsDataURL(file);
-                reader.onload = function (e) {
-                    const img = new Image();
-                    img.src = e.target.result;
-                    img.onload = function () {
-                        let w = img.width;
-                        let h = img.height;
-                        if (w > h) {
-                            if (w > maxWidth) {
-                                h = Math.round((h * maxWidth) / w);
-                                w = maxWidth;
-                            }
-                        } else {
-                            if (h > maxHeight) {
-                                w = Math.round((w * maxHeight) / h);
-                                h = maxHeight;
-                            }
-                        }
-                        const canvas = document.createElement('canvas');
-                        canvas.width = w;
-                        canvas.height = h;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, w, h);
-                        resolve(canvas.toDataURL('image/jpeg', quality));
-                    };
-                    img.onerror = reject;
-                };
-                reader.onerror = reject;
-            });
         }
 
         function clearReviewImage() {
@@ -765,8 +928,9 @@
         async function handleReviewSubmit(event) {
             event.preventDefault();
             const btn = document.getElementById('btn-submit-review');
+            const lbl = document.getElementById('btn-submit-review-label');
             btn.disabled = true;
-            btn.innerText = 'กำลังบันทึกรีวิว...';
+            if (lbl) lbl.innerText = 'กำลังบันทึกรีวิว...';
 
             const payload = {
                 customer_name: document.getElementById('review-name-input').value.trim(),
@@ -775,6 +939,7 @@
                 comment: document.getElementById('review-comment-input').value.trim(),
                 favorite_dishes: document.getElementById('fav-dishes-input').value.trim(),
                 image_url: document.getElementById('review-image-url-input').value.trim(),
+                is_anonymous: Boolean(document.getElementById('review-anonymous-switch')?.checked),
                 device_key: getCustomerDeviceKey()
             };
 
@@ -802,7 +967,7 @@
                         window.parent?.postMessage({ type: 'customer_profile_updated', profile: { customer_name: payload.customer_name, customer_phone: payload.customer_phone } }, '*');
                     } catch (e) {}
 
-                    alert('🎉 ' + data.message + ' (แต้มของคุณ: ' + data.points + ' แต้ม)');
+                    alert(data.message + ' (แต้มของคุณ: ' + data.points + ' แต้ม)');
                     const sep = REWARDS_INDEX_URL.includes('?') ? '&' : '?';
                     window.location.href = REWARDS_INDEX_URL + sep + 'phone=' + encodeURIComponent(payload.customer_phone);
                 } else {
@@ -813,8 +978,52 @@
                 alert('เกิดข้อผิดพลาดในการส่งรีวิว: ' + err.message);
             } finally {
                 btn.disabled = false;
-                btn.innerText = HAS_REVIEW_BONUS ? `🚀 ส่งรีวิวเพื่อรับ +${REVIEW_BONUS_PTS} แต้มทันที` : '🚀 ส่งรีวิวให้คะแนนร้านค้า';
+                if (lbl) lbl.innerText = HAS_REVIEW_BONUS ? `ส่งรีวิวเพื่อรับ +${REVIEW_BONUS_PTS} แต้มทันที` : 'ส่งรีวิวให้คะแนนร้านค้า';
             }
+        }
+
+        // Admin-only Anonymous Reveal Toggles
+        const ANON_EYE_OFF_SVG = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+        function applyAnonCardRevealState(card, reveal) {
+            if (!card) return;
+            const realName = card.getAttribute('data-real-name') || '';
+            const realPhone = card.getAttribute('data-real-phone') || '';
+            const nameEl = card.querySelector('[data-anon-name]');
+            const phoneEl = card.querySelector('[data-anon-phone]');
+            const avatarEl = card.querySelector('[data-anon-avatar]');
+            const btnLabel = card.querySelector('[data-anon-btn-label]');
+            card.setAttribute('data-revealed', reveal ? '1' : '0');
+            if (reveal && realName) {
+                if (nameEl) nameEl.textContent = realName;
+                if (phoneEl) { phoneEl.textContent = realPhone ? ('• ' + realPhone) : ''; phoneEl.classList.toggle('hidden', !realPhone); }
+                if (avatarEl) {
+                    avatarEl.textContent = realName.trim().slice(0, 1) || '?';
+                    avatarEl.className = 'w-7 h-7 rounded-full bg-slate-950 text-white flex items-center justify-center text-[10.5px] font-black shrink-0';
+                }
+                if (btnLabel) btnLabel.textContent = 'ซ่อน';
+            } else {
+                if (nameEl) nameEl.textContent = 'ไม่ระบุตัวตน';
+                if (phoneEl) phoneEl.classList.add('hidden');
+                if (avatarEl) {
+                    avatarEl.innerHTML = ANON_EYE_OFF_SVG;
+                    avatarEl.className = 'w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10.5px] font-black shrink-0';
+                }
+                if (btnLabel) btnLabel.textContent = 'เปิดดู';
+            }
+        }
+
+        function toggleAdminRevealAnonymous(reveal) {
+            document.querySelectorAll('[data-anon-review="1"]').forEach(card => {
+                applyAnonCardRevealState(card, Boolean(reveal));
+            });
+        }
+
+        function toggleSingleAnonReview(btn) {
+            const card = btn.closest('[data-anon-review="1"]');
+            if (!card) return;
+            const next = card.getAttribute('data-revealed') !== '1';
+            applyAnonCardRevealState(card, next);
         }
 
         // 5. Redeem Flexible Points into Discount Voucher
@@ -939,10 +1148,22 @@
             window.location.href = REWARDS_INDEX_URL + sep + 'phone=' + encodeURIComponent(phone);
         }
 
-        function viewFullImage(url) {
+        function viewFullImage(url, titleText = 'ภาพรีวิว') {
+            if (!url) return;
             const modal = document.getElementById('image-viewer-modal');
             const img = document.getElementById('image-viewer-img');
+            const titleEl = document.getElementById('image-viewer-title');
+            const dl = document.getElementById('image-viewer-download');
             img.src = url;
+            if (titleEl) titleEl.textContent = titleText || 'ภาพรีวิว';
+            if (dl) {
+                if (url.startsWith('data:')) {
+                    dl.href = url;
+                } else {
+                    const sep = url.includes('?') ? '&' : '?';
+                    dl.href = url + sep + 'download=1';
+                }
+            }
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }

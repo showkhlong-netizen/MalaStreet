@@ -175,6 +175,7 @@ Route::prefix('order')->name('online.')->group(function () {
     // 2.2 หน้าเช็คแต้มสะสม & รีวิวอาหาร (Loyalty Points: ซื้อ 1 ครั้ง = 1 แต้ม, ครบ 5 ฟรี 1 ไม้, รีวิว = +1 แต้ม)
     Route::get('/rewards', [OnlineOrderController::class, 'rewards'])->name('rewards');
     Route::post('/rewards/lookup', [OnlineOrderController::class, 'lookupRewards'])->name('rewards.lookup');
+    Route::post('/rewards/upload-image', [OnlineOrderController::class, 'uploadReviewImage'])->name('rewards.upload_image');
     Route::post('/rewards/review', [OnlineOrderController::class, 'submitReview'])->name('rewards.review');
     Route::post('/rewards/redeem', [OnlineOrderController::class, 'redeemReward'])->name('rewards.redeem');
 

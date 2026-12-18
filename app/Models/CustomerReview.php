@@ -14,6 +14,7 @@ class CustomerReview extends Model
     protected $casts = [
         'rating' => 'integer',
         'bonus_points' => 'integer',
+        'is_anonymous' => 'boolean',
     ];
 }
 
