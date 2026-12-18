@@ -4364,13 +4364,31 @@ class MyStoreProvisioningTest extends TestCase
             ->assertOk()
             ->assertDontSee($order->order_no, false);
 
-        // Check POS draft UI contains optional table picker & 2 instore buttons
-        $this->actingAs($users['root'])->get('/pos')
+        // Check POS draft UI contains toolbar (search, 4/5/6 cols default 5, sort, 2 source filters),
+        // Image 2 queue/date/time block (replacing old timeline bar), optional table picker, & 2 instore buttons
+        $posRes = $this->actingAs($users['root'])->get('/pos')
             ->assertOk()
             ->assertSee('openDraftTablePicker', false)
             ->assertSee('อนุมัติออเดอร์')
             ->assertSee('แก้ไขออเดอร์')
-            ->assertSee('pos-draft-table-picker-modal', false);
+            ->assertSee('pos-draft-table-picker-modal', false)
+            ->assertSee('pos-drafts-toolbar', false)
+            ->assertSee('pos-drafts-search-input', false)
+            ->assertSee('pos-drafts-cols-switcher', false)
+            ->assertSee('pos-drafts-sort-select', false)
+            ->assertSee('data-draft-cols="4"', false)
+            ->assertSee('data-draft-cols="5"', false)
+            ->assertSee('data-draft-cols="6"', false)
+            ->assertSee('let posDraftsCols = 5;', false)
+            ->assertSee('data-draft-filter="instore_online"', false)
+            ->assertSee('data-draft-filter="pos"', false)
+            ->assertSee('แบบร่าง POS')
+            ->assertSee('คิวรายวัน');
+        $this->assertStringNotContainsString('Live Progress Timeline', $posRes->getContent());
+
+        // Ensure draft API returns daily queue, Thai date, and Thai time fields
+        $draftsRes
+            ->assertJsonStructure(['drafts' => [['daily_queue_number', 'order_date_th', 'order_time_th']]]);
 
         // 4. Optional table assignment works from draft modal and syncs POS table state
         $this->actingAs($users['root'])->postJson("/pos/drafts/{$order->id}/assign-table", [

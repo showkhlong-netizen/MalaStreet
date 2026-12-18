@@ -2006,9 +2006,9 @@
 </div>
 
 <!-- MODAL 7: POS DRAFTS LIST (KITCHEN CARD STYLE) -->
-<div id="pos-drafts-modal" class="fixed inset-0 z-[70] bg-black/65 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-5">
-    <div class="bg-[#F1F5F9] rounded-3xl max-w-6xl w-full shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[92vh]">
-        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+<div id="pos-drafts-modal" class="fixed inset-0 z-[70] bg-black/65 backdrop-blur-xs hidden items-center justify-center p-2 sm:p-4">
+    <div class="bg-[#F1F5F9] rounded-3xl max-w-[96vw] w-full shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[94vh]">
+        <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5 text-white stroke-current" fill="none" stroke-width="2.1" viewBox="0 0 24 24">
@@ -2031,7 +2031,65 @@
                 </button>
             </div>
         </div>
-        <div id="pos-drafts-grid-container" class="p-4 sm:p-5 overflow-y-auto flex-1"></div>
+        <!-- Filter / Search / Columns (4 / 5 / 6) / Sort Toolbar -->
+        <div id="pos-drafts-toolbar" class="px-4 sm:px-5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <div class="flex items-center gap-2 mr-1">
+                    <span class="w-1 h-5 rounded-full bg-slate-900 shrink-0"></span>
+                    <span class="text-sm font-extrabold text-slate-900 whitespace-nowrap">บิลร่างทั้งหมด</span>
+                    <span id="pos-drafts-visible-count" class="text-xs font-semibold text-slate-500 whitespace-nowrap">(0 รายการ)</span>
+                </div>
+                <div class="inline-flex items-center gap-1 p-1 rounded-full bg-slate-100 border border-slate-200">
+                    <button type="button" data-draft-filter="all" onclick="setPosDraftsSourceFilter('all')"
+                            class="pos-draft-filter-btn px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer bg-slate-900 text-white shadow-xs whitespace-nowrap">
+                        ทั้งหมด <span id="draft-count-all" class="opacity-80">(0)</span>
+                    </button>
+                    <button type="button" data-draft-filter="instore_online" onclick="setPosDraftsSourceFilter('instore_online')"
+                            class="pos-draft-filter-btn px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer text-slate-600 hover:text-slate-900 whitespace-nowrap">
+                        สั่งหน้าร้าน <span id="draft-count-instore" class="opacity-80">(0)</span>
+                    </button>
+                    <button type="button" data-draft-filter="pos" onclick="setPosDraftsSourceFilter('pos')"
+                            class="pos-draft-filter-btn px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer text-slate-600 hover:text-slate-900 whitespace-nowrap">
+                        แบบร่าง POS <span id="draft-count-pos" class="opacity-80">(0)</span>
+                    </button>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="relative">
+                    <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+                    </svg>
+                    <input type="text" id="pos-drafts-search-input" oninput="onPosDraftsFilterChange()"
+                           placeholder="ค้นหาชื่อ / คิว / โต๊ะ / เลขออเดอร์..."
+                           class="w-48 sm:w-56 pl-8 pr-3 py-1.5 rounded-full bg-white border border-slate-200 text-[11.5px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-900">
+                </div>
+                <div id="pos-drafts-cols-switcher" class="inline-flex items-center p-1 rounded-full bg-white border border-slate-200 shadow-2xs gap-0.5" title="จำนวนรายการต่อแถว">
+                    <button type="button" data-draft-cols="4" onclick="setPosDraftsCols(4)"
+                            class="pos-draft-cols-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 transition cursor-pointer text-slate-500 hover:text-slate-900">
+                        <span class="inline-flex items-center gap-[1.5px]"><span class="w-[2px] h-2.5 bg-current rounded-full"></span><span class="w-[2px] h-2.5 bg-current rounded-full"></span><span class="w-[2px] h-2.5 bg-current rounded-full"></span><span class="w-[2px] h-2.5 bg-current rounded-full"></span></span>
+                        <span>4</span>
+                    </button>
+                    <button type="button" data-draft-cols="5" onclick="setPosDraftsCols(5)"
+                            class="pos-draft-cols-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 transition cursor-pointer bg-slate-900 text-white shadow-xs">
+                        <span class="inline-flex items-center gap-[1.5px]"><span class="w-[2px] h-2.5 bg-current rounded-full"></span><span class="w-[2px] h-2.5 bg-current rounded-full"></span><span class="w-[2px] h-2.5 bg-current rounded-full"></span><span class="w-[2px] h-2.5 bg-current rounded-full"></span><span class="w-[2px] h-2.5 bg-current rounded-full"></span></span>
+                        <span>5</span>
+                    </button>
+                    <button type="button" data-draft-cols="6" onclick="setPosDraftsCols(6)"
+                            class="pos-draft-cols-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 transition cursor-pointer text-slate-500 hover:text-slate-900">
+                        <span class="inline-flex items-center gap-[1.5px]"><span class="w-[2px] h-2.5 bg-current rounded-full"></span><span class="w-[2px] h-2.5 bg-current rounded-full"></span><span class="w-[2px] h-2.5 bg-current rounded-full"></span><span class="w-[2px] h-2.5 bg-current rounded-full"></span><span class="w-[2px] h-2.5 bg-current rounded-full"></span><span class="w-[2px] h-2.5 bg-current rounded-full"></span></span>
+                        <span>6</span>
+                    </button>
+                </div>
+                <select id="pos-drafts-sort-select" onchange="onPosDraftsFilterChange()"
+                        class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[11.5px] font-bold text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer">
+                    <option value="newest">เรียงตาม : ล่าสุด</option>
+                    <option value="oldest">เรียงตาม : เก่าสุด</option>
+                    <option value="total_desc">เรียงตาม : ยอดมากไปน้อย</option>
+                    <option value="total_asc">เรียงตาม : ยอดน้อยไปมาก</option>
+                </select>
+            </div>
+        </div>
+        <div id="pos-drafts-grid-container" class="p-3 sm:p-4 overflow-y-auto flex-1"></div>
     </div>
 </div>
 
@@ -5141,7 +5199,54 @@
     }
 
     // ── Kitchen-Card-Style POS Drafts Modal ("เปิดแบบร่าง") ──
+    let posDraftsCols = 5;
+    let posDraftsSourceFilter = 'all';
+
+    function setPosDraftsCols(cols) {
+        posDraftsCols = [4, 5, 6].includes(Number(cols)) ? Number(cols) : 5;
+        document.querySelectorAll('.pos-draft-cols-btn').forEach((btn) => {
+            const active = Number(btn.getAttribute('data-draft-cols')) === posDraftsCols;
+            btn.className = active
+                ? 'pos-draft-cols-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 transition cursor-pointer bg-slate-900 text-white shadow-xs'
+                : 'pos-draft-cols-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 transition cursor-pointer text-slate-500 hover:text-slate-900';
+        });
+        renderPosDraftsGrid();
+    }
+
+    function setPosDraftsSourceFilter(filter) {
+        posDraftsSourceFilter = ['all', 'instore_online', 'pos'].includes(filter) ? filter : 'all';
+        document.querySelectorAll('.pos-draft-filter-btn').forEach((btn) => {
+            const active = btn.getAttribute('data-draft-filter') === posDraftsSourceFilter;
+            btn.className = active
+                ? 'pos-draft-filter-btn px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer bg-slate-900 text-white shadow-xs whitespace-nowrap'
+                : 'pos-draft-filter-btn px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer text-slate-600 hover:text-slate-900 whitespace-nowrap';
+        });
+        renderPosDraftsGrid();
+    }
+
+    function onPosDraftsFilterChange() {
+        renderPosDraftsGrid();
+    }
+
     function openPosDraftsModal() {
+        posDraftsCols = 5;
+        posDraftsSourceFilter = 'all';
+        const searchEl = document.getElementById('pos-drafts-search-input');
+        if (searchEl) searchEl.value = '';
+        const sortEl = document.getElementById('pos-drafts-sort-select');
+        if (sortEl) sortEl.value = 'newest';
+        document.querySelectorAll('.pos-draft-cols-btn').forEach((btn) => {
+            const active = Number(btn.getAttribute('data-draft-cols')) === 5;
+            btn.className = active
+                ? 'pos-draft-cols-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 transition cursor-pointer bg-slate-900 text-white shadow-xs'
+                : 'pos-draft-cols-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 transition cursor-pointer text-slate-500 hover:text-slate-900';
+        });
+        document.querySelectorAll('.pos-draft-filter-btn').forEach((btn) => {
+            const active = btn.getAttribute('data-draft-filter') === 'all';
+            btn.className = active
+                ? 'pos-draft-filter-btn px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer bg-slate-900 text-white shadow-xs whitespace-nowrap'
+                : 'pos-draft-filter-btn px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer text-slate-600 hover:text-slate-900 whitespace-nowrap';
+        });
         const modal = document.getElementById('pos-drafts-modal');
         if (modal) {
             modal.classList.remove('hidden');
@@ -5199,23 +5304,74 @@
     function renderPosDraftsGrid() {
         const container = document.getElementById('pos-drafts-grid-container');
         if (!container) return;
+
+        const allCount = posDraftsList.length;
+        const instoreCount = posDraftsList.filter(d => Boolean(d.is_instore_online)).length;
+        const posOnlyCount = allCount - instoreCount;
+        const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        setTxt('draft-count-all', `(${allCount})`);
+        setTxt('draft-count-instore', `(${instoreCount})`);
+        setTxt('draft-count-pos', `(${posOnlyCount})`);
+
+        const q = String(document.getElementById('pos-drafts-search-input')?.value || '').trim().toLowerCase();
+        const sortBy = String(document.getElementById('pos-drafts-sort-select')?.value || 'newest');
+
+        let filtered = posDraftsList.filter((d) => {
+            if (posDraftsSourceFilter === 'instore_online' && !d.is_instore_online) return false;
+            if (posDraftsSourceFilter === 'pos' && d.is_instore_online) return false;
+            if (q) {
+                const hay = [d.customer_name, d.queue_number, d.order_no, d.table_number ? `โต๊ะ ${d.table_number}` : '', d.notes]
+                    .filter(Boolean).join(' ').toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+
+        filtered = filtered.slice().sort((a, b) => {
+            if (sortBy === 'oldest') return Number(a.created_at_ts || 0) - Number(b.created_at_ts || 0);
+            if (sortBy === 'total_desc') return Number(b.total_amount || 0) - Number(a.total_amount || 0);
+            if (sortBy === 'total_asc') return Number(a.total_amount || 0) - Number(b.total_amount || 0);
+            return Number(b.created_at_ts || 0) - Number(a.created_at_ts || 0);
+        });
+
+        setTxt('pos-drafts-visible-count', `(${filtered.length} รายการ)`);
+
         if (!posDraftsList.length) {
             container.innerHTML = `
                 <div class="py-16 text-center bg-white rounded-3xl border border-slate-200">
                     <div class="text-sm font-bold text-slate-700">ยังไม่มีรายการแบบร่างที่ค้างชำระในขณะนี้</div>
-                    <div class="text-xs text-slate-400 mt-1">กดปุ่ม "บันทึกร่าง" ในหน้า POS เพื่อพักบิลไว้คิดเงินภายหลัง</div>
+                    <div class="text-xs text-slate-400 mt-1">กดปุ่ม "บันทึกร่าง" ในหน้า POS หรือสั่งแบบ "สั่งหน้าร้าน" เพื่อพักบิลไว้</div>
+                </div>
+            `;
+            return;
+        }
+        if (!filtered.length) {
+            container.innerHTML = `
+                <div class="py-14 text-center bg-white rounded-3xl border border-slate-200">
+                    <div class="text-sm font-bold text-slate-700">ไม่พบรายการที่ตรงกับตัวกรอง</div>
+                    <div class="text-xs text-slate-400 mt-1">ลองเปลี่ยนคำค้นหาหรือสลับปุ่มตัวกรองด้านบน</div>
                 </div>
             `;
             return;
         }
 
-        const cardsHtml = posDraftsList.map(d => {
+        const gridColsCls = posDraftsCols === 4
+            ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+            : (posDraftsCols === 6
+                ? 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6'
+                : 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5');
+
+        const cardsHtml = filtered.map(d => {
             const topPillParts = [];
             if (d.created_at_hm) topPillParts.push(`${d.created_at_hm} น.`);
             if (d.table_number) topPillParts.push(`โต๊ะ ${d.table_number}`);
             topPillParts.push(`คิว ${d.queue_number || '-'}`);
             const storeLetter = String(d.store_name || 'T').trim().slice(0, 1).toUpperCase() || 'T';
             const totalUnits = (d.items || []).reduce((s, it) => s + Number(it.quantity || 0), 0);
+            const qDigits = (String(d.queue_number || '').match(/(\d+)$/) || [])[1];
+            const dailyNo = d.daily_queue_number || (qDigits ? String(parseInt(qDigits, 10)).padStart(2, '0') : '01');
+            const dateTh = d.order_date_th || '-';
+            const timeTh = d.order_time_th || (d.created_at_hm || '-');
 
             const itemsHtml = (d.items || []).map(it => `
                 <div class="flex items-start gap-2 min-w-0">
@@ -5263,16 +5419,23 @@
                             </button>
                         </div>
 
-                        <!-- Live Progress Timeline -->
-                        <div class="flex items-center gap-1.5 my-2.5">
-                            <span class="w-5 h-5 rounded-md bg-slate-900 text-white text-[10px] font-black flex items-center justify-center">${storeLetter}</span>
-                            <span class="flex-1 h-0.5 bg-slate-900"></span>
-                            <span class="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center text-[9px]">🍳</span>
-                            <span class="flex-1 h-0.5 bg-slate-200"></span>
-                            <span class="w-4 h-4 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[9px]">✓</span>
+                        <!-- Daily Queue + Date + Prominent Time Card (Image 2 style, replacing old timeline bar) -->
+                        <div class="mt-2.5 mb-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-2 flex items-center justify-between gap-1.5">
+                            <div class="min-w-0">
+                                <div class="text-[9px] font-semibold text-slate-500 leading-none">คิวรายวัน</div>
+                                <div class="flex items-center gap-1 mt-1 flex-wrap">
+                                    <span class="text-[17px] font-black text-slate-950 leading-none tabular-nums">#${dailyNo}</span>
+                                    <span class="px-1.5 py-0.5 rounded-full bg-slate-950 text-white text-[9px] font-extrabold leading-tight whitespace-nowrap">คิว ${d.queue_number || '-'}</span>
+                                </div>
+                            </div>
+                            <div class="w-px h-8 bg-slate-200 shrink-0"></div>
+                            <div class="text-right shrink-0">
+                                <div class="text-[9px] font-semibold text-slate-500 leading-none tabular-nums">${dateTh}</div>
+                                <div class="text-[15px] font-black text-slate-950 leading-none mt-1 tabular-nums whitespace-nowrap">${timeTh} <span class="text-[9.5px] font-bold">น.</span></div>
+                            </div>
                         </div>
 
-                        <div class="text-[11.5px] font-bold text-slate-500 font-mono">Order no. ${d.order_no}</div>
+                        <div class="text-[10.5px] font-bold text-slate-500 font-mono truncate">Order no. ${d.order_no}</div>
                         <div class="text-[14px] font-extrabold text-slate-900 mt-1 mb-2 truncate">${d.store_name || 'TRUST.'}</div>
 
                         <div class="space-y-1.5 text-[12px] border-t border-slate-100 pt-2">
@@ -5314,40 +5477,40 @@
 
                     <!-- Footer Actions -->
                     ${d.is_instore_online ? `
-                    <div class="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-2">
+                    <div class="p-2 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5 flex-wrap">
                         <button type="button" onclick="approveInstoreDraft(${d.id})" id="btn-approve-draft-${d.id}"
-                                class="flex-1 h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition">
-                            <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2.4" viewBox="0 0 24 24">
+                                class="flex-1 min-w-[100px] h-8 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-sm cursor-pointer transition whitespace-nowrap">
+                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.4" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
                             <span>อนุมัติออเดอร์</span>
                         </button>
                         <button type="button" onclick="loadDraftIntoCart(${d.id})"
                                 title="แก้ไขออเดอร์ในหน้า POS ปกติ"
-                                class="px-3.5 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0">
-                            <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                class="flex-1 min-w-[88px] px-2 h-8 rounded-xl bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition shrink-0 whitespace-nowrap">
+                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                             </svg>
                             <span>แก้ไขออเดอร์</span>
                         </button>
                     </div>
                     ` : `
-                    <div class="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-2">
+                    <div class="p-2 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5 flex-wrap">
                         <button type="button" onclick="loadDraftIntoCart(${d.id})"
                                 title="ดึงรายการนี้ลงตะกร้าเพื่อแก้ไขหรือเพิ่มเมนู"
-                                class="px-3 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0">
-                            <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                                class="px-2.5 h-8 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition shrink-0 whitespace-nowrap">
+                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                             </svg>
                             <span>ดึงเข้าบิล</span>
                         </button>
                         <button type="button" onclick="openPayDraftModal(${d.id})"
-                                class="flex-1 h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition">
-                            <svg class="w-4 h-4 stroke-current shrink-0" fill="none" stroke-width="2.4" viewBox="0 0 24 24">
+                                class="flex-1 min-w-[100px] h-8 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-sm cursor-pointer transition whitespace-nowrap">
+                            <svg class="w-3.5 h-3.5 stroke-current shrink-0" fill="none" stroke-width="2.4" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
-                            <span>รับชำระเงิน (฿${Number(d.total_amount || 0).toFixed(2)})</span>
+                            <span>รับชำระเงิน (฿${Number(d.total_amount || 0).toFixed(0)})</span>
                         </button>
                     </div>
                     `}
@@ -5355,7 +5518,7 @@
             `;
         }).join('');
 
-        container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">${cardsHtml}</div>`;
+        container.innerHTML = `<div class="grid ${gridColsCls} gap-3 items-start">${cardsHtml}</div>`;
     }
 
     let posDraftTableTargetId = null;
