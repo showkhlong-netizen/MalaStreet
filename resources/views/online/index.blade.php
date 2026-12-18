@@ -1437,7 +1437,8 @@
                 <div class="rounded-xl bg-slate-100 border border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
                     <div class="min-w-0">
                         <div class="text-[9.5px] text-slate-500 font-semibold">พิกัดละติจูด / ลองจิจูด</div>
-                        <div id="pin-coords-readout" class="text-[11.5px] font-bold font-mono text-slate-950">6.541100, 101.280400</div>
+                        <div id="pin-map-place-name" class="text-[10.5px] font-bold text-slate-900 truncate">เลื่อนแผนที่เพื่อเลือกตำแหน่ง</div>
+                        <div id="pin-coords-readout" class="text-[10.5px] font-semibold font-mono text-slate-600">6.541100, 101.280400</div>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
                         <a id="pin-preview-google" href="https://www.google.com/maps/dir/?api=1&destination=6.541100,101.280400" target="_blank"
@@ -1448,8 +1449,8 @@
                 </div>
 
                 <div>
-                    <label class="text-[10.5px] font-bold text-slate-700 block mb-1">ที่อยู่ / บ้านเลขที่ / จุดสังเกตสำหรับไรเดอร์</label>
-                    <textarea id="pin-address-input" rows="2" placeholder="ระบบช่วยเติมที่อยู่ให้ หรือระบุบ้านเลขที่/สีรั้ว/ซอย..."
+                    <label for="pin-address-input" class="text-[10.5px] font-bold text-slate-700 block mb-1">รายละเอียดเพิ่มเติมสำหรับไรเดอร์ (ไม่บังคับ)</label>
+                    <textarea id="pin-address-input" rows="2" placeholder="ระบุจุดสังเกต เช่น หอพักไหน ชั้นไหน ห้องอะไร ซอยอะไร สีรั้ว..."
                               class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950"></textarea>
                 </div>
 
@@ -3082,6 +3083,7 @@
         let __pinStreetLayer = null;
         let __pinSatLayer = null;
         let __pinRevTimer = null;
+        let __pinMapPlaceName = '';
 
         function updatePinReadout(lat, lng, fetchAddr = true) {
             const latStr = Number(lat).toFixed(6);
@@ -3099,9 +3101,10 @@
                     try {
                         const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latStr}&lon=${lngStr}&accept-language=th`);
                         const j = await r.json();
-                        const addrInp = document.getElementById('pin-address-input');
-                        if (j && j.display_name && addrInp && !addrInp.dataset.userEdited) {
-                            addrInp.value = j.display_name;
+                        if (j && j.display_name) {
+                            __pinMapPlaceName = j.display_name;
+                            const placeEl = document.getElementById('pin-map-place-name');
+                            if (placeEl) placeEl.textContent = j.display_name;
                         }
                     } catch (e) {}
                 }, 550);
@@ -3131,12 +3134,14 @@
             modal.classList.remove('hidden');
 
             const addrInp = document.getElementById('pin-address-input');
-            const existingAddr = document.getElementById('cust-address')?.value?.trim() || '';
+            const existingExtraNote = document.getElementById('cust-address')?.value?.trim() || '';
             if (addrInp) {
-                addrInp.value = existingAddr;
-                addrInp.dataset.userEdited = existingAddr ? '1' : '';
-                addrInp.oninput = () => { addrInp.dataset.userEdited = '1'; };
+                addrInp.value = existingExtraNote;
             }
+            const existingMapPlace = document.getElementById('cust-map-address')?.value?.trim() || '';
+            __pinMapPlaceName = existingMapPlace;
+            const placeEl = document.getElementById('pin-map-place-name');
+            if (placeEl) placeEl.textContent = existingMapPlace || 'เลื่อนแผนที่เพื่อเลือกตำแหน่ง';
 
             const initLat = Number(document.getElementById('cust-lat')?.value || 6.5411);
             const initLng = Number(document.getElementById('cust-lng')?.value || 101.2804);
@@ -3158,7 +3163,7 @@
                     __pinMap.setView([initLat, initLng], Math.max(__pinMap.getZoom(), 16));
                 }
                 __pinMap.invalidateSize();
-                updatePinReadout(initLat, initLng, !existingAddr);
+                updatePinReadout(initLat, initLng, !existingMapPlace);
             }, 120);
         }
 
@@ -3184,8 +3189,6 @@
                     badge.textContent = acc ? `แม่นยำ ~${acc} ม.` : 'จับสัญญาณ GPS แล้ว';
                     badge.classList.remove('hidden');
                 }
-                const addrInp = document.getElementById('pin-address-input');
-                if (addrInp) addrInp.dataset.userEdited = '';
                 updatePinReadout(lat, lng, true);
             }, () => {
                 if (btn) btn.disabled = false;
@@ -3203,8 +3206,9 @@
                     const lat = Number(list[0].lat);
                     const lng = Number(list[0].lon);
                     if (__pinMap) __pinMap.setView([lat, lng], 17);
-                    const addrInp = document.getElementById('pin-address-input');
-                    if (addrInp) { addrInp.value = list[0].display_name || q; addrInp.dataset.userEdited = ''; }
+                    __pinMapPlaceName = list[0].display_name || q;
+                    const placeEl = document.getElementById('pin-map-place-name');
+                    if (placeEl) placeEl.textContent = __pinMapPlaceName;
                     updatePinReadout(lat, lng, false);
                 } else {
                     showToast('ไม่พบสถานที่ที่ค้นหา ลองเลื่อนแผนที่ด้วยมือ');
@@ -3218,7 +3222,8 @@
             const c = __pinMap ? __pinMap.getCenter() : { lat: Number(document.getElementById('cust-lat')?.value || 6.5411), lng: Number(document.getElementById('cust-lng')?.value || 101.2804) };
             const lat = Number(c.lat).toFixed(7);
             const lng = Number(c.lng).toFixed(7);
-            const mapAddr = document.getElementById('pin-address-input')?.value?.trim() || '';
+            const mapAddr = (__pinMapPlaceName || '').trim();
+            const extraNote = document.getElementById('pin-address-input')?.value?.trim() || '';
             const coordsShort = `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
 
             document.getElementById('cust-lat').value = lat;
@@ -3226,7 +3231,12 @@
             const mapAddrHidden = document.getElementById('cust-map-address');
             if (mapAddrHidden) mapAddrHidden.value = mapAddr;
 
-            // Update ONLY the pinned map bars (storefront + checkout); keep #cust-address strictly for customer's own extra notes!
+            // Sync customer's own landmark/extra directions directly into #cust-address (never overwritten by map geocoder)
+            if (document.getElementById('cust-address')) {
+                document.getElementById('cust-address').value = extraNote;
+            }
+
+            // Update pinned map bars (storefront + checkout)
             const barTitle = document.getElementById('storefront-pin-title');
             const barCoords = document.getElementById('storefront-pin-coords');
             if (barTitle) barTitle.textContent = mapAddr ? mapAddr : 'ปักหมุดตำแหน่งจัดส่งแล้ว';
