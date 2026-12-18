@@ -343,6 +343,12 @@
                                     <span>✓✓</span>
                                 </div>
                             </div>
+                            @if(!empty($ctx['is_trust']))
+                                <div data-customer-tier-ring class="w-7 h-7 rounded-full bg-slate-900 overflow-hidden shrink-0 flex items-center justify-center ring-2 ring-amber-700/60">
+                                    <img data-customer-avatar-img src="" alt="" class="w-full h-full object-cover hidden">
+                                    <span data-customer-avatar-fallback class="text-[9px] font-black text-white">{{ mb_substr($msg->customer_name ?: 'ล', 0, 1) }}</span>
+                                </div>
+                            @endif
                         </div>
                     @endif
                 @endforeach
@@ -1304,6 +1310,7 @@
         }
     </script>
     <x-promo-popup :storeCtx="$ctx" />
+    <x-avatar-system :storeCtx="$ctx" />
 </body>
 </html>
 

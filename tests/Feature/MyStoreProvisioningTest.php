@@ -4046,4 +4046,130 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('ล้างค่า (C)')
             ->assertSee('✓ เสร็จสิ้น');
     }
+
+    public function test_trust_iconic_avatar_system_tiers_2_shuffles_300kb_unlock_and_moderation(): void
+    {
+        $users = $this->seedCoreUsers();
+        $root = $users['root'];
+        $employee = $users['somchai'];
+
+        // 1. Primary non-TRUST store MUST keep avatar system disabled
+        $this->actingAs($root)->get('/order?admin=1')
+            ->assertOk()
+            ->assertDontSee('btn-menu-avatar-library', false)
+            ->assertDontSee('customer-avatar-picker-modal', false);
+        $this->getJson('/order/avatars/state')->assertOk()->assertJsonPath('enabled', false);
+
+        // 2. Tier resolution covers Bronze / Silver / Gold / Platinum strictly
+        $this->assertSame('Bronze', \App\Support\AvatarHelper::resolveMemberTier(0, 0)['label']);
+        $this->assertSame('Silver', \App\Support\AvatarHelper::resolveMemberTier(3, 0)['label']);
+        $this->assertSame('Gold', \App\Support\AvatarHelper::resolveMemberTier(6, 0)['label']);
+        $this->assertSame('Platinum', \App\Support\AvatarHelper::resolveMemberTier(10, 0)['label']);
+
+        // 3. Provision isolated TRUST. store
+        MyStore::create([
+            'code' => 'TRUST-AV',
+            'name' => 'TRUST.',
+            'slug' => 'trust-av',
+            'is_primary' => false,
+            'status' => 'ACTIVE',
+            'store_admin_name' => 'Owner Trust',
+            'store_admin_email' => 'owner.av@trust.test',
+            'store_admin_password_hash' => Hash::make('TrustAv123!'),
+            'db_connection_type' => 'isolated_snapshot',
+            'db_name' => 'pos_trust_av',
+            'sync_isolation_key' => 'iso_trust_av',
+        ]);
+
+        // UI renders on TRUST. with picker, cropper, admin library, skip & 2-shuffle buttons
+        $this->actingAs($root)->get('/order?store=trust-av&admin=1')
+            ->assertOk()
+            ->assertSee('btn-menu-avatar-library', false)
+            ->assertSee('customer-avatar-picker-modal', false)
+            ->assertSee('avatar-crop-modal', false)
+            ->assertSee('avatar-library-modal', false)
+            ->assertSee('ข้ามไปก่อน')
+            ->assertSee('สุ่มให้ฉัน (เหลือ 2 ครั้ง)');
+
+        $this->get('/order/rewards?store=trust-av')
+            ->assertOk()
+            ->assertSee('เปลี่ยนอวาตาร์')
+            ->assertSee('Bronze');
+
+        // Guest 401 & Employee 403 on admin routes
+        auth()->logout();
+        $this->postJson('/order/avatars/admin/upload?store=trust-av', ['image_base64' => 'x'])->assertStatus(401);
+        $this->actingAs($employee)->postJson('/order/avatars/admin/upload?store=trust-av', ['image_base64' => 'x'])->assertStatus(403);
+
+        // Admin rejects > 300 KB avatar with 422
+        $tooBig = 'data:image/jpeg;base64,' . base64_encode(str_repeat('Z', 315000));
+        $this->actingAs($root)->postJson('/order/avatars/admin/upload?store=trust-av', [
+            'image_base64' => $tooBig,
+            'label' => 'Too Big',
+        ])->assertStatus(422);
+
+        // Admin uploads valid <= 300 KB locked avatar (requires 5 points)
+        $tinyPng = 'data:image/png;base64,' . base64_encode(base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+        ));
+        $upRes = $this->actingAs($root)->postJson('/order/avatars/admin/upload?store=trust-av', [
+            'image_base64' => $tinyPng,
+            'label' => 'Trust VIP Gold',
+            'category' => 'VIP',
+            'unlock_type' => 'points',
+            'unlock_value' => 5,
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $lockedId = $upRes->json('avatar.id');
+        $uploadedUrl = $upRes->json('avatar.url');
+        $this->assertStringStartsWith('/media/avatars/', $uploadedUrl);
+
+        // Guest customer with 0 pts CANNOT select locked avatar -> 422
+        auth()->logout();
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.88'])
+            ->postJson('/order/avatars/select?store=trust-av', [
+                'avatar_id' => $lockedId,
+                'device_key' => 'dev_av_test_1',
+            ])->assertStatus(422);
+
+        // Lucky Shuffle strictly allows ONLY 2 shuffles per device/IP -> 3rd returns 422
+        $s1 = $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.88'])
+            ->postJson('/order/avatars/shuffle?store=trust-av', ['device_key' => 'dev_av_test_1'])
+            ->assertOk()->assertJsonPath('shuffle_remaining', 1);
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.88'])
+            ->postJson('/order/avatars/shuffle?store=trust-av', [
+                'device_key' => 'dev_av_test_1',
+                'current_url' => $s1->json('picked.url'),
+            ])
+            ->assertOk()->assertJsonPath('shuffle_remaining', 0);
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.88'])
+            ->postJson('/order/avatars/shuffle?store=trust-av', ['device_key' => 'dev_av_test_1'])
+            ->assertStatus(422);
+
+        // Customer uploads own custom avatar (<= 300 KB) + nickname -> logged for moderation
+        $custSave = $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.88'])
+            ->postJson('/order/avatars/select?store=trust-av', [
+                'custom_avatar_base64' => $tinyPng,
+                'customer_name' => 'คุณมินตรา',
+                'device_key' => 'dev_av_test_1',
+            ])->assertOk()->assertJsonPath('profile.avatar_is_custom', true);
+        $this->assertStringStartsWith('/media/avatars/', $custSave->json('profile.avatar_url'));
+
+        // Admin views moderation queue & resets customer back to store default
+        $modRes = $this->actingAs($root)->getJson('/order/avatars/admin/moderation?store=trust-av')
+            ->assertOk();
+        $modItems = $modRes->json('items');
+        $this->assertNotEmpty($modItems);
+        $modId = $modItems[0]['id'];
+        $this->actingAs($root)->postJson('/order/avatars/admin/reset-customer?store=trust-av', [
+            'id' => $modId,
+            'ip' => $modItems[0]['ip'],
+            'device_key' => $modItems[0]['device_key'],
+        ])->assertOk()->assertJsonPath('items', []);
+
+        // Admin uses uploaded avatar as shop logo in 1 tap
+        $this->actingAs($root)->postJson('/order/avatars/admin/use-as-shop?store=trust-av', [
+            'url' => $uploadedUrl,
+        ])->assertOk()->assertJsonPath('logo_url', $uploadedUrl);
+    }
 }

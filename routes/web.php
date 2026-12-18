@@ -197,6 +197,18 @@ Route::prefix('order')->name('online.')->group(function () {
     Route::post('/promotions', [OnlineOrderController::class, 'savePromotion'])->name('promotions.save');
     Route::delete('/promotions/{id}', [OnlineOrderController::class, 'deletePromotion'])->name('promotions.delete');
     Route::post('/promotions/popup-settings', [OnlineOrderController::class, 'savePromotionPopupSettings'])->name('promotions.popup_settings');
+
+    // 2.6 ระบบภาพไอคอนนิก / อวาตาร์ผู้ใช้งาน (เฉพาะ TRUST., <= 300 KB, Tier Ring, Shuffle 2 ครั้ง)
+    Route::get('/avatars/state', [OnlineOrderController::class, 'getAvatarState'])->name('avatars.state');
+    Route::post('/avatars/select', [OnlineOrderController::class, 'selectCustomerAvatar'])->name('avatars.select');
+    Route::post('/avatars/shuffle', [OnlineOrderController::class, 'shuffleCustomerAvatar'])->name('avatars.shuffle');
+    Route::post('/avatars/admin/upload', [OnlineOrderController::class, 'adminUploadAvatar'])->name('avatars.admin.upload');
+    Route::post('/avatars/admin/update/{id}', [OnlineOrderController::class, 'adminUpdateAvatar'])->name('avatars.admin.update');
+    Route::delete('/avatars/admin/{id}', [OnlineOrderController::class, 'adminDeleteAvatar'])->name('avatars.admin.delete');
+    Route::post('/avatars/admin/settings', [OnlineOrderController::class, 'adminSaveAvatarSettings'])->name('avatars.admin.settings');
+    Route::post('/avatars/admin/use-as-shop', [OnlineOrderController::class, 'adminUseAvatarAsShopLogo'])->name('avatars.admin.use_as_shop');
+    Route::get('/avatars/admin/moderation', [OnlineOrderController::class, 'adminAvatarModeration'])->name('avatars.admin.moderation');
+    Route::post('/avatars/admin/reset-customer', [OnlineOrderController::class, 'adminResetCustomerAvatar'])->name('avatars.admin.reset_customer');
 });
 
 // 3. ระบบหลังบ้าน (Backend Admin & Financial / Inventory Systems) - ต้องเข้าสู่ระบบ (Requires Auth + RBAC Enforcement)

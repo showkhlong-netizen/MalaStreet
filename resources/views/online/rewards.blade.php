@@ -113,8 +113,9 @@
 
                 <div class="bg-gradient-to-r from-slate-100 via-[#FFFBEB] to-[#FFEDD5] border-2 border-white rounded-[18px] p-2.5 sm:p-3 animate-soft-dim-glow shadow-xs flex items-center justify-between gap-2.5 transition-all">
                     <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border border-slate-100 shadow-xs flex items-center justify-center shrink-0">
-                            <svg class="w-5 h-5 sm:w-5.5 sm:h-5.5 {{ $accentTextCls }} shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                        <div data-customer-tier-ring class="w-11 h-11 rounded-full bg-white border border-slate-100 shadow-xs flex items-center justify-center shrink-0 overflow-hidden {{ !empty($customerTier['ring_class']) ? $customerTier['ring_class'] : '' }}">
+                            <img data-customer-avatar-img src="{{ $customerAvatarUrl ?? '' }}" alt="อวาตาร์สมาชิก" class="w-full h-full object-cover {{ !empty($customerAvatarUrl) ? '' : 'hidden' }}">
+                            <svg data-customer-avatar-fallback class="w-5 h-5 sm:w-5.5 sm:h-5.5 {{ $accentTextCls }} shrink-0 {{ !empty($customerAvatarUrl) ? 'hidden' : '' }}" viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
                             </svg>
                         </div>
@@ -125,6 +126,16 @@
                             <div id="display-phone" class="text-base sm:text-lg font-black text-slate-900 truncate font-mono tracking-tight leading-snug">
                                 {{ $reward->customer_phone }}
                             </div>
+                            @if(!empty($ctx['is_trust']))
+                                <div class="mt-0.5 flex items-center gap-1.5 flex-wrap">
+                                    <span data-customer-tier-badge class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black {{ $customerTier['badge_class'] ?? 'bg-orange-50 text-amber-900 border border-amber-700/30' }}">
+                                        {{ $customerTier['label'] ?? 'Bronze' }}
+                                    </span>
+                                    <button type="button" onclick="window.AvatarSystem?.openPicker()" class="text-[9.5px] font-bold text-slate-700 underline hover:text-slate-950 cursor-pointer">
+                                        เปลี่ยนอวาตาร์
+                                    </button>
+                                </div>
+                            @endif
                         </div>
                     </div>
 
@@ -564,12 +575,14 @@
                              @if($isAnonRev && !empty($isStoreAdmin)) data-anon-review="1" data-real-name="{{ $realNameAttr }}" data-real-phone="{{ $realPhoneAttr }}" data-revealed="0" @endif>
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2 min-w-0">
-                                    <div class="w-7 h-7 rounded-full {{ $isAnonRev ? 'bg-slate-200 text-slate-700' : 'bg-slate-950 text-white' }} flex items-center justify-center text-[10.5px] font-black shrink-0" data-anon-avatar>
+                                    <div class="w-7 h-7 rounded-full overflow-hidden {{ $isAnonRev ? 'bg-slate-200 text-slate-700' : ('bg-slate-950 text-white ' . (!empty($rev->author_tier['ring_class']) ? $rev->author_tier['ring_class'] : '')) }} flex items-center justify-center text-[10.5px] font-black shrink-0" data-anon-avatar>
                                         @if($isAnonRev)
                                             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                                 <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
                                                 <line x1="1" y1="1" x2="23" y2="23"/>
                                             </svg>
+                                        @elseif(!empty($rev->author_avatar_url))
+                                            <img src="{{ $rev->author_avatar_url }}" alt="" class="w-full h-full object-cover">
                                         @else
                                             {{ $displayInitial }}
                                         @endif
@@ -581,6 +594,9 @@
                                                 <span class="px-1.5 py-0.2 rounded bg-slate-100 border border-slate-200 text-[8.5px] font-bold text-slate-600">ไม่ระบุตัวตน</span>
                                             @endif
                                         </div>
+                                        @if(!$isAnonRev && !empty($rev->author_tier['label']))
+                                            <span class="inline-flex items-center px-1.5 py-0.2 mt-0.5 rounded-full text-[8.5px] font-black {{ $rev->author_tier['badge_class'] }}">{{ $rev->author_tier['label'] }}</span>
+                                        @endif
                                         <div class="text-[9px] text-slate-500 flex items-center gap-1 flex-wrap mt-0.5">
                                             <span>{{ $rev->created_at ? $rev->created_at->format('d/m/Y') : 'ล่าสุด' }}</span>
                                             <span>•</span>
@@ -1327,6 +1343,7 @@
         }
     </script>
     <x-promo-popup :storeCtx="$ctx" />
+    <x-avatar-system :storeCtx="$ctx" />
 </body>
 </html>
 

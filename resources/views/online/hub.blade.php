@@ -87,6 +87,12 @@
                     f.contentWindow.postMessage({ type: 'online_state_updated', silent: true }, '*');
                 }
             });
+        } else if (ev.data.type === 'customer_avatar_updated') {
+            [orderFrame, rewardsFrame, chatFrame].forEach((f) => {
+                if (f && f.contentWindow && ev.source !== f.contentWindow) {
+                    f.contentWindow.postMessage(ev.data, '*');
+                }
+            });
         }
     });
 </script>

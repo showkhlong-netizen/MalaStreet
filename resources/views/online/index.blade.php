@@ -370,6 +370,26 @@
                                     <span class="text-slate-400 text-xs">›</span>
                                 </button>
 
+                                @if(!empty($ctx['is_trust']))
+                                <!-- Option 2.7: จัดการภาพไอคอนนิก / อวาตาร์ (TRUST. only) -->
+                                <button type="button"
+                                        id="btn-menu-avatar-library"
+                                        onclick="closeMasterSettingsMenu(); window.AvatarSystem?.openAdminModal();"
+                                        class="w-full px-3 py-2.5 rounded-xl hover:bg-slate-100 active:bg-slate-200/70 flex items-center gap-3 text-left transition cursor-pointer group">
+                                    <div class="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                        <svg class="w-4 h-4 text-slate-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="8" r="4" />
+                                            <path d="M5 20a7 7 0 0 1 14 0" />
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="text-xs font-bold text-slate-900">จัดการภาพไอคอนนิก / อวาตาร์</div>
+                                        <div class="text-[10.5px] text-slate-500 truncate">อัปโหลดไม่จำกัด ≤ 300 KB • ระดับสมาชิก • สุ่ม 2 ครั้ง</div>
+                                    </div>
+                                    <span class="text-slate-400 text-xs">›</span>
+                                </button>
+                                @endif
+
                                 <!-- Option 3: แถบโปรโมชั่น (Single-color Red SVG Icon) -->
                                 <div class="px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/60 flex items-center justify-between gap-2">
                                     <div class="flex items-center gap-2.5 min-w-0">
@@ -6675,5 +6695,6 @@
         });
     </script>
     <x-promo-popup :storeCtx="$ctx" />
+    <x-avatar-system :storeCtx="$ctx" />
 </body>
 </html>

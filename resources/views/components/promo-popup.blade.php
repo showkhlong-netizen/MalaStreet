@@ -352,6 +352,7 @@
     }
 
     function maybeAutoTriggerOnLoad() {
+        if (window.__AVATAR_PICKER_ACTIVE__) return;
         if (!config.popup_enabled) return;
         if (getPopupList().length === 0) return;
 
@@ -380,6 +381,7 @@
         }
         if (!config.popup_enabled || !config.popup_interval_enabled) return;
         intervalTimer = setInterval(() => {
+            if (window.__AVATAR_PICKER_ACTIVE__) return;
             if (document.hidden || isPopupVisible() || isManagerOpen()) return;
             if (getPopupList().length === 0) return;
             const intervalMs = Math.max(1, Number(config.popup_interval_minutes || 5)) * 60000;

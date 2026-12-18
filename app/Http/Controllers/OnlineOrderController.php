@@ -1024,11 +1024,21 @@ class OnlineOrderController extends Controller
         $anonFallbackIds = json_decode((string) Setting::get('anonymous_review_ids_json', '[]'), true);
         $anonFallbackIds = is_array($anonFallbackIds) ? array_map('intval', $anonFallbackIds) : [];
 
-        $reviews->transform(function (CustomerReview $rev) use ($isStoreAdmin, $hasAnonCol, $anonFallbackIds) {
+        $reviews->transform(function (CustomerReview $rev) use ($isStoreAdmin, $hasAnonCol, $anonFallbackIds, $storeCtx) {
             $isAnon = $hasAnonCol
                 ? (bool) $rev->is_anonymous
                 : in_array((int) $rev->id, $anonFallbackIds, true);
             $rev->effective_is_anonymous = $isAnon;
+            if (!empty($storeCtx['is_trust'])) {
+                $stats = \App\Support\AvatarHelper::resolveCustomerStats((string) $rev->customer_phone);
+                $rev->author_tier = $stats['tier'];
+                $rev->author_avatar_url = (!$isAnon || $isStoreAdmin)
+                    ? \App\Support\AvatarHelper::getPhoneAvatar((string) $rev->customer_phone)
+                    : null;
+            } else {
+                $rev->author_tier = null;
+                $rev->author_avatar_url = null;
+            }
             if ($isAnon && $isStoreAdmin) {
                 $rev->real_author_name = (string) $rev->customer_name;
                 $rev->real_author_phone = (string) $rev->customer_phone;
@@ -1038,9 +1048,18 @@ class OnlineOrderController extends Controller
                 $rev->customer_phone = '';
                 $rev->real_author_name = null;
                 $rev->real_author_phone = null;
+                $rev->author_avatar_url = null;
             }
             return $rev;
         });
+
+        $customerTier = !empty($storeCtx['is_trust'])
+            ? \App\Support\AvatarHelper::resolveMemberTier($recentOrders->count() ?: (int) $reward->total_stamps, (int) $reward->total_stamps)
+            : null;
+        $customerAvatarUrl = !empty($storeCtx['is_trust'])
+            ? ($this->getSavedCustomerProfileByIp($this->getClientIp($request), $this->resolveCustomerDeviceKey($request))['avatar_url']
+                ?: \App\Support\AvatarHelper::getPhoneAvatar((string) $reward->customer_phone))
+            : null;
 
         return view('online.rewards', compact(
             'reward',
@@ -1051,7 +1070,9 @@ class OnlineOrderController extends Controller
             'hasIpSavedPhone',
             'storeCtx',
             'loyaltyConfig',
-            'isStoreAdmin'
+            'isStoreAdmin',
+            'customerTier',
+            'customerAvatarUrl'
         ));
     }
 
@@ -1827,6 +1848,448 @@ class OnlineOrderController extends Controller
     }
 
     /**
+     * Get Iconic Avatar library state, current customer avatar/tier, and shuffle allowance (TRUST. only).
+     */
+    public function getAvatarState(Request $request): JsonResponse
+    {
+        $ctx = StorefrontHelper::resolveContext();
+        if (!\App\Support\AvatarHelper::isEnabledForContext($ctx)) {
+            return response()->json(['success' => true, 'enabled' => false]);
+        }
+
+        $ip = $this->getClientIp($request);
+        $deviceKey = $this->resolveCustomerDeviceKey($request);
+        $profile = $this->getSavedCustomerProfileByIp($ip, $deviceKey);
+        $stats = \App\Support\AvatarHelper::resolveCustomerStats($profile['customer_phone'] ?: session('customer_phone', ''));
+        $cfg = \App\Support\AvatarHelper::getLibraryConfig();
+
+        $visible = array_map(function ($av) use ($stats) {
+            $av['unlocked'] = \App\Support\AvatarHelper::isAvatarUnlocked($av, $stats['points'], $stats['total_orders']);
+            return $av;
+        }, $cfg['visible_avatars']);
+
+        $all = array_map(function ($av) use ($stats) {
+            $av['unlocked'] = \App\Support\AvatarHelper::isAvatarUnlocked($av, $stats['points'], $stats['total_orders']);
+            return $av;
+        }, $cfg['avatars']);
+
+        $usedShuffles = max(0, (int) ($profile['avatar_shuffle_count'] ?? 0));
+        $remaining = max(0, \App\Support\AvatarHelper::MAX_SHUFFLES - $usedShuffles);
+
+        return response()->json([
+            'success' => true,
+            'enabled' => true,
+            'config' => array_merge($cfg, [
+                'visible_avatars' => $visible,
+                'avatars' => $this->isCurrentUserStoreAdmin() ? $all : $visible,
+            ]),
+            'profile' => [
+                'customer_name' => $profile['customer_name'] ?? '',
+                'customer_phone' => $profile['customer_phone'] ?? '',
+                'avatar_url' => $profile['avatar_url'] ?? '',
+                'avatar_is_custom' => !empty($profile['avatar_is_custom']),
+                'avatar_label' => $profile['avatar_label'] ?? '',
+                'avatar_shuffle_count' => $usedShuffles,
+                'shuffle_remaining' => $remaining,
+            ],
+            'stats' => $stats,
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    }
+
+    /**
+     * Save customer chosen iconic avatar or custom uploaded avatar (<= 300 KB) + optional nickname.
+     */
+    public function selectCustomerAvatar(Request $request): JsonResponse
+    {
+        $ctx = StorefrontHelper::resolveContext();
+        if (!\App\Support\AvatarHelper::isEnabledForContext($ctx)) {
+            return response()->json(['success' => false, 'message' => 'ระบบอวาตาร์เปิดใช้งานเฉพาะร้าน TRUST.'], 403);
+        }
+
+        $validated = $request->validate([
+            'avatar_id' => 'nullable|string|max:80',
+            'custom_avatar_base64' => 'nullable|string',
+            'customer_name' => 'nullable|string|max:80',
+            'device_key' => 'nullable|string|max:120',
+        ]);
+
+        $ip = $this->getClientIp($request);
+        $deviceKey = $this->resolveCustomerDeviceKey($request, $validated['device_key'] ?? null);
+        $existing = $this->getSavedCustomerProfileByIp($ip, $deviceKey);
+        $phone = $existing['customer_phone'] ?: session('customer_phone', '');
+        $stats = \App\Support\AvatarHelper::resolveCustomerStats($phone);
+        $cfg = \App\Support\AvatarHelper::getLibraryConfig();
+
+        $chosenUrl = '';
+        $chosenLabel = '';
+        $isCustom = false;
+
+        if (!empty($validated['custom_avatar_base64'])) {
+            if (empty($cfg['allow_customer_upload'])) {
+                return response()->json(['success' => false, 'message' => 'ร้านค้าปิดการอัปโหลดรูปส่วนตัวชั่วคราว'], 403);
+            }
+            $stored = \App\Support\AvatarHelper::decodeAndStore300KB($validated['custom_avatar_base64'], 'cust_av');
+            if (!$stored['ok']) {
+                return response()->json(['success' => false, 'message' => $stored['message']], 422);
+            }
+            $chosenUrl = $stored['url'];
+            $chosenLabel = 'รูปส่วนตัว';
+            $isCustom = true;
+        } else {
+            $aid = trim((string) ($validated['avatar_id'] ?? ''));
+            $found = null;
+            foreach ($cfg['visible_avatars'] as $av) {
+                if (($av['id'] ?? '') === $aid) {
+                    $found = $av;
+                    break;
+                }
+            }
+            if (!$found) {
+                return response()->json(['success' => false, 'message' => 'ไม่พบภาพไอคอนนิกที่เลือก'], 404);
+            }
+            if (!\App\Support\AvatarHelper::isAvatarUnlocked($found, $stats['points'], $stats['total_orders'])) {
+                $reqTxt = $found['unlock_type'] === 'points'
+                    ? "ต้องมีแต้มสะสมอย่างน้อย {$found['unlock_value']} แต้ม"
+                    : "ต้องสั่งซื้ออย่างน้อย {$found['unlock_value']} ออร์เดอร์";
+                return response()->json(['success' => false, 'message' => "อวาตาร์นี้ยังล็อกอยู่ ({$reqTxt})"], 422);
+            }
+            $chosenUrl = $found['url'];
+            $chosenLabel = $found['label'];
+            $isCustom = false;
+        }
+
+        $patch = [
+            'avatar_url' => $chosenUrl,
+            'avatar_is_custom' => $isCustom,
+            'avatar_label' => $chosenLabel,
+        ];
+        if (array_key_exists('customer_name', $validated) && trim((string) $validated['customer_name']) !== '') {
+            $patch['customer_name'] = trim((string) $validated['customer_name']);
+        }
+        $saved = $this->saveCustomerProfileByIp($ip, $patch, $deviceKey);
+
+        if ($saved['customer_phone'] !== '') {
+            \App\Support\AvatarHelper::bindPhoneAvatar($saved['customer_phone'], $chosenUrl, $isCustom);
+        }
+        if ($isCustom) {
+            \App\Support\AvatarHelper::recordCustomerCustomAvatar([
+                'ip' => $ip,
+                'device_key' => $deviceKey,
+                'customer_name' => $saved['customer_name'] ?: 'ลูกค้า',
+                'customer_phone' => $saved['customer_phone'] ?: '',
+                'avatar_url' => $chosenUrl,
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'บันทึกภาพโปรไฟล์เรียบร้อยแล้ว',
+            'profile' => array_merge($saved, [
+                'shuffle_remaining' => max(0, \App\Support\AvatarHelper::MAX_SHUFFLES - (int) ($saved['avatar_shuffle_count'] ?? 0)),
+            ]),
+            'stats' => $stats,
+        ]);
+    }
+
+    /**
+     * Lucky Shuffle endpoint strictly limited to 2 shuffles per customer IP/device!
+     */
+    public function shuffleCustomerAvatar(Request $request): JsonResponse
+    {
+        $ctx = StorefrontHelper::resolveContext();
+        if (!\App\Support\AvatarHelper::isEnabledForContext($ctx)) {
+            return response()->json(['success' => false, 'message' => 'ระบบอวาตาร์เปิดใช้งานเฉพาะร้าน TRUST.'], 403);
+        }
+
+        $ip = $this->getClientIp($request);
+        $deviceKey = $this->resolveCustomerDeviceKey($request, $request->input('device_key'));
+        $existing = $this->getSavedCustomerProfileByIp($ip, $deviceKey);
+        $used = max(0, (int) ($existing['avatar_shuffle_count'] ?? 0));
+
+        if ($used >= \App\Support\AvatarHelper::MAX_SHUFFLES) {
+            return response()->json([
+                'success' => false,
+                'message' => 'คุณสุ่มครบ 2 ครั้งแล้ว สามารถแตะเลือกภาพเองได้ตามใจชอบ',
+                'shuffle_remaining' => 0,
+            ], 422);
+        }
+
+        $phone = $existing['customer_phone'] ?: session('customer_phone', '');
+        $stats = \App\Support\AvatarHelper::resolveCustomerStats($phone);
+        $cfg = \App\Support\AvatarHelper::getLibraryConfig();
+
+        $unlocked = array_values(array_filter(
+            $cfg['visible_avatars'],
+            fn ($av) => \App\Support\AvatarHelper::isAvatarUnlocked($av, $stats['points'], $stats['total_orders'])
+        ));
+        if (empty($unlocked)) {
+            return response()->json(['success' => false, 'message' => 'ยังไม่มีภาพไอคอนนิกที่ปลดล็อกให้สุ่ม'], 422);
+        }
+
+        $currentUrl = (string) ($request->input('current_url') ?: ($existing['avatar_url'] ?? ''));
+        $pool = array_values(array_filter($unlocked, fn ($av) => ($av['url'] ?? '') !== $currentUrl));
+        if (empty($pool)) {
+            $pool = $unlocked;
+        }
+        $picked = $pool[random_int(0, count($pool) - 1)];
+
+        $newUsed = $used + 1;
+        $this->saveCustomerProfileByIp($ip, [
+            'avatar_shuffle_count' => $newUsed,
+        ], $deviceKey);
+
+        return response()->json([
+            'success' => true,
+            'picked' => $picked,
+            'shuffle_count' => $newUsed,
+            'shuffle_remaining' => max(0, \App\Support\AvatarHelper::MAX_SHUFFLES - $newUsed),
+        ]);
+    }
+
+    /**
+     * Admin: Upload an iconic avatar into store library (unlimited count, strictly <= 300 KB).
+     */
+    public function adminUploadAvatar(Request $request): JsonResponse
+    {
+        if ($denied = $this->authorizeStoreAdmin('กรุณาเข้าสู่ระบบแอดมินก่อน', 'เฉพาะแอดมินเท่านั้น')) {
+            return $denied;
+        }
+        $validated = $request->validate([
+            'image_base64' => 'required|string',
+            'label' => 'nullable|string|max:60',
+            'category' => 'nullable|string|max:40',
+            'unlock_type' => 'nullable|in:free,points,orders',
+            'unlock_value' => 'nullable|integer|min:0|max:10000',
+            'is_default' => 'nullable|boolean',
+            'is_pinned' => 'nullable|boolean',
+        ]);
+
+        $stored = \App\Support\AvatarHelper::decodeAndStore300KB($validated['image_base64'], 'iconic');
+        if (!$stored['ok']) {
+            return response()->json(['success' => false, 'message' => $stored['message']], 422);
+        }
+
+        $cfg = \App\Support\AvatarHelper::getLibraryConfig();
+        $list = $cfg['avatars'];
+        $makeDefault = !empty($validated['is_default']);
+        if ($makeDefault) {
+            foreach ($list as &$row) {
+                $row['is_default'] = false;
+            }
+            unset($row);
+        }
+        $newAvatar = \App\Support\AvatarHelper::normalizeAvatar([
+            'id' => 'av_' . strtolower(Str::random(10)),
+            'label' => trim((string) ($validated['label'] ?? 'Iconic')) ?: 'Iconic',
+            'category' => trim((string) ($validated['category'] ?? 'คาเฟ่')) ?: 'คาเฟ่',
+            'url' => $stored['url'],
+            'unlock_type' => $validated['unlock_type'] ?? 'free',
+            'unlock_value' => (int) ($validated['unlock_value'] ?? 0),
+            'is_default' => $makeDefault,
+            'is_pinned' => !empty($validated['is_pinned']),
+            'is_hidden' => false,
+            'is_starter' => false,
+        ]);
+        array_unshift($list, $newAvatar);
+        \App\Support\AvatarHelper::saveLibraryAvatars($list);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'เพิ่มภาพไอคอนนิกเรียบร้อยแล้ว',
+            'avatar' => $newAvatar,
+            'size_kb' => $stored['size_kb'],
+            'config' => \App\Support\AvatarHelper::getLibraryConfig(),
+        ]);
+    }
+
+    /**
+     * Admin: Update avatar label, category, unlock rule, default, pin, or visibility.
+     */
+    public function adminUpdateAvatar(Request $request, string $id): JsonResponse
+    {
+        if ($denied = $this->authorizeStoreAdmin('กรุณาเข้าสู่ระบบแอดมินก่อน', 'เฉพาะแอดมินเท่านั้น')) {
+            return $denied;
+        }
+        $validated = $request->validate([
+            'label' => 'nullable|string|max:60',
+            'category' => 'nullable|string|max:40',
+            'unlock_type' => 'nullable|in:free,points,orders',
+            'unlock_value' => 'nullable|integer|min:0|max:10000',
+            'is_default' => 'nullable|boolean',
+            'is_pinned' => 'nullable|boolean',
+            'is_hidden' => 'nullable|boolean',
+        ]);
+
+        $cfg = \App\Support\AvatarHelper::getLibraryConfig();
+        $list = $cfg['avatars'];
+        $found = false;
+        if (!empty($validated['is_default'])) {
+            foreach ($list as &$row) {
+                $row['is_default'] = false;
+            }
+            unset($row);
+        }
+        foreach ($list as &$row) {
+            if (($row['id'] ?? '') === $id) {
+                foreach (['label', 'category', 'unlock_type', 'unlock_value', 'is_default', 'is_pinned', 'is_hidden'] as $k) {
+                    if (array_key_exists($k, $validated)) {
+                        $row[$k] = $validated[$k];
+                    }
+                }
+                $row = \App\Support\AvatarHelper::normalizeAvatar($row);
+                $found = true;
+                break;
+            }
+        }
+        unset($row);
+
+        if (!$found) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบภาพไอคอนนิกนี้'], 404);
+        }
+        \App\Support\AvatarHelper::saveLibraryAvatars($list);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'อัปเดตข้อมูลอวาตาร์เรียบร้อยแล้ว',
+            'config' => \App\Support\AvatarHelper::getLibraryConfig(),
+        ]);
+    }
+
+    /**
+     * Admin: Delete an iconic avatar from the store library.
+     */
+    public function adminDeleteAvatar(string $id): JsonResponse
+    {
+        if ($denied = $this->authorizeStoreAdmin('กรุณาเข้าสู่ระบบแอดมินก่อน', 'เฉพาะแอดมินเท่านั้น')) {
+            return $denied;
+        }
+        $cfg = \App\Support\AvatarHelper::getLibraryConfig();
+        $before = count($cfg['avatars']);
+        $remaining = array_values(array_filter($cfg['avatars'], fn ($a) => ($a['id'] ?? '') !== $id));
+        if (count($remaining) === $before) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบภาพไอคอนนิกที่ต้องการลบ'], 404);
+        }
+        \App\Support\AvatarHelper::saveLibraryAvatars($remaining);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'ลบภาพไอคอนนิกแล้ว',
+            'config' => \App\Support\AvatarHelper::getLibraryConfig(),
+        ]);
+    }
+
+    /**
+     * Admin: Toggle avatar picker settings.
+     */
+    public function adminSaveAvatarSettings(Request $request): JsonResponse
+    {
+        if ($denied = $this->authorizeStoreAdmin('กรุณาเข้าสู่ระบบแอดมินก่อน', 'เฉพาะแอดมินเท่านั้น')) {
+            return $denied;
+        }
+        $validated = $request->validate([
+            'picker_on_first_visit' => 'required|boolean',
+            'allow_customer_upload' => 'required|boolean',
+            'allow_customer_change' => 'required|boolean',
+        ]);
+        Setting::set('avatar_picker_on_first_visit', $validated['picker_on_first_visit'] ? '1' : '0', 'storefront');
+        Setting::set('avatar_allow_customer_upload', $validated['allow_customer_upload'] ? '1' : '0', 'storefront');
+        Setting::set('avatar_allow_customer_change', $validated['allow_customer_change'] ? '1' : '0', 'storefront');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'บันทึกตั้งค่าระบบอวาตาร์เรียบร้อยแล้ว',
+            'config' => \App\Support\AvatarHelper::getLibraryConfig(),
+        ]);
+    }
+
+    /**
+     * Admin: One-tap use any iconic avatar as shop profile / chat logo.
+     */
+    public function adminUseAvatarAsShopLogo(Request $request): JsonResponse
+    {
+        if ($denied = $this->authorizeStoreAdmin('กรุณาเข้าสู่ระบบแอดมินก่อน', 'เฉพาะแอดมินเท่านั้น')) {
+            return $denied;
+        }
+        $validated = $request->validate(['url' => 'required|string|max:2000']);
+        $url = trim($validated['url']);
+        Setting::set('online_profile_logo_image', $url, 'storefront');
+        $activeStore = \App\Services\TenantDatabaseManager::activeStore();
+        if ($activeStore && !$activeStore->is_primary) {
+            $activeStore->logo_url = $url;
+            $activeStore->save();
+        }
+        $history = json_decode((string) Setting::get('online_profile_logo_history', '[]'), true) ?: [];
+        if (!in_array($url, $history, true)) {
+            array_unshift($history, $url);
+            $history = array_slice($history, 0, 12);
+            Setting::set('online_profile_logo_history', json_encode($history, JSON_UNESCAPED_UNICODE), 'storefront');
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'ตั้งภาพนี้เป็นรูปโปรไฟล์ร้านเรียบร้อยแล้ว',
+            'logo_url' => $url,
+        ]);
+    }
+
+    /**
+     * Admin: List customer-uploaded custom avatars for moderation.
+     */
+    public function adminAvatarModeration(): JsonResponse
+    {
+        if ($denied = $this->authorizeStoreAdmin('กรุณาเข้าสู่ระบบแอดมินก่อน', 'เฉพาะแอดมินเท่านั้น')) {
+            return $denied;
+        }
+        return response()->json([
+            'success' => true,
+            'items' => \App\Support\AvatarHelper::getModerationLog(),
+        ]);
+    }
+
+    /**
+     * Admin: Reset a customer's custom uploaded avatar back to store default icon.
+     */
+    public function adminResetCustomerAvatar(Request $request): JsonResponse
+    {
+        if ($denied = $this->authorizeStoreAdmin('กรุณาเข้าสู่ระบบแอดมินก่อน', 'เฉพาะแอดมินเท่านั้น')) {
+            return $denied;
+        }
+        $validated = $request->validate([
+            'id' => 'required|string|max:80',
+            'ip' => 'nullable|string|max:120',
+            'device_key' => 'nullable|string|max:120',
+            'customer_phone' => 'nullable|string|max:50',
+        ]);
+        $cfg = \App\Support\AvatarHelper::getLibraryConfig();
+        $fallbackUrl = (string) ($cfg['default_avatar']['url'] ?? '');
+        $fallbackLabel = (string) ($cfg['default_avatar']['label'] ?? 'Default');
+
+        $ip = trim((string) ($validated['ip'] ?? ''));
+        $dk = trim((string) ($validated['device_key'] ?? ''));
+        if ($ip !== '' || $dk !== '') {
+            $this->saveCustomerProfileByIp($ip ?: '0.0.0.0', [
+                'avatar_url' => $fallbackUrl,
+                'avatar_is_custom' => false,
+                'avatar_label' => $fallbackLabel,
+            ], $dk);
+        }
+        if (!empty($validated['customer_phone'])) {
+            if ($fallbackUrl !== '') {
+                \App\Support\AvatarHelper::bindPhoneAvatar($validated['customer_phone'], $fallbackUrl, false);
+            } else {
+                \App\Support\AvatarHelper::clearPhoneAvatar($validated['customer_phone']);
+            }
+        }
+        \App\Support\AvatarHelper::removeModerationEntry($validated['id'], $dk ?: null);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'รีเซ็ตภาพโปรไฟล์ลูกค้ากลับเป็นอวาตาร์ร้านเรียบร้อยแล้ว',
+            'items' => \App\Support\AvatarHelper::getModerationLog(),
+        ]);
+    }
+
+    /**
      * Shared guard allowing Admin, SuperAdmin, or active cloned store owner email.
      */
     protected function authorizeStoreAdmin(string $guestMsg, string $forbiddenMsg): ?JsonResponse
@@ -2255,7 +2718,9 @@ class OnlineOrderController extends Controller
         $name = (string) ($decoded['customer_name'] ?? '');
         $phone = (string) ($decoded['customer_phone'] ?? '');
         $address = (string) ($decoded['customer_address'] ?? '');
-        if ($name === '' && $phone === '' && $address === '') {
+        $avatarUrl = (string) ($decoded['avatar_url'] ?? '');
+        $shuffleCount = max(0, (int) ($decoded['avatar_shuffle_count'] ?? 0));
+        if ($name === '' && $phone === '' && $address === '' && $avatarUrl === '' && $shuffleCount === 0) {
             return null;
         }
 
@@ -2263,6 +2728,10 @@ class OnlineOrderController extends Controller
             'customer_name' => $name,
             'customer_phone' => $phone,
             'customer_address' => $address,
+            'avatar_url' => $avatarUrl,
+            'avatar_is_custom' => !empty($decoded['avatar_is_custom']),
+            'avatar_label' => (string) ($decoded['avatar_label'] ?? ''),
+            'avatar_shuffle_count' => $shuffleCount,
         ];
     }
 
@@ -2308,6 +2777,10 @@ class OnlineOrderController extends Controller
             'customer_name' => '',
             'customer_phone' => '',
             'customer_address' => '',
+            'avatar_url' => '',
+            'avatar_is_custom' => false,
+            'avatar_label' => '',
+            'avatar_shuffle_count' => 0,
         ];
     }
 
@@ -2316,9 +2789,13 @@ class OnlineOrderController extends Controller
         $existing = $this->getSavedCustomerProfileByIp($ip, $deviceKey);
 
         $profile = [
-            'customer_name' => array_key_exists('customer_name', $data) ? trim((string) ($data['customer_name'] ?? '')) : $existing['customer_name'],
-            'customer_phone' => array_key_exists('customer_phone', $data) ? trim((string) ($data['customer_phone'] ?? '')) : $existing['customer_phone'],
-            'customer_address' => array_key_exists('customer_address', $data) ? trim((string) ($data['customer_address'] ?? '')) : $existing['customer_address'],
+            'customer_name' => array_key_exists('customer_name', $data) ? trim((string) ($data['customer_name'] ?? '')) : ($existing['customer_name'] ?? ''),
+            'customer_phone' => array_key_exists('customer_phone', $data) ? trim((string) ($data['customer_phone'] ?? '')) : ($existing['customer_phone'] ?? ''),
+            'customer_address' => array_key_exists('customer_address', $data) ? trim((string) ($data['customer_address'] ?? '')) : ($existing['customer_address'] ?? ''),
+            'avatar_url' => array_key_exists('avatar_url', $data) ? trim((string) ($data['avatar_url'] ?? '')) : ($existing['avatar_url'] ?? ''),
+            'avatar_is_custom' => array_key_exists('avatar_is_custom', $data) ? (bool) $data['avatar_is_custom'] : (bool) ($existing['avatar_is_custom'] ?? false),
+            'avatar_label' => array_key_exists('avatar_label', $data) ? trim((string) ($data['avatar_label'] ?? '')) : ($existing['avatar_label'] ?? ''),
+            'avatar_shuffle_count' => array_key_exists('avatar_shuffle_count', $data) ? max(0, (int) $data['avatar_shuffle_count']) : max(0, (int) ($existing['avatar_shuffle_count'] ?? 0)),
             'ip' => $ip,
             'updated_at' => Carbon::now('Asia/Bangkok')->toIso8601String(),
         ];
