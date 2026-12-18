@@ -1230,6 +1230,7 @@
             } catch (err) {}
         }
     </script>
+    <x-promo-popup :storeCtx="$ctx" />
 </body>
 </html>
 

@@ -190,6 +190,12 @@ Route::prefix('order')->name('online.')->group(function () {
     Route::post('/toggle-promo-banner', [OnlineOrderController::class, 'togglePromoBanner'])->name('toggle_promo_banner');
     Route::post('/toggle-loyalty-banner', [OnlineOrderController::class, 'toggleLoyaltyBanner'])->name('toggle_loyalty_banner');
     Route::post('/store-settings', [OnlineOrderController::class, 'saveStoreSettings'])->name('store_settings.save');
+
+    // 2.5 ระบบจัดการโปรโมชั่น & ป๊อปอัปแจ้งเตือน (Baht/Percent, Selected Menus, Poster <= 1 MB)
+    Route::get('/promotions', [OnlineOrderController::class, 'listPromotions'])->name('promotions.list');
+    Route::post('/promotions', [OnlineOrderController::class, 'savePromotion'])->name('promotions.save');
+    Route::delete('/promotions/{id}', [OnlineOrderController::class, 'deletePromotion'])->name('promotions.delete');
+    Route::post('/promotions/popup-settings', [OnlineOrderController::class, 'savePromotionPopupSettings'])->name('promotions.popup_settings');
 });
 
 // 3. ระบบหลังบ้าน (Backend Admin & Financial / Inventory Systems) - ต้องเข้าสู่ระบบ (Requires Auth + RBAC Enforcement)

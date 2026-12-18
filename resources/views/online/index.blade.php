@@ -352,6 +352,24 @@
                                     <span class="text-slate-400 text-xs">›</span>
                                 </button>
 
+                                <!-- Option 2.6: สร้างโปรโมชั่น (Monochrome Circle-Plus SVG Icon) -->
+                                <button type="button"
+                                        id="btn-menu-create-promo"
+                                        onclick="closeMasterSettingsMenu(); openPromoManagerModal();"
+                                        class="w-full px-3 py-2.5 rounded-xl hover:bg-slate-100 active:bg-slate-200/70 flex items-center gap-3 text-left transition cursor-pointer group">
+                                    <div class="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                        <svg class="w-4 h-4 text-slate-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="9" />
+                                            <path d="M12 8v8M8 12h8" />
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="text-xs font-bold text-slate-900">สร้างโปรโมชั่น</div>
+                                        <div class="text-[10.5px] text-slate-500 truncate">ส่วนลด ฿/% เมนูที่ลด โปสเตอร์ และป๊อปอัป</div>
+                                    </div>
+                                    <span class="text-slate-400 text-xs">›</span>
+                                </button>
+
                                 <!-- Option 3: แถบโปรโมชั่น (Single-color Red SVG Icon) -->
                                 <div class="px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/60 flex items-center justify-between gap-2">
                                     <div class="flex items-center gap-2.5 min-w-0">
@@ -514,50 +532,50 @@
             <!-- 3. VOUCHER & DISCOUNT BOX (Clean 2 Columns with Fixed Layout)     -->
             <!-- ================================================================= -->
             <div id="online-promo-banner" class="mt-2.5 {{ $softBoxCls }} border rounded-[14px] p-2 flex items-center justify-between gap-2 {{ ($showPromoBanner ?? true) ? '' : 'hidden' }}">
-                <!-- Left Voucher -->
-                <div class="flex-1 flex items-center justify-between gap-1.5 pr-2 border-r {{ $isClonedStore ? 'border-amber-200' : 'border-[#F5C2C7]' }}">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                        <div class="w-6 h-5 rounded-[5px] {{ $btnBrandSolid }} text-white flex items-center justify-center shrink-0 shadow-2xs">
-                            <svg class="w-4 h-2.5 shrink-0" viewBox="0 0 100 60" fill="white" fill-rule="evenodd">
-                                <path d="M 8 0 H 59 A 6 6 0 0 0 71 0 H 92 A 8 8 0 0 1 100 8 V 16 A 14 14 0 0 0 100 44 V 52 A 8 8 0 0 1 92 60 H 71 A 6 6 0 0 0 59 60 H 8 A 8 8 0 0 1 0 52 V 44 A 14 14 0 0 0 0 16 V 8 A 8 8 0 0 1 8 0 Z M 62 17 A 3 3 0 0 1 68 17 V 26 A 3 3 0 0 1 62 26 Z M 62 34 A 3 3 0 0 1 68 34 V 43 A 3 3 0 0 1 62 43 Z" />
-                            </svg>
+                @php
+                    $bannerPromos = array_slice(($promoConfig['active_promotions'] ?? []), 0, 2);
+                @endphp
+                @if(count($bannerPromos) > 0)
+                    @foreach($bannerPromos as $bIdx => $bp)
+                        @php
+                            $bpVal = (float) ($bp['discount_value'] ?? 0);
+                            $bpBadge = ($bp['discount_type'] ?? 'baht') === 'percent'
+                                ? ('ลด ' . rtrim(rtrim(number_format($bpVal, 2, '.', ''), '0'), '.') . '%')
+                                : ('ลด ฿' . number_format($bpVal, 0));
+                            $bpMin = (float) ($bp['min_order_amount'] ?? 0);
+                            $bpSub = $bpMin > 0 ? ('ขั้นต่ำ ฿' . number_format($bpMin, 0)) : (($bp['apply_scope'] ?? 'all') === 'selected' ? ('เฉพาะ ' . count($bp['product_ids'] ?? []) . ' เมนู') : 'ทุกเมนูในร้าน');
+                            $bpCode = strtoupper((string) ($bp['code'] ?? ''));
+                            $isRight = $bIdx === 1 || count($bannerPromos) === 1;
+                        @endphp
+                        <div class="flex-1 flex items-center justify-between gap-1.5 {{ $bIdx === 0 && count($bannerPromos) > 1 ? ('pr-2 border-r ' . ($isClonedStore ? 'border-amber-200' : 'border-[#F5C2C7]')) : 'pl-1' }} min-w-0">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <div class="w-6 h-5 rounded-[5px] {{ $btnBrandSolid }} text-white flex items-center justify-center shrink-0 shadow-2xs">
+                                    <svg class="w-4 h-2.5 shrink-0" viewBox="0 0 100 60" fill="white" fill-rule="evenodd">
+                                        <path d="M 8 0 H 59 A 6 6 0 0 0 71 0 H 92 A 8 8 0 0 1 100 8 V 16 A 14 14 0 0 0 100 44 V 52 A 8 8 0 0 1 92 60 H 71 A 6 6 0 0 0 59 60 H 8 A 8 8 0 0 1 0 52 V 44 A 14 14 0 0 0 0 16 V 8 A 8 8 0 0 1 8 0 Z M 62 17 A 3 3 0 0 1 68 17 V 26 A 3 3 0 0 1 62 26 Z M 62 34 A 3 3 0 0 1 68 34 V 43 A 3 3 0 0 1 62 43 Z" />
+                                    </svg>
+                                </div>
+                                <div class="min-w-0 leading-tight">
+                                    <div class="text-[11.5px] font-extrabold text-[#101114] truncate">{{ $bpBadge }}</div>
+                                    <div class="text-[9px] text-[#596272] truncate">{{ $bpSub }}</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button"
+                                        id="coupon-btn-{{ $bpCode }}"
+                                        onclick="claimAndApplyCoupon('{{ $bpCode }}')"
+                                        class="{{ $btnBrandSolid }} active:scale-95 text-white text-[9.5px] font-bold px-2 py-1 rounded-full shrink-0 shadow-2xs transition-all cursor-pointer">
+                                    <span id="coupon-text-{{ $bpCode }}">เก็บคูปอง</span>
+                                </button>
+                                @if($isRight)
+                                    <button type="button" onclick="openPromotionsModal()" class="{{ $accentPriceCls }} font-bold text-xs p-0.5 cursor-pointer" title="ดูโปรทั้งหมด">&gt;</button>
+                                @endif
+                            </div>
                         </div>
-                        <div class="min-w-0 leading-tight">
-                            <div class="text-[11.5px] font-extrabold text-[#101114] truncate">ลด ฿10</div>
-                            <div class="text-[9px] text-[#596272] truncate">ขั้นต่ำ ฿150</div>
-                        </div>
-                    </div>
-                    <button type="button"
-                            id="coupon-btn-DISC10"
-                            onclick="claimAndApplyCoupon('DISC10')"
-                            class="{{ $btnBrandSolid }} active:scale-95 text-white text-[9.5px] font-bold px-2 py-1 rounded-full shrink-0 shadow-2xs transition-all cursor-pointer">
-                        <span id="coupon-text-DISC10">เก็บคูปอง</span>
-                    </button>
-                </div>
-
-                <!-- Right Voucher -->
-                <div class="flex-1 flex items-center justify-between gap-1.5 pl-1">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                        <div class="w-6 h-5 rounded-[5px] {{ $btnBrandSolid }} text-white flex items-center justify-center shrink-0 shadow-2xs">
-                            <svg class="w-4 h-2.5 shrink-0" viewBox="0 0 100 60" fill="white" fill-rule="evenodd">
-                                <path d="M 8 0 H 59 A 6 6 0 0 0 71 0 H 92 A 8 8 0 0 1 100 8 V 16 A 14 14 0 0 0 100 44 V 52 A 8 8 0 0 1 92 60 H 71 A 6 6 0 0 0 59 60 H 8 A 8 8 0 0 1 0 52 V 44 A 14 14 0 0 0 0 16 V 8 A 8 8 0 0 1 8 0 Z M 62 17 A 3 3 0 0 1 68 17 V 26 A 3 3 0 0 1 62 26 Z M 62 34 A 3 3 0 0 1 68 34 V 43 A 3 3 0 0 1 62 43 Z" />
-                            </svg>
-                        </div>
-                        <div class="min-w-0 leading-tight">
-                            <div class="text-[11.5px] font-extrabold text-[#101114] truncate">ลด ฿20</div>
-                            <div class="text-[9px] text-[#596272] truncate">ขั้นต่ำ ฿300</div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <button type="button"
-                                id="coupon-btn-DISC20"
-                                onclick="claimAndApplyCoupon('DISC20')"
-                                class="{{ $btnBrandSolid }} active:scale-95 text-white text-[9.5px] font-bold px-2 py-1 rounded-full shrink-0 shadow-2xs transition-all cursor-pointer">
-                            <span id="coupon-text-DISC20">เก็บคูปอง</span>
-                        </button>
-                        <button type="button" onclick="openPromotionsModal()" class="{{ $accentPriceCls }} font-bold text-xs p-0.5 cursor-pointer" title="ดูโปรทั้งหมด">&gt;</button>
-                    </div>
-                </div>
+                    @endforeach
+                @else
+                    <div class="flex-1 text-[10.5px] text-slate-500 px-1 truncate">ยังไม่มีคูปองโปรโมชั่นที่เปิดใช้งาน</div>
+                    <button type="button" onclick="openPromotionsModal()" class="{{ $accentPriceCls }} font-bold text-[10.5px] px-2 cursor-pointer shrink-0">ดูโปรโมชั่น ›</button>
+                @endif
             </div>
 
             <!-- ================================================================= -->
@@ -2141,29 +2159,253 @@
     </div>
     @endif
 
-    <div id="promotions-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-[380px] rounded-[24px] p-4 shadow-2xl text-xs">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 class="text-sm font-bold text-[#101114]">คูปองและโปรโมชั่น ({{ $ctx['short_name'] }})</h3>
-                <button type="button" onclick="closePromotionsModal()" class="text-slate-400 cursor-pointer">✕</button>
-            </div>
-            <div class="py-3 space-y-2">
-                <div class="p-2.5 rounded-xl {{ $softBoxCls }} border flex items-center justify-between">
-                    <div>
-                        <div class="font-bold {{ $accentPriceCls }}">ส่วนลด ฿10 (โค้ด DISC10)</div>
-                        <div class="text-[10px] text-[#596272]">เมื่อสั่งขั้นต่ำ ฿150</div>
+    @if(auth()->check() || request()->has('admin'))
+    <!-- Admin Promotion Manager Modal -->
+    <div id="promo-manager-modal" class="hidden fixed inset-0 z-[72] bg-slate-950/75 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-4" onclick="if(event.target===this) closePromoManagerModal()">
+        <div class="bg-slate-50 w-full max-w-[440px] rounded-[26px] shadow-2xl overflow-hidden text-xs border border-slate-200 flex flex-col max-h-[92vh]">
+            <!-- Header -->
+            <div class="px-4 py-3.5 bg-slate-950 text-white flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M12 8v8M8 12h8"/>
+                        </svg>
                     </div>
-                    <button type="button" onclick="claimAndApplyCoupon('DISC10'); closePromotionsModal();" class="px-2.5 py-1 rounded-full {{ $btnBrandSolid }} text-white text-[10px] font-bold cursor-pointer">เก็บคูปอง</button>
-                </div>
-                <div class="p-2.5 rounded-xl {{ $softBoxCls }} border flex items-center justify-between">
-                    <div>
-                        <div class="font-bold {{ $accentPriceCls }}">ส่วนลด ฿20 (โค้ด DISC20)</div>
-                        <div class="text-[10px] text-[#596272]">เมื่อสั่งขั้นต่ำ ฿300</div>
+                    <div class="min-w-0">
+                        <h3 class="text-[13.5px] font-extrabold leading-tight truncate">จัดการโปรโมชั่น &amp; ป๊อปอัป</h3>
+                        <p class="text-[10px] text-slate-300 truncate">ส่วนลด ฿/% • เมนูที่ร่วมรายการ • โปสเตอร์ ≤ 1 MB</p>
                     </div>
-                    <button type="button" onclick="claimAndApplyCoupon('DISC20'); closePromotionsModal();" class="px-2.5 py-1 rounded-full {{ $btnBrandSolid }} text-white text-[10px] font-bold cursor-pointer">เก็บคูปอง</button>
+                </div>
+                <button type="button" onclick="closePromoManagerModal()" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer shrink-0">✕</button>
+            </div>
+
+            <div class="p-3.5 space-y-3 overflow-y-auto flex-1">
+                <!-- Card 1: Auto Popup Settings -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-7 h-7 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shrink-0">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                                    <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-[11.5px] font-extrabold text-slate-950">ป๊อปอัปแจ้งเตือนลูกค้า</div>
+                                <div class="text-[9.5px] text-slate-500">แสดงทุกหน้าลูกค้า (หน้าร้าน / แชท / แต้มสะสม)</div>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input type="checkbox" id="pm-popup-enabled" class="sr-only peer" {{ !empty($promoConfig['popup_enabled']) ? 'checked' : '' }}>
+                            <div class="w-10 h-5.5 bg-slate-300 rounded-full peer peer-checked:bg-slate-950 peer-checked:after:translate-x-[18px] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-[18px] after:w-[18px] after:transition-all"></div>
+                        </label>
+                    </div>
+
+                    <div class="space-y-2">
+                        <!-- Switch 1: On App Open -->
+                        <div class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-bold text-slate-900">1. เด้งทันทีตอนเปิดแอพ</div>
+                                <div class="text-[9.5px] text-slate-500">แสดงภาพโปสเตอร์พร้อมปุ่มปิดวงกลมด้านล่างสุด</div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="pm-popup-on-open" class="sr-only peer" {{ !empty($promoConfig['popup_on_open']) ? 'checked' : '' }}>
+                                <div class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-emerald-500 peer-checked:after:translate-x-4 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+                            </label>
+                        </div>
+
+                        <!-- Switch 2: Repeat Interval -->
+                        <div class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-bold text-slate-900">2. เด้งซ้ำตามเวลาที่ตั้ง</div>
+                                    <div class="text-[9.5px] text-slate-500">เมื่อลูกค้าเปิดหน้าใดๆ ค้างอยู่จะแจ้งเตือนอัตโนมัติ</div>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                    <input type="checkbox" id="pm-popup-interval-enabled" class="sr-only peer" {{ !empty($promoConfig['popup_interval_enabled']) ? 'checked' : '' }}>
+                                    <div class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-emerald-500 peer-checked:after:translate-x-4 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+                                </label>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10.5px] font-semibold text-slate-600 shrink-0">แสดงทุกๆ</span>
+                                <input type="number" min="1" max="1440" id="pm-popup-interval-minutes" value="{{ (int) ($promoConfig['popup_interval_minutes'] ?? 5) }}" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-extrabold text-center text-slate-950 focus:outline-none focus:border-slate-950">
+                                <span class="text-[10.5px] font-semibold text-slate-600">นาที</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-0.5">
+                        <button type="button" onclick="savePromoPopupSettings()" id="btn-save-pm-popup" class="flex-1 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-[11px] font-extrabold cursor-pointer transition">
+                            บันทึกตั้งค่าป๊อปอัป
+                        </button>
+                        <button type="button" onclick="previewPromoPopup()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold cursor-pointer transition shrink-0">
+                            ดูตัวอย่าง
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card 2: Existing Promotions List -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                        <div class="min-w-0">
+                            <div class="text-[11.5px] font-extrabold text-slate-950">รายการโปรโมชั่นทั้งหมด</div>
+                            <div class="text-[9.5px] text-slate-500">แตะเพื่อแก้ไข เปิด/ปิด หรือลบโปรโมชั่น</div>
+                        </div>
+                        <button type="button" onclick="startNewPromotionForm()" class="px-2.5 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+                            <span>สร้างใหม่</span>
+                        </button>
+                    </div>
+                    <div id="pm-promo-list" class="space-y-2 max-h-[210px] overflow-y-auto pr-0.5"></div>
+                </div>
+
+                <!-- Card 3: Promotion Create / Edit Form -->
+                <div id="pm-editor-card" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 space-y-3">
+                    <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                        <div class="text-[11.5px] font-extrabold text-slate-950" id="pm-editor-title">สร้างโปรโมชั่นใหม่</div>
+                        <button type="button" id="pm-btn-reset-editor" onclick="startNewPromotionForm()" class="text-[10px] font-bold text-slate-500 hover:text-slate-900 cursor-pointer">ล้างฟอร์ม</button>
+                    </div>
+                    <input type="hidden" id="pm-edit-id" value="">
+
+                    <div class="space-y-2">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 block mb-0.5">ชื่อโปรโมชั่น *</label>
+                            <input type="text" id="pm-title" maxlength="120" placeholder="เช่น โปรเปิดร้าน ลดแรง 20%" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-slate-900 focus:outline-none focus:border-slate-950">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 block mb-0.5">โค้ดส่วนลด (เว้นได้)</label>
+                                <input type="text" id="pm-code" maxlength="40" placeholder="เช่น TRUST20" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs font-mono font-bold uppercase text-slate-900 focus:outline-none focus:border-slate-950">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 block mb-0.5">ยอดสั่งขั้นต่ำ (฿)</label>
+                                <input type="number" min="0" step="1" id="pm-min-order" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-950">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 block mb-0.5">รายละเอียดสั้น</label>
+                            <textarea id="pm-desc" rows="2" maxlength="400" placeholder="เงื่อนไขโปรโมชั่นที่ลูกค้าจะเห็นในป๊อปอัป" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-slate-900 focus:outline-none focus:border-slate-950"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- 1. Discount Type: Baht / Percent -->
+                    <div class="space-y-2 pt-1 border-t border-slate-100">
+                        <div class="text-[10.5px] font-extrabold text-slate-900">1. ประเภทส่วนลด</div>
+                        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                            <button type="button" id="pm-type-baht" onclick="setPromoDiscountType('baht')" class="py-1.5 rounded-lg bg-slate-950 text-white text-[11px] font-bold cursor-pointer transition">ลดเป็นบาท (฿)</button>
+                            <button type="button" id="pm-type-percent" onclick="setPromoDiscountType('percent')" class="py-1.5 rounded-lg text-slate-700 text-[11px] font-bold cursor-pointer transition">ลดเป็นเปอร์เซ็นต์ (%)</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 block mb-0.5" id="pm-discount-value-label">จำนวนเงินที่ลด (฿) *</label>
+                                <input type="number" min="1" step="1" id="pm-discount-value" placeholder="เช่น 20" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs font-extrabold text-slate-900 focus:outline-none focus:border-slate-950">
+                            </div>
+                            <div id="pm-max-discount-wrap" class="hidden">
+                                <label class="text-[10px] font-bold text-slate-600 block mb-0.5">ลดสูงสุดไม่เกิน (฿)</label>
+                                <input type="number" min="0" step="1" id="pm-max-discount" placeholder="ไม่จำกัด" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-950">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Eligible Menus -->
+                    <div class="space-y-2 pt-1 border-t border-slate-100">
+                        <div class="text-[10.5px] font-extrabold text-slate-900">2. เมนูที่ลดราคา</div>
+                        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                            <button type="button" id="pm-scope-all" onclick="setPromoApplyScope('all')" class="py-1.5 rounded-lg bg-slate-950 text-white text-[11px] font-bold cursor-pointer transition">ทุกเมนูในร้าน</button>
+                            <button type="button" id="pm-scope-selected" onclick="setPromoApplyScope('selected')" class="py-1.5 rounded-lg text-slate-700 text-[11px] font-bold cursor-pointer transition">เลือกเฉพาะเมนู</button>
+                        </div>
+                        <div id="pm-selected-menus-wrap" class="hidden space-y-2">
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" id="pm-menu-search" oninput="renderPromoMenuChecklist()" placeholder="ค้นหาชื่อเมนู..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-[11px] focus:outline-none focus:border-slate-950">
+                                <button type="button" onclick="toggleAllPromoMenus(true)" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700 cursor-pointer shrink-0">เลือกทั้งหมด</button>
+                                <button type="button" onclick="toggleAllPromoMenus(false)" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-500 cursor-pointer shrink-0">ล้าง</button>
+                            </div>
+                            <div class="text-[9.5px] text-slate-500" id="pm-selected-count-label">เลือกแล้ว 0 เมนู</div>
+                            <div id="pm-menu-checklist" class="max-h-[160px] overflow-y-auto space-y-1 border border-slate-200 rounded-xl p-1.5 bg-slate-50/60"></div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Poster Upload (Any size -> auto-compressed <= 1 MB) -->
+                    <div class="space-y-2 pt-1 border-t border-slate-100">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="text-[10.5px] font-extrabold text-slate-900">3. รูปโปสเตอร์โปรโมชั่น</div>
+                            <span class="text-[9.5px] font-semibold text-slate-500">บีบอัดเหลือ ≤ 1 MB อัตโนมัติ</span>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <label class="flex-1 py-2 px-3 rounded-xl border border-dashed border-slate-400 bg-slate-50 hover:bg-slate-100 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                <span>อัปโหลดรูปโปสเตอร์ (ไม่จำกัดขนาด)</span>
+                                <input type="file" id="pm-poster-input" accept="image/*" class="hidden" onchange="handlePromoPosterSelected(this)">
+                            </label>
+                            <button type="button" id="pm-btn-remove-poster" onclick="removePromoPoster()" class="hidden px-2.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-[10.5px] font-bold cursor-pointer shrink-0">ลบรูป</button>
+                        </div>
+
+                        <div id="pm-poster-status" class="hidden text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg"></div>
+                        <div id="pm-poster-preview-wrap" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950 cursor-zoom-in" onclick="previewEditorPosterFullscreen()">
+                            <img id="pm-poster-preview-img" src="" alt="ตัวอย่างโปสเตอร์" class="w-full max-h-[200px] object-contain mx-auto">
+                            <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/70 text-white text-[9.5px] font-semibold">แตะดูเต็มจอ / บันทึก</span>
+                        </div>
+                    </div>
+
+                    <!-- Optional Date Window & Status Flags -->
+                    <div class="space-y-2 pt-1 border-t border-slate-100">
+                        <div class="text-[10.5px] font-extrabold text-slate-900">ระยะเวลา &amp; การแสดงผล</div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[9.5px] font-bold text-slate-500 block mb-0.5">วันเริ่มต้น (เว้นได้)</label>
+                                <input type="date" id="pm-start-date" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-[11px] text-slate-900 focus:outline-none focus:border-slate-950">
+                            </div>
+                            <div>
+                                <label class="text-[9.5px] font-bold text-slate-500 block mb-0.5">วันสิ้นสุด (เว้นได้)</label>
+                                <input type="date" id="pm-end-date" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-[11px] text-slate-900 focus:outline-none focus:border-slate-950">
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <span class="text-[10.5px] font-bold text-slate-800">เปิดใช้งานโปรโมชั่นนี้</span>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="pm-is-active" class="sr-only peer" checked>
+                                <div class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-emerald-500 peer-checked:after:translate-x-4 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+                            </label>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <span class="text-[10.5px] font-bold text-slate-800">แสดงในป๊อปอัปแจ้งเตือนลูกค้า</span>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="pm-show-in-popup" class="sr-only peer" checked>
+                                <div class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-emerald-500 peer-checked:after:translate-x-4 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn-save-promo" onclick="savePromotionFromForm()" class="w-full py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer shadow-xs transition">
+                        บันทึกโปรโมชั่น
+                    </button>
                 </div>
             </div>
-            <button type="button" onclick="closePromotionsModal()" class="w-full mt-2 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">ปิด</button>
+        </div>
+    </div>
+    @endif
+
+    <div id="promotions-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-[1px] flex items-center justify-center p-3.5" onclick="if(event.target===this) closePromotionsModal()">
+        <div class="bg-white w-full max-w-[400px] rounded-[24px] p-4 shadow-2xl text-xs flex flex-col max-h-[88vh]">
+            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="text-sm font-extrabold text-[#101114] truncate">คูปองและโปรโมชั่น ({{ $ctx['short_name'] }})</h3>
+                    <div class="text-[10px] text-slate-500">แตะภาพโปสเตอร์เพื่อดูเต็มจอหรือบันทึกรูปได้</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    @if(auth()->check() || request()->has('admin'))
+                        <button type="button" onclick="closePromotionsModal(); openPromoManagerModal();" class="px-2 py-1 rounded-full bg-slate-950 text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+                            <span>จัดการ</span>
+                        </button>
+                    @endif
+                    <button type="button" onclick="closePromotionsModal()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer">✕</button>
+                </div>
+            </div>
+            <div id="promotions-modal-list" class="py-3 space-y-2.5 overflow-y-auto flex-1"></div>
+            <button type="button" onclick="closePromotionsModal()" class="w-full mt-2 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer shrink-0">ปิด</button>
         </div>
     </div>
 
@@ -2546,6 +2788,7 @@
             ],
             'delivery_fee_summary' => $ctx['delivery_fee_summary'] ?? 'ฟรี 1 กม. แรก • เกิน กม.ละ ฿5',
         ];
+        $promoConfigPayload = $promoConfig ?? \App\Support\StorefrontHelper::getPromotionsConfig();
     @endphp
 
     <!-- ========================================================================= -->
@@ -2562,6 +2805,12 @@
         const STORE_VALIDATE_COUPON_URL = @json(route('online.validate_coupon', $storeParams));
         const STORE_SUBMIT_ORDER_URL = @json(route('online.submit', $storeParams));
         const STORE_SETTINGS_SAVE_URL = @json(route('online.store_settings.save', $storeParams));
+        const STORE_PROMO_LIST_URL = @json(route('online.promotions.list', $storeParams));
+        const STORE_PROMO_SAVE_URL = @json(route('online.promotions.save', $storeParams));
+        const STORE_PROMO_DELETE_URL_BASE = @json(url('/order/promotions'));
+        const STORE_PROMO_POPUP_SETTINGS_URL = @json(route('online.promotions.popup_settings', $storeParams));
+        const STORE_PROMO_STORE_QS = @json(!empty($storeParams['store']) ? ('?store=' . urlencode($storeParams['store'])) : '');
+        let PROMO_CONFIG = @json($promoConfigPayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
         let STORE_META = @json($storeMetaPayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
         window.__QR_TABLE_CONTEXT__ = @json($qrTableContext ?? []);
         const rawProducts = @json($jsProducts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
@@ -3290,13 +3539,8 @@
                 subtotal += item.unit_price * item.quantity;
             });
 
-            let discount = 0;
-            if (activeCouponCustomDiscount !== null && activeCouponCustomDiscount > 0) {
-                discount = Math.min(activeCouponCustomDiscount, subtotal);
-            } else if (activeCoupon === 'DISC10' && subtotal >= 150) discount = 10;
-            else if (activeCoupon === 'DISC20' && subtotal >= 300) discount = 20;
-
             const totals = getOnlineOrderTotals();
+            const discount = totals.discount;
             const shipping = totals.shipping;
             const grandTotal = totals.grandTotal;
 
@@ -3394,6 +3638,65 @@
             showToast('ล้างตะกร้าเรียบร้อย');
         }
 
+        function findActivePromoByCode(code) {
+            const clean = String(code || '').trim().toUpperCase();
+            if (!clean) return null;
+            const list = Array.isArray(PROMO_CONFIG?.active_promotions) ? PROMO_CONFIG.active_promotions : [];
+            return list.find(p => String(p.code || '').toUpperCase() === clean) || null;
+        }
+
+        function formatPromoDiscountText(p) {
+            if (!p) return 'ส่วนลด';
+            const val = Number(p.discount_value || 0);
+            if (p.discount_type === 'percent') {
+                const clean = Number.isInteger(val) ? val : val.toFixed(1).replace(/\.0$/, '');
+                return `ลด ${clean}%`;
+            }
+            return `ลด ฿${Math.round(val)}`;
+        }
+
+        function computePromoDiscountFromCart(promo, subtotal) {
+            if (!promo) return { eligibleSubtotal: 0, discount: 0, valid: false, reason: '' };
+            let eligible = Math.max(0, Number(subtotal) || 0);
+            if (promo.apply_scope === 'selected') {
+                const allowed = new Set((promo.product_ids || []).map(Number));
+                eligible = cart.reduce((sum, item) => {
+                    if (!allowed.has(Number(item.product_id))) return sum;
+                    return sum + (Number(item.unit_price) * Number(item.quantity));
+                }, 0);
+                if (eligible <= 0) {
+                    return { eligibleSubtotal: 0, discount: 0, valid: false, reason: 'ตะกร้ายังไม่มีเมนูที่ร่วมรายการโปรโมชั่นนี้' };
+                }
+            }
+            const minOrder = Number(promo.min_order_amount || 0);
+            if (minOrder > 0 && eligible + 0.001 < minOrder) {
+                return { eligibleSubtotal: eligible, discount: 0, valid: false, reason: `ขั้นต่ำ ฿${Math.round(minOrder)} สำหรับโปร ${promo.code}` };
+            }
+            const val = Number(promo.discount_value || 0);
+            let disc = promo.discount_type === 'percent' ? (eligible * (Math.min(100, val) / 100)) : val;
+            if (promo.discount_type === 'percent' && Number(promo.max_discount_baht || 0) > 0) {
+                disc = Math.min(disc, Number(promo.max_discount_baht));
+            }
+            disc = Math.round(Math.min(disc, eligible) * 100) / 100;
+            return { eligibleSubtotal: eligible, discount: disc, valid: disc > 0, reason: '' };
+        }
+
+        function computeCurrentDiscount(subtotal) {
+            if (!activeCoupon) return 0;
+            const matched = findActivePromoByCode(activeCoupon);
+            if (matched) {
+                return computePromoDiscountFromCart(matched, subtotal).discount;
+            }
+            if (activeCouponCustomDiscount !== null && activeCouponCustomDiscount > 0) {
+                return Math.min(activeCouponCustomDiscount, subtotal);
+            }
+            if (!PROMO_CONFIG?.has_custom) {
+                if (activeCoupon === 'DISC10' && subtotal >= 150) return 10;
+                if (activeCoupon === 'DISC20' && subtotal >= 300) return 20;
+            }
+            return 0;
+        }
+
         // Coupons & Point Vouchers
         async function claimAndApplyCoupon(code) {
             const cleanCode = String(code || '').trim().toUpperCase();
@@ -3401,7 +3704,26 @@
             const inputEl = document.getElementById('cart-coupon-input');
             if (inputEl) inputEl.value = cleanCode;
 
-            if (cleanCode === 'DISC10' || cleanCode === 'DISC20') {
+            const matched = findActivePromoByCode(cleanCode);
+            if (matched) {
+                activeCoupon = cleanCode;
+                activeCouponCustomDiscount = null;
+                document.querySelectorAll('[id^="coupon-text-"]').forEach(el => {
+                    const elCode = el.id.replace('coupon-text-', '').toUpperCase();
+                    el.innerText = elCode === cleanCode ? 'เก็บแล้ว ✓' : 'เก็บคูปอง';
+                });
+                updateCartUI();
+                const subtotal = cart.reduce((sum, item) => sum + (item.unit_price * item.quantity), 0);
+                const calc = computePromoDiscountFromCart(matched, subtotal);
+                if (cart.length > 0 && !calc.valid && calc.reason) {
+                    showToast(`เก็บโค้ด ${cleanCode} แล้ว (${calc.reason})`);
+                } else {
+                    showToast(`เก็บคูปอง ${cleanCode} (${formatPromoDiscountText(matched)}) เรียบร้อยแล้ว`);
+                }
+                return;
+            }
+
+            if (!PROMO_CONFIG?.has_custom && (cleanCode === 'DISC10' || cleanCode === 'DISC20')) {
                 activeCoupon = cleanCode;
                 activeCouponCustomDiscount = null;
                 const text10 = document.getElementById('coupon-text-DISC10');
@@ -3418,6 +3740,11 @@
 
         async function validateAndApplyServerCoupon(cleanCode) {
             const subtotal = cart.reduce((sum, item) => sum + (item.unit_price * item.quantity), 0);
+            const itemsPayload = cart.map(item => ({
+                product_id: item.product_id,
+                quantity: item.quantity,
+                unit_price: item.unit_price,
+            }));
             try {
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
                 const res = await fetch(STORE_VALIDATE_COUPON_URL, {
@@ -3427,12 +3754,12 @@
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': csrfToken
                     },
-                    body: JSON.stringify({ coupon_code: cleanCode, subtotal })
+                    body: JSON.stringify({ coupon_code: cleanCode, subtotal, items: itemsPayload })
                 });
                 const data = await res.json();
                 if (res.ok && data.valid) {
                     activeCoupon = data.code || cleanCode;
-                    activeCouponCustomDiscount = Number(data.discount || 0);
+                    activeCouponCustomDiscount = findActivePromoByCode(activeCoupon) ? null : Number(data.discount || 0);
                     updateCartUI();
                     showToast(data.message || ('ใช้คูปอง ' + activeCoupon + ' เรียบร้อยแล้ว'));
                 } else {
@@ -3449,7 +3776,7 @@
                 showToast('กรุณากรอกโค้ดส่วนลด');
                 return;
             }
-            if (val === 'DISC10' || val === 'DISC20') {
+            if (findActivePromoByCode(val) || (!PROMO_CONFIG?.has_custom && (val === 'DISC10' || val === 'DISC20'))) {
                 await claimAndApplyCoupon(val);
             } else {
                 await validateAndApplyServerCoupon(val);
@@ -3547,11 +3874,7 @@
         function getOnlineOrderTotals() {
             const totalSticks = cart.reduce((sum, item) => sum + item.quantity, 0);
             const subtotal = cart.reduce((sum, item) => sum + (item.unit_price * item.quantity), 0);
-            let discount = 0;
-            if (activeCouponCustomDiscount !== null && activeCouponCustomDiscount > 0) {
-                discount = Math.min(activeCouponCustomDiscount, subtotal);
-            } else if (activeCoupon === 'DISC10' && subtotal >= 150) discount = 10;
-            else if (activeCoupon === 'DISC20' && subtotal >= 300) discount = 20;
+            const discount = computeCurrentDiscount(subtotal);
 
             let shipping = 0;
             let distanceKm = null;
@@ -4655,8 +4978,592 @@
                 if (btn) btn.disabled = false;
             }
         }
-        function openPromotionsModal() { document.getElementById('promotions-modal')?.classList.remove('hidden'); }
+        function escapePromoHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function renderOnlinePromoBanner() {
+            const wrap = document.getElementById('online-promo-banner');
+            if (!wrap) return;
+            const list = (Array.isArray(PROMO_CONFIG?.active_promotions) ? PROMO_CONFIG.active_promotions : []).slice(0, 2);
+            if (list.length === 0) {
+                wrap.innerHTML = `<div class="flex-1 text-[10.5px] text-slate-500 px-1 truncate">ยังไม่มีคูปองโปรโมชั่นที่เปิดใช้งาน</div>
+                    <button type="button" onclick="openPromotionsModal()" class="text-slate-900 font-bold text-[10.5px] px-2 cursor-pointer shrink-0">ดูโปรโมชั่น ›</button>`;
+                return;
+            }
+            const dividerCls = STORE_IS_CLONED ? 'border-amber-200' : 'border-[#F5C2C7]';
+            wrap.innerHTML = list.map((bp, idx) => {
+                const badge = formatPromoDiscountText(bp);
+                const minAmt = Number(bp.min_order_amount || 0);
+                const sub = minAmt > 0
+                    ? `ขั้นต่ำ ฿${Math.round(minAmt)}`
+                    : (bp.apply_scope === 'selected' ? `เฉพาะ ${(bp.product_ids || []).length} เมนู` : 'ทุกเมนูในร้าน');
+                const code = String(bp.code || '').toUpperCase();
+                const claimed = activeCoupon === code;
+                const isRight = idx === 1 || list.length === 1;
+                return `
+                    <div class="flex-1 flex items-center justify-between gap-1.5 ${idx === 0 && list.length > 1 ? `pr-2 border-r ${dividerCls}` : 'pl-1'} min-w-0">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <div class="w-6 h-5 rounded-[5px] ${STORE_BTN_SOLID_CLS} text-white flex items-center justify-center shrink-0 shadow-2xs">
+                                <svg class="w-4 h-2.5 shrink-0" viewBox="0 0 100 60" fill="white" fill-rule="evenodd">
+                                    <path d="M 8 0 H 59 A 6 6 0 0 0 71 0 H 92 A 8 8 0 0 1 100 8 V 16 A 14 14 0 0 0 100 44 V 52 A 8 8 0 0 1 92 60 H 71 A 6 6 0 0 0 59 60 H 8 A 8 8 0 0 1 0 52 V 44 A 14 14 0 0 0 0 16 V 8 A 8 8 0 0 1 8 0 Z M 62 17 A 3 3 0 0 1 68 17 V 26 A 3 3 0 0 1 62 26 Z M 62 34 A 3 3 0 0 1 68 34 V 43 A 3 3 0 0 1 62 43 Z" />
+                                </svg>
+                            </div>
+                            <div class="min-w-0 leading-tight">
+                                <div class="text-[11.5px] font-extrabold text-[#101114] truncate">${escapePromoHtml(badge)}</div>
+                                <div class="text-[9px] text-[#596272] truncate">${escapePromoHtml(sub)}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" id="coupon-btn-${escapePromoHtml(code)}" onclick="claimAndApplyCoupon('${escapePromoHtml(code)}')" class="${STORE_BTN_SOLID_CLS} active:scale-95 text-white text-[9.5px] font-bold px-2 py-1 rounded-full shrink-0 shadow-2xs transition-all cursor-pointer">
+                                <span id="coupon-text-${escapePromoHtml(code)}">${claimed ? 'เก็บแล้ว ✓' : 'เก็บคูปอง'}</span>
+                            </button>
+                            ${isRight ? `<button type="button" onclick="openPromotionsModal()" class="text-slate-900 font-bold text-xs p-0.5 cursor-pointer" title="ดูโปรทั้งหมด">&gt;</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPromotionsModalList() {
+            const container = document.getElementById('promotions-modal-list');
+            if (!container) return;
+            const list = Array.isArray(PROMO_CONFIG?.active_promotions) ? PROMO_CONFIG.active_promotions : [];
+            if (list.length === 0) {
+                container.innerHTML = `<div class="py-10 text-center text-slate-400 text-xs">ยังไม่มีโปรโมชั่นที่เปิดใช้งานในขณะนี้</div>`;
+                return;
+            }
+            container.innerHTML = list.map(p => {
+                const badge = formatPromoDiscountText(p);
+                const code = String(p.code || '').toUpperCase();
+                const claimed = activeCoupon === code;
+                const minText = Number(p.min_order_amount || 0) > 0 ? `ขั้นต่ำ ฿${Math.round(Number(p.min_order_amount))}` : 'ไม่มีขั้นต่ำ';
+                const maxText = (p.discount_type === 'percent' && Number(p.max_discount_baht || 0) > 0) ? ` • สูงสุด ฿${Math.round(Number(p.max_discount_baht))}` : '';
+                const menuNames = (p.apply_scope === 'selected' && Array.isArray(p.product_ids) && p.product_ids.length > 0)
+                    ? p.product_ids.map(id => productMap[id]?.name).filter(Boolean)
+                    : [];
+                const scopeText = p.apply_scope === 'selected'
+                    ? (menuNames.length > 0 ? `เฉพาะเมนู: ${menuNames.slice(0, 3).join(', ')}${menuNames.length > 3 ? ` +${menuNames.length - 3}` : ''}` : `เฉพาะ ${(p.product_ids || []).length} เมนู`)
+                    : 'ใช้ได้ทุกเมนูในร้าน';
+                const dateText = (p.start_date || p.end_date)
+                    ? `ระยะเวลา: ${p.start_date || 'วันนี้'} – ${p.end_date || 'ไม่กำหนด'}`
+                    : '';
+                const posterHtml = p.poster_url
+                    ? `<div class="relative bg-slate-950 cursor-zoom-in overflow-hidden border-b border-slate-100" onclick="window.PromoPopup?.openPoster('${escapePromoHtml(p.poster_url)}', '${escapePromoHtml(p.title || code)}')">
+                            <img src="${escapePromoHtml(p.poster_url)}" alt="${escapePromoHtml(p.title)}" class="w-full max-h-[200px] object-contain mx-auto">
+                            <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/70 text-white text-[9px] font-semibold">แตะดู/บันทึกภาพ</span>
+                       </div>`
+                    : '';
+                return `
+                    <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
+                        ${posterHtml}
+                        <div class="p-3 flex items-start justify-between gap-2.5">
+                            <div class="min-w-0 flex-1 space-y-1">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded-md bg-slate-950 text-white text-[10px] font-black">${escapePromoHtml(badge)}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[9.5px] font-bold text-slate-800">${escapePromoHtml(code)}</span>
+                                </div>
+                                <div class="font-extrabold text-[12.5px] text-slate-950 leading-snug">${escapePromoHtml(p.title || 'โปรโมชั่นพิเศษ')}</div>
+                                ${p.description ? `<div class="text-[10.5px] text-slate-500 leading-relaxed">${escapePromoHtml(p.description)}</div>` : ''}
+                                <div class="text-[9.5px] text-slate-500">${escapePromoHtml(minText + maxText)}</div>
+                                <div class="text-[9.5px] text-slate-600 font-medium">${escapePromoHtml(scopeText)}</div>
+                                ${dateText ? `<div class="text-[9px] text-slate-400">${escapePromoHtml(dateText)}</div>` : ''}
+                            </div>
+                            <button type="button" onclick="claimAndApplyCoupon('${escapePromoHtml(code)}'); closePromotionsModal();" class="px-3 py-1.5 rounded-full ${claimed ? 'bg-emerald-600' : 'bg-slate-950 hover:bg-slate-800'} text-white text-[10px] font-bold cursor-pointer shrink-0 transition">
+                                ${claimed ? 'เก็บแล้ว ✓' : 'เก็บคูปอง'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openPromotionsModal() {
+            renderPromotionsModalList();
+            document.getElementById('promotions-modal')?.classList.remove('hidden');
+        }
         function closePromotionsModal() { document.getElementById('promotions-modal')?.classList.add('hidden'); }
+
+        // ============================================================
+        // ADMIN PROMOTION MANAGER (Baht/%, Selected Menus, Poster <= 1 MB)
+        // ============================================================
+        let pmDiscountType = 'baht';
+        let pmApplyScope = 'all';
+        let pmSelectedProductIds = new Set();
+        let pmPendingPosterBase64 = null;
+        let pmCurrentPosterUrl = null;
+        let pmRemovePosterFlag = false;
+
+        function broadcastPromoConfigUpdate(cfg) {
+            if ('BroadcastChannel' in window) {
+                try {
+                    const ch = new BroadcastChannel('mala_promo_sync_channel');
+                    ch.postMessage({ config: cfg });
+                } catch (e) {}
+            }
+        }
+
+        window.onPromoConfigUpdated = function (nextCfg) {
+            if (!nextCfg || typeof nextCfg !== 'object') return;
+            PROMO_CONFIG = nextCfg;
+            renderOnlinePromoBanner();
+            renderPromotionsModalList();
+            renderPromoManagerList();
+            updateCartUI();
+        };
+
+        function openPromoManagerModal() {
+            const modal = document.getElementById('promo-manager-modal');
+            if (!modal) return;
+            syncPromoPopupFormFields();
+            renderPromoManagerList();
+            startNewPromotionForm();
+            modal.classList.remove('hidden');
+        }
+
+        function closePromoManagerModal() {
+            document.getElementById('promo-manager-modal')?.classList.add('hidden');
+        }
+
+        function syncPromoPopupFormFields() {
+            const elEn = document.getElementById('pm-popup-enabled');
+            const elOpen = document.getElementById('pm-popup-on-open');
+            const elIntEn = document.getElementById('pm-popup-interval-enabled');
+            const elIntMin = document.getElementById('pm-popup-interval-minutes');
+            if (elEn) elEn.checked = Boolean(PROMO_CONFIG?.popup_enabled);
+            if (elOpen) elOpen.checked = Boolean(PROMO_CONFIG?.popup_on_open);
+            if (elIntEn) elIntEn.checked = Boolean(PROMO_CONFIG?.popup_interval_enabled);
+            if (elIntMin) elIntMin.value = String(Math.max(1, Number(PROMO_CONFIG?.popup_interval_minutes || 5)));
+        }
+
+        async function savePromoPopupSettings() {
+            const btn = document.getElementById('btn-save-pm-popup');
+            if (btn) btn.disabled = true;
+            try {
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const res = await fetch(STORE_PROMO_POPUP_SETTINGS_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                    body: JSON.stringify({
+                        popup_enabled: Boolean(document.getElementById('pm-popup-enabled')?.checked),
+                        popup_on_open: Boolean(document.getElementById('pm-popup-on-open')?.checked),
+                        popup_interval_enabled: Boolean(document.getElementById('pm-popup-interval-enabled')?.checked),
+                        popup_interval_minutes: Math.max(1, Math.min(1440, parseInt(document.getElementById('pm-popup-interval-minutes')?.value || '5', 10) || 5)),
+                    })
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) {
+                    showToast(json.message || 'บันทึกตั้งค่าป๊อปอัปไม่สำเร็จ');
+                    return;
+                }
+                PROMO_CONFIG = json.config;
+                window.PromoPopup?.updateConfig(json.config);
+                broadcastPromoConfigUpdate(json.config);
+                showToast('บันทึกตั้งค่าป๊อปอัปเรียบร้อยแล้ว');
+            } catch (e) {
+                showToast('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function previewPromoPopup() {
+            const list = Array.isArray(PROMO_CONFIG?.popup_promotions) ? PROMO_CONFIG.popup_promotions : [];
+            if (list.length === 0) {
+                showToast('ยังไม่มีโปรโมชั่นที่เปิด "แสดงในป๊อปอัป" กรุณาสร้างหรือเปิดสวิทก่อน');
+                return;
+            }
+            closePromoManagerModal();
+            setTimeout(() => window.PromoPopup?.openPopup(0), 120);
+        }
+
+        function renderPromoManagerList() {
+            const container = document.getElementById('pm-promo-list');
+            if (!container) return;
+            const list = Array.isArray(PROMO_CONFIG?.promotions) ? PROMO_CONFIG.promotions : [];
+            if (list.length === 0) {
+                container.innerHTML = `<div class="py-5 text-center text-[11px] text-slate-400">ยังไม่มีรายการโปรโมชั่น กดปุ่ม "สร้างใหม่" เพื่อเริ่มต้น</div>`;
+                return;
+            }
+            container.innerHTML = list.map(p => {
+                const badge = formatPromoDiscountText(p);
+                const scopeLabel = p.apply_scope === 'selected' ? `เฉพาะ ${(p.product_ids || []).length} เมนู` : 'ทุกเมนู';
+                const thumb = p.poster_url
+                    ? `<img src="${escapePromoHtml(p.poster_url)}" alt="" onclick="event.stopPropagation(); window.PromoPopup?.openPoster('${escapePromoHtml(p.poster_url)}', '${escapePromoHtml(p.title)}')" class="w-11 h-11 rounded-lg object-cover border border-slate-200 bg-slate-950 shrink-0 cursor-zoom-in">`
+                    : `<div class="w-11 h-11 rounded-lg bg-slate-950 text-white text-[9.5px] font-black flex items-center justify-center shrink-0 text-center leading-tight px-1">${escapePromoHtml(badge)}</div>`;
+                return `
+                    <div class="p-2 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center gap-2">
+                        ${thumb}
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1 flex-wrap">
+                                <span class="text-[11px] font-extrabold text-slate-950 truncate">${escapePromoHtml(p.title)}</span>
+                                <span class="px-1.5 py-0.2 rounded text-[9px] font-bold ${p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${p.is_active ? 'เปิด' : 'ปิด'}</span>
+                                ${p.show_in_popup ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-slate-900 text-white">ป๊อปอัป</span>` : ''}
+                            </div>
+                            <div class="text-[9.5px] text-slate-500 truncate">${escapePromoHtml(badge)} • โค้ด <span class="font-mono font-bold text-slate-800">${escapePromoHtml(p.code)}</span> • ${escapePromoHtml(scopeLabel)}</div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="editPromotionById('${escapePromoHtml(p.id)}')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[10px] font-bold text-slate-800 cursor-pointer">แก้ไข</button>
+                            <button type="button" onclick="deletePromotionById('${escapePromoHtml(p.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-[10px] font-bold text-rose-600 cursor-pointer">ลบ</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setPromoDiscountType(type) {
+            pmDiscountType = type === 'percent' ? 'percent' : 'baht';
+            const bBaht = document.getElementById('pm-type-baht');
+            const bPct = document.getElementById('pm-type-percent');
+            const label = document.getElementById('pm-discount-value-label');
+            const maxWrap = document.getElementById('pm-max-discount-wrap');
+            if (pmDiscountType === 'percent') {
+                if (bPct) bPct.className = 'py-1.5 rounded-lg bg-slate-950 text-white text-[11px] font-bold cursor-pointer transition';
+                if (bBaht) bBaht.className = 'py-1.5 rounded-lg text-slate-700 text-[11px] font-bold cursor-pointer transition';
+                if (label) label.textContent = 'เปอร์เซ็นต์ที่ลด (%) *';
+                if (maxWrap) maxWrap.classList.remove('hidden');
+            } else {
+                if (bBaht) bBaht.className = 'py-1.5 rounded-lg bg-slate-950 text-white text-[11px] font-bold cursor-pointer transition';
+                if (bPct) bPct.className = 'py-1.5 rounded-lg text-slate-700 text-[11px] font-bold cursor-pointer transition';
+                if (label) label.textContent = 'จำนวนเงินที่ลด (฿) *';
+                if (maxWrap) maxWrap.classList.add('hidden');
+            }
+        }
+
+        function setPromoApplyScope(scope) {
+            pmApplyScope = scope === 'selected' ? 'selected' : 'all';
+            const bAll = document.getElementById('pm-scope-all');
+            const bSel = document.getElementById('pm-scope-selected');
+            const wrap = document.getElementById('pm-selected-menus-wrap');
+            if (pmApplyScope === 'selected') {
+                if (bSel) bSel.className = 'py-1.5 rounded-lg bg-slate-950 text-white text-[11px] font-bold cursor-pointer transition';
+                if (bAll) bAll.className = 'py-1.5 rounded-lg text-slate-700 text-[11px] font-bold cursor-pointer transition';
+                if (wrap) wrap.classList.remove('hidden');
+                renderPromoMenuChecklist();
+            } else {
+                if (bAll) bAll.className = 'py-1.5 rounded-lg bg-slate-950 text-white text-[11px] font-bold cursor-pointer transition';
+                if (bSel) bSel.className = 'py-1.5 rounded-lg text-slate-700 text-[11px] font-bold cursor-pointer transition';
+                if (wrap) wrap.classList.add('hidden');
+            }
+        }
+
+        function renderPromoMenuChecklist() {
+            const box = document.getElementById('pm-menu-checklist');
+            const countLbl = document.getElementById('pm-selected-count-label');
+            if (countLbl) countLbl.textContent = `เลือกแล้ว ${pmSelectedProductIds.size} เมนู`;
+            if (!box) return;
+            const kw = (document.getElementById('pm-menu-search')?.value || '').trim().toLowerCase();
+            const filtered = rawProducts.filter(p => !kw || String(p.name || '').toLowerCase().includes(kw));
+            if (filtered.length === 0) {
+                box.innerHTML = `<div class="py-4 text-center text-[10.5px] text-slate-400">ไม่พบเมนูที่ค้นหา</div>`;
+                return;
+            }
+            box.innerHTML = filtered.map(p => {
+                const checked = pmSelectedProductIds.has(Number(p.id));
+                return `
+                    <label class="flex items-center gap-2 p-1.5 rounded-lg border ${checked ? 'border-slate-950 bg-white' : 'border-transparent hover:bg-white'} cursor-pointer transition">
+                        <input type="checkbox" ${checked ? 'checked' : ''} onchange="togglePromoMenuSelection(${Number(p.id)}, this.checked)" class="accent-slate-950 w-3.5 h-3.5 shrink-0">
+                        <img src="${escapePromoHtml(p.image_url || '')}" alt="" class="w-7 h-7 rounded-md object-cover bg-slate-200 shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[11px] font-bold text-slate-900 truncate">${escapePromoHtml(p.name)}</div>
+                            <div class="text-[9.5px] text-slate-500">฿${Number(p.price_per_stick || 0).toFixed(0)}</div>
+                        </div>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function togglePromoMenuSelection(productId, checked) {
+            const id = Number(productId);
+            if (checked) pmSelectedProductIds.add(id);
+            else pmSelectedProductIds.delete(id);
+            renderPromoMenuChecklist();
+        }
+
+        function toggleAllPromoMenus(selectAll) {
+            const kw = (document.getElementById('pm-menu-search')?.value || '').trim().toLowerCase();
+            const visible = rawProducts.filter(p => !kw || String(p.name || '').toLowerCase().includes(kw));
+            if (selectAll) visible.forEach(p => pmSelectedProductIds.add(Number(p.id)));
+            else pmSelectedProductIds.clear();
+            renderPromoMenuChecklist();
+        }
+
+        function startNewPromotionForm() {
+            document.getElementById('pm-editor-title').textContent = 'สร้างโปรโมชั่นใหม่';
+            document.getElementById('pm-edit-id').value = '';
+            document.getElementById('pm-title').value = '';
+            document.getElementById('pm-code').value = '';
+            document.getElementById('pm-desc').value = '';
+            document.getElementById('pm-min-order').value = '0';
+            document.getElementById('pm-discount-value').value = '';
+            document.getElementById('pm-max-discount').value = '';
+            document.getElementById('pm-start-date').value = '';
+            document.getElementById('pm-end-date').value = '';
+            document.getElementById('pm-is-active').checked = true;
+            document.getElementById('pm-show-in-popup').checked = true;
+            pmSelectedProductIds = new Set();
+            pmPendingPosterBase64 = null;
+            pmCurrentPosterUrl = null;
+            pmRemovePosterFlag = false;
+            const pInput = document.getElementById('pm-poster-input');
+            if (pInput) pInput.value = '';
+            document.getElementById('pm-poster-preview-wrap')?.classList.add('hidden');
+            document.getElementById('pm-btn-remove-poster')?.classList.add('hidden');
+            document.getElementById('pm-poster-status')?.classList.add('hidden');
+            setPromoDiscountType('baht');
+            setPromoApplyScope('all');
+        }
+
+        function editPromotionById(id) {
+            const p = (PROMO_CONFIG?.promotions || []).find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('pm-editor-title').textContent = 'แก้ไขโปรโมชั่น: ' + (p.code || p.title);
+            document.getElementById('pm-edit-id').value = p.id || '';
+            document.getElementById('pm-title').value = p.title || '';
+            document.getElementById('pm-code').value = p.code || '';
+            document.getElementById('pm-desc').value = p.description || '';
+            document.getElementById('pm-min-order').value = String(p.min_order_amount || 0);
+            document.getElementById('pm-discount-value').value = String(p.discount_value || '');
+            document.getElementById('pm-max-discount').value = p.max_discount_baht ? String(p.max_discount_baht) : '';
+            document.getElementById('pm-start-date').value = p.start_date || '';
+            document.getElementById('pm-end-date').value = p.end_date || '';
+            document.getElementById('pm-is-active').checked = Boolean(p.is_active);
+            document.getElementById('pm-show-in-popup').checked = Boolean(p.show_in_popup);
+            pmSelectedProductIds = new Set((p.product_ids || []).map(Number));
+            pmPendingPosterBase64 = null;
+            pmCurrentPosterUrl = p.poster_url || null;
+            pmRemovePosterFlag = false;
+            setPromoDiscountType(p.discount_type || 'baht');
+            setPromoApplyScope(p.apply_scope || 'all');
+
+            const prevWrap = document.getElementById('pm-poster-preview-wrap');
+            const prevImg = document.getElementById('pm-poster-preview-img');
+            const btnRm = document.getElementById('pm-btn-remove-poster');
+            const status = document.getElementById('pm-poster-status');
+            if (pmCurrentPosterUrl) {
+                if (prevImg) prevImg.src = pmCurrentPosterUrl;
+                prevWrap?.classList.remove('hidden');
+                btnRm?.classList.remove('hidden');
+                if (status) {
+                    status.textContent = 'กำลังใช้รูปโปสเตอร์ปัจจุบัน (อัปโหลดใหม่เพื่อเปลี่ยน หรือแตะภาพเพื่อดู/บันทึก)';
+                    status.classList.remove('hidden');
+                }
+            } else {
+                prevWrap?.classList.add('hidden');
+                btnRm?.classList.add('hidden');
+                status?.classList.add('hidden');
+            }
+            document.getElementById('pm-editor-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function base64DecodedBytes(dataUrl) {
+            const idx = dataUrl.indexOf(',');
+            const b64 = idx >= 0 ? dataUrl.slice(idx + 1) : dataUrl;
+            const padding = b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0);
+            return Math.max(0, Math.floor((b64.length * 3) / 4) - padding);
+        }
+
+        async function compressPosterUnder1MB(file) {
+            const TARGET_MAX_BYTES = 980 * 1024; // strictly <= 1 MB
+            const img = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const image = new Image();
+                    image.onload = () => resolve(image);
+                    image.onerror = () => reject(new Error('invalid_image'));
+                    image.src = reader.result;
+                };
+                reader.onerror = () => reject(new Error('read_failed'));
+                reader.readAsDataURL(file);
+            });
+
+            const maxEdges = [1600, 1400, 1200, 1000, 820, 640];
+            const qualities = [0.88, 0.78, 0.68, 0.56, 0.45, 0.35];
+            let bestDataUrl = '';
+            let bestBytes = Infinity;
+
+            for (const maxEdge of maxEdges) {
+                const scale = Math.min(1, maxEdge / Math.max(img.width, img.height, 1));
+                const w = Math.max(1, Math.round(img.width * scale));
+                const h = Math.max(1, Math.round(img.height * scale));
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+
+                for (const q of qualities) {
+                    const url = canvas.toDataURL('image/jpeg', q);
+                    const bytes = base64DecodedBytes(url);
+                    if (bytes < bestBytes) {
+                        bestDataUrl = url;
+                        bestBytes = bytes;
+                    }
+                    if (bytes <= TARGET_MAX_BYTES) {
+                        return { dataUrl: url, bytes };
+                    }
+                }
+            }
+            return { dataUrl: bestDataUrl, bytes: bestBytes };
+        }
+
+        async function handlePromoPosterSelected(input) {
+            const file = input?.files?.[0];
+            if (!file) return;
+            const status = document.getElementById('pm-poster-status');
+            if (status) {
+                status.textContent = 'กำลังบีบอัดรูปโปสเตอร์ให้ไม่เกิน 1 MB...';
+                status.className = 'text-[10px] font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-1.5 rounded-lg';
+            }
+            try {
+                const origKb = file.size / 1024;
+                const compressed = await compressPosterUnder1MB(file);
+                if (compressed.bytes > 1048576) {
+                    if (status) {
+                        status.textContent = 'ไม่สามารถบีบอัดรูปให้ต่ำกว่า 1 MB ได้ กรุณาเลือกรูปอื่น';
+                        status.className = 'text-[10px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-lg';
+                    }
+                    return;
+                }
+                pmPendingPosterBase64 = compressed.dataUrl;
+                pmRemovePosterFlag = false;
+                const prevImg = document.getElementById('pm-poster-preview-img');
+                if (prevImg) prevImg.src = compressed.dataUrl;
+                document.getElementById('pm-poster-preview-wrap')?.classList.remove('hidden');
+                document.getElementById('pm-btn-remove-poster')?.classList.remove('hidden');
+                const origText = origKb >= 1024 ? `${(origKb / 1024).toFixed(2)} MB` : `${Math.round(origKb)} KB`;
+                const nextKb = Math.round(compressed.bytes / 1024);
+                if (status) {
+                    status.textContent = `บีบอัดพร้อมอัปโหลดแล้ว: ${origText} → ${nextKb} KB (≤ 1 MB)`;
+                    status.className = 'text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg';
+                }
+            } catch (e) {
+                if (status) {
+                    status.textContent = 'ไฟล์รูปภาพไม่ถูกต้อง กรุณาเลือกไฟล์ JPG/PNG/WEBP';
+                    status.className = 'text-[10px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-lg';
+                }
+            }
+        }
+
+        function removePromoPoster() {
+            pmPendingPosterBase64 = null;
+            pmCurrentPosterUrl = null;
+            pmRemovePosterFlag = true;
+            const pInput = document.getElementById('pm-poster-input');
+            if (pInput) pInput.value = '';
+            document.getElementById('pm-poster-preview-wrap')?.classList.add('hidden');
+            document.getElementById('pm-btn-remove-poster')?.classList.add('hidden');
+            document.getElementById('pm-poster-status')?.classList.add('hidden');
+        }
+
+        function previewEditorPosterFullscreen() {
+            const url = pmPendingPosterBase64 || pmCurrentPosterUrl;
+            const title = document.getElementById('pm-title')?.value?.trim() || 'ตัวอย่างโปสเตอร์';
+            if (url) window.PromoPopup?.openPoster(url, title);
+        }
+
+        async function savePromotionFromForm() {
+            const title = document.getElementById('pm-title')?.value?.trim() || '';
+            const discVal = parseFloat(document.getElementById('pm-discount-value')?.value || '');
+            if (!title) {
+                showToast('กรุณากรอกชื่อโปรโมชั่น');
+                return;
+            }
+            if (!discVal || discVal <= 0) {
+                showToast('กรุณากรอกมูลค่าส่วนลดมากกว่า 0');
+                return;
+            }
+            if (pmDiscountType === 'percent' && discVal > 100) {
+                showToast('ส่วนลดเปอร์เซ็นต์ต้องไม่เกิน 100%');
+                return;
+            }
+            if (pmApplyScope === 'selected' && pmSelectedProductIds.size === 0) {
+                showToast('กรุณาเลือกอย่างน้อย 1 เมนูที่ร่วมรายการ');
+                return;
+            }
+
+            const btn = document.getElementById('btn-save-promo');
+            if (btn) { btn.disabled = true; btn.textContent = 'กำลังบันทึก...'; }
+
+            const maxDiscRaw = document.getElementById('pm-max-discount')?.value?.trim() || '';
+            const payload = {
+                id: document.getElementById('pm-edit-id')?.value || null,
+                title,
+                code: document.getElementById('pm-code')?.value?.trim() || '',
+                description: document.getElementById('pm-desc')?.value?.trim() || '',
+                discount_type: pmDiscountType,
+                discount_value: discVal,
+                min_order_amount: Math.max(0, parseFloat(document.getElementById('pm-min-order')?.value || '0') || 0),
+                max_discount_baht: pmDiscountType === 'percent' && maxDiscRaw !== '' ? parseFloat(maxDiscRaw) : null,
+                apply_scope: pmApplyScope,
+                product_ids: pmApplyScope === 'selected' ? Array.from(pmSelectedProductIds) : [],
+                start_date: document.getElementById('pm-start-date')?.value || null,
+                end_date: document.getElementById('pm-end-date')?.value || null,
+                is_active: Boolean(document.getElementById('pm-is-active')?.checked),
+                show_in_popup: Boolean(document.getElementById('pm-show-in-popup')?.checked),
+                remove_poster: pmRemovePosterFlag,
+                poster_base64: pmPendingPosterBase64 || null,
+            };
+
+            try {
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const res = await fetch(STORE_PROMO_SAVE_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                    body: JSON.stringify(payload),
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) {
+                    showToast(json.message || 'บันทึกโปรโมชั่นไม่สำเร็จ');
+                    return;
+                }
+                PROMO_CONFIG = json.config;
+                window.PromoPopup?.updateConfig(json.config);
+                broadcastPromoConfigUpdate(json.config);
+                renderPromoManagerList();
+                renderOnlinePromoBanner();
+                renderPromotionsModalList();
+                startNewPromotionForm();
+                showToast(json.message || 'บันทึกโปรโมชั่นเรียบร้อยแล้ว');
+            } catch (e) {
+                showToast('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'บันทึกโปรโมชั่น'; }
+            }
+        }
+
+        async function deletePromotionById(id) {
+            if (!confirm('ยืนยันการลบโปรโมชั่นนี้หรือไม่?')) return;
+            try {
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const res = await fetch(`${STORE_PROMO_DELETE_URL_BASE}/${encodeURIComponent(id)}${STORE_PROMO_STORE_QS}`, {
+                    method: 'DELETE',
+                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) {
+                    showToast(json.message || 'ลบโปรโมชั่นไม่สำเร็จ');
+                    return;
+                }
+                PROMO_CONFIG = json.config;
+                window.PromoPopup?.updateConfig(json.config);
+                broadcastPromoConfigUpdate(json.config);
+                renderPromoManagerList();
+                renderOnlinePromoBanner();
+                renderPromotionsModalList();
+                if (document.getElementById('pm-edit-id')?.value === id) startNewPromotionForm();
+                showToast('ลบโปรโมชั่นเรียบร้อยแล้ว');
+            } catch (e) {
+                showToast('ไม่สามารถลบโปรโมชั่นได้');
+            }
+        }
 
         let isFav = false;
         function toggleOnlineFavorite() {
@@ -5694,5 +6601,6 @@
             });
         });
     </script>
+    <x-promo-popup :storeCtx="$ctx" />
 </body>
 </html>

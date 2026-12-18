@@ -3667,4 +3667,179 @@ class MyStoreProvisioningTest extends TestCase
             'items' => [['product_id' => $product->id, 'quantity' => 1, 'cooking_type' => 'custom']],
         ])->assertStatus(422);
     }
+
+    public function test_promotions_manager_baht_percent_selected_menus_1mb_poster_and_popup_settings(): void
+    {
+        $users = $this->seedCoreUsers();
+        $root = $users['root'];
+
+        $this->actingAs($root)->get('/order?admin=1')
+            ->assertOk()
+            ->assertSee('สร้างโปรโมชั่น')
+            ->assertSee('btn-menu-create-promo', false)
+            ->assertSee('promo-manager-modal', false)
+            ->assertSee('promo-auto-popup-modal', false)
+            ->assertSee('promo-poster-viewer-modal', false);
+
+        $this->get('/order/chat')
+            ->assertOk()
+            ->assertSee('promo-auto-popup-modal', false);
+
+        $this->get('/order/rewards')
+            ->assertOk()
+            ->assertSee('promo-auto-popup-modal', false);
+
+        // Guest MUST get 401
+        auth()->logout();
+        $this->postJson('/order/promotions', ['title' => 'Blocked'])->assertStatus(401);
+        $this->postJson('/order/promotions/popup-settings', [
+            'popup_enabled' => true,
+            'popup_on_open' => true,
+            'popup_interval_enabled' => true,
+            'popup_interval_minutes' => 5,
+        ])->assertStatus(401);
+
+        // Non-admin employee MUST get 403
+        $employee = $users['somchai'];
+        $this->actingAs($employee)->postJson('/order/promotions', [
+            'title' => 'Denied',
+            'discount_type' => 'baht',
+            'discount_value' => 10,
+            'apply_scope' => 'all',
+        ])->assertStatus(403);
+
+        // Admin creates products for selective menu discount tests
+        $cat = \App\Models\Category::firstOrCreate(['slug' => 'promo-cat'], ['name' => 'หมวดโปรโมชั่น', 'is_active' => true, 'sort_order' => 99]);
+        $p1 = Product::create([
+            'category_id' => $cat->id,
+            'name' => 'ชาไทยเย็น',
+            'price_per_stick' => 100,
+            'stock_sticks' => 50,
+            'is_available' => true,
+            'sort_order' => 1,
+        ]);
+        $p2 = Product::create([
+            'category_id' => $cat->id,
+            'name' => 'กาแฟดำ',
+            'price_per_stick' => 100,
+            'stock_sticks' => 50,
+            'is_available' => true,
+            'sort_order' => 2,
+        ]);
+
+        // Poster > 1 MB MUST be rejected with 422
+        $tooBig = 'data:image/jpeg;base64,' . base64_encode(str_repeat('A', 1050000));
+        $this->actingAs($root)->postJson('/order/promotions', [
+            'title' => 'Oversized Poster',
+            'discount_type' => 'baht',
+            'discount_value' => 10,
+            'apply_scope' => 'all',
+            'poster_base64' => $tooBig,
+        ])->assertStatus(422);
+
+        // Valid tiny JPEG poster (<= 1 MB)
+        $tinyPng = 'data:image/png;base64,' . base64_encode(base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+        ));
+
+        // 1. Percent promo scoped ONLY to p1 (20% off, max ฿50)
+        $pctRes = $this->actingAs($root)->postJson('/order/promotions', [
+            'title' => 'ลด 20% เฉพาะชาไทย',
+            'code' => 'THAI20',
+            'description' => 'พิเศษสำหรับเมนูชาไทยเท่านั้น',
+            'discount_type' => 'percent',
+            'discount_value' => 20,
+            'min_order_amount' => 50,
+            'max_discount_baht' => 50,
+            'apply_scope' => 'selected',
+            'product_ids' => [$p1->id],
+            'poster_base64' => $tinyPng,
+            'is_active' => true,
+            'show_in_popup' => true,
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $pctId = $pctRes->json('promotion.id');
+        $posterUrl = $pctRes->json('promotion.poster_url');
+        $this->assertNotEmpty($posterUrl);
+        $this->assertStringStartsWith('/media/promos/', $posterUrl);
+        $this->get($posterUrl . '?download=1')->assertOk();
+
+        // 2. Baht promo for all menus (฿15 off min ฿50)
+        $bahtRes = $this->actingAs($root)->postJson('/order/promotions', [
+            'title' => 'ลดทันที 15 บาท',
+            'code' => 'FLAT15',
+            'discount_type' => 'baht',
+            'discount_value' => 15,
+            'min_order_amount' => 50,
+            'apply_scope' => 'all',
+            'is_active' => true,
+            'show_in_popup' => false,
+        ])->assertOk()->assertJsonPath('success', true);
+        $bahtId = $bahtRes->json('promotion.id');
+
+        // Validate THAI20 with only p2 (ineligible) -> 422
+        $this->postJson('/order/validate-coupon', [
+            'coupon_code' => 'THAI20',
+            'subtotal' => 100,
+            'items' => [['product_id' => $p2->id, 'quantity' => 1, 'unit_price' => 100]],
+        ])->assertStatus(422);
+
+        // Validate THAI20 with p1 (1 x 100) + p2 (2 x 100) -> 20% of 100 ONLY = ฿20
+        $this->postJson('/order/validate-coupon', [
+            'coupon_code' => 'THAI20',
+            'subtotal' => 300,
+            'items' => [
+                ['product_id' => $p1->id, 'quantity' => 1, 'unit_price' => 100],
+                ['product_id' => $p2->id, 'quantity' => 2, 'unit_price' => 100],
+            ],
+        ])->assertOk()->assertJsonPath('valid', true)->assertJsonPath('discount', 20);
+
+        // Validate THAI20 with p1 (4 x 100 = 400 -> 20% = 80, capped at max ฿50!)
+        $this->postJson('/order/validate-coupon', [
+            'coupon_code' => 'THAI20',
+            'subtotal' => 400,
+            'items' => [['product_id' => $p1->id, 'quantity' => 4, 'unit_price' => 100]],
+        ])->assertOk()->assertJsonPath('valid', true)->assertJsonPath('discount', 50);
+
+        // Submit real order with THAI20 -> discount ฿50 applied server-side!
+        $orderRes = $this->postJson('/order/submit', [
+            'customer_name' => 'ลูกค้าโปร',
+            'customer_phone' => '0898887777',
+            'pickup_time' => 'รับทันที',
+            'payment_method' => 'cod',
+            'coupon_code' => 'THAI20',
+            'items' => [['product_id' => $p1->id, 'quantity' => 4, 'cooking_type' => 'custom']],
+        ])->assertOk()->assertJsonPath('success', true);
+        $this->assertEquals(350.0, (float) $orderRes->json('total_amount'));
+
+        // Validate FLAT15 for all menus
+        $this->postJson('/order/validate-coupon', [
+            'coupon_code' => 'FLAT15',
+            'subtotal' => 100,
+            'items' => [['product_id' => $p2->id, 'quantity' => 1, 'unit_price' => 100]],
+        ])->assertOk()->assertJsonPath('valid', true)->assertJsonPath('discount', 15);
+
+        // Save popup notification switches (on_open + 5-min repeat interval)
+        $this->actingAs($root)->postJson('/order/promotions/popup-settings', [
+            'popup_enabled' => true,
+            'popup_on_open' => true,
+            'popup_interval_enabled' => true,
+            'popup_interval_minutes' => 5,
+        ])->assertOk()
+            ->assertJsonPath('config.popup_enabled', true)
+            ->assertJsonPath('config.popup_on_open', true)
+            ->assertJsonPath('config.popup_interval_enabled', true)
+            ->assertJsonPath('config.popup_interval_minutes', 5);
+
+        // GET /order/promotions returns popup list containing only THAI20 (show_in_popup=true)
+        $listRes = $this->getJson('/order/promotions')->assertOk();
+        $popupCodes = array_column($listRes->json('config.popup_promotions'), 'code');
+        $this->assertSame(['THAI20'], $popupCodes);
+
+        // Delete FLAT15 (keeps THAI20 and starter defaults until explicitly deleted)
+        $this->actingAs($root)->deleteJson('/order/promotions/' . $bahtId)->assertOk()->assertJsonPath('success', true);
+        $afterCodes = array_column($this->getJson('/order/promotions')->json('config.promotions'), 'code');
+        $this->assertNotContains('FLAT15', $afterCodes);
+        $this->assertContains('THAI20', $afterCodes);
+    }
 }

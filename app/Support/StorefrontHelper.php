@@ -308,9 +308,294 @@ class StorefrontHelper
     }
 
     /**
-     * Validate a storefront coupon or redeemed loyalty voucher code.
+     * Starter fallback promotions used only before an admin explicitly saves promotions.
      */
-    public static function resolveCouponDiscount(?string $rawCode, float $subtotal, float $soupExtraTotal = 0.0): array
+    public static function defaultStarterPromotions(): array
+    {
+        return [
+            [
+                'id' => 'default_disc10',
+                'title' => 'ส่วนลดพิเศษ ฿10',
+                'code' => 'DISC10',
+                'description' => 'ลดทันที ฿10 เมื่อสั่งซื้อขั้นต่ำ ฿150',
+                'discount_type' => 'baht',
+                'discount_value' => 10.0,
+                'min_order_amount' => 150.0,
+                'max_discount_baht' => null,
+                'apply_scope' => 'all',
+                'product_ids' => [],
+                'poster_url' => null,
+                'start_date' => null,
+                'end_date' => null,
+                'is_active' => true,
+                'show_in_popup' => false,
+                'is_default' => true,
+            ],
+            [
+                'id' => 'default_disc20',
+                'title' => 'ส่วนลดคุ้มค่า ฿20',
+                'code' => 'DISC20',
+                'description' => 'ลดทันที ฿20 เมื่อสั่งซื้อขั้นต่ำ ฿300',
+                'discount_type' => 'baht',
+                'discount_value' => 20.0,
+                'min_order_amount' => 300.0,
+                'max_discount_baht' => null,
+                'apply_scope' => 'all',
+                'product_ids' => [],
+                'poster_url' => null,
+                'start_date' => null,
+                'end_date' => null,
+                'is_active' => true,
+                'show_in_popup' => false,
+                'is_default' => true,
+            ],
+        ];
+    }
+
+    /**
+     * Normalize a raw promotion record stored in tenant settings.
+     */
+    public static function normalizePromotion(array $row): array
+    {
+        $type = ($row['discount_type'] ?? 'baht') === 'percent' ? 'percent' : 'baht';
+        $value = round(max(0.0, (float) ($row['discount_value'] ?? 0)), 2);
+        if ($type === 'percent') {
+            $value = min(100.0, $value);
+        }
+        $scope = ($row['apply_scope'] ?? 'all') === 'selected' ? 'selected' : 'all';
+        $productIds = array_values(array_unique(array_filter(array_map('intval', (array) ($row['product_ids'] ?? [])), fn ($id) => $id > 0)));
+        if ($scope !== 'selected') {
+            $productIds = [];
+        }
+        $startDate = trim((string) ($row['start_date'] ?? ''));
+        $endDate = trim((string) ($row['end_date'] ?? ''));
+        $maxDiscRaw = $row['max_discount_baht'] ?? null;
+        $maxDisc = ($maxDiscRaw !== null && $maxDiscRaw !== '' && (float) $maxDiscRaw > 0)
+            ? round((float) $maxDiscRaw, 2)
+            : null;
+        $posterUrl = trim((string) ($row['poster_url'] ?? ''));
+
+        return [
+            'id' => trim((string) ($row['id'] ?? '')) ?: ('promo_' . substr(md5(uniqid('', true)), 0, 10)),
+            'title' => trim((string) ($row['title'] ?? 'โปรโมชั่นพิเศษ')),
+            'code' => strtoupper(trim((string) ($row['code'] ?? ''))),
+            'description' => trim((string) ($row['description'] ?? '')),
+            'discount_type' => $type,
+            'discount_value' => $value,
+            'min_order_amount' => round(max(0.0, (float) ($row['min_order_amount'] ?? 0)), 2),
+            'max_discount_baht' => $maxDisc,
+            'apply_scope' => $scope,
+            'product_ids' => $productIds,
+            'poster_url' => $posterUrl !== '' ? $posterUrl : null,
+            'start_date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate) ? $startDate : null,
+            'end_date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate) ? $endDate : null,
+            'is_active' => array_key_exists('is_active', $row) ? (bool) $row['is_active'] : true,
+            'show_in_popup' => array_key_exists('show_in_popup', $row) ? (bool) $row['show_in_popup'] : true,
+            'is_default' => !empty($row['is_default']),
+        ];
+    }
+
+    /**
+     * Resolve whether a promotion is currently active and within its optional date window.
+     */
+    public static function isPromotionCurrentlyActive(array $promo, ?string $todayYmd = null): bool
+    {
+        if (empty($promo['is_active'])) {
+            return false;
+        }
+        $today = $todayYmd ?: \Carbon\Carbon::now('Asia/Bangkok')->format('Y-m-d');
+        if (!empty($promo['start_date']) && $today < $promo['start_date']) {
+            return false;
+        }
+        if (!empty($promo['end_date']) && $today > $promo['end_date']) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Resolve storefront promotions & auto-popup notification settings from tenant DB.
+     */
+    public static function getPromotionsConfig(): array
+    {
+        $rawJson = Setting::get('online_promotions_json', null);
+        $hasCustomStorePromos = $rawJson !== null && trim((string) $rawJson) !== '';
+
+        if ($hasCustomStorePromos) {
+            $decoded = json_decode((string) $rawJson, true);
+            $promotions = is_array($decoded)
+                ? array_values(array_map([self::class, 'normalizePromotion'], array_filter($decoded, 'is_array')))
+                : [];
+        } else {
+            $promotions = array_map([self::class, 'normalizePromotion'], self::defaultStarterPromotions());
+        }
+
+        $today = \Carbon\Carbon::now('Asia/Bangkok')->format('Y-m-d');
+        $activePromotions = array_values(array_filter(
+            $promotions,
+            fn (array $p) => self::isPromotionCurrentlyActive($p, $today)
+        ));
+        $popupPromotions = array_values(array_filter(
+            $activePromotions,
+            fn (array $p) => !empty($p['show_in_popup'])
+        ));
+
+        $popupInterval = (int) Setting::get('online_promo_popup_interval_minutes', '5');
+        $popupInterval = max(1, min(1440, $popupInterval ?: 5));
+
+        return [
+            'has_custom' => $hasCustomStorePromos,
+            'promotions' => $promotions,
+            'active_promotions' => $activePromotions,
+            'popup_promotions' => $popupPromotions,
+            'popup_enabled' => Setting::get('online_promo_popup_enabled', '1') !== '0',
+            'popup_on_open' => Setting::get('online_promo_popup_on_open', '1') !== '0',
+            'popup_interval_enabled' => Setting::get('online_promo_popup_interval_enabled', '0') === '1',
+            'popup_interval_minutes' => $popupInterval,
+        ];
+    }
+
+    /**
+     * Calculate discount for a single promotion against cart subtotal and optional cart item list.
+     */
+    public static function calculatePromotionDiscount(array $promo, float $subtotal, array $cartItems = []): array
+    {
+        $code = strtoupper(trim((string) ($promo['code'] ?? '')));
+        $today = \Carbon\Carbon::now('Asia/Bangkok')->format('Y-m-d');
+
+        if (empty($promo['is_active'])) {
+            return [
+                'valid' => false,
+                'code' => $code,
+                'discount' => 0.0,
+                'eligible_subtotal' => 0.0,
+                'redemption' => null,
+                'promotion' => $promo,
+                'message' => 'โปรโมชั่น ' . ($promo['title'] ?: $code) . ' ถูกปิดใช้งานชั่วคราว',
+            ];
+        }
+        if (!empty($promo['start_date']) && $today < $promo['start_date']) {
+            return [
+                'valid' => false,
+                'code' => $code,
+                'discount' => 0.0,
+                'eligible_subtotal' => 0.0,
+                'redemption' => null,
+                'promotion' => $promo,
+                'message' => 'โปรโมชั่น ' . ($promo['title'] ?: $code) . ' ยังไม่ถึงวันเริ่มใช้งาน (' . $promo['start_date'] . ')',
+            ];
+        }
+        if (!empty($promo['end_date']) && $today > $promo['end_date']) {
+            return [
+                'valid' => false,
+                'code' => $code,
+                'discount' => 0.0,
+                'eligible_subtotal' => 0.0,
+                'redemption' => null,
+                'promotion' => $promo,
+                'message' => 'โปรโมชั่น ' . ($promo['title'] ?: $code) . ' หมดอายุแล้ว',
+            ];
+        }
+
+        $applyScope = ($promo['apply_scope'] ?? 'all') === 'selected' ? 'selected' : 'all';
+        $allowedIds = array_values(array_unique(array_map('intval', (array) ($promo['product_ids'] ?? []))));
+        $eligibleSubtotal = max(0.0, $subtotal);
+
+        if ($applyScope === 'selected') {
+            if (empty($allowedIds)) {
+                return [
+                    'valid' => false,
+                    'code' => $code,
+                    'discount' => 0.0,
+                    'eligible_subtotal' => 0.0,
+                    'redemption' => null,
+                    'promotion' => $promo,
+                    'message' => 'โปรโมชั่นนี้ยังไม่ได้กำหนดเมนูที่ร่วมรายการ',
+                ];
+            }
+            if (empty($cartItems)) {
+                return [
+                    'valid' => false,
+                    'code' => $code,
+                    'discount' => 0.0,
+                    'eligible_subtotal' => 0.0,
+                    'redemption' => null,
+                    'promotion' => $promo,
+                    'message' => 'กรุณาเลือกเมนูที่ร่วมรายการลงตะกร้าก่อนใช้โค้ด ' . $code,
+                ];
+            }
+            $eligibleSubtotal = 0.0;
+            foreach ($cartItems as $ci) {
+                $pid = (int) ($ci['product_id'] ?? 0);
+                if (!in_array($pid, $allowedIds, true)) {
+                    continue;
+                }
+                if (isset($ci['subtotal']) && is_numeric($ci['subtotal'])) {
+                    $eligibleSubtotal += max(0.0, (float) $ci['subtotal']);
+                } else {
+                    $qty = max(0, (int) ($ci['quantity'] ?? $ci['quantity_sticks'] ?? 0));
+                    $unitPrice = max(0.0, (float) ($ci['unit_price'] ?? 0));
+                    $eligibleSubtotal += ($qty * $unitPrice);
+                }
+            }
+            if ($eligibleSubtotal <= 0) {
+                return [
+                    'valid' => false,
+                    'code' => $code,
+                    'discount' => 0.0,
+                    'eligible_subtotal' => 0.0,
+                    'redemption' => null,
+                    'promotion' => $promo,
+                    'message' => 'ตะกร้าของคุณไม่มีเมนูที่ร่วมรายการโปรโมชั่น ' . ($promo['title'] ?: $code),
+                ];
+            }
+        }
+
+        $minOrder = max(0.0, (float) ($promo['min_order_amount'] ?? 0));
+        if ($minOrder > 0 && $eligibleSubtotal + 0.001 < $minOrder) {
+            $scopeText = $applyScope === 'selected' ? 'ยอดเมนูที่ร่วมรายการ' : 'ยอดสั่งซื้อ';
+            return [
+                'valid' => false,
+                'code' => $code,
+                'discount' => 0.0,
+                'eligible_subtotal' => round($eligibleSubtotal, 2),
+                'redemption' => null,
+                'promotion' => $promo,
+                'message' => "โค้ด {$code} ใช้ได้เมื่อ{$scopeText}ขั้นต่ำ ฿" . number_format($minOrder, 0),
+            ];
+        }
+
+        $discountType = ($promo['discount_type'] ?? 'baht') === 'percent' ? 'percent' : 'baht';
+        $discountValue = max(0.0, (float) ($promo['discount_value'] ?? 0));
+        if ($discountType === 'percent') {
+            $discount = round($eligibleSubtotal * (min(100.0, $discountValue) / 100.0), 2);
+            if (!empty($promo['max_discount_baht']) && (float) $promo['max_discount_baht'] > 0) {
+                $discount = min($discount, round((float) $promo['max_discount_baht'], 2));
+            }
+            $label = rtrim(rtrim(number_format($discountValue, 2, '.', ''), '0'), '.') . '%';
+        } else {
+            $discount = round($discountValue, 2);
+            $label = '฿' . number_format($discountValue, 0);
+        }
+
+        $discount = round(min($discount, $eligibleSubtotal), 2);
+        return [
+            'valid' => $discount > 0,
+            'code' => $code,
+            'discount' => $discount,
+            'eligible_subtotal' => round($eligibleSubtotal, 2),
+            'redemption' => null,
+            'promotion' => $promo,
+            'message' => $discount > 0
+                ? "ใช้โปรโมชั่น {$code} (ลด {$label} = -฿" . number_format($discount, 0) . ') สำเร็จ'
+                : 'ไม่สามารถคำนวณส่วนลดจากโค้ดนี้ได้',
+        ];
+    }
+
+    /**
+     * Validate a storefront coupon, custom promotion, or redeemed loyalty voucher code.
+     */
+    public static function resolveCouponDiscount(?string $rawCode, float $subtotal, float $soupExtraTotal = 0.0, array $cartItems = []): array
     {
         $code = strtoupper(trim((string) $rawCode));
         if ($code === '') {
@@ -323,7 +608,14 @@ class StorefrontHelper
             ];
         }
 
-        if ($code === 'DISC10') {
+        $promoCfg = self::getPromotionsConfig();
+        foreach ($promoCfg['promotions'] as $promo) {
+            if (strtoupper(trim((string) ($promo['code'] ?? ''))) === $code) {
+                return self::calculatePromotionDiscount($promo, $subtotal, $cartItems);
+            }
+        }
+
+        if (empty($promoCfg['has_custom']) && $code === 'DISC10') {
             if ($subtotal < 150) {
                 return [
                     'valid' => false,
@@ -342,7 +634,7 @@ class StorefrontHelper
             ];
         }
 
-        if ($code === 'DISC20') {
+        if (empty($promoCfg['has_custom']) && $code === 'DISC20') {
             if ($subtotal < 300) {
                 return [
                     'valid' => false,

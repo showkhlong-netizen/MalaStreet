@@ -953,6 +953,7 @@
             modal.classList.remove('flex');
         }
     </script>
+    <x-promo-popup :storeCtx="$ctx" />
 </body>
 </html>
 

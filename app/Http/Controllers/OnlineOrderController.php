@@ -175,6 +175,7 @@ class OnlineOrderController extends Controller
         }
 
         $showLoyaltyBanner = Setting::get('online_show_loyalty_banner', '1') !== '0';
+        $promoConfig = StorefrontHelper::getPromotionsConfig();
 
         $qrTableNo = trim((string) $request->query('table', ''));
         $qrToken = trim((string) $request->query('t', ''));
@@ -209,24 +210,57 @@ class OnlineOrderController extends Controller
             'promptPaySettings',
             'storeCtx',
             'loyaltyConfig',
+            'promoConfig',
             'activeVouchers',
             'qrTableContext'
         ));
     }
 
     /**
-     * Validate a storefront coupon or redeemed loyalty point voucher dynamically.
+     * Validate a storefront coupon, custom promotion, or redeemed loyalty point voucher dynamically.
      */
     public function validateCoupon(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'coupon_code' => 'required|string|max:40',
             'subtotal' => 'nullable|numeric|min:0',
+            'items' => 'nullable|array|max:200',
+            'items.*.product_id' => 'required_with:items|integer|min:1',
+            'items.*.quantity' => 'nullable|integer|min:0',
+            'items.*.unit_price' => 'nullable|numeric|min:0',
+            'items.*.subtotal' => 'nullable|numeric|min:0',
         ]);
+
+        $rawItems = $validated['items'] ?? [];
+        $cartItems = [];
+        $computedSubtotal = 0.0;
+        if (is_array($rawItems) && !empty($rawItems)) {
+            $productPrices = Product::whereIn('id', array_values(array_unique(array_map(fn ($i) => (int) ($i['product_id'] ?? 0), $rawItems))))
+                ->pluck('price_per_stick', 'id');
+            foreach ($rawItems as $item) {
+                $pid = (int) ($item['product_id'] ?? 0);
+                $qty = max(0, (int) ($item['quantity'] ?? 0));
+                $unitPrice = isset($item['unit_price']) ? max(0.0, (float) $item['unit_price']) : (float) ($productPrices[$pid] ?? 0);
+                $lineSub = isset($item['subtotal']) ? max(0.0, (float) $item['subtotal']) : ($qty * $unitPrice);
+                $computedSubtotal += $lineSub;
+                $cartItems[] = [
+                    'product_id' => $pid,
+                    'quantity' => $qty,
+                    'unit_price' => $unitPrice,
+                    'subtotal' => $lineSub,
+                ];
+            }
+        }
+
+        $effectiveSubtotal = isset($validated['subtotal']) && (float) $validated['subtotal'] > 0
+            ? (float) $validated['subtotal']
+            : $computedSubtotal;
 
         $resolved = StorefrontHelper::resolveCouponDiscount(
             $validated['coupon_code'],
-            (float) ($validated['subtotal'] ?? 0)
+            $effectiveSubtotal,
+            0.0,
+            $cartItems
         );
 
         return response()->json([
@@ -234,6 +268,7 @@ class OnlineOrderController extends Controller
             'valid' => $resolved['valid'],
             'code' => $resolved['code'],
             'discount' => (float) $resolved['discount'],
+            'eligible_subtotal' => isset($resolved['eligible_subtotal']) ? (float) $resolved['eligible_subtotal'] : null,
             'message' => $resolved['message'],
         ], $resolved['valid'] ? 200 : 422);
     }
@@ -390,7 +425,7 @@ class OnlineOrderController extends Controller
             $discountAmount = 0.00;
             $couponCode = strtoupper(trim((string) ($validated['coupon_code'] ?? '')));
             if ($couponCode !== '') {
-                $couponResolved = StorefrontHelper::resolveCouponDiscount($couponCode, (float) $subtotal, (float) $soupExtraTotal);
+                $couponResolved = StorefrontHelper::resolveCouponDiscount($couponCode, (float) $subtotal, (float) $soupExtraTotal, $orderItemsData);
                 if (!empty($couponResolved['valid'])) {
                     $discountAmount = round(min((float) $couponResolved['discount'], max(0.0, (float) $subtotal + (float) $soupExtraTotal)), 2);
                     if (!empty($couponResolved['redemption']) && $couponResolved['redemption'] instanceof RewardRedemption) {
@@ -1643,21 +1678,238 @@ class OnlineOrderController extends Controller
     }
 
     /**
-     * Save store info, branch details, Google Maps link/coordinates (synced with Rider Hub),
-     * and distance-based delivery fee tiers (Admin/SuperAdmin only).
+     * Shared guard allowing Admin, SuperAdmin, or active cloned store owner email.
      */
-    public function saveStoreSettings(Request $request): JsonResponse
+    protected function authorizeStoreAdmin(string $guestMsg, string $forbiddenMsg): ?JsonResponse
     {
         $user = Auth::user();
         if (!$user) {
-            return response()->json(['success' => false, 'message' => 'กรุณาเข้าสู่ระบบแอดมินก่อนแก้ไขการตั้งค่าร้าน'], 401);
+            return response()->json(['success' => false, 'message' => $guestMsg], 401);
         }
         $profile = LoginLandingResolver::resolveProfile($user, session('auth_user_profile'));
         $activeStore = \App\Services\TenantDatabaseManager::activeStore();
         $ownerEmail = strtolower(trim((string) ($activeStore?->store_admin_email ?? '')));
         $isStoreOwner = $ownerEmail !== '' && strtolower(trim((string) $user->email)) === $ownerEmail;
         if (!LoginLandingResolver::isAdmin($user, $profile) && !LoginLandingResolver::isSuperAdmin($user) && !$isStoreOwner) {
-            return response()->json(['success' => false, 'message' => 'เฉพาะแอดมินเท่านั้นที่สามารถแก้ไขการตั้งค่าร้านได้'], 403);
+            return response()->json(['success' => false, 'message' => $forbiddenMsg], 403);
+        }
+        return null;
+    }
+
+    /**
+     * List storefront promotions & auto-popup settings (public read for live sync).
+     */
+    public function listPromotions(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'config' => StorefrontHelper::getPromotionsConfig(),
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    }
+
+    /**
+     * Create or update a storefront promotion with optional poster compressed <= 1 MB.
+     */
+    public function savePromotion(Request $request): JsonResponse
+    {
+        if ($denied = $this->authorizeStoreAdmin(
+            'กรุณาเข้าสู่ระบบแอดมินก่อนจัดการโปรโมชั่น',
+            'เฉพาะแอดมินเท่านั้นที่สามารถจัดการโปรโมชั่นได้'
+        )) {
+            return $denied;
+        }
+
+        $validated = $request->validate([
+            'id' => 'nullable|string|max:80',
+            'title' => 'required|string|max:120',
+            'code' => 'nullable|string|max:40',
+            'description' => 'nullable|string|max:400',
+            'discount_type' => 'required|in:baht,percent',
+            'discount_value' => 'required|numeric|gt:0|max:100000',
+            'min_order_amount' => 'nullable|numeric|min:0|max:1000000',
+            'max_discount_baht' => 'nullable|numeric|min:0|max:100000',
+            'apply_scope' => 'required|in:all,selected',
+            'product_ids' => 'nullable|array|max:500',
+            'product_ids.*' => 'integer|min:1',
+            'start_date' => 'nullable|date_format:Y-m-d',
+            'end_date' => 'nullable|date_format:Y-m-d',
+            'is_active' => 'nullable|boolean',
+            'show_in_popup' => 'nullable|boolean',
+            'remove_poster' => 'nullable|boolean',
+            'poster_base64' => 'nullable|string',
+        ]);
+
+        if ($validated['discount_type'] === 'percent' && (float) $validated['discount_value'] > 100) {
+            return response()->json(['success' => false, 'message' => 'ส่วนลดเปอร์เซ็นต์ต้องไม่เกิน 100%'], 422);
+        }
+        if (!empty($validated['start_date']) && !empty($validated['end_date']) && $validated['end_date'] < $validated['start_date']) {
+            return response()->json(['success' => false, 'message' => 'วันสิ้นสุดโปรโมชั่นต้องไม่น้อยกว่าวันเริ่มต้น'], 422);
+        }
+        if ($validated['apply_scope'] === 'selected' && empty($validated['product_ids'])) {
+            return response()->json(['success' => false, 'message' => 'กรุณาเลือกอย่างน้อย 1 เมนูที่ร่วมรายการ'], 422);
+        }
+
+        $posterBase64 = trim((string) ($validated['poster_base64'] ?? ''));
+        $uploadedPosterUrl = null;
+        if ($posterBase64 !== '') {
+            $rawB64 = $posterBase64;
+            if (preg_match('/^data:image\/[a-zA-Z0-9\+\-\.]+;base64,/', $rawB64)) {
+                $rawB64 = substr($rawB64, strpos($rawB64, ',') + 1);
+            }
+            $decoded = base64_decode($rawB64, true);
+            if ($decoded === false || strlen($decoded) < 20) {
+                return response()->json(['success' => false, 'message' => 'ไฟล์รูปโปสเตอร์ไม่ถูกต้อง กรุณาอัปโหลดใหม่'], 422);
+            }
+            if (strlen($decoded) > 1048576) {
+                return response()->json(['success' => false, 'message' => 'รูปโปสเตอร์ต้องมีขนาดไม่เกิน 1 MB (ระบบจะบีบอัดให้อัตโนมัติ)'], 422);
+            }
+            $uploadedPosterUrl = UploadedMedia::storeBase64('promos', $posterBase64, 'promo');
+            if (!$uploadedPosterUrl) {
+                return response()->json(['success' => false, 'message' => 'ไม่สามารถบันทึกรูปโปสเตอร์ได้'], 422);
+            }
+        }
+
+        $cfg = StorefrontHelper::getPromotionsConfig();
+        $list = $cfg['promotions'];
+
+        $promoId = trim((string) ($validated['id'] ?? ''));
+        $existingIdx = -1;
+        if ($promoId !== '') {
+            foreach ($list as $idx => $item) {
+                if (($item['id'] ?? '') === $promoId) {
+                    $existingIdx = $idx;
+                    break;
+                }
+            }
+        }
+
+        $cleanCode = strtoupper(preg_replace('/[^A-Za-z0-9_-]/', '', trim((string) ($validated['code'] ?? ''))));
+        if ($cleanCode === '') {
+            $cleanCode = 'PRO' . strtoupper(Str::random(5));
+        }
+
+        foreach ($list as $idx => $item) {
+            if ($idx !== $existingIdx && strtoupper((string) ($item['code'] ?? '')) === $cleanCode) {
+                return response()->json(['success' => false, 'message' => "โค้ดโปรโมชั่น {$cleanCode} ซ้ำกับรายการที่มีอยู่แล้ว"], 422);
+            }
+        }
+
+        $existingPoster = $existingIdx >= 0 ? ($list[$existingIdx]['poster_url'] ?? null) : null;
+        $finalPoster = $uploadedPosterUrl !== null
+            ? $uploadedPosterUrl
+            : (!empty($validated['remove_poster']) ? null : $existingPoster);
+
+        $savedRecord = StorefrontHelper::normalizePromotion([
+            'id' => $existingIdx >= 0 ? $list[$existingIdx]['id'] : ('promo_' . strtolower(Str::random(10))),
+            'title' => $validated['title'],
+            'code' => $cleanCode,
+            'description' => $validated['description'] ?? '',
+            'discount_type' => $validated['discount_type'],
+            'discount_value' => (float) $validated['discount_value'],
+            'min_order_amount' => (float) ($validated['min_order_amount'] ?? 0),
+            'max_discount_baht' => isset($validated['max_discount_baht']) && $validated['max_discount_baht'] !== null && (float) $validated['max_discount_baht'] > 0
+                ? (float) $validated['max_discount_baht']
+                : null,
+            'apply_scope' => $validated['apply_scope'],
+            'product_ids' => $validated['apply_scope'] === 'selected' ? ($validated['product_ids'] ?? []) : [],
+            'poster_url' => $finalPoster,
+            'start_date' => $validated['start_date'] ?? null,
+            'end_date' => $validated['end_date'] ?? null,
+            'is_active' => array_key_exists('is_active', $validated) ? (bool) $validated['is_active'] : true,
+            'show_in_popup' => array_key_exists('show_in_popup', $validated) ? (bool) $validated['show_in_popup'] : true,
+            'is_default' => false,
+        ]);
+
+        if ($existingIdx >= 0) {
+            $list[$existingIdx] = $savedRecord;
+        } else {
+            array_unshift($list, $savedRecord);
+        }
+
+        Setting::set('online_promotions_json', json_encode(array_values($list), JSON_UNESCAPED_UNICODE), 'storefront');
+
+        return response()->json([
+            'success' => true,
+            'message' => $existingIdx >= 0 ? 'อัปเดตโปรโมชั่นเรียบร้อยแล้ว' : 'สร้างโปรโมชั่นใหม่เรียบร้อยแล้ว',
+            'promotion' => $savedRecord,
+            'config' => StorefrontHelper::getPromotionsConfig(),
+        ]);
+    }
+
+    /**
+     * Delete a storefront promotion by ID.
+     */
+    public function deletePromotion(string $id): JsonResponse
+    {
+        if ($denied = $this->authorizeStoreAdmin(
+            'กรุณาเข้าสู่ระบบแอดมินก่อนลบโปรโมชั่น',
+            'เฉพาะแอดมินเท่านั้นที่สามารถลบโปรโมชั่นได้'
+        )) {
+            return $denied;
+        }
+
+        $cfg = StorefrontHelper::getPromotionsConfig();
+        $beforeCount = count($cfg['promotions']);
+        $remaining = array_values(array_filter(
+            $cfg['promotions'],
+            fn (array $p) => ($p['id'] ?? '') !== $id
+        ));
+
+        if (count($remaining) === $beforeCount) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบโปรโมชั่นที่ต้องการลบ'], 404);
+        }
+
+        Setting::set('online_promotions_json', json_encode($remaining, JSON_UNESCAPED_UNICODE), 'storefront');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'ลบโปรโมชั่นเรียบร้อยแล้ว',
+            'config' => StorefrontHelper::getPromotionsConfig(),
+        ]);
+    }
+
+    /**
+     * Save popup notification switches (show on app open + interval minutes across customer pages).
+     */
+    public function savePromotionPopupSettings(Request $request): JsonResponse
+    {
+        if ($denied = $this->authorizeStoreAdmin(
+            'กรุณาเข้าสู่ระบบแอดมินก่อนตั้งค่าป๊อปอัปโปรโมชั่น',
+            'เฉพาะแอดมินเท่านั้นที่สามารถตั้งค่าป๊อปอัปโปรโมชั่นได้'
+        )) {
+            return $denied;
+        }
+
+        $validated = $request->validate([
+            'popup_enabled' => 'required|boolean',
+            'popup_on_open' => 'required|boolean',
+            'popup_interval_enabled' => 'required|boolean',
+            'popup_interval_minutes' => 'required|integer|min:1|max:1440',
+        ]);
+
+        Setting::set('online_promo_popup_enabled', $validated['popup_enabled'] ? '1' : '0', 'storefront');
+        Setting::set('online_promo_popup_on_open', $validated['popup_on_open'] ? '1' : '0', 'storefront');
+        Setting::set('online_promo_popup_interval_enabled', $validated['popup_interval_enabled'] ? '1' : '0', 'storefront');
+        Setting::set('online_promo_popup_interval_minutes', (string) $validated['popup_interval_minutes'], 'storefront');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'บันทึกตั้งค่าป๊อปอัปโปรโมชั่นเรียบร้อยแล้ว',
+            'config' => StorefrontHelper::getPromotionsConfig(),
+        ]);
+    }
+
+    /**
+     * Save store info, branch details, Google Maps link/coordinates (synced with Rider Hub),
+     * and distance-based delivery fee tiers (Admin/SuperAdmin only).
+     */
+    public function saveStoreSettings(Request $request): JsonResponse
+    {
+        if ($denied = $this->authorizeStoreAdmin(
+            'กรุณาเข้าสู่ระบบแอดมินก่อนแก้ไขการตั้งค่าร้าน',
+            'เฉพาะแอดมินเท่านั้นที่สามารถแก้ไขการตั้งค่าร้านได้'
+        )) {
+            return $denied;
         }
 
         $validated = $request->validate([
