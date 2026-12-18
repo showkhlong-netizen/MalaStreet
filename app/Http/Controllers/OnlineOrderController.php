@@ -192,6 +192,27 @@ class OnlineOrderController extends Controller
             }
         }
 
+        $posTableLimit = max(1, min(100, (int) Setting::get('pos_table_limit', 20)));
+        $posTableStatuses = json_decode((string) Setting::get('pos_table_statuses_json', '{}'), true);
+        $posTableTimers = json_decode((string) Setting::get('pos_table_timers_json', '{}'), true);
+        $posTableReservations = json_decode((string) Setting::get('pos_table_reservations_json', '{}'), true);
+        $posTableStatuses = is_array($posTableStatuses) ? $posTableStatuses : [];
+        $posTableTimers = is_array($posTableTimers) ? $posTableTimers : [];
+        $posTableReservations = is_array($posTableReservations) ? $posTableReservations : [];
+        $posTables = [];
+        for ($i = 1; $i <= $posTableLimit; $i++) {
+            $tNo = (string) $i;
+            $tTimer = $posTableTimers[$tNo] ?? null;
+            $isOccupied = ($posTableStatuses[$tNo] ?? '') === 'occupied'
+                || (is_array($tTimer) && ($tTimer['status'] ?? '') === 'running');
+            $isReserved = ($posTableStatuses[$tNo] ?? '') === 'reserved'
+                || isset($posTableReservations[$tNo]);
+            $posTables[] = [
+                'no' => $tNo,
+                'status' => $isOccupied ? 'occupied' : ($isReserved ? 'reserved' : 'available'),
+            ];
+        }
+
         return view('online.index', compact(
             'categories',
             'featuredProducts',
@@ -212,7 +233,9 @@ class OnlineOrderController extends Controller
             'loyaltyConfig',
             'promoConfig',
             'activeVouchers',
-            'qrTableContext'
+            'qrTableContext',
+            'posTables',
+            'posTableLimit'
         ));
     }
 
@@ -311,6 +334,11 @@ class OnlineOrderController extends Controller
             'payment_method' => 'nullable|in:cash,promptpay,cod',
             'slip_base64' => 'nullable|string', // Support HTML5 canvas compressed base64
             'notes' => 'nullable|string|max:255',
+            'ordering_method' => 'nullable|in:delivery,pickup,booking',
+            'table_number' => 'nullable|string|max:20',
+            'table_source' => 'nullable|in:preorder,qr',
+            'arrival_time' => 'nullable|string|max:40',
+            'preorder_note' => 'nullable|string|max:255',
         ]);
 
         // Ensure new rider/COD columns exist even on already-provisioned tenant schemas
@@ -321,11 +349,61 @@ class OnlineOrderController extends Controller
         $dbPaymentMethod = $isCodOrder ? 'cash' : $rawPayMethod;
         $awaitingPayment = $request->boolean('awaiting_payment', false) && ($dbPaymentMethod === 'promptpay');
 
+        $orderingMethodInput = (string) ($validated['ordering_method'] ?? '');
+        $selectedTableNo = trim((string) ($validated['table_number'] ?? ''));
+        $tableSource = (string) ($validated['table_source'] ?? '');
+        $arrivalTimeInput = trim((string) ($validated['arrival_time'] ?? ''));
+        $preorderNoteInput = trim((string) ($validated['preorder_note'] ?? ''));
+
+        if ($selectedTableNo !== '') {
+            if (!preg_match('/^[0-9A-Za-z_-]{1,12}$/', $selectedTableNo)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'หมายเลขโต๊ะไม่ถูกต้อง',
+                ], 422);
+            }
+            $posTableLimit = max(1, min(100, (int) Setting::get('pos_table_limit', 20)));
+            if (ctype_digit($selectedTableNo) && ((int) $selectedTableNo < 1 || (int) $selectedTableNo > $posTableLimit)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "กรุณาเลือกโต๊ะระหว่าง 1 ถึง {$posTableLimit}",
+                ], 422);
+            }
+            if ($tableSource === 'preorder') {
+                $curStatuses = json_decode((string) Setting::get('pos_table_statuses_json', '{}'), true);
+                $curTimers = json_decode((string) Setting::get('pos_table_timers_json', '{}'), true);
+                $curReservations = json_decode((string) Setting::get('pos_table_reservations_json', '{}'), true);
+                $curStatuses = is_array($curStatuses) ? $curStatuses : [];
+                $curTimers = is_array($curTimers) ? $curTimers : [];
+                $curReservations = is_array($curReservations) ? $curReservations : [];
+                $isOccupiedNow = ($curStatuses[$selectedTableNo] ?? '') === 'occupied'
+                    || (is_array($curTimers[$selectedTableNo] ?? null) && ($curTimers[$selectedTableNo]['status'] ?? '') === 'running');
+                $existingRes = is_array($curReservations[$selectedTableNo] ?? null) ? $curReservations[$selectedTableNo] : null;
+                $isReservedByOther = (($curStatuses[$selectedTableNo] ?? '') === 'reserved' || $existingRes !== null)
+                    && trim((string) ($existingRes['customer_phone'] ?? '')) !== trim((string) $validated['customer_phone']);
+                if ($isOccupiedNow) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "โต๊ะ {$selectedTableNo} มีลูกค้านั่งอยู่ กรุณาเลือกโต๊ะอื่น",
+                    ], 422);
+                }
+                if ($isReservedByOther) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "โต๊ะ {$selectedTableNo} ถูกจองแล้ว กรุณาเลือกโต๊ะอื่น",
+                    ], 422);
+                }
+            }
+        }
+
         // Compute authoritative delivery distance & fee from store origin coordinates
         $addrInputCheck = trim((string) ($validated['delivery_address'] ?? $request->input('customer_address', '')));
-        $isDelivOrder = str_contains(mb_strtolower($validated['pickup_time'] ?? '', 'UTF-8'), 'เดลิเวอรี่')
-            || $addrInputCheck !== ''
-            || (isset($validated['delivery_lat']) && isset($validated['delivery_lng']));
+        $isDelivOrder = $orderingMethodInput === 'delivery'
+            || ($orderingMethodInput === '' && (
+                str_contains(mb_strtolower($validated['pickup_time'] ?? '', 'UTF-8'), 'เดลิเวอรี่')
+                || $addrInputCheck !== ''
+                || (isset($validated['delivery_lat']) && isset($validated['delivery_lng']))
+            ));
         $delivLat = isset($validated['delivery_lat']) ? round((float) $validated['delivery_lat'], 7) : null;
         $delivLng = isset($validated['delivery_lng']) ? round((float) $validated['delivery_lng'], 7) : null;
         $computedDistanceKm = null;
@@ -348,7 +426,7 @@ class OnlineOrderController extends Controller
             $computedDeliveryFee = round((float) $feeCalc['fee'], 2);
         }
 
-        $order = DB::transaction(function () use ($validated, $request, $awaitingPayment, $isCodOrder, $dbPaymentMethod, $storeCtx, $loyaltyConfig, $computedDistanceKm, $computedDeliveryFee, $isDelivOrder, $delivLat, $delivLng) {
+        $order = DB::transaction(function () use ($validated, $request, $awaitingPayment, $isCodOrder, $dbPaymentMethod, $storeCtx, $loyaltyConfig, $computedDistanceKm, $computedDeliveryFee, $isDelivOrder, $delivLat, $delivLng, $orderingMethodInput, $selectedTableNo, $arrivalTimeInput, $preorderNoteInput) {
             $today = Carbon::today('Asia/Bangkok');
             $dayStart = $today->copy()->startOfDay();
             $dayEnd = $today->copy()->endOfDay();
@@ -477,7 +555,7 @@ class OnlineOrderController extends Controller
                 'customer_name' => $validated['customer_name'],
                 'customer_phone' => $validated['customer_phone'],
                 'ip_address' => $clientIp,
-                'pickup_time' => $validated['pickup_time'],
+                'pickup_time' => mb_substr($validated['pickup_time'], 0, 100),
                 'status' => ($awaitingPayment || $isCodOrder) ? 'pending' : 'confirmed',
                 'payment_method' => $paymentMethod,
                 'payment_status' => ($awaitingPayment || $isCodOrder) ? 'unpaid' : 'paid',
@@ -486,17 +564,17 @@ class OnlineOrderController extends Controller
                 'discount' => $discountAmount,
                 'total_amount' => $totalAmount,
                 'slip_image' => $slipPath,
-                'notes' => $validated['notes'] ?? null,
+                'notes' => isset($validated['notes']) ? mb_substr((string) $validated['notes'], 0, 255) : null,
                 'paid_at' => ($awaitingPayment || $isCodOrder) ? null : Carbon::now(),
             ];
             if (Schema::hasColumn('orders', 'delivery_address')) {
-                $addrInput = trim((string) ($validated['delivery_address'] ?? $request->input('customer_address', '')));
+                $addrInput = $isDelivOrder ? trim((string) ($validated['delivery_address'] ?? $request->input('customer_address', ''))) : '';
                 $orderData['delivery_address'] = $addrInput !== '' ? $addrInput : null;
-                $orderData['delivery_lat'] = $delivLat;
-                $orderData['delivery_lng'] = $delivLng;
-                $orderData['delivery_fee'] = $computedDeliveryFee;
+                $orderData['delivery_lat'] = $isDelivOrder ? $delivLat : null;
+                $orderData['delivery_lng'] = $isDelivOrder ? $delivLng : null;
+                $orderData['delivery_fee'] = $isDelivOrder ? $computedDeliveryFee : 0.0;
                 if (Schema::hasColumn('orders', 'delivery_distance_km')) {
-                    $orderData['delivery_distance_km'] = $computedDistanceKm;
+                    $orderData['delivery_distance_km'] = $isDelivOrder ? $computedDistanceKm : null;
                 }
                 $orderData['is_cod'] = $isCodOrder;
                 $orderData['cod_expected_amount'] = $isCodOrder ? $totalAmount : null;
@@ -506,14 +584,55 @@ class OnlineOrderController extends Controller
             }
             $order = Order::create($orderData);
 
-            $this->saveCustomerProfileByIp($clientIp, [
+            $profilePatch = [
                 'customer_name' => $validated['customer_name'],
                 'customer_phone' => $validated['customer_phone'],
-                'customer_address' => (string) $request->input('customer_address', ''),
-            ], $this->resolveCustomerDeviceKey($request));
+            ];
+            if ($isDelivOrder) {
+                $profilePatch['customer_address'] = (string) $request->input('customer_address', '');
+            }
+            $this->saveCustomerProfileByIp($clientIp, $profilePatch, $this->resolveCustomerDeviceKey($request));
 
             foreach ($orderItemsData as $itemData) {
                 $order->items()->create($itemData);
+            }
+
+            // Sync chosen preorder table into POS table reservation state (if table is not occupied)
+            if ($selectedTableNo !== '' && ($orderingMethodInput === 'pickup' || $orderingMethodInput === 'booking')) {
+                $statuses = json_decode((string) Setting::get('pos_table_statuses_json', '{}'), true);
+                $timers = json_decode((string) Setting::get('pos_table_timers_json', '{}'), true);
+                $reservations = json_decode((string) Setting::get('pos_table_reservations_json', '{}'), true);
+                $statuses = is_array($statuses) ? $statuses : [];
+                $timers = is_array($timers) ? $timers : [];
+                $reservations = is_array($reservations) ? $reservations : [];
+                $isOccupied = ($statuses[$selectedTableNo] ?? '') === 'occupied'
+                    || (is_array($timers[$selectedTableNo] ?? null) && ($timers[$selectedTableNo]['status'] ?? '') === 'running');
+                if (!$isOccupied) {
+                    $resTimeLabel = ($arrivalTimeInput !== '' && $arrivalTimeInput !== 'now')
+                        ? $arrivalTimeInput
+                        : Carbon::now('Asia/Bangkok')->addMinutes(20)->format('H:i');
+                    $reservations[$selectedTableNo] = [
+                        'table_no' => $selectedTableNo,
+                        'reserved_date' => $today->format('Y-m-d'),
+                        'reserved_time' => $resTimeLabel,
+                        'customer_name' => $validated['customer_name'],
+                        'customer_phone' => $validated['customer_phone'],
+                        'party_size' => 1,
+                        'menu_mode' => 'selected',
+                        'menu_items' => array_map(fn ($it) => [
+                            'name' => $it['product_name'],
+                            'qty' => (int) ($it['quantity_sticks'] ?? 1),
+                            'price' => (float) ($it['unit_price'] ?? 0),
+                        ], $orderItemsData),
+                        'notes' => $preorderNoteInput,
+                        'source' => 'online_preorder',
+                        'order_no' => $order->order_no,
+                        'created_at' => Carbon::now('Asia/Bangkok')->toIso8601String(),
+                    ];
+                    $statuses[$selectedTableNo] = 'reserved';
+                    Setting::set('pos_table_statuses_json', json_encode($statuses, JSON_UNESCAPED_UNICODE), 'pos');
+                    Setting::set('pos_table_reservations_json', json_encode($reservations, JSON_UNESCAPED_UNICODE), 'pos');
+                }
             }
 
             // Record unlimited customer loyalty points when enabled in admin Users & Loyalty config
@@ -549,6 +668,18 @@ class OnlineOrderController extends Controller
                 $order->queue_number,
                 $order->order_no
             );
+            if ($orderingMethodInput === 'pickup' || $orderingMethodInput === 'booking') {
+                $metaParts = [];
+                if ($order->pickup_time) {
+                    $metaParts[] = $order->pickup_time;
+                }
+                if ($preorderNoteInput !== '') {
+                    $metaParts[] = 'หมายเหตุ: ' . $preorderNoteInput;
+                }
+                if (!empty($metaParts)) {
+                    $confirmMessage .= "\n" . implode(' · ', $metaParts);
+                }
+            }
 
             ChatMessage::create([
                 'session_id' => session()->getId(),
@@ -596,6 +727,9 @@ class OnlineOrderController extends Controller
             'delivery_fee' => $computedDeliveryFee,
             'is_cod' => $isCodOrder,
             'awaiting_payment' => $awaitingPayment,
+            'table_number' => $selectedTableNo !== '' ? $selectedTableNo : null,
+            'arrival_time' => $arrivalTimeInput !== '' ? $arrivalTimeInput : null,
+            'preorder_note' => $preorderNoteInput !== '' ? $preorderNoteInput : null,
             'promptpay_settings' => $promptPayPayload,
             'redirect_url' => route('online.track', array_merge(['order_no' => $order->order_no], StorefrontHelper::storeQueryParams($storeCtx))),
         ]);

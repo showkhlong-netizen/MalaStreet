@@ -1309,16 +1309,85 @@
                         </div>
                     </div>
 
-                    <div id="pickup-time-group" class="hidden">
-                        <label class="text-[10.5px] text-[#596272] block mb-0.5">เวลานัดรับ / จองคิว</label>
-                        <select id="cust-pickup-time" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl focus:border-[#D90012] focus:outline-none">
-                            <option value="ทันที (~15-20 นาที)">รับทันที (~15-20 นาที)</option>
-                            <option value="17:30 น.">17:30 น.</option>
-                            <option value="18:00 น.">18:00 น.</option>
-                            <option value="18:30 น.">18:30 น.</option>
-                            <option value="19:00 น.">19:00 น.</option>
-                            <option value="20:00 น.">20:00 น.</option>
-                        </select>
+                    <!-- Preorder Pickup Panel (shown only when orderingMethod === 'pickup') -->
+                    <div id="preorder-pickup-panel" class="hidden rounded-2xl bg-white border border-slate-200 p-3 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 text-[11px] font-extrabold text-slate-950">
+                                <svg class="w-3.5 h-3.5 text-slate-900 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                                <span>รายละเอียดสั่งล่วงหน้า (รับที่ร้าน)</span>
+                            </div>
+                        </div>
+
+                        <!-- 1. Arrival Time -->
+                        <div class="space-y-1.5">
+                            <label class="text-[10.5px] font-semibold text-slate-600 block">เวลาที่จะมาที่ร้าน</label>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" id="btn-preorder-now" onclick="setPreorderTimeMode('now')"
+                                        class="py-2 px-2 rounded-xl border border-slate-950 bg-slate-950 text-white text-[10.5px] font-bold transition cursor-pointer">
+                                    รับทันที (~15–20 นาที)
+                                </button>
+                                <button type="button" id="btn-preorder-custom" onclick="setPreorderTimeMode('custom')"
+                                        class="py-2 px-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[10.5px] font-bold transition cursor-pointer">
+                                    ระบุเวลาที่จะมา
+                                </button>
+                            </div>
+                            <div id="preorder-custom-time-wrap" class="hidden space-y-1.5 pt-0.5">
+                                <input type="time" id="preorder-arrival-time"
+                                       class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-950 focus:border-slate-950 focus:outline-none">
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="applyPreorderQuickOffset(30)" class="flex-1 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-bold cursor-pointer">+30 นาที</button>
+                                    <button type="button" onclick="applyPreorderQuickOffset(60)" class="flex-1 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-bold cursor-pointer">+1 ชม.</button>
+                                    <button type="button" onclick="applyPreorderQuickOffset(120)" class="flex-1 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-bold cursor-pointer">+2 ชม.</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Optional Table Picker (synced with POS tables) -->
+                        <div class="space-y-1.5 pt-1 border-t border-slate-100">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="text-[10.5px] font-semibold text-slate-600">เลือกโต๊ะ (ไม่บังคับ)</label>
+                                <span id="preorder-selected-table-label" class="text-[10px] font-bold text-slate-500">ไม่เลือกโต๊ะ (รับกลับบ้าน)</span>
+                            </div>
+                            <button type="button" id="btn-toggle-preorder-table-grid" onclick="togglePreorderTableGrid()"
+                                    class="w-full px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-between gap-2 text-left cursor-pointer">
+                                <span class="flex items-center gap-2 text-[11px] font-bold text-slate-900">
+                                    <svg class="w-4 h-4 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16M6 10v8M18 10v8M8 6h8"/></svg>
+                                    <span id="preorder-table-btn-text">แตะเพื่อเลือกโต๊ะว่าง</span>
+                                </span>
+                                <span id="preorder-table-chevron" class="text-[10px] font-bold text-slate-500">เลือกโต๊ะ ▾</span>
+                            </button>
+                            <div id="preorder-table-grid-wrap" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-2">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <button type="button" id="btn-preorder-no-table" onclick="selectPreorderTable('')"
+                                            class="px-2.5 py-1 rounded-lg border border-slate-950 bg-slate-950 text-white text-[10px] font-bold cursor-pointer">
+                                        ไม่เลือกโต๊ะ (รับกลับบ้าน)
+                                    </button>
+                                    <div class="flex items-center gap-2 text-[9px] font-semibold text-slate-500">
+                                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-white border border-slate-300"></span>ว่าง</span>
+                                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>มีคน</span>
+                                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-400"></span>จอง</span>
+                                    </div>
+                                </div>
+                                <div id="preorder-table-grid" class="grid grid-cols-5 gap-1.5"></div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Preorder Explanation / Note Box -->
+                        <div class="space-y-1 pt-1 border-t border-slate-100">
+                            <label for="preorder-note" class="text-[10.5px] font-semibold text-slate-600 block">ข้อความอธิบาย / ฝากถึงร้าน (ไม่บังคับ)</label>
+                            <textarea id="preorder-note" rows="2" maxlength="200"
+                                      placeholder="เช่น มาถึงแล้วค่อยชง / ขอหลอดเพิ่ม / แยกน้ำแข็ง / นั่งรอโซนด้านใน..."
+                                      class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11.5px] text-slate-900 focus:border-slate-950 focus:outline-none"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Booking Time Panel (shown only when orderingMethod === 'booking') -->
+                    <div id="booking-time-group" class="hidden rounded-2xl bg-white border border-slate-200 p-3 space-y-2">
+                        <label for="booking-arrival-time" class="text-[10.5px] font-semibold text-slate-600 block">เวลาจองคิว</label>
+                        <input type="time" id="booking-arrival-time"
+                               class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-950 focus:border-slate-950 focus:outline-none">
+                        <input type="text" id="booking-note" maxlength="200" placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)"
+                               class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11.5px] text-slate-900 focus:border-slate-950 focus:outline-none">
                     </div>
                 </div>
 
@@ -2881,6 +2950,10 @@
         let PROMO_CONFIG = @json($promoConfigPayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
         let STORE_META = @json($storeMetaPayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
         window.__QR_TABLE_CONTEXT__ = @json($qrTableContext ?? []);
+        window.__POS_TABLES__ = @json($posTables ?? []);
+        let preorderTimeMode = 'now';
+        let preorderSelectedTable = '';
+        let preorderTableSource = 'preorder';
         const rawProducts = @json($jsProducts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
         const productMap = {};
         rawProducts.forEach(p => { productMap[p.id] = p; });
@@ -3262,28 +3335,172 @@
             });
 
             const addrGroup = document.getElementById('delivery-address-group');
-            const timeGroup = document.getElementById('pickup-time-group');
+            const preorderPanel = document.getElementById('preorder-pickup-panel');
+            const bookingGroup = document.getElementById('booking-time-group');
             const pinBar = document.getElementById('storefront-delivery-pin-bar');
             const methodSummaryName = document.getElementById('summary-method-name');
             if (method === 'delivery') {
                 addrGroup?.classList.remove('hidden');
                 pinBar?.classList.remove('hidden');
-                timeGroup?.classList.add('hidden');
+                preorderPanel?.classList.add('hidden');
+                bookingGroup?.classList.add('hidden');
                 if (methodSummaryName) methodSummaryName.innerText = 'สั่งเดลิเวอรี่';
                 if (openMap) {
                     openDeliveryPinModal();
                 }
+            } else if (method === 'pickup') {
+                addrGroup?.classList.add('hidden');
+                pinBar?.classList.add('hidden');
+                bookingGroup?.classList.add('hidden');
+                preorderPanel?.classList.remove('hidden');
+                ensureDefaultTimeInputValue('preorder-arrival-time', 30);
+                if (!preorderSelectedTable && window.__QR_TABLE_CONTEXT__?.valid && window.__QR_TABLE_CONTEXT__?.table_no) {
+                    preorderSelectedTable = String(window.__QR_TABLE_CONTEXT__.table_no);
+                    preorderTableSource = 'qr';
+                }
+                renderPreorderTableGrid();
+                updatePreorderTableLabels();
+                if (methodSummaryName) methodSummaryName.innerText = 'รับที่ร้าน';
             } else {
                 addrGroup?.classList.add('hidden');
                 pinBar?.classList.add('hidden');
-                timeGroup?.classList.remove('hidden');
-                if (methodSummaryName) methodSummaryName.innerText = method === 'pickup' ? 'รับที่ร้าน' : 'จองคิว';
+                preorderPanel?.classList.add('hidden');
+                bookingGroup?.classList.remove('hidden');
+                ensureDefaultTimeInputValue('booking-arrival-time', 30);
+                if (methodSummaryName) methodSummaryName.innerText = 'จองคิว';
             }
 
             updateCartUI();
             if (!(method === 'delivery' && openMap)) {
-                showToast(method === 'delivery' ? 'เลือก: สั่งเดลิเวอรี่' : (method === 'pickup' ? 'เลือก: รับที่ร้าน' : 'เลือก: จองคิว'));
+                showToast(method === 'delivery' ? 'เลือก: สั่งเดลิเวอรี่' : (method === 'pickup' ? 'เลือก: รับที่ร้าน (สั่งล่วงหน้า)' : 'เลือก: จองคิว'));
             }
+        }
+
+        function formatTimeOffsetHHMM(addMinutes = 30) {
+            const d = new Date(Date.now() + addMinutes * 60000);
+            const roundedMins = Math.ceil(d.getMinutes() / 5) * 5;
+            d.setMinutes(roundedMins, 0, 0);
+            return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        }
+
+        function ensureDefaultTimeInputValue(inputId, offsetMinutes = 30) {
+            const el = document.getElementById(inputId);
+            if (el && !el.value) {
+                el.value = formatTimeOffsetHHMM(offsetMinutes);
+            }
+        }
+
+        function setPreorderTimeMode(mode) {
+            preorderTimeMode = mode === 'custom' ? 'custom' : 'now';
+            const btnNow = document.getElementById('btn-preorder-now');
+            const btnCustom = document.getElementById('btn-preorder-custom');
+            const wrap = document.getElementById('preorder-custom-time-wrap');
+            if (preorderTimeMode === 'custom') {
+                btnCustom?.classList.add('border-slate-950', 'bg-slate-950', 'text-white');
+                btnCustom?.classList.remove('border-slate-200', 'bg-slate-50', 'text-slate-700');
+                btnNow?.classList.remove('border-slate-950', 'bg-slate-950', 'text-white');
+                btnNow?.classList.add('border-slate-200', 'bg-slate-50', 'text-slate-700');
+                wrap?.classList.remove('hidden');
+                ensureDefaultTimeInputValue('preorder-arrival-time', 30);
+            } else {
+                btnNow?.classList.add('border-slate-950', 'bg-slate-950', 'text-white');
+                btnNow?.classList.remove('border-slate-200', 'bg-slate-50', 'text-slate-700');
+                btnCustom?.classList.remove('border-slate-950', 'bg-slate-950', 'text-white');
+                btnCustom?.classList.add('border-slate-200', 'bg-slate-50', 'text-slate-700');
+                wrap?.classList.add('hidden');
+            }
+        }
+
+        function applyPreorderQuickOffset(minutes) {
+            setPreorderTimeMode('custom');
+            const el = document.getElementById('preorder-arrival-time');
+            if (el) el.value = formatTimeOffsetHHMM(minutes);
+        }
+
+        function togglePreorderTableGrid() {
+            const wrap = document.getElementById('preorder-table-grid-wrap');
+            const chev = document.getElementById('preorder-table-chevron');
+            if (!wrap) return;
+            const willOpen = wrap.classList.contains('hidden');
+            if (willOpen) {
+                renderPreorderTableGrid();
+                wrap.classList.remove('hidden');
+                if (chev) chev.textContent = 'ซ่อน ▴';
+            } else {
+                wrap.classList.add('hidden');
+                if (chev) chev.textContent = 'เลือกโต๊ะ ▾';
+            }
+        }
+
+        function selectPreorderTable(tableNo) {
+            preorderSelectedTable = String(tableNo || '').trim();
+            preorderTableSource = 'preorder';
+            renderPreorderTableGrid();
+            updatePreorderTableLabels();
+            if (preorderSelectedTable) {
+                const wrap = document.getElementById('preorder-table-grid-wrap');
+                const chev = document.getElementById('preorder-table-chevron');
+                wrap?.classList.add('hidden');
+                if (chev) chev.textContent = 'เปลี่ยน ▾';
+                showToast(`เลือกโต๊ะ ${preorderSelectedTable} แล้ว`);
+            } else {
+                showToast('ไม่เลือกโต๊ะ (รับกลับบ้าน)');
+            }
+        }
+
+        function updatePreorderTableLabels() {
+            const label = document.getElementById('preorder-selected-table-label');
+            const btnText = document.getElementById('preorder-table-btn-text');
+            const noBtn = document.getElementById('btn-preorder-no-table');
+            if (preorderSelectedTable) {
+                if (label) { label.textContent = `เลือกโต๊ะ ${preorderSelectedTable}`; label.className = 'text-[10px] font-extrabold text-slate-950'; }
+                if (btnText) btnText.textContent = `โต๊ะ ${preorderSelectedTable}`;
+                noBtn?.classList.remove('border-slate-950', 'bg-slate-950', 'text-white');
+                noBtn?.classList.add('border-slate-200', 'bg-white', 'text-slate-700');
+            } else {
+                if (label) { label.textContent = 'ไม่เลือกโต๊ะ (รับกลับบ้าน)'; label.className = 'text-[10px] font-bold text-slate-500'; }
+                if (btnText) btnText.textContent = 'แตะเพื่อเลือกโต๊ะว่าง';
+                noBtn?.classList.add('border-slate-950', 'bg-slate-950', 'text-white');
+                noBtn?.classList.remove('border-slate-200', 'bg-white', 'text-slate-700');
+            }
+        }
+
+        function renderPreorderTableGrid() {
+            const grid = document.getElementById('preorder-table-grid');
+            if (!grid) return;
+            const tables = Array.isArray(window.__POS_TABLES__) ? window.__POS_TABLES__ : [];
+            if (!tables.length) {
+                grid.innerHTML = '<div class="col-span-5 text-center text-[10px] text-slate-400 py-2">ยังไม่มีข้อมูลโต๊ะ</div>';
+                return;
+            }
+            const qrValidNo = (window.__QR_TABLE_CONTEXT__?.valid && window.__QR_TABLE_CONTEXT__?.table_no)
+                ? String(window.__QR_TABLE_CONTEXT__.table_no)
+                : '';
+            grid.innerHTML = tables.map((t) => {
+                const no = String(t.no || '');
+                const status = String(t.status || 'available');
+                const isSelected = preorderSelectedTable === no;
+                const isQrOwn = qrValidNo !== '' && qrValidNo === no;
+                const disabled = !isQrOwn && (status === 'occupied' || status === 'reserved');
+                let cls = 'bg-white border-slate-200 text-slate-900 hover:bg-slate-100';
+                let sub = 'ว่าง';
+                if (isSelected) {
+                    cls = 'bg-slate-950 border-slate-950 text-white shadow-sm';
+                    sub = 'เลือก';
+                } else if (status === 'occupied') {
+                    cls = 'bg-emerald-50 border-emerald-300 text-emerald-800 opacity-75';
+                    sub = 'มีคน';
+                } else if (status === 'reserved') {
+                    cls = 'bg-rose-50 border-rose-300 text-rose-800 opacity-75';
+                    sub = 'จอง';
+                }
+                const safeNo = no.replace(/[^0-9A-Za-z_-]/g, '');
+                return `<button type="button" ${disabled ? 'disabled' : `onclick="selectPreorderTable('${safeNo}')"`}
+                    class="py-1.5 px-1 rounded-xl border text-center transition ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'} ${cls}">
+                    <div class="text-[11px] font-extrabold leading-none">${safeNo}</div>
+                    <div class="text-[8px] font-semibold mt-0.5 leading-none opacity-80">${sub}</div>
+                </button>`;
+            }).join('');
         }
 
         // Category Filter
@@ -4540,6 +4757,22 @@
                 openDeliveryPinModal();
                 return false;
             }
+            if (orderingMethod === 'pickup' && preorderTimeMode === 'custom') {
+                const arrTime = document.getElementById('preorder-arrival-time')?.value?.trim();
+                if (!arrTime) {
+                    showToast('กรุณาเลือกเวลาที่จะมาที่ร้าน');
+                    document.getElementById('preorder-arrival-time')?.focus();
+                    return false;
+                }
+            }
+            if (orderingMethod === 'booking') {
+                const bookTime = document.getElementById('booking-arrival-time')?.value?.trim();
+                if (!bookTime) {
+                    showToast('กรุณาเลือกเวลาจองคิว');
+                    document.getElementById('booking-arrival-time')?.focus();
+                    return false;
+                }
+            }
             return true;
         }
 
@@ -4594,7 +4827,26 @@
             const name = document.getElementById('cust-name')?.value.trim();
             const phone = document.getElementById('cust-phone')?.value.trim();
             const address = document.getElementById('cust-address')?.value.trim();
-            const pickupTime = document.getElementById('cust-pickup-time')?.value || 'ทันที (~15-20 นาที)';
+            const arrivalTimeVal = document.getElementById('preorder-arrival-time')?.value?.trim() || '';
+            const preorderNoteVal = document.getElementById('preorder-note')?.value?.trim() || '';
+            const bookingTimeVal = document.getElementById('booking-arrival-time')?.value?.trim() || '';
+            const bookingNoteVal = document.getElementById('booking-note')?.value?.trim() || '';
+            const validQrTableNo = (window.__QR_TABLE_CONTEXT__ && window.__QR_TABLE_CONTEXT__.valid && window.__QR_TABLE_CONTEXT__.table_no)
+                ? String(window.__QR_TABLE_CONTEXT__.table_no)
+                : '';
+            const selectedTableNo = orderingMethod === 'pickup'
+                ? (preorderSelectedTable || validQrTableNo)
+                : validQrTableNo;
+            const timePart = orderingMethod === 'pickup'
+                ? (preorderTimeMode === 'custom' && arrivalTimeVal ? `สั่งล่วงหน้า ${arrivalTimeVal} น.` : 'รับทันที (~15-20 นาที)')
+                : (orderingMethod === 'booking'
+                    ? (bookingTimeVal ? `จองคิว ${bookingTimeVal} น.` : 'จองคิว')
+                    : '');
+            const pickupTime = orderingMethod === 'pickup'
+                ? `${selectedTableNo ? `โต๊ะ ${selectedTableNo} · ` : ''}${timePart}`
+                : (orderingMethod === 'booking'
+                    ? `${validQrTableNo ? `โต๊ะ ${validQrTableNo} · ` : ''}${timePart}`
+                    : 'ทันที (~15-20 นาที)');
             const paymentMethod = document.querySelector('input[name="payment_method"]:checked')?.value || 'promptpay';
 
             const btn = document.getElementById('btn-submit-order');
@@ -4606,9 +4858,7 @@
             if (qrBtn) qrBtn.disabled = true;
             if (qrSpinner) qrSpinner.classList.remove('hidden');
 
-            const qrTablePrefix = (window.__QR_TABLE_CONTEXT__ && window.__QR_TABLE_CONTEXT__.valid && window.__QR_TABLE_CONTEXT__.table_no)
-                ? `โต๊ะ ${window.__QR_TABLE_CONTEXT__.table_no} · `
-                : '';
+            const qrTablePrefix = validQrTableNo ? `โต๊ะ ${validQrTableNo} · ` : '';
 
             const custLatVal = document.getElementById('cust-lat')?.value;
             const custLngVal = document.getElementById('cust-lng')?.value;
@@ -4620,15 +4870,29 @@
                 openDeliveryPinModal('customer');
                 return;
             }
+            const activeNote = orderingMethod === 'pickup' ? preorderNoteVal : (orderingMethod === 'booking' ? bookingNoteVal : '');
+            const composedNotes = orderingMethod === 'delivery'
+                ? ('จัดส่งที่: ' + combinedDeliveryAddr)
+                : [
+                    orderingMethod === 'pickup' ? 'รับที่ร้าน/สั่งล่วงหน้า' : 'จองคิว',
+                    timePart,
+                    selectedTableNo ? `โต๊ะ ${selectedTableNo}` : '',
+                    activeNote ? `หมายเหตุ: ${activeNote}` : '',
+                ].filter(Boolean).join(' · ').slice(0, 250);
             const payload = {
                 customer_name: name,
                 customer_phone: phone,
-                customer_address: address || '',
+                ordering_method: orderingMethod,
+                customer_address: orderingMethod === 'delivery' ? (address || '') : '',
                 delivery_address: orderingMethod === 'delivery' ? combinedDeliveryAddr : '',
-                delivery_lat: custLatVal ? Number(custLatVal) : null,
-                delivery_lng: custLngVal ? Number(custLngVal) : null,
+                delivery_lat: (orderingMethod === 'delivery' && custLatVal) ? Number(custLatVal) : null,
+                delivery_lng: (orderingMethod === 'delivery' && custLngVal) ? Number(custLngVal) : null,
                 delivery_fee: orderingMethod === 'delivery' ? orderTotalsNow.shipping : 0,
-                pickup_time: qrTablePrefix + (orderingMethod === 'delivery' ? ('เดลิเวอรี่: ' + combinedDeliveryAddr) : pickupTime),
+                pickup_time: orderingMethod === 'delivery' ? (qrTablePrefix + 'เดลิเวอรี่: ' + combinedDeliveryAddr) : pickupTime,
+                table_number: selectedTableNo || null,
+                table_source: selectedTableNo ? (selectedTableNo === validQrTableNo && preorderTableSource === 'qr' ? 'qr' : 'preorder') : null,
+                arrival_time: orderingMethod === 'pickup' ? (preorderTimeMode === 'custom' ? arrivalTimeVal : 'now') : (orderingMethod === 'booking' ? bookingTimeVal : null),
+                preorder_note: activeNote || null,
                 awaiting_payment: Boolean(awaitingPayment),
                 is_cod: paymentMethod === 'cod',
                 items: cart.map(item => ({
@@ -4643,7 +4907,7 @@
                 coupon_code: activeCoupon,
                 payment_method: paymentMethod,
                 device_key: getOrCreateCustomerDeviceKey(),
-                notes: orderingMethod === 'delivery' ? ('จัดส่งที่: ' + combinedDeliveryAddr) : ('รับที่ร้าน/จองคิว: ' + pickupTime),
+                notes: composedNotes,
             };
 
             try {

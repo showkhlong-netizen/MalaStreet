@@ -4216,4 +4216,92 @@ class MyStoreProvisioningTest extends TestCase
         $this->assertStringContainsString("previewModal.classList.remove('hidden')", $saveFnOnly);
         $this->assertStringNotContainsString('link.click()', $saveFnOnly);
     }
+
+    public function test_pickup_preorder_replaces_duplicate_dropdown_and_syncs_table_reservation(): void
+    {
+        Setting::set('pos_table_limit', '10', 'pos');
+        Setting::set('pos_table_statuses_json', json_encode(['2' => 'occupied'], JSON_UNESCAPED_UNICODE), 'pos');
+        Setting::set('pos_table_reservations_json', '{}', 'pos');
+
+        // 1. Checkout UI has preorder controls and NO duplicate 'เวลานัดรับ / จองคิว' dropdown
+        $this->get('/order')
+            ->assertOk()
+            ->assertDontSee('เวลานัดรับ / จองคิว')
+            ->assertDontSee('cust-pickup-time', false)
+            ->assertSee('preorder-pickup-panel', false)
+            ->assertSee('preorder-arrival-time', false)
+            ->assertSee('preorder-table-grid-wrap', false)
+            ->assertSee('preorder-note', false)
+            ->assertSee('รายละเอียดสั่งล่วงหน้า (รับที่ร้าน)')
+            ->assertSee('window.__POS_TABLES__', false);
+
+        // 2. Submitting pickup preorder with arrival_time + table_number + preorder_note
+        //    must NOT become delivery, must persist note & sync POS table reservation
+        $cat = Category::firstOrCreate(['slug' => 'preorder-test'], ['name' => 'เครื่องดื่มทดสอบ', 'sort_order' => 1]);
+        $product = Product::create([
+            'category_id' => $cat->id,
+            'name' => 'ลาเต้เย็นทดสอบ',
+            'price_per_stick' => 70,
+            'stock_sticks' => 50,
+            'is_available' => true,
+            'sort_order' => 1,
+        ]);
+        $res = $this->postJson('/order/submit', [
+            'customer_name' => 'คุณต้น',
+            'customer_phone' => '0812345678',
+            'ordering_method' => 'pickup',
+            'customer_address' => 'หอพักเดิมที่จำจาก IP',
+            'pickup_time' => 'โต๊ะ 5 · สั่งล่วงหน้า 18:30 น.',
+            'table_number' => '5',
+            'table_source' => 'preorder',
+            'arrival_time' => '18:30',
+            'preorder_note' => 'มาถึงแล้วค่อยชง แยกน้ำแข็ง',
+            'payment_method' => 'promptpay',
+            'awaiting_payment' => true,
+            'notes' => 'รับที่ร้าน/สั่งล่วงหน้า · สั่งล่วงหน้า 18:30 น. · โต๊ะ 5 · หมายเหตุ: มาถึงแล้วค่อยชง แยกน้ำแข็ง',
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 2,
+                'cooking_type' => 'custom',
+            ]],
+        ])->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('table_number', '5')
+            ->assertJsonPath('arrival_time', '18:30')
+            ->assertJsonPath('preorder_note', 'มาถึงแล้วค่อยชง แยกน้ำแข็ง');
+
+        $orderNo = $res->json('order_no');
+        $order = Order::where('order_no', $orderNo)->firstOrFail();
+        $this->assertNull($order->delivery_address);
+        $this->assertSame(0.0, (float) $order->delivery_fee);
+        $this->assertStringContainsString('โต๊ะ 5', $order->pickup_time);
+        $this->assertStringContainsString('18:30', $order->pickup_time);
+        $this->assertStringContainsString('มาถึงแล้วค่อยชง แยกน้ำแข็ง', $order->notes);
+
+        $statuses = json_decode((string) Setting::get('pos_table_statuses_json', '{}'), true);
+        $reservations = json_decode((string) Setting::get('pos_table_reservations_json', '{}'), true);
+        $this->assertSame('reserved', $statuses['5'] ?? null);
+        $this->assertSame('18:30', $reservations['5']['reserved_time'] ?? null);
+        $this->assertSame('มาถึงแล้วค่อยชง แยกน้ำแข็ง', $reservations['5']['notes'] ?? null);
+        $this->assertSame($orderNo, $reservations['5']['order_no'] ?? null);
+        $this->assertSame(2, $reservations['5']['menu_items'][0]['qty'] ?? null);
+
+        // 3. Another customer cannot double-book the already-reserved table 5
+        $this->postJson('/order/submit', [
+            'customer_name' => 'คุณบี',
+            'customer_phone' => '0899990000',
+            'ordering_method' => 'pickup',
+            'pickup_time' => 'โต๊ะ 5 · สั่งล่วงหน้า 18:45 น.',
+            'table_number' => '5',
+            'table_source' => 'preorder',
+            'arrival_time' => '18:45',
+            'payment_method' => 'cash',
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 1,
+                'cooking_type' => 'custom',
+            ]],
+        ])->assertStatus(422)
+            ->assertJsonPath('success', false);
+    }
 }
