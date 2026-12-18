@@ -4173,4 +4173,26 @@ class MyStoreProvisioningTest extends TestCase
             'url' => $uploadedUrl,
         ])->assertOk()->assertJsonPath('logo_url', $uploadedUrl);
     }
+
+    public function test_save_map_button_generates_receipt_bill_without_stepper_and_with_qr_code_map(): void
+    {
+        $res = $this->get('/order')
+            ->assertOk()
+            ->assertSee('lastSubmittedOrderReceipt =', false)
+            ->assertSee('async function saveStoreMapCard()', false)
+            ->assertSee('QR CODE MAP')
+            ->assertSee('สแกนเพื่อเปิดแผนที่')
+            ->assertSee('นำทางไปร้าน')
+            ->assertSee('คิวอาร์โค้ดนี้สำหรับพาโลเคชั่นไปยัง')
+            ->assertSee('loadCanvasImageSafe')
+            ->assertSee('api.qrserver.com/v1/create-qr-code/', false);
+
+        // Ensure the removed status/stepper section (Image 4) is NOT present inside saveStoreMapCard
+        $html = $res->getContent();
+        $fnStart = strpos($html, 'async function saveStoreMapCard()');
+        $this->assertNotFalse($fnStart);
+        $fnSlice = substr($html, $fnStart, 13000);
+        $this->assertStringNotContainsString('รอร้านค้ายืนยันออร์เดอร์', $fnSlice);
+        $this->assertStringNotContainsString('กำลังดำเนินการ...', $fnSlice);
+    }
 }

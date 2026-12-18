@@ -2805,6 +2805,7 @@
             'phone' => $ctx['phone'],
             'delivery_note' => $ctx['delivery_note'] ?? 'ส่งเร็วถึงที่ภายใน ~15–20 นาที',
             'map_url' => $ctx['map_url'] ?? '',
+            'logo_url' => $ctx['logo_url'] ?? '',
             'store_lat' => (float) ($ctx['store_lat'] ?? 6.5986936),
             'store_lng' => (float) ($ctx['store_lng'] ?? 101.3435207),
             'delivery_config' => $ctx['delivery_config'] ?? [
@@ -4380,6 +4381,7 @@
 
         let lastSubmittedOrderMethod = 'delivery';
         let lastSubmittedOrderMeta = null;
+        let lastSubmittedOrderReceipt = null;
 
         function showOnlineOrderSuccess(orderNo, queueNumber, methodOverride = null, orderMeta = null) {
             stopOnlinePaymentPolling();
@@ -4629,6 +4631,31 @@
                         order_date_th: result.order_date_th || null,
                         order_time_th: result.order_time_th || null,
                     };
+                    // Snapshot full order receipt BEFORE cart clears (used for downloadable Bill + QR Code Map PNG)
+                    lastSubmittedOrderReceipt = {
+                        order_no: result.order_no || '',
+                        queue_number: result.queue_number || 'G01',
+                        daily_queue_number: result.daily_queue_number || null,
+                        order_date_th: result.order_date_th || null,
+                        order_time_th: result.order_time_th || null,
+                        customer_name: name || 'ลูกค้า',
+                        customer_phone: phone || '',
+                        pickup_time: pickupTime || 'รับที่ร้าน',
+                        method: orderingMethod,
+                        coupon_code: activeCoupon || '',
+                        discount: Number(orderTotalsNow.discount || 0),
+                        subtotal: Number(orderTotalsNow.subtotal || 0),
+                        shipping: orderingMethod === 'delivery' ? Number(orderTotalsNow.shipping || 0) : 0,
+                        total_amount: Number(result.total_amount ?? orderTotalsNow.grandTotal ?? 0),
+                        payment_method: paymentMethod,
+                        is_cod: paymentMethod === 'cod',
+                        items: cart.map(item => ({
+                            name: item.name || 'เมนู',
+                            quantity: Number(item.quantity || 1),
+                            option_label: item.option_label || item.notes || '',
+                            subtotal: Number(item.unit_price || 0) * Number(item.quantity || 1),
+                        })),
+                    };
                     if (awaitingPayment && result.awaiting_payment) {
                         pendingOnlineOrder = {
                             order_no: result.order_no,
@@ -4780,76 +4807,419 @@
             showToast(ok ? 'คัดลอกลิงก์แผนที่ร้านไว้แล้ว ส่งต่อให้เพื่อนได้เลย!' : 'ไม่สามารถแชร์ได้ กรุณากดคัดลอกลิงก์');
         }
 
-        function saveStoreMapCard() {
+        function loadCanvasImageSafe(src, timeoutMs = 4500) {
+            return new Promise((resolve) => {
+                if (!src) return resolve(null);
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                const timer = setTimeout(() => resolve(null), timeoutMs);
+                img.onload = () => { clearTimeout(timer); resolve(img); };
+                img.onerror = () => { clearTimeout(timer); resolve(null); };
+                img.src = src;
+            });
+        }
+
+        function wrapCanvasText(ctx, text, maxWidth) {
+            const words = String(text || '').split(/\s+/).filter(Boolean);
+            if (!words.length) return [];
+            const lines = [];
+            let cur = '';
+            for (const w of words) {
+                const test = cur ? (cur + ' ' + w) : w;
+                if (ctx.measureText(test).width <= maxWidth) {
+                    cur = test;
+                } else {
+                    if (cur) lines.push(cur);
+                    // Handle long Thai strings without spaces
+                    if (ctx.measureText(w).width > maxWidth) {
+                        let chunk = '';
+                        for (const ch of w) {
+                            if (ctx.measureText(chunk + ch).width > maxWidth && chunk) {
+                                lines.push(chunk);
+                                chunk = ch;
+                            } else {
+                                chunk += ch;
+                            }
+                        }
+                        cur = chunk;
+                    } else {
+                        cur = w;
+                    }
+                }
+            }
+            if (cur) lines.push(cur);
+            return lines;
+        }
+
+        async function saveStoreMapCard() {
             const m = STORE_META || {};
             const name = m.name || 'TRUST.';
             const branch = m.branch_name || 'สาขาหลัก';
+            const branchCount = Number(m.branch_count || 1);
             const addr = m.address || '-';
             const hours = m.hours || '-';
             const phone = m.phone || '-';
             const lat = Number(m.store_lat || 6.5986936).toFixed(6);
             const lng = Number(m.store_lng || 101.3435207).toFixed(6);
             const url = getCanonicalStoreMapUrl();
+            const r = lastSubmittedOrderReceipt;
 
             // Persist bookmark locally in browser storage
             try {
-                localStorage.setItem('saved_store_map_' + name, JSON.stringify({ name, branch, addr, hours, phone, lat, lng, url, savedAt: new Date().toISOString() }));
+                localStorage.setItem('saved_store_map_' + name, JSON.stringify({ name, branch, addr, hours, phone, lat, lng, url, order_no: r?.order_no || null, savedAt: new Date().toISOString() }));
             } catch (e) {}
 
-            // Render downloadable crisp PNG Location Card (no CORS dependency)
+            showToast('กำลังสร้างบิล & QR Code แผนที่นำทาง...');
+
             try {
+                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=460x460&margin=6&data=${encodeURIComponent(url)}`;
+                const logoSrc = m.logo_url || document.getElementById('online-profile-logo-img')?.src || '';
+                const [qrImg, logoImg] = await Promise.all([
+                    loadCanvasImageSafe(qrUrl, 5000),
+                    loadCanvasImageSafe(logoSrc, 3500),
+                ]);
+
+                const W = 860;
+                const items = Array.isArray(r?.items) ? r.items : [];
+                const itemBlockH = r ? (items.length * 76 + 170) : 0;
+                const queueCardH = r ? 170 : 0;
+                const storeCardH = 235;
+                const qrHeroH = 340;
+                const H = 200 + queueCardH + itemBlockH + storeCardH + qrHeroH + 96;
+
                 const canvas = document.createElement('canvas');
-                canvas.width = 760;
-                canvas.height = 440;
+                canvas.width = W;
+                canvas.height = H;
                 const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#0F172A';
-                ctx.fillRect(0, 0, 760, 440);
-                ctx.fillStyle = '#ffffff';
+
+                // Background
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, W, H);
+
+                // 1. Top Skyline Banner (Image 3 style — NO status text / NO stepper per Image 4!)
+                const bannerGrad = ctx.createLinearGradient(0, 0, 0, 210);
+                if (STORE_IS_CLONED) {
+                    bannerGrad.addColorStop(0, '#E2E8F0');
+                    bannerGrad.addColorStop(1, '#F8FAFC');
+                } else {
+                    bannerGrad.addColorStop(0, '#FFE4E6');
+                    bannerGrad.addColorStop(1, '#FFF1F2');
+                }
+                ctx.fillStyle = bannerGrad;
+                ctx.fillRect(0, 0, W, 210);
+
+                // Soft Skyline Silhouette
+                ctx.fillStyle = STORE_IS_CLONED ? 'rgba(148,163,184,0.28)' : 'rgba(253,164,175,0.35)';
+                [[28, 86, 68, 124], [112, 118, 54, 92], [180, 62, 78, 148], [274, 108, 62, 102], [548, 92, 68, 118], [634, 54, 84, 156], [734, 112, 56, 98], [802, 78, 58, 132]].forEach(([bx, by, bw, bh]) => {
+                    ctx.beginPath();
+                    ctx.roundRect(bx, by, bw, bh, 6);
+                    ctx.fill();
+                });
+
+                // Centered Store Logo Square Card
+                const logoBox = 128;
+                const lx = (W - logoBox) / 2;
+                const ly = 36;
+                ctx.save();
+                ctx.shadowColor = 'rgba(15,23,42,0.18)';
+                ctx.shadowBlur = 24;
+                ctx.shadowOffsetY = 8;
+                ctx.fillStyle = '#09090B';
                 ctx.beginPath();
-                ctx.roundRect(24, 24, 712, 392, 28);
+                ctx.roundRect(lx, ly, logoBox, logoBox, 30);
+                ctx.fill();
+                ctx.restore();
+                ctx.lineWidth = 6;
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.roundRect(lx, ly, logoBox, logoBox, 30);
+                ctx.stroke();
+
+                if (logoImg) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.roundRect(lx + 4, ly + 4, logoBox - 8, logoBox - 8, 26);
+                    ctx.clip();
+                    ctx.drawImage(logoImg, lx + 4, ly + 4, logoBox - 8, logoBox - 8);
+                    ctx.restore();
+                } else {
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = 'bold 26px Prompt, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(name.slice(0, 8), W / 2, ly + 72);
+                    ctx.textAlign = 'left';
+                }
+
+                // Rounded white sheet body
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.roundRect(0, 178, W, H - 178, [34, 34, 0, 0]);
                 ctx.fill();
 
-                ctx.fillStyle = '#0F172A';
-                ctx.font = 'bold 34px Prompt, sans-serif';
-                ctx.fillText(name, 56, 88);
-                ctx.fillStyle = '#475569';
-                ctx.font = '600 20px Prompt, sans-serif';
-                ctx.fillText(branch, 56, 124);
+                // Sheet handle
+                ctx.fillStyle = '#E2E8F0';
+                ctx.beginPath();
+                ctx.roundRect(W / 2 - 44, 198, 88, 7, 4);
+                ctx.fill();
 
+                let y = 232;
+                const padX = 48;
+                const innerW = W - padX * 2;
+
+                // 2. Daily Queue + Date + Prominent Time Card (Image 3 style, NO stepper/status!)
+                if (r) {
+                    const qDigits = (String(r.queue_number || '').match(/(\d+)$/) || [])[1];
+                    const dailyNo = r.daily_queue_number || (qDigits ? String(parseInt(qDigits, 10)).padStart(2, '0') : '01');
+                    const dText = r.order_date_th || document.getElementById('success-order-date')?.textContent || '-';
+                    const tText = r.order_time_th || (document.getElementById('success-order-time')?.textContent || '').replace(/\s*น\.\s*/, '').trim() || '-';
+
+                    ctx.fillStyle = '#F8FAFC';
+                    ctx.strokeStyle = '#E2E8F0';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.roundRect(padX, y, innerW, 112, 24);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Left: Daily queue
+                    ctx.fillStyle = '#64748B';
+                    ctx.font = 'bold 17px Prompt, sans-serif';
+                    ctx.fillText('คิวรายวัน', padX + 26, y + 36);
+                    ctx.fillStyle = '#020617';
+                    ctx.font = 'bold 46px monospace';
+                    ctx.fillText('#' + dailyNo, padX + 24, y + 90);
+
+                    // Black Queue Pill
+                    ctx.fillStyle = '#020617';
+                    ctx.beginPath();
+                    ctx.roundRect(padX + 132, y + 54, 108, 36, 12);
+                    ctx.fill();
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = 'bold 19px Prompt, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`คิว ${r.queue_number || 'G01'}`, padX + 186, y + 79);
+                    ctx.textAlign = 'left';
+
+                    // Divider
+                    ctx.strokeStyle = '#CBD5E1';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(W - padX - 240, y + 20);
+                    ctx.lineTo(W - padX - 240, y + 92);
+                    ctx.stroke();
+
+                    // Right: Date & Prominent Time
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = '#475569';
+                    ctx.font = '600 18px Prompt, sans-serif';
+                    ctx.fillText(dText, W - padX - 26, y + 36);
+                    ctx.fillStyle = '#020617';
+                    ctx.font = 'bold 42px monospace';
+                    ctx.fillText(`${tText} น.`, W - padX - 26, y + 88);
+                    ctx.textAlign = 'left';
+
+                    y += 140;
+                    ctx.fillStyle = '#64748B';
+                    ctx.font = '600 18px monospace';
+                    ctx.fillText(`Order no. ${r.order_no || '-'}`, padX, y);
+                    y += 28;
+                }
+
+                // Thin divider
+                ctx.strokeStyle = '#F1F5F9';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(padX, y);
+                ctx.lineTo(W - padX, y);
+                ctx.stroke();
+                y += 34;
+
+                // 3. Bill Totals & Itemized Lines (Image 3 style)
+                if (r) {
+                    ctx.fillStyle = '#020617';
+                    ctx.font = 'bold 28px Prompt, sans-serif';
+                    ctx.fillText(name, padX, y);
+                    y += 40;
+
+                    const payBadgeText = r.payment_method === 'promptpay' ? 'พร้อมเพย์' : (r.is_cod ? 'COD' : 'เงินสด');
+                    const payDesc = r.payment_method === 'promptpay' ? 'โอนชำระแล้ว' : (r.is_cod ? 'เก็บเงินปลายทาง' : 'ชำระหน้าร้าน');
+
+                    ctx.font = '500 20px Prompt, sans-serif';
+                    ctx.fillStyle = '#475569';
+                    ctx.fillText('ยอดรวมสุทธิ', padX, y);
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = '#020617';
+                    ctx.font = 'bold 26px Prompt, sans-serif';
+                    ctx.fillText(`฿${Number(r.total_amount || 0).toFixed(2)}`, W - padX, y);
+                    ctx.textAlign = 'left';
+                    y += 36;
+
+                    ctx.font = '500 20px Prompt, sans-serif';
+                    ctx.fillStyle = '#475569';
+                    ctx.fillText('คูปอง', padX, y);
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = r.discount > 0 ? '#059669' : '#334155';
+                    ctx.font = r.discount > 0 ? 'bold 20px Prompt, sans-serif' : '500 20px Prompt, sans-serif';
+                    ctx.fillText(r.discount > 0 ? `-฿${Number(r.discount).toFixed(2)}` : 'ไม่ได้ใช้คูปอง', W - padX, y);
+                    ctx.textAlign = 'left';
+                    y += 36;
+
+                    ctx.font = '500 20px Prompt, sans-serif';
+                    ctx.fillStyle = '#475569';
+                    ctx.fillText('วิธีชำระเงิน', padX, y);
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = '#0F172A';
+                    ctx.font = 'bold 20px Prompt, sans-serif';
+                    ctx.fillText(`[${payBadgeText}]  ${payDesc}`, W - padX, y);
+                    ctx.textAlign = 'left';
+                    y += 28;
+
+                    ctx.strokeStyle = '#E2E8F0';
+                    ctx.setLineDash([6, 6]);
+                    ctx.beginPath();
+                    ctx.moveTo(padX, y);
+                    ctx.lineTo(W - padX, y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    y += 26;
+
+                    items.forEach((it) => {
+                        // Qty box
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.strokeStyle = '#CBD5E1';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.roundRect(padX, y - 4, 38, 38, 8);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.fillStyle = '#020617';
+                        ctx.font = 'bold 19px Prompt, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(String(it.quantity || 1), padX + 19, y + 22);
+                        ctx.textAlign = 'left';
+
+                        // Item name & option
+                        ctx.fillStyle = '#020617';
+                        ctx.font = 'bold 20px Prompt, sans-serif';
+                        ctx.fillText(String(it.name || '').slice(0, 34), padX + 56, y + 17);
+                        if (it.option_label) {
+                            ctx.fillStyle = '#64748B';
+                            ctx.font = '500 16px Prompt, sans-serif';
+                            ctx.fillText(String(it.option_label).slice(0, 44), padX + 56, y + 42);
+                        }
+
+                        ctx.textAlign = 'right';
+                        ctx.fillStyle = '#334155';
+                        ctx.font = 'bold 20px Prompt, sans-serif';
+                        ctx.fillText(`฿${Number(it.subtotal || 0).toFixed(2)}`, W - padX, y + 20);
+                        ctx.textAlign = 'left';
+                        y += 72;
+                    });
+                    y += 10;
+                }
+
+                // 4. Supporting Store Info Card (Image 5 style!)
+                ctx.fillStyle = '#F8FAFC';
                 ctx.strokeStyle = '#E2E8F0';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.moveTo(56, 148);
-                ctx.lineTo(704, 148);
+                ctx.roundRect(padX, y, innerW, 206, 24);
+                ctx.fill();
                 ctx.stroke();
 
-                ctx.fillStyle = '#0F172A';
-                ctx.font = 'bold 19px Prompt, sans-serif';
-                ctx.fillText('ที่ตั้งร้าน:', 56, 190);
+                let sy = y + 36;
+                ctx.fillStyle = '#020617';
+                ctx.font = 'bold 21px Prompt, sans-serif';
+                ctx.fillText(`${name}  •  ${branch} (${branchCount} สาขา)`, padX + 26, sy);
+                sy += 34;
+
+                const addrLines = wrapCanvasText(ctx, `ที่ตั้ง: ${addr}`, innerW - 52).slice(0, 2);
                 ctx.fillStyle = '#334155';
                 ctx.font = '500 18px Prompt, sans-serif';
-                ctx.fillText(addr.slice(0, 56), 56, 222);
-
-                ctx.fillStyle = '#0F172A';
-                ctx.font = 'bold 19px Prompt, sans-serif';
-                ctx.fillText(`พิกัด GPS:  ${lat}, ${lng}`, 56, 272);
-                ctx.fillStyle = '#475569';
-                ctx.font = '500 18px Prompt, sans-serif';
-                ctx.fillText(`เวลาทำการ: ${hours}`, 56, 314);
-                ctx.fillText(`โทรติดต่อ: ${phone}`, 56, 350);
+                addrLines.forEach((ln) => { ctx.fillText(ln, padX + 26, sy); sy += 26; });
 
                 ctx.fillStyle = '#64748B';
-                ctx.font = '500 13px monospace';
-                ctx.fillText(url.slice(0, 82), 56, 392);
+                ctx.font = '600 16px monospace';
+                ctx.fillText(`GPS: ${lat}, ${lng}`, padX + 26, sy);
+                sy += 30;
+
+                ctx.fillStyle = '#0F172A';
+                ctx.font = '600 18px Prompt, sans-serif';
+                ctx.fillText(`เวลาทำการ: ${hours}`, padX + 26, sy);
+                sy += 28;
+                ctx.fillText(`โทรติดต่อ: ${phone}${r?.customer_name ? `   •   ผู้สั่ง: ${r.customer_name}` : ''}`, padX + 26, sy);
+                y += 236;
+
+                // 5. HERO PROMINENT QR CODE MAP SECTION (Bottom focal centerpiece!)
+                const qBoxH = 296;
+                ctx.fillStyle = '#020617';
+                ctx.beginPath();
+                ctx.roundRect(padX, y, innerW, qBoxH, 28);
+                ctx.fill();
+
+                // Left large crisp white QR frame
+                const qrFrame = 236;
+                const qx = padX + 30;
+                const qy = y + 30;
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.roundRect(qx, qy, qrFrame, qrFrame, 20);
+                ctx.fill();
+                if (qrImg) {
+                    ctx.drawImage(qrImg, qx + 12, qy + 12, qrFrame - 24, qrFrame - 24);
+                } else {
+                    ctx.fillStyle = '#020617';
+                    ctx.font = 'bold 16px Prompt, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('QR MAP', qx + qrFrame / 2, qy + qrFrame / 2 - 6);
+                    ctx.font = '500 12px monospace';
+                    ctx.fillText(`${lat},${lng}`, qx + qrFrame / 2, qy + qrFrame / 2 + 16);
+                    ctx.textAlign = 'left';
+                }
+
+                // Right Prominent Title & Clear Explanation
+                const tx = qx + qrFrame + 32;
+                const tw = innerW - (tx - padX) - 24;
+
+                // Pill Badge
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.roundRect(tx, y + 38, 174, 34, 17);
+                ctx.fill();
+                ctx.fillStyle = '#020617';
+                ctx.font = 'bold 17px Prompt, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('QR CODE MAP', tx + 87, y + 61);
+                ctx.textAlign = 'left';
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 31px Prompt, sans-serif';
+                ctx.fillText('สแกนเพื่อเปิดแผนที่', tx, y + 114);
+                ctx.fillText('นำทางไปร้าน', tx, y + 152);
+
+                ctx.fillStyle = '#E2E8F0';
+                ctx.font = '600 18px Prompt, sans-serif';
+                const descLines = wrapCanvasText(ctx, `คิวอาร์โค้ดนี้สำหรับพาโลเคชั่นไปยัง ${name} (${branch}) เปิดด้วยกล้องมือถือได้ทันที`, tw);
+                let dy = y + 190;
+                descLines.slice(0, 3).forEach((ln) => {
+                    ctx.fillText(ln, tx, dy);
+                    dy += 25;
+                });
+
+                ctx.fillStyle = '#94A3B8';
+                ctx.font = '500 14px monospace';
+                ctx.fillText(`${lat}, ${lng}`, tx, y + qBoxH - 22);
 
                 const link = document.createElement('a');
-                link.download = `map-${name.replace(/[^a-zA-Z0-9_-]/g, '') || 'store'}.png`;
+                const fileTag = r?.order_no ? `bill-map-${r.order_no}` : `map-${name.replace(/[^a-zA-Z0-9_-]/g, '') || 'store'}`;
+                link.download = `${fileTag}.png`;
                 link.href = canvas.toDataURL('image/png');
                 document.body.appendChild(link);
                 link.click();
                 link.remove();
-                showToast('บันทึกการ์ดแผนที่ร้านลงเครื่องเรียบร้อยแล้ว');
+                showToast('บันทึกบิล & QR Code แผนที่นำทางลงเครื่องเรียบร้อยแล้ว');
             } catch (e) {
+                console.error(e);
                 showToast(`บันทึกพิกัดร้านแล้ว (${lat}, ${lng})`);
             }
         }
