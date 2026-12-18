@@ -25,6 +25,23 @@ class Order extends Model
         'paid_transfer_amount' => 'decimal:2',
         'paid_at' => 'datetime',
         'completed_at' => 'datetime',
+        'is_cod' => 'boolean',
+        'delivery_lat' => 'float',
+        'delivery_lng' => 'float',
+        'delivery_fee' => 'decimal:2',
+        'cod_expected_amount' => 'decimal:2',
+        'cod_collected_amount' => 'decimal:2',
+        'cod_change_amount' => 'decimal:2',
+        'cod_remitted_at' => 'datetime',
+        'rider_lat' => 'float',
+        'rider_lng' => 'float',
+        'rider_location_updated_at' => 'datetime',
+        'rider_assigned_at' => 'datetime',
+        'rider_picked_up_at' => 'datetime',
+        'rider_arrived_at' => 'datetime',
+        'rider_delivered_at' => 'datetime',
+        'pod_lat' => 'float',
+        'pod_lng' => 'float',
     ];
 
     public function items(): HasMany

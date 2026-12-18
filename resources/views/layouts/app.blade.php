@@ -192,6 +192,7 @@
                         || in_array('employees.manage_all.view', $navPerms, true)) && $tabOn('employees');
                     $canNavUsers = (!$hasNavRestriction || in_array('customers.members.view', $navPerms, true) || in_array('access.users.view', $navPerms, true)) && $tabOn('customer_hub');
                     $isTrustActiveStore = $isClonedActiveStore && (new \App\Services\MyStoreTenantHydrator())->isTrustStoreModel($activeMyStore);
+                    $canNavRider = $isTrustActiveStore && (!$hasNavRestriction || in_array('kitchen.queue.view', $navPerms, true) || in_array('pos.orders.view', $navPerms, true) || in_array('dashboard.overview.view', $navPerms, true));
                     $canNavAccounting = $isTrustActiveStore && (!$hasNavRestriction || in_array('finance.daily.view', $navPerms, true) || in_array('dashboard.overview.view', $navPerms, true) || in_array('access.permissions.view', $navPerms, true));
                     $canNavAccess = (!$hasNavRestriction || in_array('access.users.view', $navPerms, true) || in_array('access.permissions.view', $navPerms, true)) && $tabOn('access');
                 @endphp
@@ -259,6 +260,20 @@
                             <span class="text-[10.5px] font-black text-slate-950 tracking-tight whitespace-nowrap">หน้าลูกค้า</span>
                             <span class="text-[8.5px] bg-gradient-to-r from-amber-500 to-rose-500 text-white px-1.5 py-0.5 rounded font-black tracking-tight whitespace-nowrap shrink-0 inline-block">3 in 1</span>
                         </div>
+                    </a>
+                    @endif
+
+                    @if($canNavRider ?? false)
+                    <!-- 3.5 ไรเดอร์ (Mobile-First 3 Frames: ส่งออเดอร์/Map, แชทไรเดอร์ Admin-Only, กระเป๋าเงิน COD เฉพาะร้าน TRUST.) -->
+                    <a id="nav-tab-rider" href="{{ route('rider.index') }}"
+                       class="group flex flex-col items-center justify-center px-3.5 py-1.5 rounded-2xl transition-all duration-150 {{ request()->routeIs('rider.*') ? 'bg-white text-slate-950 ring-2 ring-slate-400' : 'text-slate-400 hover:text-white hover:bg-slate-900/90' }}"
+                       title="ระบบไรเดอร์เฉพาะร้าน TRUST. (ส่งออเดอร์/Map, แชทไรเดอร์ Admin, กระเป๋าเงิน COD)">
+                        <svg class="w-6 h-6 transition-transform group-hover:scale-110 {{ request()->routeIs('rider.*') ? 'text-slate-950' : 'text-slate-300 group-hover:text-white' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="5.5" cy="17.5" r="3" />
+                            <circle cx="18.5" cy="17.5" r="3" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 17.5H15l-2.5-7H9l-1 4m4.5-4h3l2 4.5M10 7.5h3.5" />
+                        </svg>
+                        <span class="text-[10.5px] font-medium mt-1 leading-none tracking-tight whitespace-nowrap">ไรเดอร์</span>
                     </a>
                     @endif
 
@@ -492,6 +507,9 @@
             @endif
             @if($canNavCustomer ?? true)
                 <a href="{{ route('online.index', $activeStoreOrderParams ?? []) }}" class="shrink-0 px-3 py-1.5 rounded-xl text-amber-400 border border-amber-500/30">สั่งออนไลน์</a>
+            @endif
+            @if($canNavRider ?? false)
+                <a href="{{ route('rider.index') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('rider.*') ? 'bg-white text-slate-950 font-bold' : 'text-slate-300 border border-slate-700' }}">ไรเดอร์</a>
             @endif
             @if($canNavDashboard ?? true)
                 <a href="{{ route('admin.dashboard') }}" class="shrink-0 px-3 py-1.5 rounded-xl {{ request()->routeIs('admin.dashboard') ? 'bg-slate-800 text-white font-bold' : 'text-slate-400' }}">ภาพรวม</a>

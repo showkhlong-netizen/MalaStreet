@@ -265,15 +265,26 @@ class OnlineOrderController extends Controller
             'items.*.spiciness_level' => 'nullable|in:none,mild,medium,hot',
             'items.*.special_instructions' => 'nullable|string|max:255',
             'soup_extra' => 'nullable|numeric|min:0',
+            'delivery_address' => 'nullable|string|max:500',
+            'delivery_lat' => 'nullable|numeric|between:-90,90',
+            'delivery_lng' => 'nullable|numeric|between:-180,180',
+            'delivery_fee' => 'nullable|numeric|min:0|max:1000',
+            'is_cod' => 'nullable|boolean',
             'coupon_code' => 'nullable|string|max:40',
-            'payment_method' => 'nullable|in:cash,promptpay',
+            'payment_method' => 'nullable|in:cash,promptpay,cod',
             'slip_base64' => 'nullable|string', // Support HTML5 canvas compressed base64
             'notes' => 'nullable|string|max:255',
         ]);
 
-        $awaitingPayment = $request->boolean('awaiting_payment', false) && (($validated['payment_method'] ?? 'promptpay') === 'promptpay');
+        // Ensure new rider/COD columns exist even on already-provisioned tenant schemas
+        \App\Http\Controllers\RiderController::ensureSchemaReady();
 
-        $order = DB::transaction(function () use ($validated, $request, $awaitingPayment, $storeCtx, $loyaltyConfig) {
+        $rawPayMethod = (string) ($validated['payment_method'] ?? 'promptpay');
+        $isCodOrder = $rawPayMethod === 'cod' || $request->boolean('is_cod', false);
+        $dbPaymentMethod = $isCodOrder ? 'cash' : $rawPayMethod;
+        $awaitingPayment = $request->boolean('awaiting_payment', false) && ($dbPaymentMethod === 'promptpay');
+
+        $order = DB::transaction(function () use ($validated, $request, $awaitingPayment, $isCodOrder, $dbPaymentMethod, $storeCtx, $loyaltyConfig) {
             $today = Carbon::today('Asia/Bangkok');
             $dayStart = $today->copy()->startOfDay();
             $dayEnd = $today->copy()->endOfDay();
@@ -363,7 +374,7 @@ class OnlineOrderController extends Controller
             }
 
             $totalAmount = max(0, $subtotal + $soupExtraTotal - $discountAmount);
-            $paymentMethod = $validated['payment_method'] ?? 'promptpay';
+            $paymentMethod = $dbPaymentMethod;
             $slipPath = null;
 
             // Save compressed slip if provided (persisted to Cloud DB)
@@ -395,7 +406,7 @@ class OnlineOrderController extends Controller
                 $totalAmount = $candidateAmount;
             }
 
-            $order = Order::create([
+            $orderData = [
                 'order_no' => $orderNo,
                 'queue_number' => $queueNumber,
                 'order_type' => 'online',
@@ -403,17 +414,33 @@ class OnlineOrderController extends Controller
                 'customer_phone' => $validated['customer_phone'],
                 'ip_address' => $clientIp,
                 'pickup_time' => $validated['pickup_time'],
-                'status' => $awaitingPayment ? 'pending' : 'confirmed',
+                'status' => ($awaitingPayment || $isCodOrder) ? 'pending' : 'confirmed',
                 'payment_method' => $paymentMethod,
-                'payment_status' => $awaitingPayment ? 'unpaid' : 'paid',
+                'payment_status' => ($awaitingPayment || $isCodOrder) ? 'unpaid' : 'paid',
                 'subtotal' => $subtotal,
                 'soup_extra' => $soupExtraTotal,
                 'discount' => $discountAmount,
                 'total_amount' => $totalAmount,
                 'slip_image' => $slipPath,
                 'notes' => $validated['notes'] ?? null,
-                'paid_at' => $awaitingPayment ? null : Carbon::now(),
-            ]);
+                'paid_at' => ($awaitingPayment || $isCodOrder) ? null : Carbon::now(),
+            ];
+            if (Schema::hasColumn('orders', 'delivery_address')) {
+                $addrInput = trim((string) ($validated['delivery_address'] ?? $request->input('customer_address', '')));
+                $orderData['delivery_address'] = $addrInput !== '' ? $addrInput : null;
+                $orderData['delivery_lat'] = isset($validated['delivery_lat']) ? round((float) $validated['delivery_lat'], 7) : null;
+                $orderData['delivery_lng'] = isset($validated['delivery_lng']) ? round((float) $validated['delivery_lng'], 7) : null;
+                $orderData['delivery_fee'] = round((float) ($validated['delivery_fee'] ?? 0), 2);
+                $orderData['is_cod'] = $isCodOrder;
+                $orderData['cod_expected_amount'] = $isCodOrder ? $totalAmount : null;
+                $isDeliv = str_contains(mb_strtolower($validated['pickup_time'] ?? '', 'UTF-8'), 'เดลิเวอรี่')
+                    || $addrInput !== ''
+                    || isset($validated['delivery_lat']);
+                if ($isDeliv && Schema::hasColumn('orders', 'rider_status')) {
+                    $orderData['rider_status'] = 'waiting';
+                }
+            }
+            $order = Order::create($orderData);
 
             $this->saveCustomerProfileByIp($clientIp, [
                 'customer_name' => $validated['customer_name'],
@@ -491,10 +518,14 @@ class OnlineOrderController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => $awaitingPayment ? 'สร้างรายการรอชำระเงินแล้ว' : 'ส่งออเดอร์สำเร็จ ชำระเงินเรียบร้อยแล้ว',
+            'message' => $isCodOrder
+                ? 'รับออเดอร์เก็บเงินปลายทาง (COD) เรียบร้อยแล้ว'
+                : ($awaitingPayment ? 'สร้างรายการรอชำระเงินแล้ว' : 'ส่งออเดอร์สำเร็จ ชำระเงินเรียบร้อยแล้ว'),
+            'order_id' => $order->id,
             'order_no' => $order->order_no,
             'queue_number' => $order->queue_number,
             'total_amount' => (float) $order->total_amount,
+            'is_cod' => $isCodOrder,
             'awaiting_payment' => $awaitingPayment,
             'promptpay_settings' => $promptPayPayload,
             'redirect_url' => route('online.track', array_merge(['order_no' => $order->order_no], StorefrontHelper::storeQueryParams($storeCtx))),
@@ -1128,6 +1159,15 @@ class OnlineOrderController extends Controller
         return response()->json([
             'status' => $order->status,
             'queue_number' => $order->queue_number,
+            'rider_status' => $order->rider_status ?? null,
+            'rider_name' => $order->rider_name ?? null,
+            'rider_lat' => $order->rider_lat !== null ? (float) $order->rider_lat : null,
+            'rider_lng' => $order->rider_lng !== null ? (float) $order->rider_lng : null,
+            'delivery_lat' => $order->delivery_lat !== null ? (float) $order->delivery_lat : null,
+            'delivery_lng' => $order->delivery_lng !== null ? (float) $order->delivery_lng : null,
+            'pod_photo_url' => $order->pod_photo_url ?? null,
+            'pod_mode' => $order->pod_mode ?? null,
+            'is_cod' => (bool) ($order->is_cod ?? false),
             'updated_at' => $order->updated_at->toTimeString(),
         ]);
     }

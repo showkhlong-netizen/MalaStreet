@@ -16,6 +16,7 @@ use App\Http\Controllers\OnlineOrderController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ReceiptController;
+use App\Http\Controllers\RiderController;
 use App\Http\Controllers\SystemSyncController;
 use App\Http\Middleware\EnforceDailyEmployeeLanding;
 use App\Support\LoginLandingResolver;
@@ -129,6 +130,24 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
     Route::post('/accounting/entries', [AdminAccountingKitController::class, 'saveManualEntries'])->name('accounting.entries.save');
     Route::post('/accounting/cash-state', [AdminAccountingKitController::class, 'saveCashState'])->name('accounting.cash_state.save');
     Route::post('/accounting/categories', [AdminAccountingKitController::class, 'saveCategories'])->name('accounting.categories.save');
+});
+
+// 3.8 ระบบไรเดอร์เฉพาะร้าน TRUST. (Mobile-First 3 Frames: ส่งออเดอร์/Map, แชทไรเดอร์ Admin-Only, กระเป๋าเงิน COD)
+Route::prefix('rider')->name('rider.')->middleware(['auth', EnforceDailyEmployeeLanding::class])->group(function () {
+    Route::get('/', [RiderController::class, 'index'])->name('index');
+    Route::get('/dispatch', [RiderController::class, 'dispatchFrame'])->name('dispatch');
+    Route::get('/chat', [RiderController::class, 'chatFrame'])->name('chat');
+    Route::get('/wallet', [RiderController::class, 'walletFrame'])->name('wallet');
+    Route::get('/state', [RiderController::class, 'stateJson'])->name('state');
+    Route::post('/toggle-online', [RiderController::class, 'toggleOnline'])->name('toggle_online');
+    Route::post('/store-pin', [RiderController::class, 'saveStorePin'])->name('store_pin');
+    Route::post('/orders/{order}/step', [RiderController::class, 'updateOrderStep'])->name('orders.step');
+    Route::post('/orders/{order}/location', [RiderController::class, 'updateLocation'])->name('orders.location');
+    Route::post('/orders/{order}/deliver', [RiderController::class, 'deliverOrder'])->name('orders.deliver');
+    Route::post('/orders/{order}/issue', [RiderController::class, 'reportIssue'])->name('orders.issue');
+    Route::post('/cod/remit', [RiderController::class, 'remitCod'])->name('cod.remit');
+    Route::get('/chat/messages', [RiderController::class, 'getChatMessages'])->name('chat.messages');
+    Route::post('/chat/send', [RiderController::class, 'sendChatMessage'])->name('chat.send');
 });
 
 // Top-level alias for Kitchen Chat & Omnichannel Chat Hub + External Webhooks
@@ -263,6 +282,24 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnforceDailyEmployee
     Route::post('/accounting/entries', [AdminAccountingKitController::class, 'saveManualEntries'])->name('accounting.entries.save');
     Route::post('/accounting/cash-state', [AdminAccountingKitController::class, 'saveCashState'])->name('accounting.cash_state.save');
     Route::post('/accounting/categories', [AdminAccountingKitController::class, 'saveCategories'])->name('accounting.categories.save');
+});
+
+// 3.8 ระบบไรเดอร์เฉพาะร้าน TRUST. (Mobile-First 3 Frames: ส่งออเดอร์/Map, แชทไรเดอร์ Admin-Only, กระเป๋าเงิน COD)
+Route::prefix('rider')->name('rider.')->middleware(['auth', EnforceDailyEmployeeLanding::class])->group(function () {
+    Route::get('/', [RiderController::class, 'index'])->name('index');
+    Route::get('/dispatch', [RiderController::class, 'dispatchFrame'])->name('dispatch');
+    Route::get('/chat', [RiderController::class, 'chatFrame'])->name('chat');
+    Route::get('/wallet', [RiderController::class, 'walletFrame'])->name('wallet');
+    Route::get('/state', [RiderController::class, 'stateJson'])->name('state');
+    Route::post('/toggle-online', [RiderController::class, 'toggleOnline'])->name('toggle_online');
+    Route::post('/store-pin', [RiderController::class, 'saveStorePin'])->name('store_pin');
+    Route::post('/orders/{order}/step', [RiderController::class, 'updateOrderStep'])->name('orders.step');
+    Route::post('/orders/{order}/location', [RiderController::class, 'updateLocation'])->name('orders.location');
+    Route::post('/orders/{order}/deliver', [RiderController::class, 'deliverOrder'])->name('orders.deliver');
+    Route::post('/orders/{order}/issue', [RiderController::class, 'reportIssue'])->name('orders.issue');
+    Route::post('/cod/remit', [RiderController::class, 'remitCod'])->name('cod.remit');
+    Route::get('/chat/messages', [RiderController::class, 'getChatMessages'])->name('chat.messages');
+    Route::post('/chat/send', [RiderController::class, 'sendChatMessage'])->name('chat.send');
 });
 
 // Shortcut alias for employees & access - ต้องเข้าสู่ระบบ (Requires Auth)

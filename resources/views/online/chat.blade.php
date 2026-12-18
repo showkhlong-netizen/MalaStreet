@@ -259,20 +259,37 @@
             <div id="messages-list" class="space-y-3">
                 @foreach($messages as $msg)
                     @if($msg->sender === 'shop')
-                        <!-- Shop Incoming Message Bubble (Left) -->
+                        @php
+                            $msgMeta = is_array($msg->meta_payload) ? $msg->meta_payload : [];
+                            $isRiderMsg = ($msg->sender_role ?? ($msgMeta['sender_role'] ?? '')) === 'rider';
+                        @endphp
+                        <!-- Shop / Rider Incoming Message Bubble (Left) -->
                         <div class="flex items-start gap-2 max-w-[85%]" data-msg-id="{{ $msg->id }}">
-                            <img src="{{ $ctx['logo_url'] }}"
-                                 alt="{{ $ctx['short_name'] }}"
-                                 class="w-7 h-7 rounded-full {{ $shopLogoCls }} shrink-0 mt-0.5 border {{ $shopBorder }}">
-                            <div class="relative bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/80 bubble-tail-left text-[12.5px] leading-relaxed">
-                                <div class="text-[10px] font-bold {{ $shopText }} mb-0.5">{{ $ctx['short_name'] }} (ร้านค้า)</div>
+                            @if($isRiderMsg)
+                                <div class="w-7 h-7 rounded-full bg-slate-950 text-white flex items-center justify-center shrink-0 mt-0.5 border border-emerald-400">
+                                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 17.5h7.5L13 10H9l-1 4"/></svg>
+                                </div>
+                            @else
+                                <img src="{{ $ctx['logo_url'] }}"
+                                     alt="{{ $ctx['short_name'] }}"
+                                     class="w-7 h-7 rounded-full {{ $shopLogoCls }} shrink-0 mt-0.5 border {{ $shopBorder }}">
+                            @endif
+                            <div class="relative {{ $isRiderMsg ? 'bg-slate-950 text-white border-slate-800' : 'bg-white text-slate-800 border-slate-200/80' }} rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border bubble-tail-left text-[12.5px] leading-relaxed">
+                                @if($isRiderMsg)
+                                    <div class="text-[10px] font-bold text-emerald-400 mb-0.5">ไรเดอร์ · กำลังนำส่ง</div>
+                                @else
+                                    <div class="text-[10px] font-bold {{ $shopText }} mb-0.5">{{ $ctx['short_name'] }} (ร้านค้า)</div>
+                                @endif
                                 <div class="whitespace-pre-line">{!! nl2br(e($msg->message)) !!}</div>
+                                @if(!empty($msgMeta['map_url']))
+                                    <a href="{{ $msgMeta['map_url'] }}" target="_blank" class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/15 underline text-[10px] font-bold">ดูพิกัดไรเดอร์บน Google Maps</a>
+                                @endif
                                 @if($msg->image_url)
                                     <div class="mt-2 rounded-xl overflow-hidden border border-slate-200">
                                         <img src="{{ $msg->image_url }}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('{{ $msg->image_url }}')">
                                     </div>
                                 @endif
-                                <div class="text-[9.5px] text-slate-400 text-right mt-1 font-mono">
+                                <div class="text-[9.5px] {{ $isRiderMsg ? 'text-slate-400' : 'text-slate-400' }} text-right mt-1 font-mono">
                                     {{ $msg->created_at->format('H:i') }} น.
                                 </div>
                             </div>
@@ -871,7 +888,7 @@
                         if (msgId && !renderedMessageIds.has(msgId)) {
                             renderedMessageIds.add(msgId);
                             if (m.sender === 'shop') {
-                                appendShopBubble(m.message || '', m.image_url || null, msgId);
+                                appendShopBubble(m.message || '', m.image_url || null, msgId, m);
                                 appended = true;
                             }
                         }
@@ -908,23 +925,36 @@
             list.insertAdjacentHTML('beforeend', html);
         }
 
-        function appendShopBubble(text, imageUrl = null, msgId = null) {
+        function appendShopBubble(text, imageUrl = null, msgId = null, msgObj = null) {
             const list = document.getElementById('messages-list');
             const now = new Date();
             const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`;
             const idAttr = msgId ? ` data-msg-id="${msgId}"` : '';
+            const meta = (msgObj && msgObj.meta_payload) ? msgObj.meta_payload : {};
+            const isRider = (msgObj && msgObj.sender_role === 'rider') || meta.sender_role === 'rider';
             const imgHtml = imageUrl
                 ? `<div class="mt-2 rounded-xl overflow-hidden border border-slate-200"><img src="${imageUrl}" alt="ภาพแนบ" class="w-full max-h-48 object-cover cursor-pointer" onclick="viewFullImage('${imageUrl}')"></div>`
                 : '';
+            const mapHtml = meta.map_url
+                ? `<a href="${escapeHtml(meta.map_url)}" target="_blank" class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/15 underline text-[10px] font-bold">ดูพิกัดไรเดอร์บน Google Maps</a>`
+                : '';
+            const avatarHtml = isRider
+                ? `<div class="w-7 h-7 rounded-full bg-slate-950 text-white flex items-center justify-center shrink-0 mt-0.5 border border-emerald-400"><svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 17.5h7.5L13 10H9l-1 4"/></svg></div>`
+                : `<img src="${STORE_LOGO_URL}" alt="${escapeHtml(STORE_SHORT_NAME)}" class="w-7 h-7 rounded-full ${STORE_IS_CLONED ? 'object-contain bg-black p-0.5' : 'object-cover'} shrink-0 mt-0.5 border ${SHOP_BORDER_CLS}">`;
+            const bubbleCls = isRider
+                ? 'relative bg-slate-950 text-white rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-800 bubble-tail-left text-[12.5px] leading-relaxed'
+                : 'relative bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/80 bubble-tail-left text-[12.5px] leading-relaxed';
+            const titleHtml = isRider
+                ? `<div class="text-[10px] font-bold text-emerald-400 mb-0.5">ไรเดอร์ · กำลังนำส่ง</div>`
+                : `<div class="text-[10px] font-bold ${SHOP_TEXT_CLS} mb-0.5">${escapeHtml(STORE_SHORT_NAME)} (ร้านค้า)</div>`;
 
             const html = `
                 <div class="flex items-start gap-2 max-w-[85%] animate-in fade-in slide-in-from-bottom-2 duration-150"${idAttr}>
-                    <img src="${STORE_LOGO_URL}"
-                         alt="${escapeHtml(STORE_SHORT_NAME)}"
-                         class="w-7 h-7 rounded-full ${STORE_IS_CLONED ? 'object-contain bg-black p-0.5' : 'object-cover'} shrink-0 mt-0.5 border ${SHOP_BORDER_CLS}">
-                    <div class="relative bg-white text-slate-800 rounded-2xl rounded-tl-xs px-3.5 py-2 shadow-2xs border border-slate-200/80 bubble-tail-left text-[12.5px] leading-relaxed">
-                        <div class="text-[10px] font-bold ${SHOP_TEXT_CLS} mb-0.5">${escapeHtml(STORE_SHORT_NAME)} (ร้านค้า)</div>
+                    ${avatarHtml}
+                    <div class="${bubbleCls}">
+                        ${titleHtml}
                         <div class="whitespace-pre-line">${escapeHtml(text)}</div>
+                        ${mapHtml}
                         ${imgHtml}
                         <div class="text-[9.5px] text-slate-400 text-right mt-1 font-mono">
                             ${timeStr}

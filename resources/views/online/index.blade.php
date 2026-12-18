@@ -1154,10 +1154,26 @@
                         </div>
                     </div>
 
-                    <div id="delivery-address-group">
-                        <label class="text-[10.5px] text-[#596272] block mb-0.5">ที่อยู่จัดส่งเดลิเวอรี่ <span class="text-[#D90012]">*</span></label>
+                    <div id="delivery-address-group" class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="text-[10.5px] text-[#596272] block">ที่อยู่จัดส่งเดลิเวอรี่ <span class="text-[#D90012]">*</span></label>
+                            <button type="button" id="btn-pin-customer-gps" onclick="pinCustomerGpsLocation()"
+                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-[9.5px] font-bold cursor-pointer">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                    <circle cx="12" cy="11" r="3" />
+                                </svg>
+                                <span>ปักหมุด GPS</span>
+                            </button>
+                        </div>
                         <textarea id="cust-address" rows="2" placeholder="บ้านเลขที่ / ซอย / จุดสังเกต..."
                                   class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl focus:border-[#D90012] focus:outline-none">{{ $savedCustomerProfile['customer_address'] ?? '' }}</textarea>
+                        <input type="hidden" id="cust-lat" value="">
+                        <input type="hidden" id="cust-lng" value="">
+                        <div id="cust-gps-badge" class="hidden flex items-center justify-between px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[9.5px] text-slate-700 font-semibold">
+                            <span id="cust-gps-text">ปักหมุดพิกัดแล้ว</span>
+                            <button type="button" onclick="clearCustomerGpsPin()" class="text-rose-600 font-bold cursor-pointer">ลบหมุด</button>
+                        </div>
                     </div>
 
                     <div id="pickup-time-group" class="hidden">
@@ -1201,22 +1217,31 @@
                 <!-- Payment Method -->
                 <div>
                     <label class="font-bold text-[#101114] block mb-1.5">วิธีชำระเงิน</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 cursor-pointer has-checked:border-[#D90012] has-checked:bg-[#FFF0F1] transition-colors">
-                            <input type="radio" name="payment_method" value="promptpay" checked onchange="onPaymentMethodChange()" class="text-[#D90012] shrink-0">
-                            <svg class="w-6 h-6 text-[#101114] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <label class="flex flex-col items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 cursor-pointer has-checked:border-[#0F172A] has-checked:bg-slate-100 transition-colors text-center">
+                            <input type="radio" name="payment_method" value="promptpay" checked onchange="onPaymentMethodChange()" class="sr-only">
+                            <svg class="w-5 h-5 text-[#101114] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h6v6H3V3zm12 0h6v6h-6V3zM3 15h6v6H3v-6zm12 0h2v2h-2v-2zm4 0h2v2h-2v-2zm-4 4h2v2h-2v-2zm4 0h2v2h-2v-2zm-2-2h2v2h-2v-2z" />
                             </svg>
-                            <span class="font-bold text-[#101114]">พร้อมเพย์</span>
+                            <span class="font-bold text-[10.5px] text-[#101114]">พร้อมเพย์</span>
                         </label>
-                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 cursor-pointer has-checked:border-[#D90012] has-checked:bg-[#FFF0F1] transition-colors">
-                            <input type="radio" name="payment_method" value="cash" onchange="onPaymentMethodChange()" class="text-[#D90012] shrink-0">
-                            <svg class="w-6 h-6 text-[#101114] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <label class="flex flex-col items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 cursor-pointer has-checked:border-[#0F172A] has-checked:bg-slate-100 transition-colors text-center">
+                            <input type="radio" name="payment_method" value="cod" onchange="onPaymentMethodChange()" class="sr-only">
+                            <svg class="w-5 h-5 text-[#101114] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <circle cx="5.5" cy="17.5" r="2.5" />
+                                <circle cx="18.5" cy="17.5" r="2.5" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 17.5h7.5L13 10H9l-1 4m4.5-4h3l2 4.5" />
+                            </svg>
+                            <span class="font-bold text-[10.5px] text-[#101114]">เก็บปลายทาง (COD)</span>
+                        </label>
+                        <label class="flex flex-col items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 cursor-pointer has-checked:border-[#0F172A] has-checked:bg-slate-100 transition-colors text-center">
+                            <input type="radio" name="payment_method" value="cash" onchange="onPaymentMethodChange()" class="sr-only">
+                            <svg class="w-5 h-5 text-[#101114] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <rect x="2" y="6" width="20" height="12" rx="2" />
                                 <circle cx="12" cy="12" r="2.5" />
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 10v4m12-4v4" />
                             </svg>
-                            <span class="font-bold text-[#101114]">เงินสด</span>
+                            <span class="font-bold text-[10.5px] text-[#101114]">เงินสด</span>
                         </label>
                     </div>
                     <div id="promptpay-preview-trigger-wrap" class="mt-2">
@@ -2872,6 +2897,34 @@
             return payload + crc16Ccitt(payload);
         }
 
+        function pinCustomerGpsLocation() {
+            if (!navigator.geolocation) {
+                showToast('อุปกรณ์นี้ไม่รองรับการดึงพิกัด GPS');
+                return;
+            }
+            const btn = document.getElementById('btn-pin-customer-gps');
+            if (btn) btn.disabled = true;
+            navigator.geolocation.getCurrentPosition((pos) => {
+                const lat = pos.coords.latitude.toFixed(7);
+                const lng = pos.coords.longitude.toFixed(7);
+                document.getElementById('cust-lat').value = lat;
+                document.getElementById('cust-lng').value = lng;
+                document.getElementById('cust-gps-text').textContent = `ปักหมุดแล้ว: ${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}`;
+                document.getElementById('cust-gps-badge')?.classList.remove('hidden');
+                if (btn) btn.disabled = false;
+                showToast('บันทึกพิกัด GPS สำหรับไรเดอร์แล้ว');
+            }, () => {
+                if (btn) btn.disabled = false;
+                showToast('กรุณาอนุญาตการเข้าถึงตำแหน่ง (GPS)');
+            }, { enableHighAccuracy: true, timeout: 8000 });
+        }
+
+        function clearCustomerGpsPin() {
+            document.getElementById('cust-lat').value = '';
+            document.getElementById('cust-lng').value = '';
+            document.getElementById('cust-gps-badge')?.classList.add('hidden');
+        }
+
         function onPaymentMethodChange() {
             const paymentMethod = document.querySelector('input[name="payment_method"]:checked')?.value || 'promptpay';
             const wrap = document.getElementById('promptpay-preview-trigger-wrap');
@@ -3133,12 +3186,18 @@
                 ? `โต๊ะ ${window.__QR_TABLE_CONTEXT__.table_no} · `
                 : '';
 
+            const custLatVal = document.getElementById('cust-lat')?.value;
+            const custLngVal = document.getElementById('cust-lng')?.value;
             const payload = {
                 customer_name: name,
                 customer_phone: phone,
                 customer_address: address || '',
+                delivery_address: orderingMethod === 'delivery' ? (address || '') : '',
+                delivery_lat: custLatVal ? Number(custLatVal) : null,
+                delivery_lng: custLngVal ? Number(custLngVal) : null,
                 pickup_time: qrTablePrefix + (orderingMethod === 'delivery' ? ('เดลิเวอรี่: ' + address) : pickupTime),
                 awaiting_payment: Boolean(awaitingPayment),
+                is_cod: paymentMethod === 'cod',
                 items: cart.map(item => ({
                     product_id: item.product_id,
                     quantity: item.quantity,

@@ -109,6 +109,50 @@
                 </div>
             </div>
 
+            <!-- Rider Live Delivery & POD Card -->
+            @if(!empty($order->rider_status) || !empty($order->delivery_address) || !empty($order->pod_photo_url))
+                <div class="p-4 bg-slate-950 text-white rounded-2xl space-y-2.5 text-xs shadow-md" id="rider-live-card">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="5.5" cy="17.5" r="3" />
+                                <circle cx="18.5" cy="17.5" r="3" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 17.5H15l-2.5-7H9l-1 4m4.5-4h3l2 4.5" />
+                            </svg>
+                            <span class="font-bold" id="rider-live-status">
+                                {{ match($order->rider_status ?? 'waiting') {
+                                    'assigned' => 'ไรเดอร์รับงานแล้ว กำลังไปรับที่ร้าน',
+                                    'picked_up' => 'ไรเดอร์กำลังนำส่งถึงคุณ',
+                                    'arrived' => 'ไรเดอร์ถึงจุดส่งแล้ว!',
+                                    'delivered' => 'จัดส่งสำเร็จแล้ว',
+                                    default => 'รอจัดเตรียมส่งไรเดอร์'
+                                } }}
+                            </span>
+                        </div>
+                        @if(!empty($order->is_cod))
+                            <span class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-[10px] font-bold">COD ฿{{ number_format($order->total_amount, 0) }}</span>
+                        @endif
+                    </div>
+                    @if(!empty($order->rider_name))
+                        <div class="text-[11px] text-slate-300">ผู้จัดส่ง: <strong class="text-white">{{ $order->rider_name }}</strong></div>
+                    @endif
+                    @if($order->rider_lat !== null && $order->rider_lng !== null)
+                        <a id="rider-map-live-link" href="https://maps.google.com/?q={{ $order->rider_lat }},{{ $order->rider_lng }}" target="_blank"
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white text-slate-950 font-bold text-[11px]">
+                            <span>ดูตำแหน่งไรเดอร์บน Google Maps</span>
+                        </a>
+                    @endif
+                    @if(!empty($order->pod_photo_url))
+                        <div class="pt-2 border-t border-white/15 space-y-1.5">
+                            <div class="text-[10.5px] text-emerald-300 font-bold">
+                                หลักฐานการส่งมอบ ({{ $order->pod_mode === 'drop_door' ? 'วางไว้หน้าประตู/จุดนัดพบ' : 'ส่งถึงมือลูกค้า' }})
+                            </div>
+                            <img src="{{ $order->pod_photo_url }}" alt="หลักฐานการส่งมอบ" class="w-full max-h-48 object-cover rounded-xl border border-white/20">
+                        </div>
+                    @endif
+                </div>
+            @endif
+
             <!-- Store Location & Contact -->
             <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 text-xs">
                 <div class="flex items-center justify-between">
@@ -171,6 +215,17 @@
                         // Refresh page to update progress steps
                         window.location.reload();
                     }
+                }
+                const rEl = document.getElementById('rider-live-status');
+                if (rEl && data.rider_status) {
+                    const rMap = {
+                        waiting: 'รอจัดเตรียมส่งไรเดอร์',
+                        assigned: 'ไรเดอร์รับงานแล้ว กำลังไปรับที่ร้าน',
+                        picked_up: 'ไรเดอร์กำลังนำส่งถึงคุณ',
+                        arrived: 'ไรเดอร์ถึงจุดส่งแล้ว!',
+                        delivered: 'จัดส่งสำเร็จแล้ว',
+                    };
+                    if (rMap[data.rider_status]) rEl.innerText = rMap[data.rider_status];
                 }
             } catch (e) {
                 console.error(e);

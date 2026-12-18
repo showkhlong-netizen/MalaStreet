@@ -3253,4 +3253,176 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('กลับหน้าร้านหลัก (หม่าล่าสตรีท / MyStore)')
             ->assertSee(route('login'), false);
     }
+
+    public function test_trust_rider_hub_3_frames_cod_gps_pod_dual_sync_and_admin_only_chat(): void
+    {
+        $root = User::factory()->create([
+            'name' => 'Munib Root',
+            'email' => LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL,
+            'password' => Hash::make('RootSecret99!'),
+        ]);
+
+        // 1. Primary Mala Street store MUST NOT show Rider tab & MUST block /rider
+        $this->actingAs($root)->get('/pos?_sc=primary')
+            ->assertOk()
+            ->assertDontSee('id="nav-tab-rider"', false);
+        $this->actingAs($root)->get('/rider?_sc=primary')->assertForbidden();
+
+        // Provision TRUST. store via MyStore
+        $trust = MyStore::create([
+            'code' => 'ST-099',
+            'slug' => 'trust-rider-test',
+            'name' => 'TRUST.',
+            'short_name' => 'TAWARUT',
+            'is_primary' => false,
+            'status' => 'ACTIVE',
+            'store_admin_name' => 'Mn',
+            'store_admin_email' => LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL,
+            'store_admin_password_hash' => Hash::make('TrustPass99!'),
+            'db_connection_type' => 'isolated_snapshot',
+            'db_name' => 'pos_trust_rider_test',
+            'sync_isolation_key' => 'iso_trust_rider_99',
+        ]);
+
+        $this->post('/login', [
+            'email' => LoginLandingResolver::ROOT_SUPER_ADMIN_EMAIL,
+            'password' => 'RootSecret99!',
+        ])->assertRedirect();
+        $this->get('/s/trust-rider-test/enter')->assertRedirect();
+
+        // 2. TRUST. store navbar shows Rider tab & /rider renders 3 Mobile-First frames
+        $this->get('/rider?_sc=trust-rider-test')
+            ->assertOk()
+            ->assertSee('id="nav-tab-rider"', false)
+            ->assertSee('1. ส่งออเดอร์ &amp; แผนที่', false)
+            ->assertSee('2. แชทไรเดอร์')
+            ->assertSee('3. กระเป๋าเงิน COD &amp; ประวัติ', false)
+            ->assertSee('id="rider-frame-dispatch"', false)
+            ->assertSee('id="rider-frame-chat"', false)
+            ->assertSee('id="rider-frame-wallet"', false);
+
+        $this->get('/rider/dispatch?_sc=trust-rider-test')->assertOk()->assertSee('แผนที่เส้นทางจัดส่ง');
+        $this->get('/rider/chat?_sc=trust-rider-test')->assertOk()->assertSee('RIDER · ADMIN');
+        $this->get('/rider/wallet?_sc=trust-rider-test')->assertOk()->assertSee('กระเป๋าเงินสดไรเดอร์ (COD)');
+
+        // Pick a real product inside TRUST. tenant
+        $product = null;
+        \App\Services\TenantDatabaseManager::runOnStore($trust, function () use (&$product) {
+            $product = Product::first();
+        });
+        $this->assertNotNull($product);
+
+        // 3. Customer submits COD Delivery order with GPS pin
+        $submitRes = $this->postJson('/order/submit?store=trust-rider-test', [
+            'customer_name' => 'คุณทดสอบ ไรเดอร์',
+            'customer_phone' => '0891112222',
+            'customer_address' => '99/1 ถนนสิโรรส ยะลา',
+            'delivery_address' => '99/1 ถนนสิโรรส ยะลา',
+            'delivery_lat' => 6.5451234,
+            'delivery_lng' => 101.2856789,
+            'pickup_time' => 'เดลิเวอรี่: 99/1 ถนนสิโรรส ยะลา',
+            'payment_method' => 'cod',
+            'is_cod' => true,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 2, 'cooking_type' => 'custom'],
+            ],
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $orderNo = $submitRes->json('order_no');
+        $orderId = (int) $submitRes->json('order_id');
+        $expectedTotal = (float) $product->price_per_stick * 2;
+
+        // 4. Rider runs step flow: accept -> pickup -> arrived -> location -> deliver (COD + POD photo)
+        $this->postJson("/rider/orders/{$orderId}/step?_sc=trust-rider-test", ['action' => 'accept', 'lat' => 6.5411, 'lng' => 101.2804])
+            ->assertOk()->assertJsonPath('success', true);
+        $this->postJson("/rider/orders/{$orderId}/step?_sc=trust-rider-test", ['action' => 'pickup', 'lat' => 6.5420, 'lng' => 101.2815])
+            ->assertOk()->assertJsonPath('success', true);
+        $this->postJson("/rider/orders/{$orderId}/location?_sc=trust-rider-test", ['lat' => 6.5435, 'lng' => 101.2830])
+            ->assertOk()->assertJsonPath('success', true);
+        $this->postJson("/rider/orders/{$orderId}/step?_sc=trust-rider-test", ['action' => 'arrived'])
+            ->assertOk()->assertJsonPath('success', true);
+
+        // Minimal 1x1 PNG base64 for POD test
+        $tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+        $deliverRes = $this->postJson("/rider/orders/{$orderId}/deliver?_sc=trust-rider-test", [
+            'payment_mode' => 'cod_cash',
+            'cash_received' => $expectedTotal + 100,
+            'pod_mode' => 'drop_door',
+            'pod_photo_base64' => $tinyPng,
+            'pod_note' => 'วางไว้โต๊ะหน้าบ้าน',
+            'lat' => 6.5451,
+            'lng' => 101.2856,
+        ])->assertOk()->assertJsonPath('success', true);
+
+        // 5. Dual Sync: COD Wallet holds exact cash AND Accounting sync immediately sees paid order with codHeldByRider=true
+        $this->assertEquals($expectedTotal, (float) $deliverRes->json('state.summary.held_cash_total'));
+        $syncRes = $this->getJson('/admin/accounting/sync?_sc=trust-rider-test')->assertOk();
+        $syncedOrder = collect($syncRes->json('syncData.orders'))->firstWhere('id', $orderNo);
+        $this->assertNotNull($syncedOrder);
+        $this->assertSame('paid', $syncedOrder['paymentStatus']);
+        $this->assertTrue($syncedOrder['codHeldByRider']);
+
+        // 6. Admin sends Rider Chat message -> visible in customer chat with sender_role=rider
+        $this->postJson('/rider/chat/send?_sc=trust-rider-test', [
+            'order_no' => $orderNo,
+            'message' => 'ใกล้ถึงหน้าบ้านแล้วครับ',
+            'lat' => 6.5449,
+            'lng' => 101.2852,
+        ])->assertOk()->assertJsonPath('message.sender_role', 'rider');
+
+        $custChat = $this->getJson("/order/chat/messages?store=trust-rider-test&order_no={$orderNo}")->assertOk();
+        $this->assertTrue(collect($custChat->json('messages'))->contains(fn ($m) => ($m['sender_role'] ?? '') === 'rider'));
+
+        // Customer tracker API & HTML reflect rider status + POD photo
+        $this->getJson("/order/status/{$orderNo}?store=trust-rider-test")
+            ->assertOk()
+            ->assertJsonPath('rider_status', 'delivered')
+            ->assertJsonPath('is_cod', true);
+        $this->get("/order/track/{$orderNo}?store=trust-rider-test")
+            ->assertOk()
+            ->assertSee('วางไว้หน้าประตู/จุดนัดพบ');
+
+        // 7. Remit COD clears held cash back to 0 while order remains paid in accounting
+        $remitRes = $this->postJson('/rider/cod/remit?_sc=trust-rider-test', [
+            'received_by_name' => 'แคชเชียร์กะเย็น',
+            'note' => 'ส่งครบถ้วน',
+        ])->assertOk()->assertJsonPath('success', true);
+        $this->assertEquals(0.0, (float) $remitRes->json('state.summary.held_cash_total'));
+        $this->assertEquals($expectedTotal, (float) $remitRes->json('state.summary.remitted_cash_today'));
+
+        // 8. Admin-Only lock: Non-admin employee MUST receive 403 on Rider Chat UI & API
+        \App\Services\TenantDatabaseManager::runOnStore($trust, function () {
+            $emp = \App\Models\MyStoreEmployee::create([
+                'store_id' => MyStore::where('slug', 'trust-rider-test')->value('id'),
+                'name' => 'Rider Staff',
+                'full_name' => 'Rider Staff',
+                'email' => 'rider.staff@trust.test',
+                'password_hash' => Hash::make('EmpPass99!'),
+                'role' => 'Employee',
+                'role_label' => 'พนักงานส่งของ',
+                'is_active' => true,
+            ]);
+            $this->assertNotNull($emp);
+        });
+
+        $this->post('/logout?_sc=trust-rider-test')->assertRedirect();
+        $this->post('/s/trust-rider-test/login', [
+            'email' => 'rider.staff@trust.test',
+            'password' => 'EmpPass99!',
+        ])->assertRedirect();
+
+        // First GET of the day for non-admin employee completes daily face-scan landing gate
+        $firstGet = $this->get('/rider?_sc=trust-rider-test');
+        if ($firstGet->isRedirect()) {
+            $this->get($firstGet->headers->get('Location'));
+        }
+
+        $this->get('/rider?_sc=trust-rider-test')
+            ->assertOk()
+            ->assertSee('เฉพาะแอดมินเท่านั้น')
+            ->assertDontSee('id="rider-frame-chat"', false);
+        $this->get('/rider/chat?_sc=trust-rider-test')->assertForbidden();
+        $this->getJson("/rider/chat/messages?_sc=trust-rider-test&order_no={$orderNo}")->assertForbidden();
+        $this->postJson('/rider/chat/send?_sc=trust-rider-test', ['order_no' => $orderNo, 'message' => 'blocked'])->assertForbidden();
+    }
 }

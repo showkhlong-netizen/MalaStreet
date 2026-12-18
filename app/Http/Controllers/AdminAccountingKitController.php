@@ -881,6 +881,15 @@ class AdminAccountingKitController extends Controller
                     'paymentMethodRaw' => $payMethodRaw,
                     'pickupTime' => $pickupTime ?: ($isOnline ? 'รับที่ร้าน' : 'ขายหน้าร้าน POS'),
                     'deliveryAddress' => (string) ($order->delivery_address ?? ''),
+                    'isCod' => (bool) ($order->is_cod ?? false),
+                    'riderStatus' => (string) ($order->rider_status ?? ''),
+                    'riderName' => (string) ($order->rider_name ?? ''),
+                    'codHeldByRider' => ($order->status === 'completed'
+                        && !empty($order->rider_delivered_at)
+                        && empty($order->cod_remitted_at)
+                        && (float) ($order->paid_cash_amount ?? 0) > 0),
+                    'codRemittedAt' => $order->cod_remitted_at?->copy()->timezone('Asia/Bangkok')->format('d/m/Y H:i') ?? '',
+                    'podPhotoUrl' => (string) ($order->pod_photo_url ?? ''),
                     'couponCode' => (string) ($order->coupon_code ?? ''),
                     'subtotal' => round((float) ($order->subtotal ?? $totalAmount), 2),
                     'discount' => round((float) ($order->discount ?? 0), 2),

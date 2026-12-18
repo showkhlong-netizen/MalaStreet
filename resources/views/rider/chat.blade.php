@@ -1,0 +1,297 @@
+@php
+    $storeSlug = $store->slug;
+    $scParam = ['_sc' => $storeSlug];
+    $ctx = $storeCtx ?? \App\Support\StorefrontHelper::resolveContext();
+    $ordersList = $riderBoot['orders'] ?? [];
+@endphp
+<!DOCTYPE html>
+<html lang="th" class="h-full bg-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="mystore-tab-slug" content="{{ $storeSlug }}">
+    <title>แชทไรเดอร์ (Admin) - {{ $ctx['short_name'] }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('fonts/mala-street-font.css') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        body { font-family: 'Prompt', sans-serif; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="h-full bg-slate-100 text-slate-900 flex flex-col overflow-hidden">
+
+    <!-- Header matching Image 2 (2. แชทลูกค้า) -->
+    <header class="bg-white border-b border-slate-200 shadow-2xs z-20 shrink-0">
+        <div class="px-3 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-full bg-slate-950 text-white flex items-center justify-center shrink-0 border border-slate-200 text-[10px] font-black">
+                    {{ mb_strtoupper(mb_substr((string) ($ctx['short_name'] ?? 'T'), 0, 1)) }}
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-black text-slate-950 truncate">{{ $ctx['short_name'] }}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-950 text-white text-[9px] font-bold shrink-0">RIDER · ADMIN</span>
+                    </div>
+                    <div class="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <span>ตอบแชทลูกค้าขณะออกส่ง</span>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <a id="chat-call-btn" href="#" class="hidden w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 items-center justify-center" title="โทรหาลูกค้า">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                </a>
+                <a id="chat-map-btn" href="#" target="_blank" class="hidden w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 items-center justify-center" title="เปิดนำทาง Google Maps">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                </a>
+            </div>
+        </div>
+
+        <!-- Delivery Order Thread Switcher -->
+        <div id="thread-switcher" class="px-3 pb-2 flex items-center gap-1.5 overflow-x-auto hide-scrollbar"></div>
+
+        <!-- Active Order Strip + Stepper (like Image 2) -->
+        <div id="active-order-card" class="hidden px-3 py-2 bg-slate-50 border-t border-slate-100 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span id="ao-queue" class="px-2 py-0.5 rounded-lg bg-slate-950 text-white text-[10.5px] font-black shrink-0">G01</span>
+                    <div class="min-w-0">
+                        <div id="ao-order-no" class="text-[10.5px] font-bold text-slate-900 truncate font-mono">-</div>
+                        <div id="ao-meta" class="text-[9.5px] text-slate-500 truncate">-</div>
+                    </div>
+                </div>
+                <span id="ao-pay-badge" class="px-2 py-0.5 rounded-full text-[9.5px] font-bold shrink-0">-</span>
+            </div>
+            <div id="ao-stepper" class="grid grid-cols-4 gap-1 text-[8.5px] font-bold text-center"></div>
+        </div>
+    </header>
+
+    <!-- Chat Feed -->
+    <main id="chat-feed" class="flex-1 overflow-y-auto p-3 space-y-2.5 hide-scrollbar">
+        <div class="text-center py-8 text-xs text-slate-400">เลือกออเดอร์เดลิเวอรี่ด้านบนเพื่อเริ่มตอบแชท</div>
+    </main>
+
+    <!-- Rider Quick Replies -->
+    <div class="px-3 py-1.5 bg-white border-t border-slate-200 flex items-center gap-1.5 overflow-x-auto hide-scrollbar shrink-0">
+        <span class="text-[9.5px] font-bold text-slate-400 shrink-0">ส่งด่วน:</span>
+        <button type="button" onclick="sendQuick('รับอาหารออกจากร้านแล้ว กำลังไปส่งครับ')" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-semibold cursor-pointer">กำลังไปส่งครับ</button>
+        <button type="button" onclick="sendQuick('ใกล้ถึงจุดส่งแล้ว ประมาณ 5 นาที รบกวนรับสายด้วยนะครับ')" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-semibold cursor-pointer">ใกล้ถึง (~5 นาที)</button>
+        <button type="button" onclick="sendQuick('ถึงหน้าบ้าน / จุดนัดพบเรียบร้อยแล้วครับ')" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-semibold cursor-pointer">ถึงจุดส่งแล้ว</button>
+        <button type="button" onclick="sendQuick('วางออเดอร์ไว้จุดที่แจ้งเรียบร้อยแล้วครับ')" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-semibold cursor-pointer">วางหน้าประตูแล้ว</button>
+        <button type="button" onclick="sendCodQuick()" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-semibold cursor-pointer">แจ้งยอด COD</button>
+    </div>
+
+    <!-- Composer Bar -->
+    <footer class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-1.5 shrink-0">
+        <label class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center shrink-0 cursor-pointer" title="แนบรูปภาพ">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+            <input type="file" accept="image/*" class="hidden" onchange="sendPhotoMessage(this)">
+        </label>
+        <button type="button" onclick="sendGpsPin()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center shrink-0 cursor-pointer" title="ส่งพิกัด GPS ไรเดอร์">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><circle cx="12" cy="11" r="3"/></svg>
+        </button>
+        <input id="chat-input" type="text" placeholder="พิมพ์ข้อความในฐานะไรเดอร์..." onkeydown="if(event.key==='Enter') sendTextMessage()"
+               class="flex-1 min-w-0 px-3 py-2 rounded-full bg-slate-100 border border-slate-200 text-xs focus:outline-none focus:bg-white focus:border-slate-900">
+        <button type="button" onclick="sendTextMessage()" class="w-8 h-8 rounded-full bg-slate-950 hover:bg-slate-800 text-white flex items-center justify-center shrink-0 cursor-pointer" title="ส่งข้อความ">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 5l7 7-7 7"/></svg>
+        </button>
+    </footer>
+
+    <script>
+        const CSRF = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const SC = @json($storeSlug);
+        const URLS = {
+            state: @json(route('rider.state', $scParam)),
+            messages: @json(route('rider.chat.messages', $scParam)),
+            send: @json(route('rider.chat.send', $scParam)),
+        };
+        let riderState = @json($riderBoot);
+        let activeOrderNo = @json($initialOrderNo);
+        let activeOrder = null;
+
+        function esc(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+        }
+        function fmt(n) {
+            return Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        }
+        function renderThreads() {
+            const list = (riderState.orders || []).filter(o => o.status !== 'cancelled');
+            if (!activeOrderNo && list.length > 0) {
+                activeOrderNo = list[0].order_no;
+            }
+            const sw = document.getElementById('thread-switcher');
+            if (!list.length) {
+                sw.innerHTML = `<span class="text-[10px] text-slate-400">ยังไม่มีออเดอร์เดลิเวอรี่</span>`;
+                return;
+            }
+            sw.innerHTML = list.map(o => {
+                const on = o.order_no === activeOrderNo;
+                return `<button type="button" onclick="selectOrder('${esc(o.order_no)}')"
+                    class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 cursor-pointer ${on ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                    <span>${esc(o.queue_number || 'Q')}</span>
+                    <span class="max-w-[70px] truncate font-normal">${esc(o.customer_name)}</span>
+                    ${o.unread_chat > 0 ? `<span class="px-1 rounded-full bg-rose-600 text-white text-[8.5px]">${o.unread_chat}</span>` : ''}
+                </button>`;
+            }).join('');
+        }
+        function selectOrder(orderNo) {
+            activeOrderNo = orderNo;
+            renderThreads();
+            loadMessages();
+        }
+        async function loadMessages() {
+            if (!activeOrderNo) return;
+            const sep = URLS.messages.includes('?') ? '&' : '?';
+            const res = await fetch(`${URLS.messages}${sep}order_no=${encodeURIComponent(activeOrderNo)}`, { headers: { 'Accept': 'application/json' } });
+            const json = await res.json();
+            if (!json.success) return;
+            activeOrder = json.order;
+
+            if (activeOrder) {
+                document.getElementById('active-order-card').classList.remove('hidden');
+                document.getElementById('ao-queue').textContent = activeOrder.queue_number || 'Q';
+                document.getElementById('ao-order-no').textContent = activeOrder.order_no;
+                document.getElementById('ao-meta').textContent = `${activeOrder.customer_name} · ${activeOrder.items_count} ชิ้น · ฿${fmt(activeOrder.total_amount)}`;
+                const badge = document.getElementById('ao-pay-badge');
+                if (activeOrder.is_cod) {
+                    badge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0';
+                    badge.textContent = `COD ฿${fmt(activeOrder.total_amount)}`;
+                } else {
+                    badge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+                    badge.textContent = 'โอนแล้ว';
+                }
+                const stepMap = { waiting: 1, assigned: 2, picked_up: 3, arrived: 4, delivered: 5 };
+                const s = stepMap[activeOrder.rider_status] || 1;
+                document.getElementById('ao-stepper').innerHTML = ['รอรับ','รับของ','ถึงจุดส่ง','เสร็จแล้ว'].map((lbl, idx) => {
+                    const cls = s > idx + 1 ? 'bg-slate-950 text-white' : (s === idx + 1 ? 'bg-slate-200 text-slate-950' : 'bg-white text-slate-400 border border-slate-200');
+                    return `<div class="py-0.5 rounded-md ${cls}">${lbl}</div>`;
+                }).join('');
+
+                const callBtn = document.getElementById('chat-call-btn');
+                if (activeOrder.customer_phone) {
+                    callBtn.href = 'tel:' + activeOrder.customer_phone.replace(/[^0-9+]/g, '');
+                    callBtn.classList.remove('hidden'); callBtn.classList.add('flex');
+                } else {
+                    callBtn.classList.add('hidden');
+                }
+                const mapBtn = document.getElementById('chat-map-btn');
+                mapBtn.href = (activeOrder.delivery_lat && activeOrder.delivery_lng)
+                    ? `https://www.google.com/maps/dir/?api=1&destination=${activeOrder.delivery_lat},${activeOrder.delivery_lng}`
+                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activeOrder.address || '')}`;
+                mapBtn.classList.remove('hidden'); mapBtn.classList.add('flex');
+            }
+
+            const feed = document.getElementById('chat-feed');
+            const msgs = json.messages || [];
+            if (!msgs.length) {
+                feed.innerHTML = `<div class="text-center py-8 text-[11px] text-slate-400">ยังไม่มีข้อความในออเดอร์นี้</div>`;
+                return;
+            }
+            feed.innerHTML = msgs.map(m => {
+                const isCust = m.sender === 'customer';
+                const isRider = m.sender_role === 'rider';
+                const img = m.image_url ? `<img src="${esc(m.image_url)}" class="mt-1.5 rounded-xl max-h-44 object-cover border border-white/20">` : '';
+                const mapLink = m.meta_payload?.map_url
+                    ? `<a href="${esc(m.meta_payload.map_url)}" target="_blank" class="mt-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/15 underline text-[10px] font-bold">เปิดดูพิกัดบน Google Maps</a>`
+                    : '';
+                if (isCust) {
+                    return `<div class="flex flex-col items-start max-w-[85%]">
+                        <div class="bg-white border border-slate-200 text-slate-900 rounded-2xl rounded-tl-xs px-3 py-2 text-[11.5px] leading-relaxed shadow-2xs">
+                            <div class="text-[9.5px] font-bold text-slate-500 mb-0.5">${esc(activeOrder?.customer_name || 'ลูกค้า')}</div>
+                            <div class="whitespace-pre-line">${esc(m.message || '')}</div>
+                            ${img}
+                            <div class="text-[9px] text-slate-400 text-right mt-1 font-mono">${esc(m.time)}</div>
+                        </div>
+                    </div>`;
+                }
+                if (isRider) {
+                    return `<div class="flex flex-col items-end ml-auto max-w-[85%]">
+                        <div class="bg-slate-950 text-white rounded-2xl rounded-tr-xs px-3 py-2 text-[11.5px] leading-relaxed shadow-2xs">
+                            <div class="text-[9.5px] font-bold text-emerald-400 mb-0.5">ไรเดอร์ · ${esc(m.sender_name || 'กำลังส่ง')}</div>
+                            <div class="whitespace-pre-line">${esc(m.message || '')}</div>
+                            ${img}${mapLink}
+                            <div class="text-[9px] text-slate-400 text-right mt-1 font-mono">${esc(m.time)}</div>
+                        </div>
+                    </div>`;
+                }
+                return `<div class="flex flex-col items-end ml-auto max-w-[85%]">
+                    <div class="bg-slate-700 text-white rounded-2xl rounded-tr-xs px-3 py-2 text-[11.5px] leading-relaxed">
+                        <div class="text-[9.5px] font-bold text-slate-200 mb-0.5">ร้านค้า</div>
+                        <div class="whitespace-pre-line">${esc(m.message || '')}</div>
+                        ${img}
+                        <div class="text-[9px] text-slate-300 text-right mt-1 font-mono">${esc(m.time)}</div>
+                    </div>
+                </div>`;
+            }).join('');
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        async function sendPayload(body) {
+            if (!activeOrderNo) return;
+            const res = await fetch(URLS.send, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF },
+                body: JSON.stringify({ order_no: activeOrderNo, ...body }),
+            });
+            const json = await res.json();
+            if (json.success) {
+                loadMessages();
+                try { window.parent?.postMessage({ type: 'rider_state_updated' }, '*'); } catch (e) {}
+            }
+        }
+        function sendTextMessage() {
+            const inp = document.getElementById('chat-input');
+            const text = inp.value.trim();
+            if (!text) return;
+            inp.value = '';
+            sendPayload({ message: text });
+        }
+        function sendQuick(text) { sendPayload({ message: text }); }
+        function sendCodQuick() {
+            if (!activeOrder) return;
+            sendPayload({ message: `ยอดเก็บเงินปลายทางออเดอร์คิว ${activeOrder.queue_number} จำนวน ฿${fmt(activeOrder.total_amount)} บาท รบกวนเตรียมเงินสดพอดีหรือสแกนจ่ายได้ครับ` });
+        }
+        function sendPhotoMessage(input) {
+            const file = input.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => sendPayload({ message: 'รูปอัปเดตการจัดส่งครับ', image_base64: ev.target.result });
+            reader.readAsDataURL(file);
+            input.value = '';
+        }
+        function sendGpsPin() {
+            navigator.geolocation?.getCurrentPosition(pos => {
+                sendPayload({ lat: pos.coords.latitude, lng: pos.coords.longitude, message: 'อัปเดตตำแหน่งปัจจุบันของไรเดอร์ครับ' });
+            }, () => alert('ไม่สามารถอ่านพิกัด GPS ได้'));
+        }
+        async function refreshState() {
+            const res = await fetch(URLS.state, { headers: { 'Accept': 'application/json' } });
+            const json = await res.json();
+            if (json.success) {
+                riderState = json;
+                renderThreads();
+                if (activeOrderNo) loadMessages();
+            }
+        }
+        window.addEventListener('message', (ev) => {
+            if (ev?.data?.type === 'rider_open_chat' && ev.data.order_no) {
+                activeOrderNo = ev.data.order_no;
+                refreshState();
+            } else if (ev?.data?.type === 'rider_state_updated') {
+                refreshState();
+            }
+        });
+
+        renderThreads();
+        if (activeOrderNo) loadMessages();
+        setInterval(() => { if (activeOrderNo) loadMessages(); }, 5000);
+    </script>
+</body>
+</html>
