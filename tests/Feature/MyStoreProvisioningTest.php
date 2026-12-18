@@ -3545,6 +3545,8 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('โลเคชั่นร้าน / นำทาง')
             ->assertSee('store-map-chooser-modal', false)
             ->assertSee('success-pickup-store-map-card', false)
+            ->assertSee('ss-pin-bar', false)
+            ->assertDontSee('ลิงก์ Google Maps ของร้าน')
             ->assertSee('บันทึกแมพ')
             ->assertSee('แชร์แมพ')
             ->assertSee('คัดลอกลิงก์')

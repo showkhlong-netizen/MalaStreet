@@ -1831,7 +1831,7 @@
     </div>
 
     <!-- Store Map App Chooser Popup (Google Maps vs Apple Maps) -->
-    <div id="store-map-chooser-modal" class="hidden fixed inset-0 z-[70] bg-black/65 backdrop-blur-[1px] flex items-center justify-center p-4" onclick="if(event.target===this) closeStoreMapChooser()">
+    <div id="store-map-chooser-modal" class="hidden fixed inset-0 z-[75] bg-black/65 backdrop-blur-[1px] flex items-center justify-center p-4" onclick="if(event.target===this) closeStoreMapChooser()">
         <div class="bg-white w-full max-w-[330px] rounded-[24px] p-4 shadow-2xl space-y-3 text-xs">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div>
@@ -1904,165 +1904,248 @@
     <!-- Admin Store Settings & Distance-Based Delivery Fee Modal -->
     @if(auth()->check() || request()->has('admin'))
     <div id="store-settings-modal" class="hidden fixed inset-0 z-[65] bg-black/70 backdrop-blur-[1px] overflow-y-auto p-3 sm:p-4 flex items-start sm:items-center justify-center" onclick="if(event.target===this) closeStoreSettingsModal()">
-        <div class="bg-white w-full max-w-[440px] rounded-[24px] overflow-hidden shadow-2xl text-xs my-auto">
-            <div class="px-4 py-3 bg-slate-950 text-white flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                    <svg class="w-4 h-4 shrink-0 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M3 9l1.5-5h15L21 9" />
-                        <path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9" />
-                        <path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6" />
-                    </svg>
+        <div class="bg-slate-50 w-full max-w-[440px] rounded-[26px] overflow-hidden shadow-2xl text-xs my-auto border border-slate-200/80">
+            <div class="px-4 py-3.5 bg-slate-950 text-white flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 9l1.5-5h15L21 9" />
+                            <path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9" />
+                            <path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6" />
+                        </svg>
+                    </div>
                     <div class="min-w-0">
-                        <h3 class="text-sm font-extrabold truncate">ตั้งค่าร้าน &amp; ค่าส่งตามระยะทาง</h3>
+                        <h3 class="text-sm font-extrabold tracking-tight truncate">ตั้งค่าร้าน &amp; ค่าส่งตามระยะทาง</h3>
                         <p class="text-[10px] text-slate-300 truncate">ซิงค์หน้าร้าน, Checkout และ Rider Hub ทันที</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeStoreSettingsModal()" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer shrink-0">✕</button>
             </div>
 
-            <div class="p-4 space-y-4 max-h-[76vh] overflow-y-auto">
-                <!-- Section 1: Store Details -->
-                <div class="space-y-2.5">
-                    <div class="text-[11px] font-extrabold text-slate-950 uppercase tracking-wide flex items-center gap-1.5">
-                        <span class="w-1.5 h-3.5 rounded-full bg-slate-950 inline-block"></span>
-                        <span>ข้อมูลร้าน &amp; สาขา</span>
+            <div class="p-3.5 space-y-3 max-h-[75vh] overflow-y-auto">
+                <!-- Card 1: Store & Branch -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 space-y-2.5">
+                    <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                        <div class="w-7 h-7 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shrink-0">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 21h18" />
+                                <path d="M5 21V7l7-4 7 4v14" />
+                                <path d="M9 9h1m4 0h1m-6 4h1m4 0h1" />
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[11.5px] font-extrabold text-slate-950">ข้อมูลร้าน &amp; สาขา</div>
+                            <div class="text-[9.5px] text-slate-500">แสดงในหน้าข้อมูลร้านและติดตามออร์เดอร์</div>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-1 gap-2">
+                    <div class="space-y-2">
                         <div>
-                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ชื่อร้าน</label>
-                            <input type="text" id="ss-store-name" value="{{ $ctx['name'] }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                            <label class="text-[10px] font-bold text-slate-600 block mb-0.5">ชื่อร้าน</label>
+                            <input type="text" id="ss-store-name" value="{{ $ctx['name'] }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-slate-900 focus:outline-none focus:border-slate-950 transition">
                         </div>
                         <div class="grid grid-cols-3 gap-2">
                             <div class="col-span-2">
-                                <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ชื่อสาขา</label>
-                                <input type="text" id="ss-branch-name" value="{{ $ctx['branch_name'] ?? 'สาขาหลัก' }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                                <label class="text-[10px] font-bold text-slate-600 block mb-0.5">ชื่อสาขา</label>
+                                <input type="text" id="ss-branch-name" value="{{ $ctx['branch_name'] ?? 'สาขาหลัก' }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-slate-900 focus:outline-none focus:border-slate-950 transition">
                             </div>
                             <div>
-                                <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">จำนวนสาขา</label>
-                                <input type="number" min="1" max="500" id="ss-branch-count" value="{{ $ctx['branch_count'] ?? 1 }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                                <label class="text-[10px] font-bold text-slate-600 block mb-0.5">จำนวนสาขา</label>
+                                <input type="number" min="1" max="500" id="ss-branch-count" value="{{ $ctx['branch_count'] ?? 1 }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-950 transition">
                             </div>
                         </div>
                         <div>
-                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ที่ตั้งร้าน</label>
-                            <textarea id="ss-address" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">{{ $ctx['address'] }}</textarea>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">เวลาทำการ</label>
-                                <input type="text" id="ss-hours" value="{{ $ctx['hours'] }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
-                            </div>
-                            <div>
-                                <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">โทรติดต่อ</label>
-                                <input type="text" id="ss-phone" value="{{ $ctx['phone'] }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
-                            </div>
-                        </div>
-                        <div>
-                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ข้อความบริการจัดส่ง</label>
-                            <input type="text" id="ss-delivery-note" value="{{ $ctx['delivery_note'] ?? 'ส่งเร็วถึงที่ภายใน ~15–20 นาที' }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                            <label class="text-[10px] font-bold text-slate-600 block mb-0.5">ที่ตั้งร้าน</label>
+                            <textarea id="ss-address" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-slate-900 focus:outline-none focus:border-slate-950 transition">{{ $ctx['address'] }}</textarea>
                         </div>
                     </div>
                 </div>
 
-                <!-- Section 2: Map Link & Origin Coordinates -->
-                <div class="pt-3 border-t border-slate-100 space-y-2.5">
-                    <div class="text-[11px] font-extrabold text-slate-950 uppercase tracking-wide flex items-center gap-1.5">
-                        <span class="w-1.5 h-3.5 rounded-full bg-slate-950 inline-block"></span>
-                        <span>พิกัดร้าน (จุดเริ่มต้นเดลิเวอรี่ &amp; แผนที่)</span>
+                <!-- Card 2: Operating Hours & Contact -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 space-y-2.5">
+                    <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                        <div class="w-7 h-7 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shrink-0">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9" />
+                                <path d="M12 7v5l3 2" />
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[11.5px] font-extrabold text-slate-950">เวลาทำการ &amp; ติดต่อ</div>
+                            <div class="text-[9.5px] text-slate-500">รายละเอียดการให้บริการสำหรับลูกค้า</div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 flex items-center gap-1 mb-0.5">
+                                <svg class="w-3 h-3 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                                <span>เวลาทำการ</span>
+                            </label>
+                            <input type="text" id="ss-hours" value="{{ $ctx['hours'] }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-slate-900 focus:outline-none focus:border-slate-950 transition">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 flex items-center gap-1 mb-0.5">
+                                <svg class="w-3 h-3 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                                <span>โทรติดต่อ</span>
+                            </label>
+                            <input type="text" id="ss-phone" value="{{ $ctx['phone'] }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-slate-900 focus:outline-none focus:border-slate-950 transition">
+                        </div>
                     </div>
                     <div>
-                        <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ลิงก์ Google Maps ของร้าน</label>
-                        <div class="flex gap-1.5">
-                            <input type="url" id="ss-map-url" value="{{ $ctx['map_url'] ?? '' }}" oninput="autoParseStoreMapUrl(false)" placeholder="https://www.google.com/maps/place/..."
-                                   class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 bg-white text-[11px] focus:outline-none focus:border-slate-950">
-                            <button type="button" onclick="autoParseStoreMapUrl(true)" class="px-2.5 py-2 rounded-xl bg-slate-950 text-white text-[10px] font-bold shrink-0 cursor-pointer">ดึงพิกัด</button>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ละติจูด (Lat)</label>
-                            <input type="number" step="0.0000001" id="ss-lat" value="{{ $ctx['store_lat'] ?? 6.5986936 }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono focus:outline-none focus:border-slate-950">
-                        </div>
-                        <div>
-                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ลองจิจูด (Lng)</label>
-                            <input type="number" step="0.0000001" id="ss-lng" value="{{ $ctx['store_lng'] ?? 101.3435207 }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono focus:outline-none focus:border-slate-950">
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="openStoreOriginPinPicker()" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-[11px] cursor-pointer">ปักหมุดบนแผนที่</button>
-                        <button type="button" onclick="useGpsForStoreOrigin()" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-[11px] cursor-pointer">ใช้ GPS ปัจจุบัน</button>
+                        <label class="text-[10px] font-bold text-slate-600 flex items-center gap-1 mb-0.5">
+                            <svg class="w-3 h-3 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M5.5 15c0-2.5 1.8-4 4.2-4h2.6c.8 0 1.5.4 2 1.1l2.4 4.4"/></svg>
+                            <span>ข้อความบริการจัดส่ง</span>
+                        </label>
+                        <input type="text" id="ss-delivery-note" value="{{ $ctx['delivery_note'] ?? 'ส่งเร็วถึงที่ภายใน ~15–20 นาที' }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-slate-900 focus:outline-none focus:border-slate-950 transition">
                     </div>
                 </div>
 
-                <!-- Section 3: Distance Delivery Fee Rules -->
-                <div class="pt-3 border-t border-slate-100 space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <div class="text-[11px] font-extrabold text-slate-950 uppercase tracking-wide flex items-center gap-1.5">
-                            <span class="w-1.5 h-3.5 rounded-full bg-slate-950 inline-block"></span>
-                            <span>ค่าจัดส่งตามระยะทาง</span>
+                <!-- Card 3: Store Pin Picker (Customer-style Pill Bar — No raw URL pasting!) -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 space-y-2.5">
+                    <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                        <div class="w-7 h-7 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shrink-0">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <circle cx="12" cy="11" r="3" />
+                            </svg>
                         </div>
-                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <div class="min-w-0">
+                            <div class="text-[11.5px] font-extrabold text-slate-950">พิกัดร้าน (จุดเริ่มต้นเดลิเวอรี่)</div>
+                            <div class="text-[9.5px] text-slate-500">ปักหมุดบนแผนที่เพื่อคำนวณระยะทางและนำทางไรเดอร์</div>
+                        </div>
+                    </div>
+
+                    <div id="ss-pin-bar" class="px-3 py-2.5 rounded-2xl bg-slate-50/80 border border-slate-200 flex items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-950 flex items-center justify-center shrink-0 shadow-2xs">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                    <circle cx="12" cy="11" r="3" />
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div id="ss-pin-title" class="text-[11px] font-bold text-slate-950 truncate">{{ $ctx['address'] }}</div>
+                                <div id="ss-pin-coords" class="text-[10px] text-slate-500 font-mono truncate">{{ number_format((float) ($ctx['store_lat'] ?? 6.5986936), 6) }}, {{ number_format((float) ($ctx['store_lng'] ?? 101.3435207), 6) }}</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="openStoreOriginPinPicker()"
+                                class="px-3.5 py-1.5 rounded-full bg-slate-950 hover:bg-slate-800 text-white text-[10.5px] font-bold cursor-pointer shrink-0 shadow-2xs">
+                            ปักหมุด
+                        </button>
+                    </div>
+
+                    <input type="hidden" id="ss-map-url" value="{{ $ctx['map_url'] ?? '' }}">
+                    <input type="hidden" id="ss-lat" value="{{ $ctx['store_lat'] ?? 6.5986936 }}">
+                    <input type="hidden" id="ss-lng" value="{{ $ctx['store_lng'] ?? 101.3435207 }}">
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="useGpsForStoreOrigin()"
+                                class="py-2 px-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-900 font-bold text-[10.5px] flex items-center justify-center gap-1.5 cursor-pointer">
+                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="3" />
+                                <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+                            </svg>
+                            <span>ใช้ GPS ปัจจุบัน</span>
+                        </button>
+                        <button type="button" onclick="previewStoreSettingsPin()"
+                                class="py-2 px-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-900 font-bold text-[10.5px] flex items-center justify-center gap-1.5 cursor-pointer">
+                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                            </svg>
+                            <span>เปิดดูบนแผนที่</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card 4: Distance Delivery Fee Rules -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-7 h-7 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center shrink-0">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="5.5" cy="17.5" r="2.5" />
+                                    <circle cx="18.5" cy="17.5" r="2.5" />
+                                    <path d="M5.5 15c0-2.5 1.8-4 4.2-4h2.6c.8 0 1.5.4 2 1.1l2.4 4.4" />
+                                    <path d="M14.5 6.5h2c.8 0 1.5.5 1.7 1.3l.6 2.2" />
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-[11.5px] font-extrabold text-slate-950">ค่าจัดส่งตามระยะทาง</div>
+                                <div class="text-[9.5px] text-slate-500">คิดจากหมุดร้าน → หมุดลูกค้าอัตโนมัติ</div>
+                            </div>
+                        </div>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer shrink-0">
                             <input type="checkbox" id="ss-deliv-enabled" class="sr-only peer" {{ !empty($ctx['delivery_config']['enabled']) ? 'checked' : '' }} onchange="previewStoreFeeCalc()">
-                            <div class="w-9 h-5 bg-slate-300 rounded-full relative peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:w-4 after:h-4 after:rounded-full after:transition-all peer-checked:after:translate-x-4"></div>
+                            <div class="w-10 h-5.5 bg-slate-300 rounded-full relative peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:w-4 after:h-4 after:rounded-full after:transition-all peer-checked:after:translate-x-[18px]"></div>
                         </label>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ส่งฟรี (กม. แรก)</label>
-                            <input type="number" min="0" step="0.1" id="ss-free-km" value="{{ $ctx['delivery_config']['free_km'] ?? 1 }}" oninput="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                            <label class="text-[10px] font-bold text-slate-600 block mb-0.5">ส่งฟรี (กม. แรก)</label>
+                            <input type="number" min="0" step="0.1" id="ss-free-km" value="{{ $ctx['delivery_config']['free_km'] ?? 1 }}" oninput="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-950 transition">
                         </div>
                         <div>
-                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ค่าส่ง กม.ละ (บาท)</label>
-                            <input type="number" min="0" step="1" id="ss-rate-per-km" value="{{ $ctx['delivery_config']['rate_per_km'] ?? 5 }}" oninput="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                            <label class="text-[10px] font-bold text-slate-600 block mb-0.5">ค่าส่ง กม.ละ (บาท)</label>
+                            <input type="number" min="0" step="1" id="ss-rate-per-km" value="{{ $ctx['delivery_config']['rate_per_km'] ?? 5 }}" oninput="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-950 transition">
                         </div>
                         <div>
-                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ค่าบริการเริ่มต้น (บาท)</label>
-                            <input type="number" min="0" step="1" id="ss-base-fee" value="{{ $ctx['delivery_config']['base_fee'] ?? 0 }}" oninput="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                            <label class="text-[10px] font-bold text-slate-600 block mb-0.5">ค่าบริการเริ่มต้น (บาท)</label>
+                            <input type="number" min="0" step="1" id="ss-base-fee" value="{{ $ctx['delivery_config']['base_fee'] ?? 0 }}" oninput="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-950 transition">
                         </div>
                         <div>
-                            <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">ระยะส่งสูงสุด (0 = ไม่จำกัด)</label>
-                            <input type="number" min="0" step="0.5" id="ss-max-km" value="{{ $ctx['delivery_config']['max_km'] ?? 0 }}" oninput="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                            <label class="text-[10px] font-bold text-slate-600 block mb-0.5">ระยะส่งสูงสุด (0 = ไม่จำกัด)</label>
+                            <input type="number" min="0" step="0.5" id="ss-max-km" value="{{ $ctx['delivery_config']['max_km'] ?? 0 }}" oninput="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-950 transition">
                         </div>
                     </div>
 
                     <div>
-                        <label class="text-[10.5px] font-bold text-slate-600 block mb-0.5">วิธีปัดระยะทาง</label>
-                        <select id="ss-rounding-mode" onchange="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-slate-950">
+                        <label class="text-[10px] font-bold text-slate-600 block mb-0.5">วิธีปัดระยะทาง</label>
+                        <select id="ss-rounding-mode" onchange="previewStoreFeeCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-slate-900 focus:outline-none focus:border-slate-950 transition">
                             <option value="ceil" {{ ($ctx['delivery_config']['rounding_mode'] ?? 'ceil') === 'ceil' ? 'selected' : '' }}>ปัดขึ้นเต็ม กม. (เช่น 1.3 กม. คิดเป็นเกิน 1 กม.)</option>
                             <option value="exact" {{ ($ctx['delivery_config']['rounding_mode'] ?? 'ceil') === 'exact' ? 'selected' : '' }}>คำนวณตามระยะจริง</option>
                         </select>
                     </div>
 
                     <!-- Dynamic Tiers (e.g. 1–3 km = 5 THB/km, >3 km = 10 THB/km) -->
-                    <div class="rounded-2xl border border-slate-200 bg-slate-50 p-2.5 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <div class="text-[10.5px] font-bold text-slate-900">เรทขั้นบันได (เสริม)</div>
-                                <div class="text-[9.5px] text-slate-500">เช่น 1–3 กม. กม.ละ 5฿, เกิน 3 กม. กม.ละ 10฿</div>
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50/90 p-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <svg class="w-3.5 h-3.5 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M4 18h4v-4h4v-4h4V6h4" />
+                                </svg>
+                                <div class="min-w-0">
+                                    <div class="text-[10.5px] font-bold text-slate-900">เรทขั้นบันได (เสริม)</div>
+                                    <div class="text-[9.5px] text-slate-500 truncate">เช่น 1–3 กม. ฿5/กม. • &gt;3 กม. ฿10/กม.</div>
+                                </div>
                             </div>
-                            <button type="button" onclick="addDeliveryTierRow()" class="px-2.5 py-1 rounded-full bg-slate-950 text-white text-[10px] font-bold cursor-pointer">+ เพิ่มช่วง</button>
+                            <button type="button" onclick="addDeliveryTierRow()" class="px-2.5 py-1 rounded-full bg-slate-950 hover:bg-slate-800 text-white text-[10px] font-bold cursor-pointer shrink-0">+ เพิ่มช่วง</button>
                         </div>
                         <div id="ss-tiers-list" class="space-y-1.5"></div>
                     </div>
 
                     <!-- Live Distance Fee Test Calculator -->
-                    <div class="rounded-2xl border border-slate-200 bg-white px-3 py-2.5 flex items-center justify-between gap-2">
+                    <div class="rounded-2xl bg-slate-950 text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2 min-w-0">
-                            <span class="text-[10.5px] font-bold text-slate-600 whitespace-nowrap">ทดลองระยะทาง</span>
-                            <input type="number" min="0" step="0.1" id="ss-test-km" value="2.5" oninput="previewStoreFeeCalc()" class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-center font-bold text-xs">
-                            <span class="text-[10.5px] text-slate-500">กม.</span>
+                            <svg class="w-4 h-4 text-slate-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="4" y="2" width="16" height="20" rx="2" />
+                                <line x1="8" y1="6" x2="16" y2="6" />
+                                <path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h4" />
+                            </svg>
+                            <span class="text-[10.5px] font-bold text-slate-200 whitespace-nowrap">ทดลองระยะ</span>
+                            <input type="number" min="0" step="0.1" id="ss-test-km" value="2.5" oninput="previewStoreFeeCalc()" class="w-16 px-2 py-1 rounded-lg bg-white text-slate-950 text-center font-extrabold text-xs">
+                            <span class="text-[10.5px] text-slate-300">กม.</span>
                         </div>
-                        <div class="text-right">
-                            <div class="text-[9.5px] text-slate-500">ค่าส่งที่ได้</div>
-                            <div id="ss-test-fee-result" class="text-sm font-black text-slate-950">฿10</div>
+                        <div class="text-right shrink-0">
+                            <div class="text-[9.5px] text-slate-400">ค่าส่งที่ได้</div>
+                            <div id="ss-test-fee-result" class="text-sm font-black text-white">฿10</div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center gap-2">
-                <button type="button" onclick="closeStoreSettingsModal()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-xs cursor-pointer">ยกเลิก</button>
-                <button type="button" id="btn-save-store-settings" onclick="saveStoreSettings()" class="flex-1 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-extrabold text-xs cursor-pointer">บันทึกการตั้งค่า</button>
+            <div class="px-4 py-3 bg-white border-t border-slate-200 flex items-center gap-2">
+                <button type="button" onclick="closeStoreSettingsModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">ยกเลิก</button>
+                <button type="button" id="btn-save-store-settings" onclick="saveStoreSettings()" class="flex-1 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-extrabold text-xs cursor-pointer shadow-xs">บันทึกการตั้งค่า</button>
             </div>
         </div>
     </div>
@@ -3763,16 +3846,10 @@
             const lng = Number(c.lng).toFixed(7);
 
             if (__pinModalTarget === 'store') {
-                const ssLat = document.getElementById('ss-lat');
-                const ssLng = document.getElementById('ss-lng');
-                const ssUrl = document.getElementById('ss-map-url');
-                if (ssLat) ssLat.value = lat;
-                if (ssLng) ssLng.value = lng;
-                if (ssUrl && !ssUrl.value.trim()) {
-                    ssUrl.value = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
-                }
+                const placeLabel = (__pinMapPlaceName || '').trim() || document.getElementById('ss-address')?.value?.trim() || 'ปักหมุดพิกัดร้านแล้ว';
+                updateStorePinPillDisplay(lat, lng, placeLabel, true);
                 closeDeliveryPinModal();
-                showToast('อัปเดตพิกัดร้านแล้ว (กดบันทึกการตั้งค่าเพื่อใช้งาน)');
+                showToast(`ปักหมุดร้านแล้ว (${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}) กดบันทึกการตั้งค่าเพื่อใช้งาน`);
                 return;
             }
 
@@ -4209,10 +4286,10 @@
         }
         function closeStoreInfoModal() { document.getElementById('store-info-modal')?.classList.add('hidden'); }
 
-        function openStoreMapChooser() {
-            const lat = Number(STORE_META.store_lat || 6.5986936);
-            const lng = Number(STORE_META.store_lng || 101.3435207);
-            const gHref = (STORE_META.map_url && STORE_META.map_url.trim())
+        function openStoreMapChooser(overrideCoords = null) {
+            const lat = Number(overrideCoords?.lat ?? STORE_META.store_lat ?? 6.5986936);
+            const lng = Number(overrideCoords?.lng ?? STORE_META.store_lng ?? 101.3435207);
+            const gHref = (!overrideCoords && STORE_META.map_url && STORE_META.map_url.trim())
                 ? STORE_META.map_url.trim()
                 : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
             const aHref = `https://maps.apple.com/?ll=${lat},${lng}&q=${encodeURIComponent(STORE_META.name || 'TRUST.')}`;
@@ -4223,6 +4300,29 @@
             if (gEl) gEl.href = gHref;
             if (aEl) aEl.href = aHref;
             document.getElementById('store-map-chooser-modal')?.classList.remove('hidden');
+        }
+        function previewStoreSettingsPin() {
+            const lat = Number(document.getElementById('ss-lat')?.value || STORE_META.store_lat || 6.5986936);
+            const lng = Number(document.getElementById('ss-lng')?.value || STORE_META.store_lng || 101.3435207);
+            openStoreMapChooser({ lat, lng });
+        }
+        function updateStorePinPillDisplay(lat, lng, titleOverride = '', updateMapUrl = false) {
+            const latNum = Number(lat);
+            const lngNum = Number(lng);
+            const latFixed = latNum.toFixed(7);
+            const lngFixed = lngNum.toFixed(7);
+            const ssLat = document.getElementById('ss-lat');
+            const ssLng = document.getElementById('ss-lng');
+            const ssUrl = document.getElementById('ss-map-url');
+            const pinTitle = document.getElementById('ss-pin-title');
+            const pinCoords = document.getElementById('ss-pin-coords');
+            if (ssLat) ssLat.value = latFixed;
+            if (ssLng) ssLng.value = lngFixed;
+            if (updateMapUrl && ssUrl) {
+                ssUrl.value = `https://www.google.com/maps/search/?api=1&query=${latFixed},${lngFixed}`;
+            }
+            if (pinTitle && titleOverride) pinTitle.textContent = titleOverride;
+            if (pinCoords) pinCoords.textContent = `${latNum.toFixed(6)}, ${lngNum.toFixed(6)}`;
         }
         function closeStoreMapChooser() {
             document.getElementById('store-map-chooser-modal')?.classList.add('hidden');
@@ -4416,8 +4516,7 @@
             document.getElementById('ss-phone').value = m.phone || '';
             document.getElementById('ss-delivery-note').value = m.delivery_note || '';
             document.getElementById('ss-map-url').value = m.map_url || '';
-            document.getElementById('ss-lat').value = m.store_lat ?? 6.5986936;
-            document.getElementById('ss-lng').value = m.store_lng ?? 101.3435207;
+            updateStorePinPillDisplay(m.store_lat ?? 6.5986936, m.store_lng ?? 101.3435207, m.address || 'ปักหมุดตำแหน่งร้าน', false);
             document.getElementById('ss-deliv-enabled').checked = cfg.enabled !== false;
             document.getElementById('ss-free-km').value = cfg.free_km ?? 1;
             document.getElementById('ss-rate-per-km').value = cfg.rate_per_km ?? 5;
@@ -4452,9 +4551,8 @@
                 return;
             }
             navigator.geolocation.getCurrentPosition((pos) => {
-                document.getElementById('ss-lat').value = pos.coords.latitude.toFixed(7);
-                document.getElementById('ss-lng').value = pos.coords.longitude.toFixed(7);
-                showToast('ดึงพิกัด GPS ปัจจุบันของร้านแล้ว');
+                updateStorePinPillDisplay(pos.coords.latitude, pos.coords.longitude, 'พิกัด GPS ปัจจุบันของร้าน', true);
+                showToast('ดึงพิกัด GPS ปัจจุบันของร้านแล้ว (กดบันทึกเพื่อใช้งาน)');
             }, () => showToast('กรุณาอนุญาตการเข้าถึง GPS'));
         }
         function renderDeliveryTierRows() {
@@ -4517,7 +4615,7 @@
             const out = document.getElementById('ss-test-fee-result');
             if (!out) return;
             out.textContent = res.exceedsMax ? 'เกินระยะส่ง' : (res.fee === 0 ? 'ฟรี' : `฿${res.fee}`);
-            out.className = res.exceedsMax ? 'text-xs font-black text-rose-600' : 'text-sm font-black text-slate-950';
+            out.className = res.exceedsMax ? 'text-xs font-black text-rose-400' : 'text-sm font-black text-white';
         }
         async function saveStoreSettings() {
             const btn = document.getElementById('btn-save-store-settings');
