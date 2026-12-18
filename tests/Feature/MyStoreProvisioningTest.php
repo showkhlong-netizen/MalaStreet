@@ -1676,6 +1676,10 @@ class MyStoreProvisioningTest extends TestCase
             ->assertSee('0891112222')
             ->assertSee('1 แต้ม = ฿5')
             ->assertSee('สะสมได้เรื่อยๆ ไม่จำกัดเพดาน')
+            ->assertSee('Virtual Member Card')
+            ->assertSee('ข้อมูลสะสมแต้ม')
+            ->assertSee('แลกแต้มได้เฉพาะสั่งออนไลน์เท่านั้น')
+            ->assertSee('loyalty-card-number', false)
             ->assertSee('มัทฉะลาเต้')
             ->assertDontSee('หม่าล่าฟรี 1 ไม้')
             ->assertDontSee('หมูสามชั้น');

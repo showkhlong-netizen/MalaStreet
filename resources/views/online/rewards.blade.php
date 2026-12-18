@@ -137,7 +137,7 @@
             </div>
 
             <!-- ============================================================= -->
-            <!-- 3. ONLINE MEMBERSHIP LOYALTY CARD (1 PT = 5 THB DEFAULT)     -->
+            <!-- 3. TWO-CARD MEMBERSHIP LAYOUT (Card 1: Virtual Card, Card 2: Points & Redeem) -->
             <!-- ============================================================= -->
             @php
                 $cardPrefix = !empty($ctx['is_cloned'])
@@ -147,27 +147,84 @@
                 $cleanCardPhone = preg_replace('/[^0-9]/', '', (string) $reward->customer_phone);
                 $cardLast4 = $cleanCardPhone !== '' ? str_pad(substr($cleanCardPhone, -4), 4, '0', STR_PAD_LEFT) : '0000';
                 $onlineCardNumber = $cardPrefix . '-' . $cardSeq . '-' . $cardLast4;
+                $isTrustCard = !empty($ctx['is_cloned']);
             @endphp
-            <section class="relative rounded-3xl overflow-hidden p-4 text-white shadow-xl bg-gradient-to-br {{ $ctx['theme']['card_gradient'] }} border {{ $ctx['theme']['card_border'] }}">
-                <!-- Background Decorative Glow & Card Shimmer -->
-                <div class="absolute -right-10 -top-10 w-36 h-36 bg-amber-400/15 rounded-full blur-2xl pointer-events-none"></div>
-                <div class="absolute -left-10 -bottom-10 w-36 h-36 bg-white/5 rounded-full blur-2xl pointer-events-none"></div>
 
-                <!-- Card Top: Card Name + Available Points -->
+            <!-- CARD 1: Sleek Virtual Membership Card (Image 2 style: White text "TRUST." on shaded Black & Gold wave background) -->
+            <section class="relative rounded-[24px] overflow-hidden p-5 text-white shadow-2xl min-h-[196px] flex flex-col justify-between {{ $isTrustCard ? 'border border-amber-400/25' : ('bg-gradient-to-br ' . $ctx['theme']['card_gradient'] . ' border ' . $ctx['theme']['card_border']) }}"
+                     @if($isTrustCard) style="background: linear-gradient(135deg, #09090B 0%, #14120F 44%, #3D2B08 78%, #C49330 100%);" @endif>
+                <!-- Smooth Flowing Gold Wave Ribbons (Image 2 aesthetic) -->
+                <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 240" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="trustGoldWave1" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.0" />
+                            <stop offset="55%" stop-color="#D4A017" stop-opacity="0.22" />
+                            <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.38" />
+                        </linearGradient>
+                        <linearGradient id="trustGoldWave2" x1="0%" y1="100%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#000000" stop-opacity="0.35" />
+                            <stop offset="60%" stop-color="#B48327" stop-opacity="0.16" />
+                            <stop offset="100%" stop-color="#FEF3C7" stop-opacity="0.28" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M-20 190 C90 120, 210 215, 420 55 L420 260 L-20 260 Z" fill="url(#trustGoldWave1)" />
+                    <path d="M-10 220 C130 135, 250 185, 420 10 L420 135 C270 215, 130 185, -10 250 Z" fill="url(#trustGoldWave2)" />
+                    <path d="M120 -10 C220 95, 310 20, 420 115 L420 0 Z" fill="#FBBF24" opacity="0.06" />
+                </svg>
+                <div class="absolute -right-12 -top-12 w-44 h-44 bg-amber-300/15 rounded-full blur-3xl pointer-events-none"></div>
+
+                <!-- Top Row: White Brand Text + Minimal Chip -->
                 <div class="relative flex items-start justify-between gap-3">
                     <div class="min-w-0">
-                        <div class="flex items-center gap-1.5">
-                            <span class="inline-flex items-center justify-center w-6 h-4 rounded-[4px] bg-gradient-to-br from-amber-300 via-amber-400 to-amber-500 border border-amber-200/70 shadow-2xs shrink-0" aria-hidden="true">
-                                <span class="w-3.5 h-2 border border-amber-900/35 rounded-[2px] block"></span>
-                            </span>
-                            <span class="text-[9.5px] {{ $ctx['theme']['card_subtext'] }} uppercase tracking-widest font-bold truncate">{{ $ctx['theme']['card_eyebrow'] }}</span>
-                        </div>
-                        <h2 class="text-base font-black tracking-tight text-white mt-1.5 truncate">{{ $ctx['copy']['rating_default_title'] }}</h2>
-                        <div class="text-[10px] text-white/65 font-medium mt-0.5">บัตรสมาชิกออนไลน์ • {{ $ctx['name'] }}</div>
+                        <div class="text-2xl font-black tracking-tight text-white leading-none truncate">{{ $ctx['name'] }}</div>
+                        <div class="text-[11px] font-medium text-white/80 mt-1.5 tracking-wide">บัตรสมาชิกออนไลน์ • {{ $ctx['short_name'] }}</div>
                     </div>
+                    <span class="inline-flex items-center justify-center w-9 h-6 rounded-md border border-amber-200/45 bg-gradient-to-br from-amber-200/30 via-amber-400/20 to-black/30 backdrop-blur-xs shrink-0" aria-hidden="true">
+                        <span class="w-5 h-3.5 border border-amber-200/50 rounded-[3px] grid grid-cols-2">
+                            <span class="border-r border-amber-200/40"></span>
+                            <span></span>
+                        </span>
+                    </span>
+                </div>
 
-                    <div class="text-right shrink-0 bg-black/20 border border-white/10 rounded-2xl px-3 py-1.5">
-                        <div class="text-[9px] {{ $ctx['theme']['card_subtext'] }} font-semibold">แต้มพร้อมใช้</div>
+                <!-- Middle Row: Prominent Card Number -->
+                <div class="relative my-5">
+                    <div class="text-[9px] uppercase tracking-[0.2em] text-white/60 font-semibold mb-1">เลขบัตรสมาชิก</div>
+                    <div id="loyalty-card-number" class="text-[17px] sm:text-[19px] font-black font-mono tracking-[0.16em] text-white select-all drop-shadow-xs">
+                        {{ $onlineCardNumber }}
+                    </div>
+                </div>
+
+                <!-- Bottom Row: Cardholder Name + Overlapping Dual-Circle Mark -->
+                <div class="relative flex items-end justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="text-[9px] uppercase tracking-wider text-white/65 font-semibold">ชื่อผู้รับแต้ม</div>
+                        <div class="text-sm font-bold text-white truncate mt-0.5">{{ $reward->customer_name ?: 'ลูกค้าสมาชิก' }}</div>
+                        <div class="text-[9.5px] text-white/65 mt-0.5">Virtual Member Card</div>
+                    </div>
+                    <div class="flex items-center shrink-0" aria-hidden="true">
+                        <span class="w-7 h-7 rounded-full bg-white/90 border border-white/40 shadow-sm"></span>
+                        <span class="w-7 h-7 rounded-full bg-amber-400/90 -ml-3 border border-amber-200/60 shadow-sm"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CARD 2: Separate Points Summary & Online-Only Redeem Card (Row 2) -->
+            <section class="bg-white rounded-[24px] border border-slate-200/90 shadow-sm p-4 space-y-3.5 text-slate-900">
+                <!-- Header: Section Title + Online-Only Badge + Live Points -->
+                <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div class="min-w-0 space-y-1">
+                        <h3 class="text-sm font-extrabold text-slate-950 tracking-tight">ข้อมูลสะสมแต้ม</h3>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[9.5px] font-bold text-slate-700">
+                            <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="14" rx="2" />
+                                <path d="M8 21h8m-4-3v3" />
+                            </svg>
+                            <span>แลกแต้มได้เฉพาะสั่งออนไลน์เท่านั้น</span>
+                        </span>
+                    </div>
+                    <div class="text-right shrink-0 rounded-2xl bg-slate-950 text-white px-3 py-1.5 min-w-[82px]">
+                        <div class="text-[9px] text-slate-300 font-semibold">แต้มพร้อมใช้</div>
                         <div id="live-points-count" class="text-2xl font-black text-amber-300 font-mono leading-tight">
                             {{ $reward->points }}
                         </div>
@@ -177,72 +234,55 @@
                     </div>
                 </div>
 
-                <!-- Card Identity Strip: Cardholder Name & Card Number -->
-                <div class="relative mt-3 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/15 px-3.5 py-2.5 grid grid-cols-2 gap-3 items-center">
-                    <div class="min-w-0">
-                        <div class="text-[9px] uppercase tracking-wider text-white/60 font-semibold">ชื่อผู้รับแต้ม</div>
-                        <div class="text-[13px] font-black text-white truncate mt-0.5">
-                            {{ $reward->customer_name ?: 'ลูกค้าสมาชิก' }}
-                        </div>
+                <!-- Rules Strip (Full readable text, no clipping) -->
+                <div class="rounded-2xl bg-slate-50 border border-slate-200/80 px-3 py-2 flex flex-wrap items-center justify-between gap-1.5 text-[10.5px]">
+                    <span class="font-bold text-slate-800">
+                        สะสมได้เรื่อยๆ ไม่จำกัดเพดาน • 1 แต้ม = ฿{{ number_format($pointValue, 0) }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[9.5px] font-bold text-slate-700 shrink-0">
+                        @if($maxLimit > 0)
+                            สูงสุด {{ $maxLimit }} แต้ม/ครั้ง
+                        @else
+                            แลกตั้งแต่ {{ $minRedeem }} แต้มขึ้นไป
+                        @endif
+                    </span>
+                </div>
+
+                <!-- 3-Column Stats Grid -->
+                <div class="grid grid-cols-3 divide-x divide-slate-200/80 rounded-2xl border border-slate-200/80 bg-white py-2.5 text-center">
+                    <div class="px-1.5">
+                        <div class="text-[9.5px] font-semibold text-slate-500">ได้รับต่อบิล</div>
+                        <div class="text-xs font-black text-slate-950 mt-0.5">+{{ (int) ($loy['points_per_order'] ?? 1) }} แต้ม</div>
                     </div>
-                    <div class="min-w-0 text-right border-l border-white/15 pl-3">
-                        <div class="text-[9px] uppercase tracking-wider text-white/60 font-semibold">เลขบัตรสมาชิก</div>
-                        <div class="text-[12.5px] font-black font-mono tracking-wider text-amber-300 truncate mt-0.5 select-all">
-                            {{ $onlineCardNumber }}
-                        </div>
+                    <div class="px-1.5">
+                        <div class="text-[9.5px] font-semibold text-slate-500">สะสมตลอดกาล</div>
+                        <div class="text-xs font-black text-amber-600 mt-0.5">{{ number_format($reward->total_stamps) }} แต้ม</div>
+                    </div>
+                    <div class="px-1.5">
+                        <div class="text-[9.5px] font-semibold text-slate-500">แลกสิทธิ์แล้ว</div>
+                        <div class="text-xs font-black text-emerald-600 mt-0.5">{{ number_format($reward->free_skewers_redeemed) }} ครั้ง</div>
                     </div>
                 </div>
 
-                <!-- General Card Info (Clean, Readable Row) -->
-                <div class="relative mt-2.5 rounded-2xl bg-black/20 border border-white/10 p-2.5 space-y-2">
-                    <div class="flex items-center justify-between gap-2 text-[10px] pb-2 border-b border-white/10">
-                        <span class="text-amber-200 font-bold truncate">
-                            ✨ สะสมได้เรื่อยๆ ไม่จำกัดเพดาน • 1 แต้ม = ฿{{ number_format($pointValue, 0) }}
-                        </span>
-                        <span class="shrink-0 px-2 py-0.5 rounded-full bg-white/10 text-white/85 font-semibold border border-white/10 text-[9.5px]">
-                            @if($maxLimit > 0)
-                                สูงสุด {{ $maxLimit }} แต้ม/ครั้ง
-                            @else
-                                แลกตั้งแต่ {{ $minRedeem }} แต้มขึ้นไป
-                            @endif
-                        </span>
-                    </div>
-
-                    <div class="grid grid-cols-3 divide-x divide-white/10 text-center">
-                        <div class="px-1">
-                            <div class="text-[9.5px] text-white/65">ได้รับต่อบิล</div>
-                            <div class="text-xs font-black text-white mt-0.5">+{{ (int) ($loy['points_per_order'] ?? 1) }} แต้ม</div>
-                        </div>
-                        <div class="px-1">
-                            <div class="text-[9.5px] text-white/65">สะสมตลอดกาล</div>
-                            <div class="text-xs font-black text-amber-300 mt-0.5">{{ number_format($reward->total_stamps) }} แต้ม</div>
-                        </div>
-                        <div class="px-1">
-                            <div class="text-[9.5px] text-white/65">แลกสิทธิ์แล้ว</div>
-                            <div class="text-xs font-black text-emerald-300 mt-0.5">{{ number_format($reward->free_skewers_redeemed) }} ครั้ง</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Flexible Stepper & Redeem Button -->
-                <div class="relative mt-3">
+                <!-- Flexible Stepper & Online-Only Redeem Action -->
+                <div>
                     @if(empty($loy['enabled']))
-                        <div class="w-full py-2.5 px-4 rounded-2xl bg-white/15 text-white/75 font-bold text-xs text-center border border-white/15">
+                        <div class="w-full py-2.5 px-4 rounded-2xl bg-slate-100 text-slate-500 font-bold text-xs text-center border border-slate-200">
                             ขณะนี้ระบบแลกแต้มปิดใช้งานชั่วคราว
                         </div>
                     @elseif($reward->points >= $minRedeem)
-                        <div class="p-2.5 rounded-2xl bg-black/25 border border-white/15 space-y-2.5">
+                        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] font-bold text-white/90">เลือกจำนวนแต้มที่จะแลกส่วนลด:</span>
+                                <span class="text-[11px] font-bold text-slate-800">เลือกจำนวนแต้มที่จะแลก:</span>
                                 <div class="flex items-center gap-1.5">
                                     <button type="button" onclick="adjustRedeemPoints(-1)"
-                                            class="w-7 h-7 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-sm flex items-center justify-center cursor-pointer active:scale-90">−</button>
-                                    <span id="redeem-points-selected" class="min-w-[28px] text-center font-mono font-black text-base text-amber-300">{{ $minRedeem }}</span>
+                                            class="w-7 h-7 rounded-xl bg-white hover:bg-slate-200 border border-slate-300 text-slate-900 font-black text-sm flex items-center justify-center cursor-pointer active:scale-90">−</button>
+                                    <span id="redeem-points-selected" class="min-w-[28px] text-center font-mono font-black text-base text-slate-950">{{ $minRedeem }}</span>
                                     <button type="button" onclick="adjustRedeemPoints(1)"
-                                            class="w-7 h-7 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-sm flex items-center justify-center cursor-pointer active:scale-90">+</button>
+                                            class="w-7 h-7 rounded-xl bg-white hover:bg-slate-200 border border-slate-300 text-slate-900 font-black text-sm flex items-center justify-center cursor-pointer active:scale-90">+</button>
                                     @if($maxSelectable > $minRedeem)
                                         <button type="button" onclick="setRedeemPointsMax()"
-                                                class="px-2 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/35 text-amber-200 border border-amber-300/40 text-[10px] font-bold cursor-pointer">
+                                                class="px-2 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 text-amber-300 text-[10px] font-bold cursor-pointer">
                                             ทั้งหมด ({{ $maxSelectable }})
                                         </button>
                                     @endif
@@ -252,15 +292,22 @@
                             <button type="button"
                                     id="btn-redeem-reward"
                                     onclick="redeemFlexiblePoints()"
-                                    class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/35 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                                <span>🎁</span>
+                                    class="w-full py-2.5 px-4 rounded-2xl bg-slate-950 hover:bg-slate-800 text-white font-black text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-amber-400/30">
+                                <svg class="w-4 h-4 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="8" width="18" height="4" rx="1" />
+                                    <path d="M12 8v13M19 12v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7" />
+                                    <path d="M7.5 8a2.5 2.5 0 010-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 010 5" />
+                                </svg>
                                 <span id="redeem-btn-label">แลกส่วนลด ฿{{ number_format($minRedeem * $pointValue, 0) }} (ใช้ {{ $minRedeem }} แต้ม)</span>
                             </button>
+                            <p class="text-[9.5px] text-slate-500 text-center font-medium">
+                                ใช้แลกส่วนลดได้ต่อเมื่อ<strong class="text-slate-800">สั่งออนไลน์เท่านั้น</strong> • คูปองจะส่งเข้าหน้าสั่งซื้ออัตโนมัติ
+                            </p>
                         </div>
                     @else
                         <button type="button"
                                 disabled
-                                class="w-full py-2.5 px-4 rounded-2xl bg-white/15 text-white/70 font-bold text-xs cursor-not-allowed flex items-center justify-center gap-1.5 border border-white/10">
+                                class="w-full py-2.5 px-4 rounded-2xl bg-slate-100 text-slate-500 font-bold text-xs cursor-not-allowed flex items-center justify-center gap-1.5 border border-slate-200">
                             <span>ต้องการอีก {{ max(0, $minRedeem - $reward->points) }} แต้มเพื่อแลกส่วนลดเริ่มต้น ฿{{ number_format($minRedeem * $pointValue, 0) }}</span>
                         </button>
                     @endif
