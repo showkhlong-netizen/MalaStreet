@@ -2438,7 +2438,7 @@
             <!-- ================================================================= -->
             <!-- PANEL 7: จัดการแคชเชียร์ & QR พร้อมเพย์ (Cashier & QR Hub)        -->
             <!-- ================================================================= -->
-            <div id="panel-cashier" class="w-full max-w-full bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-xs space-y-3 {{ $currentTab === 'cashier' ? '' : 'hidden' }}">
+            <div id="panel-cashier" class="w-full max-w-full bg-transparent space-y-4 {{ $currentTab === 'cashier' ? '' : 'hidden' }}">
                 @include('access.partials.cashier_tab', [
                     'promptPaySettings' => $promptPaySettings ?? null,
                     'webhookConfig' => $webhookConfig ?? null,
@@ -4277,12 +4277,12 @@
                     document.getElementById('cashier-qr-payload').value = decoded.data;
                     refreshCashierLiveQrPreview();
                     if (statusEl) {
-                        statusEl.textContent = '✅ ถอดรหัส QR และเตรียมภาพสำหรับเก็บลงระบบเรียบร้อยแล้ว! กด "บันทึก & เก็บภาพ QR เข้าระบบ"';
-                        statusEl.className = 'text-[11px] font-bold text-emerald-600';
+                        statusEl.textContent = 'ถอดรหัส QR และเตรียมภาพสำหรับเก็บลงระบบเรียบร้อยแล้ว กด "บันทึก & เก็บภาพ QR เข้าระบบ"';
+                        statusEl.className = 'text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl';
                     }
                 } else if (statusEl) {
-                    statusEl.textContent = '⚠️ เก็บภาพไว้แล้ว แต่ไม่พบ QR ในภาพ (ลองครอปเฉพาะ QR หรือกรอกรหัส/เบอร์พร้อมเพย์เองได้)';
-                    statusEl.className = 'text-[11px] font-bold text-amber-600';
+                    statusEl.textContent = 'เก็บภาพไว้แล้ว แต่ไม่พบ QR ในภาพ (ลองครอปเฉพาะ QR หรือกรอกรหัส/เบอร์พร้อมเพย์เองได้)';
+                    statusEl.className = 'text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl';
                 }
             };
             img.src = e.target.result;
@@ -4398,9 +4398,15 @@
 
         const list = CASHIER_QR_SETTINGS.history || [];
         if (countEl) countEl.textContent = `${list.length} รายการ`;
+        const kpiHistEl = document.getElementById('cashier-kpi-history-count');
+        const kpiAccEl = document.getElementById('cashier-kpi-active-acc');
+        const kpiNameEl = document.getElementById('cashier-kpi-active-name');
+        if (kpiHistEl) kpiHistEl.textContent = String(list.length);
+        if (kpiAccEl) kpiAccEl.textContent = CASHIER_QR_SETTINGS.account_no || 'ยังไม่ระบุเลขบัญชี';
+        if (kpiNameEl) kpiNameEl.textContent = CASHIER_QR_SETTINGS.store_name || '';
 
         if (list.length === 0) {
-            grid.innerHTML = '<div class="col-span-full text-center py-6 text-xs text-slate-400">ยังไม่มีประวัติภาพ QR ในคลัง</div>';
+            grid.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-slate-400 rounded-2xl border border-dashed border-slate-200 bg-slate-50/50">ยังไม่มีประวัติภาพ QR ในคลัง</div>';
             return;
         }
 
@@ -4408,26 +4414,28 @@
             const isActive = item.id === CASHIER_QR_SETTINGS.active_qr_id || item.payload === CASHIER_QR_SETTINGS.payload;
             const imgSrc = item.image_data || `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=6&data=${encodeURIComponent(buildCashierLockedQrPayload(item.payload, 0))}`;
             return `
-                <div class="rounded-xl border ${isActive ? 'border-emerald-400 bg-emerald-50/40 ring-1 ring-emerald-200/70' : 'border-slate-200 bg-white'} p-2.5 flex flex-col justify-between gap-2">
-                    <div class="flex items-start gap-2">
-                        <img src="${imgSrc}" alt="QR" class="w-12 h-12 rounded-lg border border-slate-200 object-contain bg-white p-0.5 shrink-0">
-                        <div class="min-w-0 flex-1 text-[11px]">
-                            <div class="flex items-center gap-1 flex-wrap">
-                                <span class="font-black text-slate-900 truncate">${item.label || item.account_no || 'QR พร้อมเพย์'}</span>
-                                ${isActive ? '<span class="px-1.5 py-0.2 rounded-full bg-emerald-600 text-white text-[8.5px] font-bold">กำลังใช้งาน</span>' : ''}
+                <div class="rounded-2xl border ${isActive ? 'border-slate-900 bg-slate-50/80 ring-1 ring-slate-900/10' : 'border-slate-200 bg-white hover:border-slate-300'} p-3.5 flex flex-col justify-between gap-3 transition-all shadow-2xs">
+                    <div class="flex items-start gap-3">
+                        <div class="w-14 h-14 rounded-xl border border-slate-200 bg-white p-1 shrink-0 shadow-2xs">
+                            <img src="${imgSrc}" alt="QR" class="w-full h-full object-contain rounded-lg">
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-xs font-extrabold text-slate-900 truncate">${item.label || item.account_no || 'QR พร้อมเพย์'}</span>
+                                ${isActive ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>กำลังใช้งาน</span>' : ''}
                             </div>
-                            <div class="text-[10px] text-slate-600 truncate mt-0.5">${item.store_name || ''}</div>
-                            <div class="text-[10px] font-mono text-slate-700 truncate">${item.account_no || ''}</div>
-                            <div class="text-[9.5px] text-slate-400 truncate">${item.account_name || ''} • ${item.created_at || ''}</div>
+                            <div class="text-[10.5px] text-slate-600 truncate mt-0.5">${item.store_name || ''}</div>
+                            <div class="text-[10.5px] font-mono font-bold text-slate-800 truncate mt-0.5">${item.account_no || ''}</div>
+                            <div class="text-[9.5px] text-slate-400 truncate mt-0.5">${item.account_name || ''}${item.created_at ? ' • ' + item.created_at : ''}</div>
                         </div>
                     </div>
-                    <div class="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
+                    <div class="flex items-center gap-2 pt-2.5 border-t border-slate-200/70">
                         <button type="button" onclick="activateCashierQrPreset('${item.id}')"
-                                class="flex-1 py-1 px-2 rounded-lg ${isActive ? 'bg-emerald-600 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'} text-[10px] font-bold cursor-pointer transition-colors">
+                                class="flex-1 py-1.5 px-3 rounded-xl ${isActive ? 'bg-slate-900 text-white' : 'bg-white hover:bg-slate-900 text-slate-900 hover:text-white border border-slate-300 hover:border-slate-900'} text-[10.5px] font-bold cursor-pointer transition-colors">
                             ${isActive ? 'ใช้งานอยู่ (เจนซ้ำ)' : 'สลับมาใช้ QR นี้'}
                         </button>
                         <button type="button" onclick="deleteCashierQrPreset('${item.id}')"
-                                class="py-1 px-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold cursor-pointer transition-colors">
+                                class="py-1.5 px-3 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 text-[10.5px] font-bold cursor-pointer transition-colors">
                             ลบ
                         </button>
                     </div>
@@ -4517,20 +4525,22 @@
         if (!listEl) return;
         const orders = Array.isArray(list) ? list : [];
         if (countEl) countEl.textContent = `${orders.length} บิล`;
+        const kpiPendEl = document.getElementById('cashier-kpi-pending-count');
+        if (kpiPendEl) kpiPendEl.textContent = String(orders.length);
         if (orders.length === 0) {
-            listEl.innerHTML = '<div class="text-slate-400">ไม่มีบิลค้างรอตรวจยอดในขณะนี้</div>';
+            listEl.innerHTML = '<div class="text-center py-5 text-[11px] text-slate-400 rounded-xl border border-dashed border-slate-200 bg-slate-50/50">ไม่มีบิลค้างรอตรวจยอดในขณะนี้</div>';
             return;
         }
         listEl.innerHTML = orders.map((o) => `
-            <div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-amber-200 px-2.5 py-1.5">
+            <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-xl border border-slate-200 px-3 py-2">
                 <div class="min-w-0">
                     <div class="font-bold text-slate-900 truncate">คิว ${o.queue_number} • ${o.customer_name}</div>
-                    <div class="font-mono text-[9.5px] text-slate-500">${o.order_no} • ${o.created_at_hm} น.</div>
+                    <div class="font-mono text-[9.5px] text-slate-500 mt-0.5">${o.order_no} • ${o.created_at_hm} น.</div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-2 shrink-0">
                     <span class="font-mono font-black text-rose-600">฿${Number(o.total_amount).toFixed(2)}</span>
                     <button type="button" onclick="confirmCashierPendingOrder(${o.id}, this)"
-                            class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] cursor-pointer">
+                            class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-[10px] cursor-pointer transition">
                         ยืนยันรับเงิน
                     </button>
                 </div>
