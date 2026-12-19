@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('attendance:prune-photos')->daily();
+Schedule::command('gmail:renew-watch')->daily();

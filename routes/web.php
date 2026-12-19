@@ -78,6 +78,11 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
     Route::post('/settings/promptpay-qr/activate', [PosController::class, 'activatePromptPayQrPreset'])->name('settings.promptpay_qr.activate');
     Route::post('/settings/promptpay-qr/delete', [PosController::class, 'deletePromptPayQrPreset'])->name('settings.promptpay_qr.delete');
     Route::get('/settings/webhook-status', [PaymentWebhookController::class, 'getWebhookStatusJson'])->name('settings.webhook_status');
+    Route::post('/settings/gmail-push', [PaymentWebhookController::class, 'saveGmailPushConfig'])->name('settings.gmail_push.save');
+    Route::get('/settings/gmail-oauth/start', [PaymentWebhookController::class, 'startGmailOAuth'])->name('settings.gmail_oauth.start');
+    Route::post('/settings/gmail-push/watch', [PaymentWebhookController::class, 'renewGmailWatch'])->name('settings.gmail_push.watch');
+    Route::post('/settings/gmail-push/disconnect', [PaymentWebhookController::class, 'disconnectGmailPush'])->name('settings.gmail_push.disconnect');
+    Route::post('/settings/gmail-push/test', [PaymentWebhookController::class, 'testGmailPush'])->name('settings.gmail_push.test');
     Route::get('/kitchen', [PosController::class, 'kitchen'])->name('kitchen');
     Route::get('/kitchen/history', [PosController::class, 'kitchenHistory'])->name('kitchen.history');
     Route::post('/orders/{order}/status', [PosController::class, 'updateStatus'])->name('order.status');
@@ -136,6 +141,8 @@ Route::prefix('pos')->name('pos.')->middleware(['auth', EnforceDailyEmployeeLand
 
 // Top-level alias for Kitchen Chat & Omnichannel Chat Hub + External Webhooks
 Route::post('/webhooks/android-payment', [PaymentWebhookController::class, 'handleAndroidPayment'])->name('webhooks.android_payment');
+Route::post('/webhooks/gmail-push', [PaymentWebhookController::class, 'handleGmailPush'])->name('webhooks.gmail_push');
+Route::get('/pos/settings/gmail-oauth/callback', [PaymentWebhookController::class, 'handleGmailOAuthCallback'])->name('pos.settings.gmail_oauth.callback')->middleware(['auth']);
 Route::post('/webhooks/chat/line', [OmnichannelController::class, 'handleLineWebhook'])->name('webhooks.chat.line');
 Route::get('/webhooks/chat/meta', [OmnichannelController::class, 'verifyMetaWebhook'])->name('webhooks.chat.meta.verify');
 Route::post('/webhooks/chat/meta', [OmnichannelController::class, 'handleMetaWebhook'])->name('webhooks.chat.meta');

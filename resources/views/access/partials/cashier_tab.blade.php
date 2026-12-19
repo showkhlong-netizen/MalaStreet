@@ -1,7 +1,10 @@
 @php
     $pp = $promptPaySettings ?? \App\Http\Controllers\PosController::getStorePromptPaySettings();
     $wh = $webhookConfig ?? \App\Http\Controllers\PaymentWebhookController::getWebhookConfig();
+    $gm = $gmailConfig ?? \App\Services\GmailPushService::getPublicConfig();
     $historyCount = count($pp['history'] ?? []);
+    $gmailFlashError = (string) request()->query('gmail_error', '');
+    $gmailFlashOk = request()->boolean('gmail_ok', false);
 @endphp
 
 <div class="space-y-4 px-0.5 sm:px-2 pb-4">
@@ -237,26 +240,52 @@
                 </div>
             </section>
 
-            <!-- Card 4: Android Auto-Confirm Webhook (Separated Card) -->
+            <!-- Card 4: Auto-Confirm Payment Channels (Android MacroDroid + iPhone Gmail Push Pub/Sub) -->
             <section class="rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden">
-                <div class="px-4 py-3 sm:px-5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-900 flex items-center justify-center shrink-0">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <div class="px-4 py-3 sm:px-5 border-b border-slate-100 flex flex-col gap-2.5 bg-slate-50/60">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-900 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                            </div>
+                            <div class="min-w-0">
+                                <h3 class="text-xs sm:text-[13px] font-extrabold text-slate-900 truncate">ยืนยันยอดโอนอัตโนมัติ (เรียลไทม์)</h3>
+                                <p class="text-[10px] text-slate-500 truncate">รองรับทั้ง Android (MacroDroid) และ iPhone / Gmail Push (Pub/Sub)</p>
+                            </div>
                         </div>
-                        <div class="min-w-0">
-                            <h3 class="text-xs sm:text-[13px] font-extrabold text-slate-900 truncate">Webhook ยืนยันเงินเข้าอัตโนมัติ</h3>
-                            <p class="text-[10px] text-slate-500 truncate">Android • K PLUS / LINE / NEXT</p>
-                        </div>
+                        <button type="button" id="btn-wh-test-active" onclick="testCashierWebhook()"
+                                class="px-3 py-1 rounded-xl bg-slate-900 hover:bg-black text-white text-[11px] font-bold cursor-pointer transition shrink-0 inline-flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            ทดสอบ
+                        </button>
                     </div>
-                    <button type="button" onclick="testCashierWebhook()"
-                            class="px-3 py-1 rounded-xl bg-slate-900 hover:bg-black text-white text-[11px] font-bold cursor-pointer transition shrink-0 inline-flex items-center gap-1">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                        ทดสอบ
-                    </button>
+
+                    <!-- Channel Switcher -->
+                    <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 gap-1 w-full">
+                        <button type="button" id="wh-mode-btn-android" onclick="switchCashierWebhookMode('android')"
+                                class="flex-1 py-1.5 px-2 rounded-lg text-[10.5px] font-extrabold transition cursor-pointer {{ ($gmailFlashOk || $gmailFlashError !== '') ? 'text-slate-600 hover:text-slate-900' : 'bg-slate-900 text-white shadow-2xs' }}">
+                            Android (MacroDroid)
+                        </button>
+                        <button type="button" id="wh-mode-btn-gmail" onclick="switchCashierWebhookMode('gmail')"
+                                class="flex-1 py-1.5 px-2 rounded-lg text-[10.5px] font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-1.5 {{ ($gmailFlashOk || $gmailFlashError !== '') ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}">
+                            <span>iPhone / Gmail Push</span>
+                            <span id="cashier-gm-tab-dot" class="w-1.5 h-1.5 rounded-full {{ ($gm['status'] ?? '') === 'connected' ? 'bg-emerald-500' : 'bg-slate-300' }}"></span>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="p-4 sm:p-5 space-y-2.5 text-[11px]">
+                @if($gmailFlashOk)
+                    <div class="mx-4 mt-3 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
+                        เชื่อมต่อบัญชี Gmail Push สำเร็จแล้ว ระบบพร้อมตรวจยอดโอนอัตโนมัติแบบเรียลไทม์
+                    </div>
+                @elseif($gmailFlashError !== '')
+                    <div class="mx-4 mt-3 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-bold">
+                        {{ $gmailFlashError }}
+                    </div>
+                @endif
+
+                <!-- Panel 1: Android (MacroDroid) -->
+                <div id="wh-panel-android" class="p-4 sm:p-5 space-y-2.5 text-[11px] {{ ($gmailFlashOk || $gmailFlashError !== '') ? 'hidden' : '' }}">
                     <div>
                         <label for="cashier-wh-url" class="block text-[10.5px] font-bold text-slate-600 mb-1">Webhook URL</label>
                         <div class="flex items-center gap-1.5">
@@ -304,6 +333,116 @@
                             </span>
                         @endif
                     </div>
+                </div>
+
+                <!-- Panel 2: iPhone / Gmail Push -> Google Cloud Pub/Sub -> Laravel Webhook -->
+                <div id="wh-panel-gmail" class="p-4 sm:p-5 space-y-3 text-[11px] {{ ($gmailFlashOk || $gmailFlashError !== '') ? '' : 'hidden' }}">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <span id="cashier-gm-status-pill"
+                              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border {{ ($gm['status'] ?? '') === 'connected' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-100 border-slate-200 text-slate-700' }}">
+                            <span class="w-1.5 h-1.5 rounded-full {{ ($gm['status'] ?? '') === 'connected' ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
+                            <span id="cashier-gm-status-pill-text">{{ $gm['status_label'] ?? 'ยังไม่ตั้งค่า Google Cloud' }}</span>
+                        </span>
+                        <label class="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-slate-700 cursor-pointer select-none">
+                            <input type="checkbox" id="cashier-gm-enabled" class="w-3.5 h-3.5 accent-slate-900 rounded" {{ !empty($gm['enabled']) ? 'checked' : '' }}>
+                            <span>เปิดใช้งาน</span>
+                        </label>
+                    </div>
+
+                    <div class="space-y-2 rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+                        <div>
+                            <label for="cashier-gm-push-url" class="block text-[10px] font-bold text-slate-600 mb-1">Pub/Sub Push URL (วางใน Google Cloud Subscription)</label>
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" id="cashier-gm-push-url" readonly value="{{ $gm['push_webhook_url'] ?? '' }}"
+                                       class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[9.5px] text-slate-700">
+                                <button type="button" onclick="copyCashierText('cashier-gm-push-url')"
+                                        class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-[10px] cursor-pointer shrink-0">คัดลอก</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="cashier-gm-redirect-uri" class="block text-[10px] font-bold text-slate-600 mb-1">OAuth Redirect URI (วางใน Google OAuth Client)</label>
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" id="cashier-gm-redirect-uri" readonly value="{{ $gm['oauth_redirect_uri'] ?? '' }}"
+                                       class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[9.5px] text-slate-700">
+                                <button type="button" onclick="copyCashierText('cashier-gm-redirect-uri')"
+                                        class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-[10px] cursor-pointer shrink-0">คัดลอก</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div>
+                            <label for="cashier-gm-client-id" class="block text-[10.5px] font-bold text-slate-700 mb-0.5">Google Cloud Client ID</label>
+                            <input type="text" id="cashier-gm-client-id" value="{{ $gm['client_id'] ?? '' }}"
+                                   placeholder="123456789-xxxx.apps.googleusercontent.com"
+                                   class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-slate-900 font-mono text-[10px] text-slate-900 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="cashier-gm-client-secret" class="block text-[10.5px] font-bold text-slate-700 mb-0.5">
+                                Google Cloud Client Secret
+                                @if(!empty($gm['has_client_secret']))
+                                    <span class="text-emerald-700 font-bold ml-1">(บันทึกแล้ว)</span>
+                                @endif
+                            </label>
+                            <input type="password" id="cashier-gm-client-secret" value="" autocomplete="new-password"
+                                   placeholder="{{ !empty($gm['has_client_secret']) ? 'เว้นว่างไว้หากไม่ต้องการเปลี่ยน Secret เดิม' : 'GOCSPX-...' }}"
+                                   class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-slate-900 font-mono text-[10px] text-slate-900 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="cashier-gm-topic" class="block text-[10.5px] font-bold text-slate-700 mb-0.5">Pub/Sub Topic Name</label>
+                            <input type="text" id="cashier-gm-topic" value="{{ $gm['pubsub_topic'] ?? '' }}"
+                                   placeholder="projects/your-project-id/topics/gmail-bank-push"
+                                   class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-slate-900 font-mono text-[10px] text-slate-900 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="cashier-gm-filter" class="block text-[10.5px] font-bold text-slate-700 mb-0.5">ตัวกรองอีเมลธนาคาร (คั่นด้วย ,)</label>
+                            <input type="text" id="cashier-gm-filter" value="{{ $gm['sender_filter'] ?? '' }}"
+                                   class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-slate-900 text-[10px] text-slate-800 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                        <button type="button" id="btn-gm-save" onclick="saveCashierGmailConfig()"
+                                class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white text-[10.5px] font-extrabold cursor-pointer transition">
+                            บันทึกตั้งค่า
+                        </button>
+                        <button type="button" onclick="startCashierGmailOAuth()"
+                                class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-extrabold cursor-pointer transition">
+                            เชื่อมต่อ Gmail
+                        </button>
+                        <button type="button" onclick="renewCashierGmailWatch()"
+                                class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[10.5px] font-bold cursor-pointer transition">
+                            ต่ออายุ Watch
+                        </button>
+                        <button type="button" onclick="testCashierGmailPush()"
+                                class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[10.5px] font-bold cursor-pointer transition">
+                            ทดสอบอีเมล
+                        </button>
+                        <button type="button" onclick="disconnectCashierGmail()"
+                                class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-rose-600 text-[10.5px] font-bold cursor-pointer transition">
+                            ยกเลิกเชื่อมต่อ
+                        </button>
+                    </div>
+
+                    <div id="cashier-gm-status" class="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 text-[10px] text-slate-700 space-y-0.5 leading-relaxed">
+                        <div><span class="font-bold text-slate-900">บัญชี Gmail:</span> <span id="cashier-gm-email-text">{{ $gm['email'] ?: 'ยังไม่เชื่อมต่อ' }}</span></div>
+                        <div><span class="font-bold text-slate-900">Watch หมดอายุ:</span> <span id="cashier-gm-watch-exp">{{ $gm['watch_expires_at'] ?: '-' }}</span> <span class="text-slate-400">(ระบบต่ออายุอัตโนมัติก่อนหมดอายุ)</span></div>
+                        <div><span class="font-bold text-slate-900">Push ล่าสุด:</span> <span id="cashier-gm-last-push">{{ $gm['last_push_at'] ?: '-' }}</span></div>
+                        <div id="cashier-gm-last-result" class="text-slate-600 font-medium">{{ $gm['last_result'] ?: 'พร้อมเชื่อม Gmail Push → Pub/Sub สำหรับร้านที่ใช้ iPhone (ฟรี, ความเร็ว ~1–3 วิ)' }}</div>
+                    </div>
+
+                    <details class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                        <summary class="px-3 py-2 text-[10.5px] font-extrabold text-slate-800 cursor-pointer select-none hover:bg-slate-50">
+                            คู่มือตั้งค่า Google Cloud (ฟรี • 5 ขั้นตอน)
+                        </summary>
+                        <ol class="px-4 pb-3 pt-1 list-decimal list-inside space-y-1 text-[10px] text-slate-600 leading-relaxed border-t border-slate-100">
+                            <li>สร้างโปรเจกต์ฟรีที่ Google Cloud Console แล้วเปิดใช้ <b>Gmail API</b> และ <b>Cloud Pub/Sub API</b></li>
+                            <li>สร้าง Pub/Sub Topic + Push Subscription โดยวาง <b>Pub/Sub Push URL</b> ด้านบน</li>
+                            <li>ในแท็บ Permissions ของ Topic ให้สิทธิ์ <code class="px-1 bg-slate-100 rounded">gmail-api-push@system.gserviceaccount.com</code> เป็น <b>Pub/Sub Publisher</b></li>
+                            <li>หน้า OAuth Consent Screen กด <b>Publish App → In production</b> (เพื่อให้ Refresh Token ไม่หมดอายุทุก 7 วัน)</li>
+                            <li>สร้าง OAuth Client (Web application) ใส่ <b>OAuth Redirect URI</b> ด้านบน → กรอก Client ID/Secret/Topic → กด <b>บันทึกตั้งค่า</b> แล้วกด <b>เชื่อมต่อ Gmail</b></li>
+                        </ol>
+                    </details>
                 </div>
             </section>
 

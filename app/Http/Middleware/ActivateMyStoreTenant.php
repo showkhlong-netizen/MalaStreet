@@ -60,7 +60,7 @@ class ActivateMyStoreTenant
         $storeSessionAuth = $request->hasSession() ? $request->session()->get("mystore_auth_{$targetStore->id}") : null;
 
         // Require store-specific authentication when switching into a cloned store via explicit tab context
-        if ($explicitTabSlug !== '' && $explicitTabSlug !== 'primary' && !$storeSessionAuth && !$isSuperAdminSession && !$request->is('order', 'order/*', 's/*/order')) {
+        if ($explicitTabSlug !== '' && $explicitTabSlug !== 'primary' && !$storeSessionAuth && !$isSuperAdminSession && !$request->is('order', 'order/*', 's/*/order', 'webhooks/*')) {
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
@@ -177,9 +177,9 @@ class ActivateMyStoreTenant
 
     protected function resolveTargetStore(Request $request): ?MyStore
     {
-        // Allow public /order?store=slug customer QR links to resolve store cleanly
+        // Allow public /order?store=slug customer QR links and /webhooks/*?store=slug to resolve store cleanly
         $querySlug = trim((string) $request->query('store', ''));
-        if ($querySlug !== '' && ($request->is('order', 'order/*') || $request->is('s/*/order'))) {
+        if ($querySlug !== '' && ($request->is('order', 'order/*') || $request->is('s/*/order') || $request->is('webhooks/*'))) {
             $bySlug = MyStore::where('slug', $querySlug)->first();
             if ($bySlug && !$bySlug->is_primary) {
                 return $bySlug;

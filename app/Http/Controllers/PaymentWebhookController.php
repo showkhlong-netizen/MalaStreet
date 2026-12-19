@@ -3,10 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\MyStore;
 use App\Models\Order;
 use App\Models\Setting;
+use App\Services\GmailPushService;
+use App\Services\TenantDatabaseManager;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -59,12 +63,14 @@ class PaymentWebhookController extends Controller
         return response()->json([
             'success' => true,
             'config' => self::getWebhookConfig(),
+            'gmail_config' => GmailPushService::getPublicConfig(),
             'pending_orders' => $pendingOrders,
         ]);
     }
 
     /**
-     * Receive bank/K PLUS/LINE notification from shop Android phone/tablet (MacroDroid/Automate).
+     * Receive bank/K PLUS/LINE notification from shop Android phone/tablet (MacroDroid/Automate)
+     * or Google Apps Script fallback.
      */
     public function handleAndroidPayment(Request $request): JsonResponse
     {
@@ -114,12 +120,35 @@ class PaymentWebhookController extends Controller
             $rawMessage = trim($rawBody);
         }
 
-        $explicitAmount = $request->input('amount') ?? ($decodedFallback['amount'] ?? null);
+        $explicitAmountRaw = $request->input('amount') ?? ($decodedFallback['amount'] ?? null);
+        $explicitAmount = is_numeric($explicitAmountRaw) ? (float) $explicitAmountRaw : null;
+        $source = (string) ($request->input('source') ?? ($decodedFallback['source'] ?? 'android'));
+        if (!in_array($source, ['android', 'apps_script', 'gmail_push'], true)) {
+            $source = 'android';
+        }
+
+        return response()->json(
+            $this->processPaymentNotification($rawMessage, $explicitAmount, $source)
+        );
+    }
+
+    /**
+     * Shared core payment-notification parser & order matcher used by:
+     * - Android MacroDroid webhook (/webhooks/android-payment)
+     * - Google Apps Script fallback (/webhooks/android-payment)
+     * - Real-time Gmail Push -> Pub/Sub webhook (/webhooks/gmail-push)
+     */
+    public function processPaymentNotification(
+        string $rawMessage,
+        ?float $explicitAmount = null,
+        string $source = 'android',
+        array $meta = []
+    ): array {
         $isOutgoingTransfer = $this->looksLikeOutgoingTransfer($rawMessage);
         $parsedAmount = $isOutgoingTransfer
             ? null
-            : (is_numeric($explicitAmount)
-                ? (float) $explicitAmount
+            : ($explicitAmount !== null
+                ? $explicitAmount
                 : $this->extractAmountFromNotificationText($rawMessage));
 
         $nowStr = Carbon::now('Asia/Bangkok')->format('d/m/Y H:i:s');
@@ -131,25 +160,27 @@ class PaymentWebhookController extends Controller
             Setting::set('android_webhook_last_matched_order_no', '', 'payment');
             Setting::set('android_webhook_last_result', 'ℹ️ ข้ามรายการโอนออก (ไม่ใช่เงินเข้าจากลูกค้า)', 'payment');
 
-            return response()->json([
+            return [
                 'success' => true,
                 'matched' => false,
                 'ignored_outgoing' => true,
+                'source' => $source,
                 'message' => 'ข้ามรายการโอนออก (ไม่ใช่เงินเข้า)',
                 'parsed_amount' => null,
-            ]);
+            ];
         }
 
         if ($parsedAmount === null || $parsedAmount <= 0) {
             Setting::set('android_webhook_last_matched_order_no', '', 'payment');
             Setting::set('android_webhook_last_result', '⚠️ ไม่พบตัวเลขยอดเงินในข้อความแจ้งเตือน', 'payment');
 
-            return response()->json([
+            return [
                 'success' => true,
                 'matched' => false,
+                'source' => $source,
                 'message' => 'ไม่พบยอดเงินในข้อความแจ้งเตือน',
                 'parsed_amount' => null,
-            ]);
+            ];
         }
 
         $parsedSatang = (int) round($parsedAmount * 100);
@@ -198,37 +229,245 @@ class PaymentWebhookController extends Controller
             $resultMsg = $mismatchHint !== '' ? $mismatchHint : ('ℹ️ ได้รับยอด ฿' . number_format($parsedAmount, 2) . ' (ยังไม่มีบิลรอโอนที่ยอดตรงกัน)');
             Setting::set('android_webhook_last_result', $resultMsg, 'payment');
 
-            return response()->json([
+            return [
                 'success' => true,
                 'matched' => false,
+                'source' => $source,
                 'message' => $resultMsg,
                 'parsed_amount' => round($parsedAmount, 2),
-            ]);
+            ];
         }
 
-        $okResult = "✅ ยอดตรงครบถ้วน! รับเงิน ฿" . number_format((float) $matchedOrder->total_amount, 2) . " -> ยืนยันบิล {$matchedOrder->order_no} (คิว {$matchedOrder->queue_number}) อัตโนมัติแล้ว";
+        $sourceLabel = match ($source) {
+            'gmail_push' => 'Gmail Push',
+            'apps_script' => 'Apps Script',
+            default => 'Android',
+        };
+        $okResult = "✅ ยอดตรงครบถ้วน ({$sourceLabel})! รับเงิน ฿" . number_format((float) $matchedOrder->total_amount, 2) . " -> ยืนยันบิล {$matchedOrder->order_no} (คิว {$matchedOrder->queue_number}) อัตโนมัติแล้ว";
         Setting::set('android_webhook_last_matched_order_no', $matchedOrder->order_no, 'payment');
         Setting::set('android_webhook_last_result', $okResult, 'payment');
 
         AuditLog::record(
             'payment',
             'webhook',
-            "ยืนยันยอดโอนอัตโนมัติจาก Android: ฿" . number_format((float) $matchedOrder->total_amount, 2),
+            "ยืนยันยอดโอนอัตโนมัติจาก {$sourceLabel}: ฿" . number_format((float) $matchedOrder->total_amount, 2),
             "คิว {$matchedOrder->queue_number} ({$matchedOrder->order_no})",
-            [
+            array_merge([
                 'order_id' => $matchedOrder->id,
+                'source' => $source,
                 'parsed_amount' => round($parsedAmount, 2),
                 'raw_message' => Str::limit($rawMessage, 150),
-            ]
+            ], $meta)
         );
 
-        return response()->json([
+        return [
             'success' => true,
             'matched' => true,
+            'source' => $source,
             'order_no' => $matchedOrder->order_no,
             'queue_number' => $matchedOrder->queue_number,
             'amount' => (float) $matchedOrder->total_amount,
+            'message' => $okResult,
+        ];
+    }
+
+    /**
+     * Public Google Cloud Pub/Sub Push Webhook endpoint for Gmail API push notifications.
+     */
+    public function handleGmailPush(Request $request, GmailPushService $gmail): JsonResponse
+    {
+        $expectedToken = GmailPushService::getWebhookToken();
+        $providedToken = (string) (
+            $request->query('token')
+            ?: $request->header('X-Webhook-Secret')
+            ?: $request->input('token', '')
+        );
+
+        if ($providedToken === '' || !hash_equals($expectedToken, $providedToken)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized Gmail push token',
+            ], 401);
+        }
+
+        $envelope = $request->json()->all();
+        if (empty($envelope)) {
+            $decoded = json_decode((string) $request->getContent(), true);
+            $envelope = is_array($decoded) ? $decoded : [];
+        }
+
+        try {
+            $result = $gmail->handlePushNotification($envelope, $this);
+            return response()->json($result, 200);
+        } catch (\Throwable $e) {
+            Setting::set('gmail_push_last_result', 'ผิดพลาดขณะรับ Gmail Push: ' . Str::limit($e->getMessage(), 180), 'payment_gmail');
+            // Return 200 on config/runtime errors to avoid infinite Pub/Sub retry loops
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 200);
+        }
+    }
+
+    /**
+     * Admin: Save Gmail Push / Google Cloud Pub/Sub configuration.
+     */
+    public function saveGmailPushConfig(Request $request, GmailPushService $gmail): JsonResponse
+    {
+        $validated = $request->validate([
+            'enabled' => 'nullable|boolean',
+            'client_id' => 'nullable|string|max:255',
+            'client_secret' => 'nullable|string|max:255',
+            'refresh_token' => 'nullable|string|max:1000',
+            'pubsub_topic' => 'nullable|string|max:255',
+            'sender_filter' => 'nullable|string|max:500',
         ]);
+
+        $config = $gmail->saveConfig($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'บันทึกการตั้งค่า Gmail Push เรียบร้อยแล้ว',
+            'gmail_config' => $config,
+        ]);
+    }
+
+    /**
+     * Admin: Redirect browser to Google OAuth2 consent screen (offline refresh token).
+     */
+    public function startGmailOAuth(Request $request, GmailPushService $gmail): RedirectResponse
+    {
+        $activeStore = TenantDatabaseManager::activeStore();
+        $storeSlug = ($activeStore && !$activeStore->is_primary) ? (string) $activeStore->slug : '';
+
+        try {
+            $authUrl = $gmail->buildOAuthAuthorizationUrl($storeSlug);
+            return redirect()->away($authUrl);
+        } catch (\Throwable $e) {
+            $params = ['tab' => 'cashier', 'gmail_error' => $e->getMessage()];
+            if ($storeSlug !== '') {
+                $params['_sc'] = $storeSlug;
+            }
+            return redirect()->route('admin.access.index', $params);
+        }
+    }
+
+    /**
+     * Admin: Google OAuth2 callback exchanging code for encrypted long-lived Refresh Token.
+     */
+    public function handleGmailOAuthCallback(Request $request, GmailPushService $gmail): RedirectResponse
+    {
+        $state = (string) $request->query('state', '');
+        $decodedState = GmailPushService::verifySignedOAuthState($state);
+        if ($decodedState === null) {
+            return redirect()->route('admin.access.index', [
+                'tab' => 'cashier',
+                'gmail_error' => 'OAuth state ไม่ถูกต้องหรือหมดอายุ กรุณากดเชื่อมต่อใหม่อีกครั้ง',
+            ]);
+        }
+
+        $storeSlug = trim((string) ($decodedState['store'] ?? ''));
+        $redirectParams = ['tab' => 'cashier'];
+        if ($storeSlug !== '') {
+            $redirectParams['_sc'] = $storeSlug;
+        }
+
+        if ($request->filled('error')) {
+            $redirectParams['gmail_error'] = 'ยกเลิกหรือถูกปฏิเสธสิทธิ์จาก Google: ' . (string) $request->query('error');
+            return redirect()->route('admin.access.index', $redirectParams);
+        }
+
+        $code = trim((string) $request->query('code', ''));
+        if ($code === '') {
+            $redirectParams['gmail_error'] = 'ไม่พบรหัสยืนยัน (code) จาก Google';
+            return redirect()->route('admin.access.index', $redirectParams);
+        }
+
+        try {
+            if ($storeSlug !== '') {
+                $store = MyStore::where('slug', $storeSlug)->first();
+                if (!$store) {
+                    throw new \RuntimeException("ไม่พบร้านค้า [{$storeSlug}]");
+                }
+                TenantDatabaseManager::runOnStore($store, fn () => $gmail->exchangeAuthCodeForTokens($code));
+            } else {
+                $gmail->exchangeAuthCodeForTokens($code);
+            }
+            $redirectParams['gmail_ok'] = '1';
+        } catch (\Throwable $e) {
+            $redirectParams['gmail_error'] = $e->getMessage();
+        }
+
+        return redirect()->route('admin.access.index', $redirectParams);
+    }
+
+    /**
+     * Admin: Manually start or renew the 7-day Gmail Pub/Sub watch.
+     */
+    public function renewGmailWatch(GmailPushService $gmail): JsonResponse
+    {
+        try {
+            $res = $gmail->registerWatch();
+            return response()->json([
+                'success' => true,
+                'message' => "เริ่ม/ต่ออายุ Gmail Watch สำเร็จ (หมดอายุ {$res['expires_at']})",
+                'watch' => $res,
+                'gmail_config' => GmailPushService::getPublicConfig(),
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'gmail_config' => GmailPushService::getPublicConfig(),
+            ], 422);
+        }
+    }
+
+    /**
+     * Admin: Disconnect Gmail Push and wipe encrypted refresh token cleanly.
+     */
+    public function disconnectGmailPush(GmailPushService $gmail): JsonResponse
+    {
+        $gmail->disconnect();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'ยกเลิกการเชื่อมต่อ Gmail เรียบร้อยแล้ว',
+            'gmail_config' => GmailPushService::getPublicConfig(),
+        ]);
+    }
+
+    /**
+     * Admin: Simulate a bank alert email flowing through the shared payment matcher.
+     */
+    public function testGmailPush(Request $request, GmailPushService $gmail): JsonResponse
+    {
+        $amount = is_numeric($request->input('amount')) ? (float) $request->input('amount') : 35.00;
+        $sampleSubject = trim((string) $request->input('subject', 'แจ้งเตือนเงินเข้าบัญชี (ทดสอบ Gmail Push)'));
+        $sampleBody = trim((string) $request->input('body', 'KBank: ได้รับเงินโอนเข้าบัญชี จำนวน ' . number_format($amount, 2, '.', '') . ' บาท'));
+
+        if (!$gmail->matchesBankFilter('test@kasikornbank.com', $sampleSubject, $sampleBody)) {
+            $msg = 'คำกรองอีเมลธนาคาร (Sender Filter) ไม่ตรงกับข้อความทดสอบ กรุณาตรวจสอบตัวกรอง';
+            Setting::set('gmail_push_last_result', $msg, 'payment_gmail');
+            return response()->json([
+                'success' => false,
+                'matched' => false,
+                'message' => $msg,
+                'gmail_config' => GmailPushService::getPublicConfig(),
+            ]);
+        }
+
+        Setting::set('gmail_push_last_push_at', Carbon::now('Asia/Bangkok')->format('d/m/Y H:i:s'), 'payment_gmail');
+        Setting::set('gmail_push_last_email_subject', Str::limit($sampleSubject, 180), 'payment_gmail');
+
+        $result = $this->processPaymentNotification("{$sampleSubject} {$sampleBody}", null, 'gmail_push', [
+            'simulated' => true,
+        ]);
+        Setting::set('gmail_push_last_result', (string) ($result['message'] ?? ''), 'payment_gmail');
+
+        return response()->json(array_merge($result, [
+            'gmail_config' => GmailPushService::getPublicConfig(),
+        ]));
     }
 
     /**
@@ -259,11 +498,11 @@ class PaymentWebhookController extends Controller
         if ($text === '') {
             return false;
         }
-        $hasIncomingKeyword = (bool) preg_match('/(?:เงินเข้า|ได้รับ|รับเงิน|เข้าพร้อมเพย์|เข้าบัญชี|received)/u', $text);
+        $hasIncomingKeyword = (bool) preg_match('/(?:เงินเข้า|ได้รับ|รับเงิน|เข้าพร้อมเพย์|เข้าบัญชี|received|credited|deposit)/iu', $text);
         if ($hasIncomingKeyword) {
             return false;
         }
-        return (bool) preg_match('/(?:โอนเงินสำเร็จ|โอนออก|ชำระเงินสำเร็จ|จ่ายบิล|หักบัญชี)/u', $text);
+        return (bool) preg_match('/(?:โอนเงินสำเร็จ|โอนออก|ชำระเงินสำเร็จ|จ่ายบิล|หักบัญชี|withdrawal|debited|payment completed|transferred out)/iu', $text);
     }
 
     /**

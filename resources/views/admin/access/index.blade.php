@@ -4560,6 +4560,9 @@
             if (!res.ok) return;
             const data = await res.json();
             renderCashierPendingOrders(data?.pending_orders || []);
+            if (data?.gmail_config) {
+                syncCashierGmailUi(data.gmail_config);
+            }
             const cfg = data?.config;
             if (!cfg || !cfg.last_received_at) return;
             const matchPart = cfg.last_matched_order_no ? ` • จับคู่บิล ${cfg.last_matched_order_no}` : '';
@@ -4570,7 +4573,165 @@
         } catch (e) {}
     }
 
+    // === Gmail Push -> Google Cloud Pub/Sub -> Laravel Webhook UI ===
+    let cashierWebhookMode = 'android';
+    let CASHIER_GMAIL_CONFIG = @json($gmailConfig ?? \App\Services\GmailPushService::getPublicConfig());
+
+    function getCashierScParam() {
+        const slug = CASHIER_GMAIL_CONFIG?.store_slug || new URLSearchParams(window.location.search).get('_sc') || '';
+        return slug ? `?_sc=${encodeURIComponent(slug)}` : '';
+    }
+
+    function switchCashierWebhookMode(mode) {
+        cashierWebhookMode = mode === 'gmail' ? 'gmail' : 'android';
+        const pAnd = document.getElementById('wh-panel-android');
+        const pGm = document.getElementById('wh-panel-gmail');
+        const bAnd = document.getElementById('wh-mode-btn-android');
+        const bGm = document.getElementById('wh-mode-btn-gmail');
+        const testBtn = document.getElementById('btn-wh-test-active');
+        if (cashierWebhookMode === 'gmail') {
+            pAnd?.classList.add('hidden');
+            pGm?.classList.remove('hidden');
+            if (bGm) bGm.className = 'flex-1 py-1.5 px-2 rounded-lg text-[10.5px] font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-2xs';
+            if (bAnd) bAnd.className = 'flex-1 py-1.5 px-2 rounded-lg text-[10.5px] font-extrabold transition cursor-pointer text-slate-600 hover:text-slate-900';
+            if (testBtn) testBtn.setAttribute('onclick', 'testCashierGmailPush()');
+        } else {
+            pGm?.classList.add('hidden');
+            pAnd?.classList.remove('hidden');
+            if (bAnd) bAnd.className = 'flex-1 py-1.5 px-2 rounded-lg text-[10.5px] font-extrabold transition cursor-pointer bg-slate-900 text-white shadow-2xs';
+            if (bGm) bGm.className = 'flex-1 py-1.5 px-2 rounded-lg text-[10.5px] font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900';
+            if (testBtn) testBtn.setAttribute('onclick', 'testCashierWebhook()');
+        }
+    }
+
+    function syncCashierGmailUi(cfg) {
+        if (!cfg || typeof cfg !== 'object') return;
+        CASHIER_GMAIL_CONFIG = cfg;
+        const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v; };
+        setTxt('cashier-gm-status-pill-text', cfg.status_label || 'ยังไม่ตั้งค่า Google Cloud');
+        const pill = document.getElementById('cashier-gm-status-pill');
+        const tabDot = document.getElementById('cashier-gm-tab-dot');
+        if (pill) {
+            const connected = cfg.status === 'connected';
+            pill.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${connected ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-100 border-slate-200 text-slate-700'}`;
+            const dot = pill.querySelector('span');
+            if (dot) dot.className = `w-1.5 h-1.5 rounded-full ${connected ? 'bg-emerald-500' : 'bg-slate-400'}`;
+        }
+        if (tabDot) {
+            tabDot.className = `w-1.5 h-1.5 rounded-full ${cfg.status === 'connected' ? 'bg-emerald-500' : 'bg-slate-300'}`;
+        }
+        setVal('cashier-gm-push-url', cfg.push_webhook_url || '');
+        setVal('cashier-gm-redirect-uri', cfg.oauth_redirect_uri || '');
+        setTxt('cashier-gm-email-text', cfg.email || 'ยังไม่เชื่อมต่อ');
+        setTxt('cashier-gm-watch-exp', cfg.watch_expires_at || '-');
+        setTxt('cashier-gm-last-push', cfg.last_push_at || '-');
+        if (cfg.last_result) setTxt('cashier-gm-last-result', cfg.last_result);
+    }
+
+    async function saveCashierGmailConfig() {
+        const btn = document.getElementById('btn-gm-save');
+        if (btn) btn.disabled = true;
+        try {
+            const payload = {
+                enabled: Boolean(document.getElementById('cashier-gm-enabled')?.checked),
+                client_id: document.getElementById('cashier-gm-client-id')?.value.trim() || '',
+                pubsub_topic: document.getElementById('cashier-gm-topic')?.value.trim() || '',
+                sender_filter: document.getElementById('cashier-gm-filter')?.value.trim() || '',
+            };
+            const sec = document.getElementById('cashier-gm-client-secret')?.value.trim() || '';
+            if (sec) payload.client_secret = sec;
+
+            const res = await fetch(`{{ route("pos.settings.gmail_push.save") }}${getCashierScParam()}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                const secInput = document.getElementById('cashier-gm-client-secret');
+                if (secInput) secInput.value = '';
+                syncCashierGmailUi(data.gmail_config);
+                showToast(data.message || 'บันทึกการตั้งค่า Gmail Push แล้ว');
+            } else {
+                showToast(data.message || 'บันทึกไม่สำเร็จ');
+            }
+        } catch (err) {
+            showToast('เกิดข้อผิดพลาดในการบันทึก Gmail Push');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    function startCashierGmailOAuth() {
+        window.location.href = `{{ route("pos.settings.gmail_oauth.start") }}${getCashierScParam()}`;
+    }
+
+    async function renewCashierGmailWatch() {
+        try {
+            const res = await fetch(`{{ route("pos.settings.gmail_push.watch") }}${getCashierScParam()}`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                },
+            });
+            const data = await res.json();
+            if (data.gmail_config) syncCashierGmailUi(data.gmail_config);
+            showToast(data.message || (data.success ? 'ต่ออายุ Watch สำเร็จ' : 'ต่ออายุไม่สำเร็จ'));
+        } catch (err) {
+            showToast('ต่ออายุ Watch ไม่สำเร็จ');
+        }
+    }
+
+    async function testCashierGmailPush() {
+        const amt = (parseFloat(document.getElementById('cashier-preview-amount')?.value || '35') || 35).toFixed(2);
+        try {
+            const res = await fetch(`{{ route("pos.settings.gmail_push.test") }}${getCashierScParam()}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                },
+                body: JSON.stringify({ amount: Number(amt) }),
+            });
+            const data = await res.json();
+            if (data.gmail_config) syncCashierGmailUi(data.gmail_config);
+            refreshCashierWebhookStatus();
+            showToast(data.message || 'ทดสอบจำลองอีเมลเรียบร้อยแล้ว');
+        } catch (err) {
+            showToast('ทดสอบอีเมลไม่สำเร็จ');
+        }
+    }
+
+    async function disconnectCashierGmail() {
+        if (!confirm('ยกเลิกการเชื่อมต่อบัญชี Gmail Push และลบ Token ที่บันทึกไว้ใช่หรือไม่?')) return;
+        try {
+            const res = await fetch(`{{ route("pos.settings.gmail_push.disconnect") }}${getCashierScParam()}`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                },
+            });
+            const data = await res.json();
+            if (data.gmail_config) syncCashierGmailUi(data.gmail_config);
+            showToast(data.message || 'ยกเลิกการเชื่อมต่อ Gmail แล้ว');
+        } catch (err) {
+            showToast('ยกเลิกไม่สำเร็จ');
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('gmail_ok') === '1' || params.get('gmail_error')) {
+            switchCashierWebhookMode('gmail');
+        }
         refreshCashierWebhookStatus();
     });
     setInterval(refreshCashierWebhookStatus, 3000);
